@@ -705,7 +705,7 @@ body.reading #tabbar{display:none!important}
   position:fixed;
   right:28px;
   top:0;
-  z-index:29;
+  z-index:61;
   padding:6px 12px;
   border-radius:999px;
   font-size:12px;
@@ -891,62 +891,31 @@ html[data-ui="dark"] #returnBtn{
 }
 #reader.show-ui #returnBtn{transform:translate3d(0,0,0)}
 #scrubberWrap{
-  position:relative;
-  flex:1;
-  min-width:0;
-  height:auto;
-  min-height:44px;
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  justify-content:center;
-  gap:8px;
-  padding:4px 12px 2px;
-  border-radius:0;
-  background:none!important;
-  box-shadow:none!important;
-  -webkit-backdrop-filter:none!important;
-  backdrop-filter:none!important;
+  position:relative;flex:1;min-width:0;height:auto;min-height:44px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;
+  padding:2px 12px 2px;border-radius:0;
+  background:none!important;box-shadow:none!important;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
+  touch-action:none;
 }
 #scrubberWrap::after{display:none!important}
-#scrubberWrap .ios-slider{
-  flex:none;
-  width:100%;
-  height:5px;
-  margin:0;
-  border-radius:999px;
+.scrubber-hit{
+  position:relative;width:100%;height:28px;display:flex;align-items:center;touch-action:none;
+}
+.scrubber-track{
+  position:absolute;left:0;right:0;top:50%;height:5px;border-radius:999px;pointer-events:none;
   background:linear-gradient(90deg,var(--scrubber-fill,var(--slider-fill)) var(--p,0%),var(--scrubber-track,var(--slider-track)) var(--p,0%));
+  transform:translateY(-50%) scaleY(1);
+  transform-origin:center center;
+  transition:transform 150ms cubic-bezier(0.28,1.24,0.46,1);
 }
-#scrubberWrap .ios-slider::-webkit-slider-thumb{
-  width:12px;
-  height:12px;
-  border-radius:999px;
-  opacity:0;
-  background:var(--scrubber-fill,var(--slider-fill));
-  box-shadow:0 1px 4px rgba(0,0,0,.28);
-  border:0;
-  transition:opacity 120ms ease,transform 150ms var(--spring);
+#scrubberHit.is-dragging .scrubber-track{transform:translateY(-50%) scaleY(2)}
+#scrubberWrap .ios-slider{
+  position:relative;z-index:1;width:100%;height:28px;margin:0;
+  background:transparent!important;opacity:0;touch-action:none;
 }
-#scrubberWrap .ios-slider.is-dragging::-webkit-slider-thumb{
-  opacity:1;
-  transform:scale(1.08);
-  background:var(--scrubber-fill,var(--slider-fill));
-  border:0;
-  box-shadow:0 1px 5px rgba(0,0,0,.32);
-}
-#scrubberWrap .ios-slider::-moz-range-thumb{
-  width:12px;height:12px;border-radius:999px;opacity:0;
-  background:var(--scrubber-fill,var(--slider-fill));border:0;
-  box-shadow:0 1px 4px rgba(0,0,0,.28);
-  transition:opacity 120ms ease,transform 150ms var(--spring);
-}
-#scrubberWrap .ios-slider.is-dragging::-moz-range-thumb{
-  opacity:1;
-  transform:scale(1.08);
-  background:var(--scrubber-fill,var(--slider-fill));
-  border:0;
-  box-shadow:0 1px 5px rgba(0,0,0,.32);
-}
+#scrubberWrap .ios-slider::-webkit-slider-thumb{width:28px;height:28px;opacity:0;border:0;box-shadow:none}
+#scrubberWrap .ios-slider::-moz-range-thumb{width:28px;height:28px;opacity:0;border:0;box-shadow:none}
 #scrubberBubble{
   position:fixed;
   bottom:calc(var(--sab) + 74px);
@@ -970,6 +939,7 @@ html[data-ui="dark"] #returnBtn{
   color:#111111;
   pointer-events:none;
   opacity:0;
+  overflow:visible;
   transition:opacity 140ms ease;
 }
 html[data-ui="dark"] #scrubberBubble{
@@ -978,6 +948,13 @@ html[data-ui="dark"] #scrubberBubble{
   box-shadow:0 12px 32px rgba(0,0,0,.48);
   color:#F5F5F7;
 }
+#scrubberBubble .sb-arrow{
+  position:absolute;bottom:-6px;left:var(--ax,50%);margin-left:-6px;
+  width:0;height:0;pointer-events:none;
+  border-left:6px solid transparent;border-right:6px solid transparent;
+  border-top:6px solid rgba(255,255,255,0.82);
+}
+html[data-ui="dark"] #scrubberBubble .sb-arrow{border-top-color:rgba(34,34,38,0.84)}
 #scrubberBubble .sb-ch{font-size:13px;font-weight:700;line-height:1.2;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #scrubberBubble .sb-pg{font-size:11.5px;font-weight:500;line-height:1.2;opacity:.70;font-variant-numeric:tabular-nums}
 #scrubberBubble.show{opacity:1}
@@ -2656,7 +2633,10 @@ html[data-ui="dark"] #wbar{background:rgba(32,32,36,.74)!important;border-color:
   <div id="rBot">
     <div style="width:44px;flex:none"></div>
     <div id="scrubberWrap">
-      <input id="bar" class="ios-slider" type="range" min="0" max="1" step="0.001" aria-label="Posição no livro">
+      <div id="scrubberHit" class="scrubber-hit">
+        <i id="scrubberTrackFill" class="scrubber-track" aria-hidden="true"></i>
+        <input id="bar" class="ios-slider" type="range" min="0" max="1" step="0.001" aria-label="Posição no livro">
+      </div>
       <div id="scrubberInfo"></div>
     </div>
     <button id="menu" class="glass-btn glass-circle" type="button" aria-label="Menu de leitura">
@@ -3430,6 +3410,11 @@ function bindSliderDrag(input) {
 }
 const syncLightFill = bindSliderDrag($('#light'))
 const syncBarFill = bindSliderDrag($('#bar'))
+const syncScrubberTrack = () => {
+  const f = clamp(parseFloat($('#bar').value) || 0, 0, 1)
+  $('#scrubberTrackFill')?.style.setProperty('--p', `${f * 100}%`)
+}
+syncScrubberTrack()
 const syncCustLh = bindSliderDrag($('#custLh'))
 const syncCustCs = bindSliderDrag($('#custCs'))
 const syncCustWs = bindSliderDrag($('#custWs'))
@@ -5237,6 +5222,7 @@ function updateUIReadout(a = anchor, forcedInfo = null) {
   rec.anchor = a
   $('#bar').value = String(frac)
   syncBarFill()
+  syncScrubberTrack()
   $('#scrubberInfo').textContent = `${globalPage} de ${totalPages}`
   syncBookmarkBtn(globalPage)
   clearTimeout(saverTimer)
@@ -5905,13 +5891,13 @@ vscroll.addEventListener('pointercancel', endVDrag)
 function scrubVScroll(clientY) {
   const vr = vscroll.getBoundingClientRect()
   const frac = clamp((clientY - vr.top) / Math.max(1, vr.height))
-  const targetPage = Math.max(1, Math.round(frac * totalPagesAll()))
-  const targetA = anchorFromGlobalPage(targetPage)
-  const chTitle = chapterTitleFor(targetA.chapterIndex)
-  vpill.textContent = chTitle ? `Pág. ${targetPage} · ${chTitle}` : `Pág. ${targetPage}`
-  vpill.style.transform = `translate3d(0,${clamp(clientY - 16, 48, window.innerHeight - 64)}px,0)`
   const src = resolveScrollContainer(activeScroller)
   src.scrollTop = frac * Math.max(0, src.scrollHeight - src.clientHeight)
+  updateScrollPosition(src)
+  const info = globalPageFromAnchor(anchor)
+  const chTitle = chapterTitleFor(anchor.chapterIndex)
+  vpill.textContent = chTitle ? `Pág. ${info.globalPage} · ${chTitle}` : `Pág. ${info.globalPage}`
+  vpill.style.transform = `translate3d(0,${clamp(clientY - 16, 48, window.innerHeight - 64)}px,0)`
   updateVThumb(src)
 }
 
@@ -6612,24 +6598,39 @@ $('#returnBtn').onclick = async () => {
 // Scrubber inferior (apenas modos paginados — lê e escreve o mesmo mapa unificado)
 const bar = $('#bar')
 const scrubberBubble = $('#scrubberBubble')
-bar.addEventListener('input', e => {
-  if (!book) return
-  const f = clamp(parseFloat(e.target.value), 0, 1)
+function showScrubberBubbleAt(f) {
   const targetPage = clamp(Math.round(1 + f * (totalPagesAll() - 1)), 1, totalPagesAll())
   const targetA = anchorFromGlobalPage(targetPage)
   const ch = chapterTitleFor(targetA.chapterIndex) || rec?.title || ''
   scrubberBubble.replaceChildren(
     ...(ch ? [el('strong', { className: 'sb-ch', textContent: ch })] : []),
     el('small', { className: 'sb-pg', textContent: `Página ${targetPage}` }),
+    el('span', { className: 'sb-arrow', ariaHidden: 'true' }),
   )
   scrubberBubble.classList.add('show')
-  const br = bar.getBoundingClientRect()
+  const br = $('#scrubberHit').getBoundingClientRect()
   const halfW = (scrubberBubble.offsetWidth || 120) / 2
-  const thumbX = br.left + 6 + f * Math.max(0, br.width - 12)
+  const thumbX = br.left + f * Math.max(0, br.width)
   const bx = clamp(thumbX, halfW + 12, Math.max(halfW + 12, window.innerWidth - halfW - 12))
   scrubberBubble.style.left = `${bx.toFixed(1)}px`
+  const ax = clamp(thumbX - (bx - halfW), 16, Math.max(16, (scrubberBubble.offsetWidth || 120) - 16))
+  scrubberBubble.style.setProperty('--ax', `${ax.toFixed(1)}px`)
+}
+bar.addEventListener('pointerdown', e => {
+  e.stopPropagation()
+  $('#scrubberHit').classList.add('is-dragging')
+  if (!book) return
+  const f = clamp(parseFloat(bar.value) || 0, 0, 1)
+  showScrubberBubbleAt(f)
+})
+bar.addEventListener('input', e => {
+  if (!book) return
+  const f = clamp(parseFloat(e.target.value), 0, 1)
+  syncScrubberTrack()
+  showScrubberBubbleAt(f)
 })
 bar.addEventListener('change', e => {
+  $('#scrubberHit').classList.remove('is-dragging')
   scrubberBubble.classList.remove('show')
   if (!book) return
   const f = clamp(parseFloat(e.target.value), 0, 1)
@@ -6638,7 +6639,10 @@ bar.addEventListener('change', e => {
   jumpToAnchor(anchorFromGlobalPage(targetPage))
 })
 for (const ev of ['pointerup', 'pointercancel']) {
-  bar.addEventListener(ev, () => scrubberBubble.classList.remove('show'), { passive: true })
+  bar.addEventListener(ev, () => {
+    $('#scrubberHit').classList.remove('is-dragging')
+    scrubberBubble.classList.remove('show')
+  }, { passive: true })
 }
 
 // =========================================================
