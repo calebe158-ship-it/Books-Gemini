@@ -25,14 +25,14 @@ A CSP no <head> usa nonce="biblioteca": mantenha o nonce no <script>.
   --ui-surface:rgba(0,0,0,.055);
   --ui-card:#F2F2F7;
   --ui-sheet-solid:#FAF9F6;
-  --glass-bg:rgba(255,255,255,.56);
-  --glass-blur:blur(22px) saturate(195%) brightness(1.06);
+  --glass-bg:rgba(255,255,255,.68);
+  --glass-blur:blur(26px) saturate(190%) brightness(1.04);
   --glass-shadow:
-    inset 0 1px .5px rgba(255,255,255,.88),
-    inset 1px 0 .5px rgba(255,255,255,.45),
-    inset 0 -1px .5px rgba(255,255,255,.22),
+    inset 0 1px .5px rgba(255,255,255,.92),
+    inset 1px 0 .5px rgba(255,255,255,.52),
+    inset 0 -1px .5px rgba(255,255,255,.26),
     inset 0 0 0 .5px rgba(0,0,0,.08),
-    0 10px 30px rgba(0,0,0,.13),
+    0 12px 32px rgba(0,0,0,.14),
     0 2px 6px rgba(0,0,0,.06);
   --glass-sheen:radial-gradient(120% 80% at 22% 0%,rgba(255,255,255,.48) 0%,rgba(255,255,255,.08) 42%,rgba(255,255,255,0) 70%);
   --glass-fg:#111111;
@@ -43,9 +43,12 @@ A CSP no <head> usa nonce="biblioteca": mantenha o nonce no <script>.
   --bg:#F3EAD8;
   --bg-rgb:243,234,216;
   --fg:#382F24;
-  --curl-back:#EFE5D1;
-  --bleed-op:.13;
+  --curl-back:#F5ECDA;
+  --curl-back-rgb:245,236,218;
+  --bleed-op:.14;
   --theme-border:#111111;
+  --sheet-grouped-bg:#F2F2F7;
+  --sheet-card-bg:#FFFFFF;
   --spring:cubic-bezier(.22,1.38,.36,1);
   --ease-out:cubic-bezier(.22,1,.36,1);
 }
@@ -57,23 +60,27 @@ html[data-ui="dark"]{
   --ui-surface:rgba(255,255,255,.10);
   --ui-card:#1C1C1E;
   --ui-sheet-solid:#1C1C1E;
-  --glass-bg:rgba(40,40,44,.64);
-  --glass-blur:blur(24px) saturate(185%) brightness(.96);
+  --glass-bg:rgba(38,38,42,.72);
+  --glass-blur:blur(26px) saturate(185%) brightness(.96);
   --glass-shadow:
-    inset 0 1px .5px rgba(255,255,255,.30),
-    inset 1px 0 .5px rgba(255,255,255,.14),
-    inset 0 -.5px .5px rgba(255,255,255,.06),
+    inset 0 1px .5px rgba(255,255,255,.32),
+    inset 1px 0 .5px rgba(255,255,255,.16),
+    inset 0 -.5px .5px rgba(255,255,255,.08),
     inset 0 0 0 .5px rgba(255,255,255,.14),
-    0 14px 38px rgba(0,0,0,.48),
-    0 2px 8px rgba(0,0,0,.28);
+    0 16px 40px rgba(0,0,0,.52),
+    0 2px 8px rgba(0,0,0,.30);
   --glass-sheen:radial-gradient(120% 80% at 22% 0%,rgba(255,255,255,.16) 0%,rgba(255,255,255,.02) 45%,rgba(255,255,255,0) 72%);
   --glass-fg:#F5F5F7;
   --glass-press:rgba(255,255,255,.22);
   --slider-track:rgba(255,255,255,.20);
   --slider-fill:#FFFFFF;
   --scrollbar:rgba(255,255,255,.40);
+  --curl-back:#2A2A2D;
+  --curl-back-rgb:42,42,45;
   --bleed-op:.09;
   --theme-border:#FFFFFF;
+  --sheet-grouped-bg:#000000;
+  --sheet-card-bg:#1C1C1E;
 }
 
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -81,7 +88,12 @@ html[data-ui="dark"]{
 html,body{margin:0;padding:0;min-height:100%;background:var(--ui-bg);color:var(--ui-fg);font-family:-apple-system,"SF Pro Text",system-ui,sans-serif;overscroll-behavior-y:none}
 button,input,select{font:inherit;color:inherit;background:none;border:0;padding:0;outline:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 button{cursor:pointer}
-button:focus-visible,input:focus-visible{outline:2px solid #0A84FF;outline-offset:2px}
+button:focus-visible{outline:2px solid #0A84FF;outline-offset:2px}
+input[type="search"],input[type="text"]{-webkit-appearance:none;appearance:none;outline:none;box-shadow:none}
+input[type="search"]::-webkit-search-decoration,
+input[type="search"]::-webkit-search-cancel-button,
+input[type="search"]::-webkit-search-results-button,
+input[type="search"]::-webkit-search-results-decoration{-webkit-appearance:none;display:none}
 svg{display:block;flex:none}
 .tnum{font-variant-numeric:tabular-nums}
 
@@ -156,6 +168,7 @@ svg{display:block;flex:none}
   pointer-events:none;
   transition:opacity 140ms cubic-bezier(.4,0,1,1),transform 140ms cubic-bezier(.4,0,1,1);
 }
+.popover.instant-hide{transition:none!important;opacity:0!important;pointer-events:none!important}
 .popover.open{
   opacity:1;
   transform:scale(1) translate3d(0,0,0);
@@ -194,9 +207,11 @@ svg{display:block;flex:none}
 }
 .pop-shortcut.active{color:#0A84FF}
 .pop-shortcut.is-touching{opacity:.72}
-.pop-intensity{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:4px 8px 6px}
-.pop-intensity button{padding:6px 2px;border-radius:10px;font-size:11px;font-weight:600;background:var(--ui-surface);color:var(--glass-fg)}
+.pop-intensity{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:2px 8px 6px}
+.pop-intensity button{padding:7px 2px;border-radius:10px;font-size:11px;font-weight:600;background:var(--ui-surface);color:var(--glass-fg)}
 .pop-intensity button.on{background:var(--glass-fg);color:var(--ui-bg)}
+#colsPop{min-width:220px}
+#colsPop .pop-item span{white-space:nowrap}
 
 /* =========================================================
    BIBLIOTECA (APPLE BOOKS)
@@ -357,6 +372,7 @@ div.cover small{font:400 12px/1.3 -apple-system,system-ui,sans-serif;opacity:.65
   background:var(--ui-surface);
 }
 #tabbar button.is-pressed{transform:scale(.93)}
+body.reading #tabbar{display:none!important}
 
 /* =========================================================
    LEITOR (área cheia — cabeçalho e rodapé dentro das folhas)
@@ -409,7 +425,7 @@ div.cover small{font:400 12px/1.3 -apple-system,system-ui,sans-serif;opacity:.65
   color:var(--fg);
 }
 .page-chrome-bot{
-  bottom:calc(var(--sab) + 10px);
+  bottom:calc(var(--sab) + 14px);
   font-size:12px;
   line-height:16px;
   opacity:.55;
@@ -418,8 +434,8 @@ div.cover small{font:400 12px/1.3 -apple-system,system-ui,sans-serif;opacity:.65
 }
 .page-host{
   position:absolute;
-  top:calc(var(--sat) + 36px);
-  bottom:calc(var(--sab) + 32px);
+  top:calc(var(--sat) + 48px);
+  bottom:calc(var(--sab) + 68px);
   left:0;right:0;
   overflow:hidden;
 }
@@ -430,7 +446,7 @@ div.cover small{font:400 12px/1.3 -apple-system,system-ui,sans-serif;opacity:.65
 #curlShadowBase{
   position:absolute;
   top:0;left:0;
-  width:100px;height:300vh;
+  width:64px;height:300vh;
   transform-origin:0 50%;
   pointer-events:none;
   z-index:2;
@@ -469,25 +485,24 @@ div.cover small{font:400 12px/1.3 -apple-system,system-ui,sans-serif;opacity:.65
 #curlBackTint{
   position:absolute;
   inset:0;
-  background:var(--curl-back);
-  opacity:.84;
+  background:rgba(var(--curl-back-rgb),.90);
   pointer-events:none;
 }
 #curlBackCrease{
   position:absolute;
   top:0;left:0;
-  width:130px;height:300vh;
+  width:110px;height:300vh;
   transform-origin:0 50%;
   pointer-events:none;
 }
 #curlBackEdge{
   position:absolute;
   inset:0;
-  box-shadow:inset 0 0 0 .5px rgba(0,0,0,.08);
+  box-shadow:inset 0 0 0 .5px rgba(0,0,0,.09);
   pointer-events:none;
 }
 html[data-ui="dark"] #curlBackEdge{
-  box-shadow:inset 0 0 0 .5px rgba(255,255,255,.10);
+  box-shadow:inset 0 0 0 .5px #3A3A3D;
 }
 
 /* Modo Rolar (contínuo) */
@@ -495,49 +510,62 @@ html[data-ui="dark"] #curlBackEdge{
   position:fixed;
   inset:0;
   overflow-y:auto;
+  overflow-x:hidden;
   -webkit-overflow-scrolling:touch;
   overscroll-behavior-y:contain;
   background:var(--bg);
   color:var(--fg);
-  padding-top:calc(var(--sat) + 60px);
-  padding-bottom:calc(var(--sab) + 56px);
+  padding-top:calc(var(--sat) + 64px);
+  padding-bottom:calc(var(--sab) + 60px);
   scrollbar-width:none;
   -webkit-user-select:text;
   user-select:text;
+  z-index:5;
 }
 #scroll::-webkit-scrollbar{display:none}
-.scroll-chap{display:block;width:100%}
+.scroll-chap{
+  display:block;
+  position:relative;
+  width:100%;
+  height:auto;
+  max-height:none;
+  overflow:visible;
+  transform:none;
+  clip-path:none;
+  column-count:auto;
+  column-width:auto;
+}
 .scroll-fade-top,.scroll-fade-bot{
   position:fixed;
   left:0;right:0;
   pointer-events:none;
-  z-index:12;
+  z-index:25;
 }
 .scroll-fade-top{
   top:0;
-  height:calc(var(--sat) + 74px);
+  height:calc(var(--sat) + 72px);
   background:linear-gradient(to bottom,rgb(var(--bg-rgb)) 0%,rgb(var(--bg-rgb)) 56%,rgba(var(--bg-rgb),0) 100%);
 }
 .scroll-fade-bot{
   bottom:0;
-  height:calc(var(--sab) + 56px);
-  background:linear-gradient(to top,rgb(var(--bg-rgb)) 0%,rgb(var(--bg-rgb)) 54%,rgba(var(--bg-rgb),0) 100%);
+  height:calc(var(--sab) + 54px);
+  background:linear-gradient(to top,rgb(var(--bg-rgb)) 0%,rgb(var(--bg-rgb)) 52%,rgba(var(--bg-rgb),0) 100%);
 }
 #scrollHeader,#scrollFooter{
-  position:fixed;left:0;right:0;text-align:center;pointer-events:none;z-index:14;
+  position:fixed;left:0;right:0;text-align:center;pointer-events:none;z-index:26;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 24px;
 }
-#scrollHeader{top:calc(var(--sat) + 10px);font-size:12px;opacity:.45;color:var(--fg)}
-#scrollFooter{bottom:calc(var(--sab) + 10px);font-size:12px;opacity:.55;color:var(--fg);font-variant-numeric:tabular-nums}
+#scrollHeader{top:calc(var(--sat) + 12px);font-size:12px;opacity:.5;color:var(--fg)}
+#scrollFooter{bottom:calc(var(--sab) + 12px);font-size:12px;opacity:.58;color:var(--fg);font-variant-numeric:tabular-nums}
 
 /* Barra vertical fina na lateral direita (modo Rolar) */
 #vscroll{
   position:fixed;
-  right:3px;
-  top:calc(var(--sat) + 52px);
-  bottom:calc(var(--sab) + 42px);
-  width:22px;
-  z-index:20;
+  right:2px;
+  top:calc(var(--sat) + 54px);
+  bottom:calc(var(--sab) + 46px);
+  width:20px;
+  z-index:28;
   opacity:0;
   pointer-events:none;
   touch-action:none;
@@ -557,9 +585,9 @@ html[data-ui="dark"] #curlBackEdge{
 #vscroll.dragging #vthumb{width:6.5px}
 #vpill{
   position:fixed;
-  right:30px;
+  right:28px;
   top:0;
-  z-index:22;
+  z-index:29;
   padding:6px 12px;
   border-radius:999px;
   font-size:12px;
@@ -599,27 +627,31 @@ html[data-ui="dark"] #curlBackEdge{
 #guideTop{top:0}
 #guideBot{bottom:0}
 #guideBand{
-  position:absolute;left:0;right:0;
+  position:absolute;left:8px;right:8px;
   height:92px;
-  border-top:1px solid rgba(255,255,255,.22);
-  border-bottom:1px solid rgba(255,255,255,.22);
+  border-radius:10px;
+  box-shadow:0 0 0 1px rgba(255,255,255,.32);
   background:rgba(255,255,255,.04);
   pointer-events:auto;
   touch-action:none;
+}
+#guideBand::after{
+  content:"";position:absolute;left:50%;bottom:5px;transform:translateX(-50%);
+  width:36px;height:3.5px;border-radius:999px;background:rgba(255,255,255,.45);
 }
 
 /* Controles flutuantes do leitor (ocultos em estado ocioso) */
 #rTop,#rBot{
   position:fixed;
   left:16px;right:16px;
-  display:flex;align-items:center;gap:12px;
-  z-index:30;
+  display:flex;align-items:center;gap:10px;
+  z-index:32;
   pointer-events:none;
   opacity:0;
   transition:opacity 200ms ease;
 }
 #rTop{top:calc(var(--sat) + 8px);justify-content:space-between}
-#rBot{bottom:calc(var(--sab) + 8px);justify-content:space-between}
+#rBot{bottom:calc(var(--sab) + 10px);justify-content:space-between}
 #reader.show-ui #rTop,#reader.show-ui #rBot{opacity:1}
 #reader.show-ui #rTop button,#reader.show-ui #rBot button,
 #reader.show-ui #rBot #scrubberWrap{pointer-events:auto}
@@ -637,6 +669,17 @@ html[data-ui="dark"] #curlBackEdge{
   font-variant-numeric:tabular-nums;
 }
 #bookmarkBtn.saved{color:#FF3B30}
+#returnBtn{
+  position:fixed;
+  left:16px;
+  bottom:calc(var(--sab) + 10px);
+  z-index:34;
+  width:44px;height:44px;
+  border-radius:999px;
+  font-size:18px;
+  font-weight:600;
+}
+#reader.show-ui #returnBtn{bottom:calc(var(--sab) + 64px)}
 #scrubberWrap{
   position:relative;
   flex:1;
@@ -646,9 +689,10 @@ html[data-ui="dark"] #curlBackEdge{
   flex-direction:column;
   align-items:center;
   justify-content:center;
-  padding:0 8px;
+  padding:0 16px;
+  border-radius:999px;
 }
-#reader.is-scroll #scrubberWrap{visibility:hidden;pointer-events:none!important}
+#reader.is-scroll #scrubberWrap{display:none!important}
 #scrubberBubble{
   position:fixed;
   bottom:calc(var(--sab) + 64px);
@@ -670,9 +714,10 @@ html[data-ui="dark"] #curlBackEdge{
 #scrubberBubble.show{opacity:1}
 #scrubberInfo{
   font-size:11px;
-  color:var(--fg);
-  opacity:.6;
-  margin-top:4px;
+  line-height:13px;
+  color:var(--glass-fg);
+  opacity:.72;
+  margin-top:2px;
   font-variant-numeric:tabular-nums;
 }
 
@@ -709,11 +754,12 @@ input.ios-slider::-webkit-slider-thumb{
   transition:transform 180ms var(--spring),background-color 140ms ease,box-shadow 140ms ease;
 }
 input.ios-slider.is-dragging::-webkit-slider-thumb{
-  transform:scale(1.24,1.30);
-  background:rgba(255,255,255,.22);
-  -webkit-backdrop-filter:blur(2px) saturate(160%);
-  backdrop-filter:blur(2px) saturate(160%);
-  box-shadow:inset 0 1px 1px rgba(255,255,255,.92),inset 0 -1px 1px rgba(0,0,0,.14),0 6px 18px rgba(0,0,0,.24);
+  transform:scale(1.18,1.24);
+  background:rgba(255,255,255,.18);
+  -webkit-backdrop-filter:blur(1.5px) saturate(150%);
+  backdrop-filter:blur(1.5px) saturate(150%);
+  border:.75px solid rgba(255,255,255,.85);
+  box-shadow:inset 0 1px 1px rgba(255,255,255,.95),0 4px 12px rgba(0,0,0,.20);
 }
 input.ios-slider::-moz-range-thumb{
   width:34px;height:22px;border:0;border-radius:999px;background:#FFFFFF;
@@ -721,29 +767,30 @@ input.ios-slider::-moz-range-thumb{
   transition:transform 180ms var(--spring);
 }
 input.ios-slider.is-dragging::-moz-range-thumb{
-  transform:scale(1.24,1.30);
-  background:rgba(255,255,255,.22);
+  transform:scale(1.18,1.24);
+  background:rgba(255,255,255,.18);
+  border:.75px solid rgba(255,255,255,.85);
 }
-#bar::-webkit-slider-thumb{width:24px;height:16px}
 
 /* =========================================================
    TOAST LIQUID GLASS
    ========================================================= */
 #toast{
   position:fixed;
-  top:calc(var(--sat) + 12px);
+  top:calc(var(--sat) + 58px);
   left:50%;
   z-index:190;
-  padding:10px 18px;
+  padding:9px 18px;
   border-radius:999px;
   font-size:14px;
   font-weight:600;
   white-space:nowrap;
   pointer-events:none;
-  transform:translate3d(-50%,calc(-100% - var(--sat) - 24px),0);
-  transition:transform 280ms var(--ease-out);
+  opacity:0;
+  transform:translate3d(-50%,-10px,0);
+  transition:opacity 200ms ease,transform 240ms var(--ease-out);
 }
-#toast.show{transform:translate3d(-50%,0,0)}
+#toast.show{opacity:1;transform:translate3d(-50%,0,0)}
 
 /* =========================================================
    BOTTOM SHEET "TEMAS E AJUSTES" (sem opacidade/escala no container!)
@@ -859,10 +906,15 @@ input.ios-slider.is-dragging::-moz-range-thumb{
   display:flex;
   flex-direction:column;
   transform:translate3d(0,100%,0);
-  transition:transform 320ms var(--ease-out);
+  transition:transform 300ms var(--ease-out);
   overflow:hidden;
 }
 .solid-sheet.open{transform:translate3d(0,0,0)}
+.solid-sheet.near-full{
+  top:calc(var(--sat) + 28px);
+  border-radius:26px 26px 0 0;
+  box-shadow:0 -12px 40px rgba(0,0,0,.28);
+}
 .solid-hdr{
   display:flex;align-items:center;gap:12px;
   padding:calc(var(--sat) + 12px) 16px 10px;
@@ -939,60 +991,110 @@ input.ios-slider.is-dragging::-moz-range-thumb{
 .toc-del{padding:8px 10px;border-radius:10px;color:#FF453A;font-size:13px;font-weight:600;flex:none}
 .empty-tab{padding:48px 24px;text-align:center;color:var(--ui-muted);font-size:15px;line-height:1.45}
 
-/* Personalizar Tema */
-#customize{background:var(--cust-bg,var(--ui-sheet-solid));color:var(--cust-fg,var(--ui-fg))}
+/* Personalizar Tema (paleta fiel ao Apple Books) */
+#customize{background:var(--sheet-grouped-bg);color:var(--ui-fg)}
+.cust-top-zone{
+  background:var(--cust-bg,var(--ui-sheet-solid));
+  color:var(--cust-fg,var(--ui-fg));
+  padding-bottom:14px;
+  border-bottom:.5px solid var(--ui-divider);
+  flex:none;
+}
+#customize .solid-hdr-btn{
+  background:rgba(128,128,128,.20);
+  color:var(--cust-fg,var(--ui-fg));
+}
+#customize .solid-hdr-btn.confirm{
+  background:var(--cust-fg,var(--ui-fg));
+  color:var(--cust-bg,var(--ui-sheet-solid));
+}
 .cust-preview{
-  margin:6px 16px 18px;
-  padding:20px 18px;
-  border-radius:22px;
+  margin:4px 16px 0;
+  padding:16px 18px;
+  border-radius:20px;
   background:var(--cust-card,rgba(128,128,128,.08));
-  max-height:190px;
+  max-height:158px;
   overflow:hidden;
   -webkit-mask-image:linear-gradient(to bottom,#000 72%,rgba(0,0,0,0) 100%);
   mask-image:linear-gradient(to bottom,#000 72%,rgba(0,0,0,0) 100%);
 }
-.cust-preview-aa{font-size:44px;line-height:1.05;margin-bottom:8px}
-.cust-preview-p{margin:0;font-size:16px}
+.cust-preview-aa{font-size:42px;line-height:1.05;margin-bottom:6px}
+.cust-preview-p{margin:0;font-size:15.5px}
+.cust-body-grouped{padding:16px 0 calc(var(--sab) + 32px)}
 .cust-group{
   margin:0 16px 16px;
-  border-radius:22px;
-  background:var(--cust-group,var(--ui-surface));
+  border-radius:20px;
+  background:var(--sheet-card-bg);
+  color:var(--ui-fg);
   overflow:hidden;
 }
 .cust-row{
   display:flex;align-items:center;justify-content:space-between;gap:12px;
-  padding:13px 16px;
+  width:100%;
+  padding:14px 16px;
   border-bottom:.5px solid var(--ui-divider);
-  font-size:15px;
+  font-size:15.5px;
+  text-align:left;
 }
 .cust-row:last-child{border-bottom:0}
-.cust-row select{
-  text-align:right;font-size:15px;font-weight:500;max-width:58%;
-  color:inherit;background:none;border:0;outline:none;
-}
+.cust-row-l{display:inline-flex;align-items:center;gap:10px;min-width:0}
+.cust-row-l svg{opacity:.68}
+.cust-row-r{display:inline-flex;align-items:center;gap:6px;color:var(--ui-muted);font-size:15px;white-space:nowrap}
 .cust-slider-row{padding:12px 16px;border-bottom:.5px solid var(--ui-divider)}
 .cust-slider-row:last-child{border-bottom:0}
-.cust-slider-lbl{display:flex;justify-content:space-between;font-size:11.5px;font-weight:700;letter-spacing:.04em;opacity:.7;margin-bottom:6px;text-transform:uppercase}
+.cust-slider-lbl{display:flex;justify-content:space-between;font-size:11.5px;font-weight:700;letter-spacing:.04em;color:var(--ui-muted);margin-bottom:6px;text-transform:uppercase}
 .cust-switch{
-  position:relative;width:48px;height:28px;border-radius:999px;
+  position:relative;width:50px;height:30px;border-radius:999px;
   background:rgba(128,128,128,.34);flex:none;
+  overflow:hidden;border:0;padding:0;background-clip:padding-box;
   transition:background-color 180ms ease;
 }
 .cust-switch::after{
-  content:"";position:absolute;top:2px;left:2px;width:24px;height:24px;border-radius:999px;
+  content:"";position:absolute;top:2px;left:2px;width:26px;height:26px;border-radius:999px;
   background:#FFFFFF;box-shadow:0 2px 5px rgba(0,0,0,.22);
+  transform:translate3d(0,0,0);
   transition:transform 200ms var(--ease-out);
 }
 .cust-switch.on{background:#34C759}
 .cust-switch.on::after{transform:translate3d(20px,0,0)}
 .cust-reset{
   display:block;width:calc(100% - 32px);margin:4px 16px 0;height:48px;
-  border-radius:22px;background:var(--cust-group,var(--ui-surface));
-  color:#FF453A;font-size:15px;font-weight:600;
+  border-radius:20px;background:var(--sheet-card-bg);
+  color:#FF453A;font-size:15.5px;font-weight:600;
+}
+
+/* Folha Fonte */
+#fontSheet{z-index:150;background:var(--sheet-grouped-bg)}
+.font-list{margin:6px 16px 24px;border-radius:20px;background:var(--sheet-card-bg);overflow:hidden}
+.font-row{
+  width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:14px 16px;border-bottom:.5px solid var(--ui-divider);text-align:left;font-size:16.5px;
+}
+.font-row:last-child{border-bottom:0}
+
+/* Folha Coleções (opaca, quase tela cheia) */
+#collectionsSheet{z-index:135;background:var(--sheet-grouped-bg)}
+.col-group{margin:6px 16px 16px;border-radius:20px;background:var(--sheet-card-bg);overflow:hidden}
+.col-row{
+  width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:14px 16px;border-bottom:.5px solid var(--ui-divider);text-align:left;font-size:16px;
+}
+.col-row:last-child{border-bottom:0}
+.col-row-l{display:inline-flex;align-items:center;gap:12px;min-width:0;flex:1}
+.col-row-l span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.col-row-r{display:inline-flex;align-items:center;gap:8px;color:var(--ui-muted);font-size:14.5px;font-variant-numeric:tabular-nums;flex:none}
+.col-edit-actions{display:inline-flex;align-items:center;gap:6px}
+.col-edit-actions button{padding:5px 10px;border-radius:8px;font-size:13px;font-weight:600;background:var(--ui-surface)}
+.col-edit-actions button.danger{color:#FF453A}
+.col-new-btn{
+  display:flex;align-items:center;gap:10px;width:calc(100% - 32px);margin:4px 16px 16px;
+  padding:14px 16px;border-radius:20px;background:var(--sheet-card-bg);
+  color:#0A84FF;font-size:16px;font-weight:600;text-align:left;
 }
 
 /* Buscar no Livro */
-#searchSheet{z-index:140}
+#searchSheet{z-index:140;background:#F8F7F4;color:#111111}
+html[data-ui="dark"] #searchSheet{background:#1C1C1E;color:#F5F5F7}
 .search-results{padding:4px 16px 12px}
 .search-sec-hdr{display:flex;align-items:center;justify-content:space-between;padding:8px 0 6px;font-size:13px;font-weight:700;color:var(--ui-muted)}
 .search-sec-hdr button{color:#0A84FF;font-size:13px;font-weight:600}
@@ -1003,6 +1105,13 @@ input.ios-slider.is-dragging::-moz-range-thumb{
 .search-row .sr-top{display:flex;justify-content:space-between;font-size:12.5px;font-weight:700;color:var(--ui-muted)}
 .search-row .sr-txt{font-size:14.5px;line-height:1.4}
 .search-row mark{background:rgba(255,214,10,.45);color:inherit;border-radius:3px;padding:0 2px}
+.search-loading{display:flex;align-items:center;justify-content:center;gap:10px;padding:42px 24px;color:var(--ui-muted);font-size:15px}
+.spinner{
+  width:18px;height:18px;border-radius:999px;
+  border:2px solid var(--ui-divider);border-top-color:currentColor;
+  animation:spin .7s linear infinite;
+}
+@keyframes spin{to{transform:rotate(360deg)}}
 .search-dock{
   position:fixed;
   left:12px;right:12px;
@@ -1013,10 +1122,47 @@ input.ios-slider.is-dragging::-moz-range-thumb{
 }
 .search-capsule{
   flex:1;min-width:0;height:46px;border-radius:999px;
-  display:flex;align-items:center;gap:10px;padding:0 16px;
+  display:flex;align-items:center;gap:10px;padding:0 12px 0 16px;
 }
-.search-capsule input{flex:1;min-width:0;font-size:16px}
+.search-capsule input{flex:1;min-width:0;font-size:16px;color:var(--glass-fg);background:transparent}
 .search-capsule input::placeholder{color:var(--ui-muted)}
+.search-clear{
+  width:24px;height:24px;border-radius:999px;
+  display:inline-flex;align-items:center;justify-content:center;
+  background:var(--ui-surface);color:var(--glass-fg);flex:none;
+}
+
+/* Modal Liquid Glass customizado (substitui prompt/confirm nativos) */
+#modalBackdrop{
+  position:fixed;inset:0;z-index:210;
+  background:rgba(0,0,0,.38);
+  display:flex;align-items:center;justify-content:center;
+  padding:20px;
+  opacity:0;pointer-events:none;
+  transition:opacity 180ms ease;
+}
+#modalBackdrop.open{opacity:1;pointer-events:auto}
+#appModal{
+  width:100%;max-width:320px;
+  border-radius:26px;
+  padding:20px 18px 14px;
+  transform:scale(.94);
+  transition:transform 200ms var(--ease-out);
+}
+#modalBackdrop.open #appModal{transform:scale(1)}
+#modalTitle{font-size:17px;font-weight:700;text-align:center;margin:0 0 6px}
+#modalMsg{font-size:13.5px;color:var(--ui-muted);text-align:center;margin:0 0 14px;line-height:1.4}
+#modalInput{
+  width:100%;height:42px;border-radius:14px;
+  background:var(--ui-surface);color:var(--glass-fg);
+  padding:0 14px;font-size:15.5px;margin-bottom:14px;
+}
+#modalChips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+#modalChips button{padding:6px 12px;border-radius:999px;background:var(--ui-surface);font-size:13px;font-weight:500}
+.modal-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.modal-actions button{height:42px;border-radius:14px;font-size:15px;font-weight:600;background:var(--ui-surface);color:var(--glass-fg)}
+.modal-actions button.primary{background:#0A84FF;color:#FFFFFF}
+.modal-actions button.danger{background:#FF453A;color:#FFFFFF}
 
 /* Hover apenas em dispositivos com mouse real (evita :hover grudado no Safari iOS) */
 @media (hover: hover) and (pointer: fine){
@@ -1026,6 +1172,7 @@ input.ios-slider.is-dragging::-moz-range-thumb{
   .opt-cap button:hover{background:rgba(128,128,128,.14)}
   .opt-customize:hover{opacity:.88}
   .search-row:hover{background:var(--ui-surface)}
+  .col-row:hover,.font-row:hover{background:var(--ui-surface)}
 }
 </style>
 <script src="/_aistudio-iframe.js?v=b4dec409"></script></head>
@@ -1116,7 +1263,7 @@ input.ios-slider.is-dragging::-moz-range-thumb{
 
   <div id="rBot">
     <div style="width:44px;flex:none"></div>
-    <div id="scrubberWrap">
+    <div id="scrubberWrap" class="glass">
       <input id="bar" class="ios-slider" type="range" min="0" max="1" step="0.001" aria-label="Posição no livro">
       <div id="scrubberInfo"></div>
     </div>
@@ -1125,6 +1272,7 @@ input.ios-slider.is-dragging::-moz-range-thumb{
     </button>
   </div>
 
+  <button id="returnBtn" class="glass-btn glass-circle" type="button" hidden aria-label="Voltar à posição anterior">↩</button>
   <div id="scrubberBubble" class="glass"></div>
 </section>
 
@@ -1135,6 +1283,7 @@ input.ios-slider.is-dragging::-moz-range-thumb{
 <div id="readerPop" class="glass popover origin-bottom-right" role="menu" aria-label="Menu de leitura"></div>
 <div id="turnPop" class="glass popover" role="menu" aria-label="Transição de página"></div>
 <div id="appearPop" class="glass popover" role="menu" aria-label="Aparência"></div>
+<div id="colsPop" class="glass popover" role="menu" aria-label="Colunas"></div>
 
 <!-- ==================== TEMAS E AJUSTES ==================== -->
 <div id="sheetBackdrop"></div>
@@ -1200,37 +1349,59 @@ input.ios-slider.is-dragging::-moz-range-thumb{
   <div id="tocList" class="solid-body"></div>
 </div>
 
-<!-- ==================== PERSONALIZAR TEMA ==================== -->
-<div id="customize" class="solid-sheet" role="dialog" aria-label="Personalizar Tema">
+<!-- ==================== COLEÇÕES (OPACA, QUASE TELA CHEIA) ==================== -->
+<div id="collectionsSheet" class="solid-sheet near-full" role="dialog" aria-label="Coleções">
   <div class="solid-hdr">
-    <button id="custClose" class="solid-hdr-btn" type="button" aria-label="Cancelar personalização">
+    <button id="colEditBtn" class="solid-hdr-btn" style="width:auto;padding:0 14px;font-size:14px;font-weight:600" type="button">Editar</button>
+    <div class="solid-hdr-mid"><strong>Coleções</strong></div>
+    <button id="colCloseBtn" class="solid-hdr-btn" type="button" aria-label="Fechar Coleções">
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
     </button>
-    <div class="solid-hdr-mid"><strong>Personalizar Tema</strong></div>
-    <button id="custApply" class="solid-hdr-btn confirm" type="button" aria-label="Confirmar tema">
-      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
-    </button>
   </div>
-  <div class="solid-body">
+  <div id="colBody" class="solid-body"></div>
+</div>
+
+<!-- ==================== PERSONALIZAR TEMA ==================== -->
+<div id="customize" class="solid-sheet" role="dialog" aria-label="Personalizar Tema">
+  <div class="cust-top-zone">
+    <div class="solid-hdr">
+      <button id="custClose" class="solid-hdr-btn" type="button" aria-label="Cancelar personalização">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+      <div class="solid-hdr-mid"><strong>Personalizar Tema</strong></div>
+      <button id="custApply" class="solid-hdr-btn confirm" type="button" aria-label="Confirmar tema">
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
+      </button>
+    </div>
     <div id="custPreview" class="cust-preview">
       <div class="cust-preview-aa">Aa</div>
       <p id="custPreviewP" class="cust-preview-p"></p>
     </div>
-
+  </div>
+  <div class="solid-body cust-body-grouped">
     <div class="cust-group">
+      <button id="custFontBtn" class="cust-row" type="button" aria-label="Fonte">
+        <span class="cust-row-l">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V4h16v3M9 20h6M12 4v16"/></svg>
+          <span>Fonte</span>
+        </span>
+        <span class="cust-row-r"><span id="custFontVal">Original</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span>
+      </button>
       <div class="cust-row">
-        <span>Fonte</span>
-        <select id="custFont" aria-label="Fonte"></select>
-      </div>
-      <div class="cust-row">
-        <span>Texto em Negrito</span>
+        <span class="cust-row-l">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 4h8a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z"/><path d="M6 12h9a4 4 0 0 1 4 4 4 4 0 0 1-4 4H6z"/></svg>
+          <span>Texto em Negrito</span>
+        </span>
         <button id="custBold" class="cust-switch" type="button" role="switch" aria-checked="false" aria-label="Texto em Negrito"></button>
       </div>
     </div>
 
     <div class="cust-group">
       <div class="cust-row">
-        <span>Personalizar</span>
+        <span class="cust-row-l">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+          <span>Personalizar</span>
+        </span>
         <button id="custAccessToggle" class="cust-switch" type="button" role="switch" aria-checked="false" aria-label="Personalizar acessibilidade e layout"></button>
       </div>
       <div id="custSliders" hidden>
@@ -1254,22 +1425,36 @@ input.ios-slider.is-dragging::-moz-range-thumb{
     </div>
 
     <div class="cust-group">
+      <button id="custColsBtn" class="cust-row" type="button" aria-label="Colunas">
+        <span class="cust-row-l">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="7" height="16" rx="1"/><rect x="14" y="4" width="7" height="16" rx="1"/></svg>
+          <span>Colunas</span>
+        </span>
+        <span class="cust-row-r"><span id="custColsVal">Definir Automaticamente</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span>
+      </button>
       <div class="cust-row">
-        <span>Colunas</span>
-        <select id="custCols" aria-label="Colunas">
-          <option value="auto">Definir Automaticamente</option>
-          <option value="1">1</option>
-          <option value="2">2</option>
-        </select>
-      </div>
-      <div class="cust-row">
-        <span>Justificar o Texto</span>
-        <button id="custJustify" class="cust-switch" type="button" role="switch" aria-checked="true" aria-label="Justificar o Texto"></button>
+        <span class="cust-row-l">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+          <span>Justificar o Texto</span>
+        </span>
+        <button id="custJustify" class="cust-switch" type="button" role="switch" aria-checked="false" aria-label="Justificar o Texto"></button>
       </div>
     </div>
 
     <button id="custReset" class="cust-reset pressable" type="button">Redefinir Tema</button>
   </div>
+</div>
+
+<!-- ==================== SELETOR DE FONTE ==================== -->
+<div id="fontSheet" class="solid-sheet near-full" role="dialog" aria-label="Fonte">
+  <div class="solid-hdr">
+    <button id="fontCloseBtn" class="solid-hdr-btn" type="button" aria-label="Voltar">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+    </button>
+    <div class="solid-hdr-mid"><strong>Fonte</strong></div>
+    <div class="solid-hdr-spacer"></div>
+  </div>
+  <div id="fontListBody" class="solid-body"></div>
 </div>
 
 <!-- ==================== BUSCAR NO LIVRO ==================== -->
@@ -1283,11 +1468,28 @@ input.ios-slider.is-dragging::-moz-range-thumb{
   <div id="searchDock" class="search-dock">
     <div class="glass search-capsule">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-      <input id="searchInput" type="search" placeholder="Buscar no livro…" aria-label="Buscar texto no livro">
+      <input id="searchInput" type="search" placeholder="Neste livro" aria-label="Buscar texto no livro" autocomplete="off" autocorrect="off" spellcheck="false">
+      <button id="searchClearBtn" class="search-clear" type="button" hidden aria-label="Limpar busca">
+        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
     </div>
     <button id="searchClose" class="glass-btn glass-circle" type="button" aria-label="Fechar busca">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
     </button>
+  </div>
+</div>
+
+<!-- ==================== MODAL CUSTOMIZADO ==================== -->
+<div id="modalBackdrop" role="dialog" aria-modal="true" hidden>
+  <div id="appModal" class="glass">
+    <h3 id="modalTitle"></h3>
+    <p id="modalMsg" hidden></p>
+    <div id="modalChips" hidden></div>
+    <input id="modalInput" type="text" hidden autocomplete="off">
+    <div class="modal-actions">
+      <button id="modalCancel" type="button">Cancelar</button>
+      <button id="modalOk" class="primary" type="button">OK</button>
+    </div>
   </div>
 </div>
 
@@ -1391,38 +1593,38 @@ const THEMES = {
   Original: {
     font: '"New York", Georgia, serif', weight: 400, headingWeight: 700, lh: 1.48,
     margin: 24, ls: 0, ws: 0, forceDark: false,
-    light: { bg: '#FFFFFF', fg: '#111111', curl: '#F5F5F7', card: '#FFFFFF', cardFg: '#111111' },
-    dark:  { bg: '#000000', fg: '#E5E5E7', curl: '#242426', card: '#2C2C2E', cardFg: '#F2F2F7' },
+    light: { bg: '#FFFFFF', fg: '#111111', curl: '#FAF9F6', card: '#FFFFFF', cardFg: '#111111' },
+    dark:  { bg: '#000000', fg: '#E5E5E7', curl: '#2A2A2D', card: '#2C2C2E', cardFg: '#F2F2F7' },
   },
   Silencioso: {
     font: '"New York", "Iowan Old Style", Georgia, serif', weight: 400, headingWeight: 700, lh: 1.50,
     margin: 24, ls: 0, ws: 0, forceDark: true,
-    light: { bg: '#4A4A4E', fg: '#DCDCE0', curl: '#3D3D41', card: '#4A4A4E', cardFg: '#E5E5EA' },
-    dark:  { bg: '#1C1C1E', fg: '#B8B8BE', curl: '#252528', card: '#1C1C1E', cardFg: '#DCDCE0' },
+    light: { bg: '#4A4A4E', fg: '#DCDCE0', curl: '#2A2A2D', card: '#5E5E62', cardFg: 'rgba(255,255,255,0.72)', labelFg: 'rgba(255,255,255,0.85)' },
+    dark:  { bg: '#1C1C1E', fg: '#B8B8BE', curl: '#2A2A2D', card: '#1C1C1E', cardFg: '#DCDCE0' },
   },
   Papel: {
     font: '"Charter", "Palatino", Georgia, serif', weight: 400, headingWeight: 700, lh: 1.48,
     margin: 24, ls: 0, ws: 0, forceDark: false,
-    light: { bg: '#ECECEE', fg: '#1E1E20', curl: '#E2E2E6', card: '#ECECEE', cardFg: '#1E1E20' },
-    dark:  { bg: '#232326', fg: '#DCDCE0', curl: '#2B2B2F', card: '#323236', cardFg: '#E5E5EA' },
+    light: { bg: '#ECECEE', fg: '#1E1E20', curl: '#EFEFF1', card: '#ECECEE', cardFg: '#1E1E20' },
+    dark:  { bg: '#232326', fg: '#DCDCE0', curl: '#2A2A2D', card: '#323236', cardFg: '#E5E5EA' },
   },
   Negrito: {
     font: '-apple-system, "SF Pro Text", "Avenir Next", sans-serif', weight: 600, headingWeight: 700, lh: 1.44,
     margin: 24, ls: -0.01, ws: 0, forceDark: false,
-    light: { bg: '#FFFFFF', fg: '#000000', curl: '#F3F3F5', card: '#FFFFFF', cardFg: '#000000' },
-    dark:  { bg: '#0A0A0A', fg: '#F2F2F4', curl: '#202023', card: '#262629', cardFg: '#FFFFFF' },
+    light: { bg: '#FFFFFF', fg: '#000000', curl: '#FAF9F6', card: '#FFFFFF', cardFg: '#000000' },
+    dark:  { bg: '#0A0A0A', fg: '#F2F2F4', curl: '#2A2A2D', card: '#262629', cardFg: '#FFFFFF' },
   },
   Relaxante: {
     font: '"Canela", "Iowan Old Style", "Palatino", Georgia, serif', weight: 400, headingWeight: 700, lh: 1.55,
     margin: 24, ls: 0, ws: 0, forceDark: false,
-    light: { bg: '#F3EAD8', fg: '#382F24', curl: '#EFE5D1', card: '#F3EAD8', cardFg: '#382F24' },
-    dark:  { bg: '#28241E', fg: '#D5CBB8', curl: '#312C24', card: '#3A332A', cardFg: '#EFE6D5' },
+    light: { bg: '#F3EAD8', fg: '#382F24', curl: '#F5ECDA', card: '#F3EAD8', cardFg: '#382F24' },
+    dark:  { bg: '#28241E', fg: '#D5CBB8', curl: '#2A2A2D', card: '#3A332A', cardFg: '#EFE6D5' },
   },
   Foco: {
     font: '"Athelas", "Avenir Next", Georgia, serif', weight: 400, headingWeight: 700, lh: 1.66,
     margin: 30, ls: 0, ws: 0.04, forceDark: false,
-    light: { bg: '#FBF7EE', fg: '#1E1C18', curl: '#F1EBDD', card: '#FBF7EE', cardFg: '#1E1C18' },
-    dark:  { bg: '#22201C', fg: '#DDD7CC', curl: '#2C2924', card: '#33302A', cardFg: '#EAE4D9' },
+    light: { bg: '#FBF7EE', fg: '#1E1C18', curl: '#FCF8F0', card: '#FBF7EE', cardFg: '#1E1C18' },
+    dark:  { bg: '#22201C', fg: '#DDD7CC', curl: '#2A2A2D', card: '#33302A', cardFg: '#EAE4D9' },
   },
 }
 
@@ -1505,7 +1707,7 @@ function activeThemeSpec(name = prefs.theme) {
   const mgPct = access && typeof ov.mg === 'number' ? ov.mg : 0
   const baseMargin = Math.max(12, Math.round(base.margin * (1 + mgPct / 100)))
   const cols = ov.cols || 'auto' // auto | '1' | '2'
-  const justify = ov.justify !== undefined ? !!ov.justify : true
+  const justify = ov.justify !== undefined ? !!ov.justify : false
   return { name, base, pal, dark, font, weight, headingWeight: base.headingWeight, lh, cs, ws, baseMargin, mgPct, cols, justify }
 }
 const isScrolling = () => prefs.turn === 'scroll'
@@ -1524,6 +1726,9 @@ const iconGuide = () => `<svg width="16" height="16" viewBox="0 0 24 24" fill="n
 const iconTrash = () => `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>`
 const iconEdit = () => `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>`
 const iconDownload = () => `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>`
+const iconDoneCircle = () => `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="m8.5 12 2.5 2.5 4.5-5"/></svg>`
+const iconChevron = () => `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>`
+const iconPlus = () => `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>`
 
 function popItem(label, opts = {}) {
   const b = el('button', {
@@ -1616,25 +1821,97 @@ const syncCustMg = bindSliderDrag($('#custMg'))
 // Toast Liquid Glass
 // =========================================================
 let toastTimer = null
+function hideToast() {
+  clearTimeout(toastTimer)
+  toastTimer = null
+  $('#toast').classList.remove('show')
+}
 function showToast(msg) {
   const t = $('#toast')
   t.textContent = msg
   t.classList.add('show')
   clearTimeout(toastTimer)
-  toastTimer = setTimeout(() => t.classList.remove('show'), 1800)
+  toastTimer = setTimeout(() => t.classList.remove('show'), 1400)
 }
 
 // =========================================================
-// Gerenciador de popovers Liquid Glass (sem bolha preta)
+// Modal Liquid Glass customizado (sem prompt/confirm nativos)
 // =========================================================
-const ALL_POPS = ['#libMenuPop', '#collectionsPop', '#bookPop', '#readerPop', '#turnPop', '#appearPop']
+let modalResolver = null
+function closeModal(val = null) {
+  const bd = $('#modalBackdrop')
+  bd.classList.remove('open')
+  setTimeout(() => { if (!bd.classList.contains('open')) bd.hidden = true }, 180)
+  if (modalResolver) { const r = modalResolver; modalResolver = null; r(val) }
+}
+function openModalPrompt({ title, msg = '', placeholder = '', value = '', okLabel = 'Salvar', chips = [] }) {
+  return new Promise(resolve => {
+    modalResolver = resolve
+    const bd = $('#modalBackdrop'), inp = $('#modalInput'), msgEl = $('#modalMsg'), chipsEl = $('#modalChips'), okBtn = $('#modalOk')
+    $('#modalTitle').textContent = title
+    msgEl.textContent = msg
+    msgEl.hidden = !msg
+    inp.hidden = false
+    inp.value = value
+    inp.placeholder = placeholder
+    chipsEl.replaceChildren(...chips.map(c => el('button', { type: 'button', textContent: c, onclick: () => { inp.value = c; inp.focus() } })))
+    chipsEl.hidden = !chips.length
+    okBtn.className = 'primary'
+    okBtn.textContent = okLabel
+    bd.hidden = false
+    void bd.offsetWidth
+    bd.classList.add('open')
+    setTimeout(() => { inp.focus(); inp.select() }, 80)
+  })
+}
+function openModalConfirm({ title, msg = '', okLabel = 'Remover', danger = true }) {
+  return new Promise(resolve => {
+    modalResolver = resolve
+    const bd = $('#modalBackdrop'), msgEl = $('#modalMsg'), okBtn = $('#modalOk')
+    $('#modalTitle').textContent = title
+    msgEl.textContent = msg
+    msgEl.hidden = !msg
+    $('#modalInput').hidden = true
+    $('#modalChips').hidden = true
+    okBtn.className = danger ? 'danger' : 'primary'
+    okBtn.textContent = okLabel
+    bd.hidden = false
+    void bd.offsetWidth
+    bd.classList.add('open')
+  })
+}
+$('#modalCancel').onclick = () => closeModal(null)
+$('#modalOk').onclick = () => {
+  const inp = $('#modalInput')
+  closeModal(inp.hidden ? true : inp.value.trim())
+}
+$('#modalInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') { e.preventDefault(); $('#modalOk').click() }
+  else if (e.key === 'Escape') { e.preventDefault(); closeModal(null) }
+})
+$('#modalBackdrop').addEventListener('click', e => {
+  if (e.target === $('#modalBackdrop')) closeModal(null)
+})
+
+// =========================================================
+// Gerenciador de popovers Liquid Glass (sem bolha preta / ghosting)
+// =========================================================
+const ALL_POPS = ['#libMenuPop', '#collectionsPop', '#bookPop', '#readerPop', '#turnPop', '#appearPop', '#colsPop']
 let openPopEl = null
 let openPopAnchor = null
 
-function closePopovers() {
+function closePopovers(instant = false) {
   for (const sel of ALL_POPS) {
     const p = $(sel)
-    p.classList.remove('open')
+    if (!p) continue
+    if (instant) {
+      p.classList.add('instant-hide')
+      p.classList.remove('open')
+      void p.offsetWidth
+      p.classList.remove('instant-hide')
+    } else {
+      p.classList.remove('open')
+    }
   }
   openPopEl = null
   openPopAnchor = null
@@ -1694,7 +1971,8 @@ document.addEventListener('click', e => {
 const optSheet = $('#options')
 const sheetBackdrop = $('#sheetBackdrop')
 function openOptionsSheet() {
-  closePopovers()
+  closePopovers(true)
+  hideToast()
   renderThemeCards()
   syncOptionsDark()
   sheetBackdrop.classList.add('open')
@@ -1703,7 +1981,7 @@ function openOptionsSheet() {
   optSheet.classList.add('open')
 }
 function closeOptionsSheet() {
-  closePopovers()
+  closePopovers(true)
   optSheet.classList.remove('open')
   optSheet.style.transition = ''
   optSheet.style.transform = ''
@@ -1736,10 +2014,13 @@ $('#optDrag').addEventListener('pointerup', endOptDrag)
 $('#optDrag').addEventListener('pointercancel', endOptDrag)
 
 function openSolid(sel) {
-  closePopovers()
+  closePopovers(true)
+  hideToast()
+  if (sel === '#toc' || sel === '#searchSheet' || sel === '#customize') closeOptionsSheet()
   $(sel).classList.add('open')
 }
 function closeSolid(sel) {
+  closePopovers(true)
   $(sel).classList.remove('open')
 }
 
@@ -1851,14 +2132,55 @@ function sortedBooks(books) {
   return arr
 }
 
+const coverUrlCache = new Map() // bookId -> objectURL persistente (revogada apenas ao deletar o livro)
+function getCoverUrl(b) {
+  if (!b?.cover) return ''
+  let url = coverUrlCache.get(b.id)
+  if (!url) {
+    url = URL.createObjectURL(b.cover)
+    coverUrlCache.set(b.id, url)
+  }
+  return url
+}
+function revokeCoverUrl(id) {
+  const url = coverUrlCache.get(id)
+  if (url) {
+    URL.revokeObjectURL(url)
+    coverUrlCache.delete(id)
+  }
+}
+
+function makeCoverFallback(b) {
+  return el('div', { className: 'cover' }, el('span', { textContent: b.title || 'Sem título' }), el('small', { textContent: b.author || 'EPUB' }))
+}
+
 function makeCoverNode(b) {
   const wrap = el('div', { className: 'cover-wrap' })
   if (b.cover) {
-    const img = el('img', { className: 'cover', src: URL.createObjectURL(b.cover), alt: b.title || 'Capa' })
-    img.onload = () => URL.revokeObjectURL(img.src)
+    const img = el('img', { className: 'cover', src: getCoverUrl(b), alt: b.title || 'Capa' })
+    let retried = false
+    img.onerror = async () => {
+      if (retried) {
+        img.replaceWith(makeCoverFallback(b))
+        return
+      }
+      retried = true
+      try {
+        revokeCoverUrl(b.id)
+        const fresh = await db('readonly', s => s.get(b.id))
+        if (fresh?.cover) {
+          b.cover = fresh.cover
+          img.src = getCoverUrl(fresh)
+        } else {
+          img.replaceWith(makeCoverFallback(b))
+        }
+      } catch {
+        img.replaceWith(makeCoverFallback(b))
+      }
+    }
     wrap.append(img)
   } else {
-    wrap.append(el('div', { className: 'cover' }, el('span', { textContent: b.title || 'Sem título' }), el('small', { textContent: b.author || 'EPUB' })))
+    wrap.append(makeCoverFallback(b))
   }
   return wrap
 }
@@ -2018,8 +2340,7 @@ async function renderLibrary() {
     } else {
       titleEl.textContent = 'Biblioteca'
     }
-    subEl.hidden = !filtered.length
-    subEl.textContent = `${filtered.length} ${filtered.length === 1 ? 'livro' : 'livros'}`
+    subEl.hidden = true
   }
 
   $('#empty').hidden = !!filtered.length
@@ -2081,9 +2402,14 @@ function openBookPopover(b, anchor) {
     popItem('Adicionar à Coleção', {
       icon: iconFolder(),
       onclick: async () => {
-        closePopovers()
-        const existing = prefs.collections.join(', ')
-        const name = prompt(`Coleção (${existing}):`, '')?.trim()
+        closePopovers(true)
+        const name = await openModalPrompt({
+          title: 'Adicionar à Coleção',
+          msg: 'Escolha uma coleção existente ou digite um novo nome.',
+          placeholder: 'Ex.: Favoritos',
+          okLabel: 'Adicionar',
+          chips: prefs.collections,
+        })
         if (!name) return
         if (!prefs.collections.includes(name)) { prefs.collections.push(name); savePrefs() }
         const cols = new Set(b.collections || [])
@@ -2096,24 +2422,31 @@ function openBookPopover(b, anchor) {
       },
     }),
     popItem(isDone ? 'Marcar como Não Concluído' : 'Marcar como Concluído', {
-      icon: iconCheck(),
+      icon: iconDoneCircle(),
       onclick: async () => {
-        closePopovers()
+        closePopovers(true)
         b.done = !isDone
         if (b.done) b.doneAt = Date.now()
         else if ((b.fraction || 0) > 0.99) b.fraction = 0.98
         await saveBook(b)
+        showToast(b.done ? 'Marcado como concluído' : 'Marcado como não concluído')
         renderLibrary()
       },
     }),
     popItem('Renomear…', {
       icon: iconEdit(),
       onclick: async () => {
-        closePopovers()
-        const t = prompt('Novo nome', b.title || '')?.trim()
+        closePopovers(true)
+        const t = await openModalPrompt({
+          title: 'Renomear Livro',
+          value: b.title || '',
+          placeholder: 'Novo nome',
+          okLabel: 'Salvar',
+        })
         if (!t) return
         b.title = t
         await saveBook(b)
+        showToast('Título atualizado')
         renderLibrary()
       },
     }),
@@ -2122,9 +2455,17 @@ function openBookPopover(b, anchor) {
       icon: iconTrash(),
       danger: true,
       onclick: async () => {
-        closePopovers()
-        if (confirm(`Remover “${b.title}”?`)) {
+        closePopovers(true)
+        const ok = await openModalConfirm({
+          title: 'Remover livro?',
+          msg: `“${b.title}” será removido permanentemente deste dispositivo.`,
+          okLabel: 'Remover',
+          danger: true,
+        })
+        if (ok) {
           await deleteBook(b.id)
+          revokeCoverUrl(b.id)
+          showToast('Livro removido')
           renderLibrary()
         }
       },
@@ -2133,53 +2474,166 @@ function openBookPopover(b, anchor) {
   openPopover(pop, anchor, { alignRight: true })
 }
 
-function openCollectionsPopover(anchor) {
-  const pop = $('#collectionsPop')
-  const items = [
-    popItem('Livros', { icon: iconFolder(), checked: libFilter === 'all', onclick: () => { libFilter = 'all'; libTab = 'lib'; closePopovers(); renderLibrary() } }),
-    popItem('Quero Ler', { icon: iconWant(), checked: libFilter === 'want', onclick: () => { libFilter = 'want'; libTab = 'lib'; closePopovers(); renderLibrary() } }),
-    popItem('Concluídos', { icon: iconCheck(), checked: libFilter === 'done', onclick: () => { libFilter = 'done'; libTab = 'lib'; closePopovers(); renderLibrary() } }),
-  ]
-  const customCols = prefs.collections.filter(c => c !== 'Quero Ler')
-  if (customCols.length) {
-    items.push(el('div', { className: 'popover-sep' }))
-    for (const c of customCols) {
-      items.push(popItem(c, { icon: iconFolder(), checked: libFilter === `col:${c}`, onclick: () => { libFilter = `col:${c}`; libTab = 'lib'; closePopovers(); renderLibrary() } }))
+let colEditing = false
+function countBooksForFilter(f) {
+  if (f === 'all') return libBooksCache.length
+  if (f === 'want') return libBooksCache.filter(b => b.wantToRead || (b.collections || []).includes('Quero Ler')).length
+  if (f === 'done') return libBooksCache.filter(b => b.done || (b.fraction || 0) > 0.99).length
+  if (f.startsWith('col:')) {
+    const col = f.slice(4)
+    return libBooksCache.filter(b => (b.collections || []).includes(col)).length
+  }
+  return 0
+}
+function makeColRow(label, filterKey, iconHtml, isCustom = false, customName = '') {
+  const row = el('div', { className: 'col-row' })
+  const left = el('button', {
+    type: 'button',
+    className: 'col-row-l',
+    onclick: () => {
+      if (colEditing) return
+      libFilter = filterKey
+      libTab = 'lib'
+      closeSolid('#collectionsSheet')
+      renderLibrary()
+    },
+  })
+  const ic = document.createElement('span')
+  ic.innerHTML = iconHtml
+  ic.style.display = 'inline-flex'
+  left.append(ic, el('span', { textContent: label }))
+
+  const right = el('div', { className: 'col-row-r' })
+  if (colEditing && isCustom) {
+    const acts = el('div', { className: 'col-edit-actions' },
+      el('button', {
+        type: 'button', textContent: 'Renomear',
+        onclick: async () => {
+          const next = await openModalPrompt({ title: 'Renomear Coleção', value: customName, placeholder: 'Nome da coleção', okLabel: 'Salvar' })
+          if (!next || next === customName) return
+          if (!prefs.collections.includes(next)) {
+            prefs.collections = prefs.collections.map(c => c === customName ? next : c)
+            savePrefs()
+          }
+          for (const b of libBooksCache) {
+            if ((b.collections || []).includes(customName)) {
+              b.collections = [...new Set(b.collections.map(c => c === customName ? next : c))]
+              await saveBook(b)
+            }
+          }
+          if (libFilter === `col:${customName}`) libFilter = `col:${next}`
+          renderCollectionsSheet()
+          renderLibrary()
+        },
+      }),
+      el('button', {
+        type: 'button', className: 'danger', textContent: 'Apagar',
+        onclick: async () => {
+          const ok = await openModalConfirm({ title: 'Apagar coleção?', msg: `A coleção “${customName}” será removida (os livros serão mantidos).`, okLabel: 'Apagar', danger: true })
+          if (!ok) return
+          prefs.collections = prefs.collections.filter(c => c !== customName)
+          savePrefs()
+          for (const b of libBooksCache) {
+            if ((b.collections || []).includes(customName)) {
+              b.collections = b.collections.filter(c => c !== customName)
+              await saveBook(b)
+            }
+          }
+          if (libFilter === `col:${customName}`) libFilter = 'all'
+          renderCollectionsSheet()
+          renderLibrary()
+        },
+      }),
+    )
+    right.append(acts)
+  } else {
+    right.append(el('span', { textContent: String(countBooksForFilter(filterKey)) }))
+    if (libFilter === filterKey) {
+      const ck = document.createElement('span')
+      ck.innerHTML = iconCheck()
+      ck.style.color = '#0A84FF'
+      ck.style.display = 'inline-flex'
+      right.append(ck)
+    } else {
+      const ch = document.createElement('span')
+      ch.innerHTML = iconChevron()
+      ch.style.display = 'inline-flex'
+      right.append(ch)
     }
   }
-  items.push(el('div', { className: 'popover-sep' }))
-  items.push(popItem('+ Nova Coleção…', {
-    onclick: () => {
-      closePopovers()
-      const name = prompt('Nome da nova coleção:')?.trim()
+  row.append(left, right)
+  return row
+}
+function renderCollectionsSheet() {
+  $('#colEditBtn').textContent = colEditing ? 'OK' : 'Editar'
+  const body = $('#colBody')
+  const baseGroup = el('div', { className: 'col-group' },
+    makeColRow('Livros', 'all', iconFolder()),
+    makeColRow('Quero Ler', 'want', iconWant()),
+    makeColRow('Concluídos', 'done', iconDoneCircle()),
+  )
+  const nodes = [baseGroup]
+  const customCols = prefs.collections.filter(c => c !== 'Quero Ler')
+  if (customCols.length) {
+    nodes.push(el('div', { className: 'col-group' }, ...customCols.map(c => makeColRow(c, `col:${c}`, iconFolder(), true, c))))
+  }
+  const addBtn = el('button', {
+    className: 'col-new-btn',
+    type: 'button',
+    onclick: async () => {
+      const name = await openModalPrompt({
+        title: 'Nova Coleção',
+        placeholder: 'Ex.: Ficção Científica',
+        okLabel: 'Criar',
+      })
       if (!name) return
       if (!prefs.collections.includes(name)) { prefs.collections.push(name); savePrefs() }
       libFilter = `col:${name}`
       libTab = 'lib'
+      renderCollectionsSheet()
       renderLibrary()
+      showToast(`Coleção “${name}” criada`)
     },
-  }))
-  pop.replaceChildren(...items)
-  openPopover(pop, anchor, { alignRight: false })
+  })
+  const ic = document.createElement('span')
+  ic.innerHTML = iconPlus()
+  ic.style.display = 'inline-flex'
+  addBtn.append(ic, el('span', { textContent: 'Nova Coleção…' }))
+  nodes.push(addBtn)
+  body.replaceChildren(...nodes)
 }
+function openCollectionsSheet() {
+  colEditing = false
+  renderCollectionsSheet()
+  openSolid('#collectionsSheet')
+}
+$('#colCloseBtn').onclick = () => closeSolid('#collectionsSheet')
+$('#colEditBtn').onclick = () => { colEditing = !colEditing; renderCollectionsSheet() }
 
 function openLibMenuPopover(anchor) {
   const pop = $('#libMenuPop')
   pop.replaceChildren(
     popItem(selecting ? 'Concluir Seleção' : 'Selecionar', {
       icon: iconCheck(),
-      onclick: () => { selecting = !selecting; if (!selecting) selectedIds.clear(); closePopovers(); renderLibrary() },
+      onclick: () => { selecting = !selecting; if (!selecting) selectedIds.clear(); closePopovers(true); renderLibrary() },
     }),
-    popItem(prefs.view === 'grid' ? 'Lista' : 'Grade', {
-      icon: prefs.view === 'grid' ? iconList() : iconGrid(),
-      onclick: () => { prefs.view = prefs.view === 'grid' ? 'list' : 'grid'; savePrefs(); closePopovers(); renderLibrary() },
+    el('div', { className: 'popover-sep' }),
+    popItem('Grade', {
+      icon: iconGrid(),
+      checked: prefs.view === 'grid',
+      onclick: () => { prefs.view = 'grid'; savePrefs(); closePopovers(true); renderLibrary() },
+    }),
+    popItem('Lista', {
+      icon: iconList(),
+      checked: prefs.view === 'list',
+      onclick: () => { prefs.view = 'list'; savePrefs(); closePopovers(true); renderLibrary() },
     }),
     el('div', { className: 'popover-sep' }),
     el('div', { className: 'popover-head', textContent: 'Ordenar por…' }),
-    popItem('Recentes', { checked: prefs.sort === 'recent', onclick: () => { prefs.sort = 'recent'; savePrefs(); closePopovers(); renderLibrary() } }),
-    popItem('Título', { checked: prefs.sort === 'title', onclick: () => { prefs.sort = 'title'; savePrefs(); closePopovers(); renderLibrary() } }),
-    popItem('Autoria', { checked: prefs.sort === 'author', onclick: () => { prefs.sort = 'author'; savePrefs(); closePopovers(); renderLibrary() } }),
-    popItem('Manual', { checked: prefs.sort === 'manual', onclick: () => { prefs.sort = 'manual'; savePrefs(); closePopovers(); renderLibrary() } }),
+    popItem('Recentes', { checked: prefs.sort === 'recent', onclick: () => { prefs.sort = 'recent'; savePrefs(); closePopovers(true); renderLibrary() } }),
+    popItem('Título', { checked: prefs.sort === 'title', onclick: () => { prefs.sort = 'title'; savePrefs(); closePopovers(true); renderLibrary() } }),
+    popItem('Autoria', { checked: prefs.sort === 'author', onclick: () => { prefs.sort = 'author'; savePrefs(); closePopovers(true); renderLibrary() } }),
+    popItem('Manual', { checked: prefs.sort === 'manual', onclick: () => { prefs.sort = 'manual'; savePrefs(); closePopovers(true); renderLibrary() } }),
     el('div', { className: 'popover-sep' }),
     el('div', { className: 'popover-head', textContent: 'Exportar App' }),
     popItem('Baixar HTML único', { icon: iconDownload(), onclick: downloadSingleHtml }),
@@ -2188,20 +2642,30 @@ function openLibMenuPopover(anchor) {
   openPopover(pop, anchor, { alignRight: true })
 }
 
-$('#collectionsBtn').onclick = e => openCollectionsPopover(e.currentTarget)
+$('#collectionsBtn').onclick = () => openCollectionsSheet()
 $('#libMenuBtn').onclick = e => openLibMenuPopover(e.currentTarget)
 $('#add').onclick = () => $('#file').click()
-$('#tabHome').onclick = () => { libTab = 'home'; renderLibrary() }
-$('#tabLib').onclick = () => { libTab = 'lib'; renderLibrary() }
-$('#tabSearch').onclick = () => { libTab = 'search'; renderLibrary(); setTimeout(() => $('#libSearchInput').focus(), 40) }
+$('#tabHome').onclick = () => { hideToast(); libTab = 'home'; renderLibrary() }
+$('#tabLib').onclick = () => { hideToast(); libTab = 'lib'; renderLibrary() }
+$('#tabSearch').onclick = () => { hideToast(); libTab = 'search'; renderLibrary(); setTimeout(() => $('#libSearchInput').focus(), 40) }
 $('#libSearchInput').oninput = () => renderLibrary()
 $('#libSelDone').onclick = () => { selecting = false; selectedIds.clear(); renderLibrary() }
 $('#libSelDelete').onclick = async () => {
   if (!selectedIds.size) return
-  if (!confirm(`Remover ${selectedIds.size} ${selectedIds.size === 1 ? 'livro' : 'livros'}?`)) return
-  for (const id of selectedIds) await deleteBook(id)
+  const ok = await openModalConfirm({
+    title: 'Remover selecionados?',
+    msg: `Remover ${selectedIds.size} ${selectedIds.size === 1 ? 'livro' : 'livros'} deste dispositivo?`,
+    okLabel: 'Remover',
+    danger: true,
+  })
+  if (!ok) return
+  for (const id of selectedIds) {
+    await deleteBook(id)
+    revokeCoverUrl(id)
+  }
   selectedIds.clear()
   selecting = false
+  showToast('Livros removidos')
   renderLibrary()
 }
 
@@ -2260,14 +2724,26 @@ let scrollLo = 0, scrollHi = 0, scrollLoading = false, scrollGen = 0
 let vscrollHideTimer = 0, vscrollRaf = 0, vDragging = false
 let guideDragging = false
 
+let lastJumpOrigin = null
+
+function showReturnBtn(fromAnchor) {
+  if (!fromAnchor) return
+  lastJumpOrigin = { chapterIndex: fromAnchor.chapterIndex, charOffsetInChapter: fromAnchor.charOffsetInChapter, globalCharOffset: fromAnchor.globalCharOffset }
+  $('#returnBtn').hidden = false
+}
+function hideReturnBtn() {
+  lastJumpOrigin = null
+  $('#returnBtn').hidden = true
+}
+
 function makeLayoutKey(spec) {
-  return `${spec.font}|${prefs.size}|${spec.lh}|${spec.cs}|${spec.ws}|${spec.mgPct}|${spec.cols}|${spec.justify}|${W}x${hostH}`
+  return `${rec?.id || ''}|${spec.font}|${prefs.size}|${spec.lh}|${spec.cs}|${spec.ws}|${spec.mgPct}|${spec.cols}|${spec.justify}|${W}x${hostH}`
 }
 
 function getPageState() {
   if (!pageCache.has(layoutKey)) {
     const baseCpp = clamp(1850 * (342 / Math.max(200, textW)) * (hostH / 760) * Math.pow(19 / prefs.size, 1.55) * (1.5 / Math.max(1, activeThemeSpec().lh)), 450, 5000)
-    pageCache.set(layoutKey, { counts: sizes.map(s => s ? Math.max(1, Math.round(s / baseCpp)) : 0), measured: new Set(), cpp: baseCpp })
+    pageCache.set(layoutKey, { counts: sizes.map((s, idx) => s ? (idx === 0 && chapCache.has(0) ? 1 : Math.max(1, Math.round(s / baseCpp))) : 0), measured: new Set(), baseCpp, cpp: baseCpp })
   }
   return pageCache.get(layoutKey)
 }
@@ -2275,9 +2751,12 @@ function getPageState() {
 function recalibratePageState(chapterIndex, realPages) {
   const st = getPageState()
   if (!sizes[chapterIndex] || !realPages) return
-  st.counts[chapterIndex] = realPages
+  const safePages = Math.max(1, realPages)
+  const changed = st.counts[chapterIndex] !== safePages
+  st.counts[chapterIndex] = safePages
   st.measured.add(chapterIndex)
-  // Só recalibra capítulos ainda NÃO medidos usando densidade real média
+  if (!changed) return
+  // Recalibragem suave e determinística (limita saltos bruscos no total de páginas)
   let sumChars = 0, sumPages = 0
   for (const idx of st.measured) {
     if (st.counts[idx] >= 2 && sizes[idx] > 400) {
@@ -2285,8 +2764,8 @@ function recalibratePageState(chapterIndex, realPages) {
       sumPages += st.counts[idx]
     }
   }
-  if (sumPages >= 3) {
-    st.cpp = sumChars / sumPages
+  if (sumPages >= 4 && st.measured.size <= 3) {
+    st.cpp = clamp(sumChars / sumPages, st.baseCpp * 0.72, st.baseCpp * 1.38)
     for (let i = 0; i < sizes.length; i++) {
       if (!st.measured.has(i) && sizes[i]) {
         st.counts[i] = Math.max(1, Math.round(sizes[i] / st.cpp))
@@ -2416,23 +2895,29 @@ function chapterContent(i) {
 function getColMetrics() {
   const sp = activeThemeSpec()
   const useTwo = sp.cols === '2' || (sp.cols === 'auto' && textW >= 680)
-  const colGap = useTwo ? 36 : 2 * marginX
-  const colWidth = useTwo ? Math.floor((textW - colGap) / 2) : textW
+  const colGap = useTwo ? (W < 520 ? 24 : 36) : 2 * marginX
+  const colWidth = useTwo ? Math.max(120, Math.floor((textW - colGap) / 2)) : textW
   const shift = useTwo ? 2 * (colWidth + colGap) : textW + 2 * marginX
   return { useTwo, colGap, colWidth, shift }
 }
 
 function buildChapterCss(isScrollMode = false) {
   const sp = activeThemeSpec()
-  const { colGap, colWidth } = getColMetrics()
+  const { useTwo, colGap, colWidth } = getColMetrics()
+  const hostRule = isScrollMode
+    ? `:host{display:block!important;position:relative!important;color:${sp.pal.fg};width:100%;height:auto!important;max-height:none!important;overflow:visible!important;transform:none!important;clip-path:none!important}`
+    : `:host{display:block;color:${sp.pal.fg}}`
   const flowRule = isScrollMode
-    ? `.flow{width:${textW}px;margin:0 auto;padding:0 0 56px}`
+    ? `.flow{position:relative!important;display:block!important;width:${textW}px;height:auto!important;max-height:none!important;margin:0 auto;padding:0 0 28px;column-count:auto!important;column-width:auto!important;column-gap:0!important;transform:none!important;clip-path:none!important;overflow:visible!important}`
     : `.flow{width:${textW}px;height:${hostH}px;margin:0 ${marginX}px;column-width:${colWidth}px;column-gap:${colGap}px;column-fill:auto;--h:${hostH}px}`
+  const imgMaxH = isScrollMode ? '72vh' : 'var(--h,78vh)'
+  const colFontScale = !isScrollMode && useTwo && W < 520 ? Math.max(11, Math.round(prefs.size * 0.80)) : prefs.size
   return el('style', {
-    textContent: `:host{display:block;color:${sp.pal.fg};width:100%;height:100%}
+    textContent: `*,*::before,*::after{box-sizing:border-box}
+${hostRule}
 ${flowRule}
 .c{
-  font:${sp.weight} ${prefs.size}px/${sp.lh} ${sp.font};
+  font:${sp.weight} ${colFontScale}px/${sp.lh} ${sp.font};
   letter-spacing:${sp.cs}em;
   word-spacing:${sp.ws}em;
   overflow-wrap:break-word;
@@ -2442,9 +2927,9 @@ ${flowRule}
 .c p{margin:0 0 .32em;text-indent:${sp.justify ? '1.3em' : '0'};text-align:${sp.justify ? 'justify' : 'left'}}
 .c h1,.c h2,.c h3,.c h4{text-align:center;text-indent:0;font-weight:${sp.headingWeight}!important;line-height:1.25!important;margin:.6em 0 .5em}
 .c a{text-decoration:none}
-.c img,.c svg{max-width:100%;max-height:var(--h,78vh);object-fit:contain;break-inside:avoid}
-.c svg:has(image){width:100%;height:var(--h,78vh)}
-.c.is-cover{height:${isScrollMode ? 'auto' : 'var(--h,100%)'};display:flex!important;align-items:center;justify-content:center;overflow:hidden;${isScrollMode ? 'padding:12px 0 32px' : ''}}
+.c img,.c svg{max-width:100%;max-height:${imgMaxH};object-fit:contain;break-inside:avoid}
+.c svg:has(image){width:100%;height:${imgMaxH}}
+.c.is-cover{height:${isScrollMode ? 'auto' : 'var(--h,100%)'};display:flex!important;align-items:center;justify-content:center;overflow:hidden;${isScrollMode ? 'padding:12px 0 32px' : 'column-span:all'}}
 .c.is-cover p,.c.is-cover div{margin:0!important;text-indent:0!important;display:flex;align-items:center;justify-content:center;height:${isScrollMode ? 'auto' : '100%'};width:100%}
 .c.is-cover img,.c.is-cover svg{max-width:100%;max-height:${isScrollMode ? '70vh' : '100%'};width:auto;height:auto;object-fit:contain}`,
   })
@@ -2499,11 +2984,12 @@ function calcLayoutDims() {
   H = stage.clientHeight || window.innerHeight
   const sat = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat')) || 0
   const sab = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sab')) || 0
-  // Usa altura real medida se camada existir
   const tmpHostH = curLayer?._host?.clientHeight
-  hostH = tmpHostH && tmpHostH > 100 ? tmpHostH : Math.max(200, H - sat - sab - 68)
-  const maxMeasure = sp.cols === '2' ? 920 : 680
-  marginX = Math.max(sp.baseMargin, Math.round((W - maxMeasure) / 2))
+  hostH = tmpHostH && tmpHostH > 100 ? tmpHostH : Math.max(200, H - sat - sab - 116)
+  const useTwo = sp.cols === '2' || (sp.cols === 'auto' && W >= 720)
+  const maxMeasure = useTwo ? 920 : 680
+  const effBase = useTwo && W < 520 ? Math.min(sp.baseMargin, 16) : sp.baseMargin
+  marginX = Math.max(effBase, Math.round((W - maxMeasure) / 2))
   textW = Math.max(220, W - 2 * marginX)
   layoutKey = makeLayoutKey(sp)
   layoutVer++
@@ -2511,15 +2997,15 @@ function calcLayoutDims() {
 
 async function renderLayer(layer, ci, pageIndex) {
   if (ci < 0 || ci >= book.sections.length) return false
-  const { colGap, shift } = getColMetrics()
+  const { shift } = getColMetrics()
   if (layer._key !== `${ci}:${layoutVer}`) {
     const content = (await chapterContent(ci)).cloneNode(true)
+    const isCover = !!content.querySelector('.c.is-cover')
     const flow = el('div', { className: 'flow' }, content)
     layer._sr.replaceChildren(flow, buildChapterCss(false))
     layer._flow = flow
-    // Aguarda decodificação real de imagens (capa sem piscar!)
     await Promise.all([...flow.querySelectorAll('img')].map(img => img.decode ? img.decode().catch(() => {}) : Promise.resolve()))
-    const nPages = Math.max(1, Math.round((flow.scrollWidth + colGap) / shift))
+    const nPages = isCover ? 1 : Math.max(1, Math.ceil((flow.scrollWidth - 4) / Math.max(1, shift)))
     layer._n = nPages
     layer._key = `${ci}:${layoutVer}`
     recalibratePageState(ci, nPages)
@@ -2682,7 +3168,7 @@ function applyCurlFrame(topLayer, baseLayer, rawX, rawY, startY, allowOffscreen 
   topLayer.style.opacity = '1'
   topLayer.style.willChange = 'clip-path'
 
-  if (!g.active) {
+  if (!g.active || g.progress <= 0.01 || g.progress >= 0.99) {
     topLayer.style.clipPath = ''
     topLayer.style.webkitClipPath = ''
     cn.shadowBase.hidden = true
@@ -2704,22 +3190,22 @@ function applyCurlFrame(topLayer, baseLayer, rawX, rawY, startY, allowOffscreen 
   cn.shadowBase.hidden = false
   cn.shadowBase.style.transform = `translate3d(${g.mx.toFixed(1)}px,${(g.my - baseHalfH).toFixed(1)}px,0) rotate(${(deg + 180).toFixed(2)}deg)`
   cn.shadowBase.style.opacity = String(clamp(sinP * (dark ? 0.72 : 1)))
-  cn.shadowBase.style.background = `linear-gradient(90deg, rgba(0,0,0,${dark ? 0.34 : 0.24}) 0px, rgba(0,0,0,${dark ? 0.12 : 0.08}) 26px, rgba(0,0,0,0) 72px)`
+  cn.shadowBase.style.background = `linear-gradient(90deg, rgba(0,0,0,${dark ? 0.28 : 0.18}) 0px, rgba(0,0,0,${dark ? 0.10 : 0.06}) 24px, rgba(0,0,0,0) 64px)`
 
   // Camada 3.5: sombra projetada pela folha elevada sobre a página atual (direção +u)
   cn.shadowFront.hidden = false
   cn.shadowFront.style.transform = `translate3d(${(g.mx - 64).toFixed(1)}px,${(g.my - baseHalfH).toFixed(1)}px,0) rotate(${(deg + 180).toFixed(2)}deg)`
-  cn.shadowFront.style.opacity = String(clamp(sinP * (dark ? 0.55 : 0.75)))
-  cn.shadowFront.style.background = `linear-gradient(270deg, rgba(0,0,0,0.16) 0px, rgba(0,0,0,0.05) 20px, rgba(0,0,0,0) 64px)`
+  cn.shadowFront.style.opacity = String(clamp(sinP * (dark ? 0.50 : 0.68)))
+  cn.shadowFront.style.background = `linear-gradient(270deg, rgba(0,0,0,0.14) 0px, rgba(0,0,0,0.04) 20px, rgba(0,0,0,0) 64px)`
 
-  // Camada 4: verso espelhado da folha dobrada com vazamento sutil + brilho especular
+  // Camada 4: verso espelhado da folha dobrada com papel do tema + brilho especular
   cn.backWrap.hidden = false
   cn.backSheet.style.willChange = 'transform, clip-path'
   cn.backSheet.style.clipPath = bp
   cn.backSheet.style.webkitClipPath = bp
   cn.backSheet.style.transform = g.matrix
   cn.backCrease.style.transform = `translate3d(${g.mx.toFixed(1)}px,${(g.my - baseHalfH).toFixed(1)}px,0) rotate(${(deg + 180).toFixed(2)}deg)`
-  cn.backCrease.style.background = `linear-gradient(90deg, rgba(0,0,0,0.10) 0px, rgba(255,255,255,${dark ? 0.16 : 0.30}) 16px, rgba(0,0,0,0.07) 46px, rgba(0,0,0,0) 110px)`
+  cn.backCrease.style.background = `linear-gradient(90deg, rgba(0,0,0,0.08) 0px, rgba(255,255,255,${dark ? 0.14 : 0.34}) 12px, rgba(0,0,0,0.05) 48px, rgba(0,0,0,0) 96px)`
   return g
 }
 
@@ -2810,13 +3296,28 @@ function commitAnchorFromLayer(layer) {
   updateUIReadout(anchor)
 }
 
+async function isEmptySection(ci) {
+  try {
+    const content = await chapterContent(ci)
+    const txt = (content.textContent || '').trim()
+    const hasMedia = !!content.querySelector('img, svg, picture, image')
+    return !txt && !hasMedia
+  } catch {
+    return false
+  }
+}
+
 async function prepareAdjacent(d) {
   let ci = curLayer._i
   let pi = curLayer._p + d
   if (pi < 0 || pi >= curLayer._n) {
-    do ci += d
-    while (book.sections[ci]?.linear === 'no')
-    if (!book.sections[ci]) return false
+    do {
+      ci += d
+      if (!book.sections[ci]) return false
+      if (book.sections[ci]?.linear === 'no') continue
+      if (await isEmptySection(ci)) continue
+      break
+    } while (true)
     pi = d > 0 ? 0 : -1
   }
   await renderLayer(nxtLayer, ci, pi)
@@ -2874,30 +3375,37 @@ async function makeScrollChapter(ci) {
   const content = (await chapterContent(ci)).cloneNode(true)
   const flow = el('div', { className: 'flow' }, content)
   sr.replaceChildren(flow, buildChapterCss(true))
+  await Promise.all([...flow.querySelectorAll('img')].map(img => img.decode ? img.decode().catch(() => {}) : Promise.resolve()))
   return wrap
 }
 
 async function startScrollAt(a) {
   const g = ++scrollGen
   scrollLoading = true
+  cancelAnim()
+  resetStageStyles()
   stage.hidden = true
   scrollBox.hidden = false
+  scrollBox.replaceChildren()
   $('#scrollFadeTop').hidden = false
   $('#scrollFadeBot').hidden = false
   $('#scrollHeader').hidden = false
   $('#scrollFooter').hidden = false
+  $('#scrubberBubble').classList.remove('show')
   readerEl.classList.add('is-scroll')
 
-  const ci = clamp(a.chapterIndex, 0, Math.max(0, sizes.length - 1))
+  let ci = clamp(a.chapterIndex, 0, Math.max(0, sizes.length - 1))
   const ch = await makeScrollChapter(ci)
   if (g !== scrollGen) return
   scrollBox.replaceChildren(ch)
   scrollLo = scrollHi = ci
   const f = sizes[ci] ? clamp(a.charOffsetInChapter / sizes[ci], 0, 0.999) : 0
-  scrollBox.scrollTop = Math.max(0, ch.offsetTop - 60 + f * ch.offsetHeight)
+  scrollBox.scrollTop = Math.max(0, ch.offsetTop - 64 + f * ch.offsetHeight)
   scrollLoading = false
   await fillScroll()
   updateScrollPosition()
+  updateVThumb()
+  showVScroll()
 }
 
 async function fillScroll() {
@@ -3059,6 +3567,7 @@ async function jumpToHref(ci, id) {
   }
   await renderLayer(curLayer, ci, p)
   finishTurn(false)
+  commitAnchorFromLayer(curLayer)
 }
 
 // =========================================================
@@ -3069,10 +3578,13 @@ async function openBook(b) {
   rec.bookmarks = Array.isArray(rec.bookmarks) ? rec.bookmarks : []
   rec.highlights = Array.isArray(rec.highlights) ? rec.highlights : []
   busy = true
-  closePopovers()
+  hideToast()
+  hideReturnBtn()
+  closePopovers(true)
   closeOptionsSheet()
   $('#lib').hidden = true
   $('#tabbar').hidden = true
+  document.body.classList.add('reading')
   readerEl.classList.remove('hidden-view', 'show-ui')
   $('#remPill').textContent = 'Abrindo…'
   try {
@@ -3098,7 +3610,7 @@ async function openBook(b) {
     busy = false
   } catch (err) {
     console.error(err)
-    alert('Não consegui abrir este livro.')
+    await openModalConfirm({ title: 'Erro ao abrir livro', msg: 'Não consegui abrir este EPUB. Verifique se ele não possui DRM.', okLabel: 'OK', danger: false })
     closeReader()
   }
 }
@@ -3106,10 +3618,13 @@ async function openBook(b) {
 function closeReader() {
   cancelAnim()
   scrollGen++
-  closePopovers()
+  hideToast()
+  hideReturnBtn()
+  closePopovers(true)
   closeOptionsSheet()
   closeSolid('#toc')
   closeSolid('#customize')
+  closeSolid('#fontSheet')
   closeSolid('#searchSheet')
   scrollBox.hidden = true
   scrollBox.replaceChildren()
@@ -3119,6 +3634,7 @@ function closeReader() {
   busy = false
   readerEl.classList.add('hidden-view')
   readerEl.classList.remove('show-ui', 'is-scroll')
+  document.body.classList.remove('reading')
   $('#lib').hidden = false
   $('#tabbar').hidden = false
   if (rec) saveBook(rec).then(renderLibrary)
@@ -3255,7 +3771,7 @@ scrollBox.addEventListener('click', e => {
 let wheelAcc = 0, wheelLock = false, wheelIdle = 0
 addEventListener('wheel', e => {
   if (readerEl.classList.contains('hidden-view') || isScrolling() || openPopEl || optSheet.classList.contains('open')) return
-  if ($('#toc').classList.contains('open') || $('#customize').classList.contains('open') || $('#searchSheet').classList.contains('open')) return
+  if ($('#toc').classList.contains('open') || $('#customize').classList.contains('open') || $('#fontSheet').classList.contains('open') || $('#searchSheet').classList.contains('open') || $('#collectionsSheet').classList.contains('open') || !$('#modalBackdrop').hidden) return
   clearTimeout(wheelIdle)
   wheelIdle = setTimeout(() => { wheelAcc = 0; wheelLock = false }, 220)
   wheelAcc += Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY
@@ -3264,7 +3780,10 @@ addEventListener('wheel', e => {
 
 addEventListener('keydown', e => {
   if (e.key === 'Escape') {
-    if (openPopEl) closePopovers()
+    if (!$('#modalBackdrop').hidden) closeModal(null)
+    else if (openPopEl) closePopovers()
+    else if ($('#fontSheet').classList.contains('open')) closeSolid('#fontSheet')
+    else if ($('#collectionsSheet').classList.contains('open')) closeSolid('#collectionsSheet')
     else if (optSheet.classList.contains('open')) closeOptionsSheet()
     else if ($('#customize').classList.contains('open')) closeSolid('#customize')
     else if ($('#searchSheet').classList.contains('open')) closeSolid('#searchSheet')
@@ -3272,7 +3791,7 @@ addEventListener('keydown', e => {
     return
   }
   if (readerEl.classList.contains('hidden-view')) return
-  if ($('#searchSheet').classList.contains('open') || $('#toc').classList.contains('open') || $('#customize').classList.contains('open')) return
+  if ($('#searchSheet').classList.contains('open') || $('#toc').classList.contains('open') || $('#customize').classList.contains('open') || $('#fontSheet').classList.contains('open') || !$('#modalBackdrop').hidden) return
   const d = ['ArrowRight', 'PageDown', ' '].includes(e.key) ? 1 : ['ArrowLeft', 'PageUp'].includes(e.key) ? -1 : 0
   if (d) { e.preventDefault(); turnPage(d) }
 })
@@ -3339,9 +3858,11 @@ function syncOptionsDark() {
   for (const card of $('#themes').children) {
     const tName = card.dataset.theme
     const spec = THEMES[tName]
-    const sw = dark || spec.forceDark ? spec.dark : spec.light
+    const sw = dark ? spec.dark : spec.light
     card.style.background = sw.card
     card.style.color = sw.cardFg
+    const lbl = card.querySelector('span')
+    if (lbl) lbl.style.color = sw.labelFg || ''
     card.classList.toggle('on', tName === prefs.theme)
   }
   syncLightFill()
@@ -3355,6 +3876,7 @@ function applyTheme(redraw = true, swapFade = false) {
   root.style.setProperty('--bg-rgb', hexToRgb(sp.pal.bg))
   root.style.setProperty('--fg', sp.pal.fg)
   root.style.setProperty('--curl-back', sp.pal.curl)
+  root.style.setProperty('--curl-back-rgb', hexToRgb(sp.pal.curl))
   root.style.setProperty('--ui-sheet-solid', sp.dark ? '#1C1C1E' : '#FAF9F6')
   $('#dim').style.opacity = String(clamp(1 - prefs.light, 0, 0.62))
   $('#light').value = String(prefs.light)
@@ -3425,46 +3947,53 @@ $('#bookmarkBtn').onclick = async () => {
 
 $('#menu').onclick = e => {
   const pop = $('#readerPop')
+  const guideOn = !!(prefs.guideEnabled && prefs.guideIntensity !== 'none')
+  const guideBtn = el('button', {
+    className: 'pop-shortcut' + (guideOn ? ' active' : ''),
+    type: 'button',
+    onclick: () => {
+      prefs.guideEnabled = !guideOn
+      if (prefs.guideEnabled && prefs.guideIntensity === 'none') prefs.guideIntensity = 'medium'
+      savePrefs()
+      applyGuide()
+      showToast(prefs.guideEnabled ? 'Guia de Leitura: Ativado' : 'Guia de Leitura: Desativado')
+      closePopovers(true)
+    },
+  })
+  guideBtn.innerHTML = `${iconGuide()}<span>Guia de Leitura</span>`
+
+  const shareBtn = el('button', {
+    className: 'pop-shortcut',
+    type: 'button',
+    onclick: () => {
+      closePopovers(true)
+      const sel = window.getSelection?.()?.toString?.()?.trim() || ''
+      shareText(rec?.title || 'Livro', sel)
+    },
+  })
+  shareBtn.innerHTML = `${iconShare()}<span>Compartilhar</span>`
+
   const intensities = [['high', 'Alto'], ['medium', 'Médio'], ['low', 'Baixo'], ['none', 'Nenhum']]
   const intRow = el('div', { className: 'pop-intensity' },
     ...intensities.map(([k, lbl]) => el('button', {
       type: 'button',
       textContent: lbl,
-      className: prefs.guideIntensity === k ? 'on' : '',
+      className: (prefs.guideEnabled ? prefs.guideIntensity : 'none') === k ? 'on' : '',
       onclick: () => {
         prefs.guideIntensity = k
         prefs.guideEnabled = k !== 'none'
         savePrefs()
         applyGuide()
-        showToast(prefs.guideEnabled ? 'Guia de Leitura: Ativado' : 'Guia de Leitura: Desativado')
-        closePopovers()
+        showToast(prefs.guideEnabled ? `Guia de Leitura: ${lbl}` : 'Guia de Leitura: Desativado')
+        closePopovers(true)
       },
     })),
   )
   pop.replaceChildren(
-    popItem('Guia de Leitura', {
-      icon: iconGuide(),
-      checked: prefs.guideEnabled && prefs.guideIntensity !== 'none',
-      onclick: () => {
-        prefs.guideEnabled = !prefs.guideEnabled
-        if (prefs.guideEnabled && prefs.guideIntensity === 'none') prefs.guideIntensity = 'medium'
-        savePrefs()
-        applyGuide()
-        showToast(prefs.guideEnabled ? 'Guia de Leitura: Ativado' : 'Guia de Leitura: Desativado')
-        closePopovers()
-      },
-    }),
+    el('div', { className: 'pop-shortcuts' }, guideBtn, shareBtn),
     intRow,
     el('div', { className: 'popover-sep' }),
     popItem('Índice', { icon: iconList(), onclick: openTocSheet }),
-    popItem('Compartilhar', {
-      icon: iconShare(),
-      onclick: () => {
-        closePopovers()
-        const sel = window.getSelection?.()?.toString?.()?.trim() || ''
-        shareText(rec?.title || 'Livro', sel)
-      },
-    }),
     popItem('Buscar no Livro', { icon: iconSearch(), onclick: openSearchSheet }),
     el('div', { className: 'popover-sep' }),
     popItem('AA  Temas e Ajustes', { onclick: openOptionsSheet }),
@@ -3478,6 +4007,7 @@ $('#light').oninput = e => { prefs.light = clamp(parseFloat(e.target.value), 0.3
 
 $('#turnBtn').onclick = e => {
   const pop = $('#turnPop')
+  const curTurn = prefs.turn
   const modes = [
     ['slide', 'Deslizar'],
     ['curl', 'Folhear'],
@@ -3485,11 +4015,11 @@ $('#turnBtn').onclick = e => {
     ['scroll', 'Rolar'],
   ]
   pop.replaceChildren(...modes.map(([k, lbl]) => popItem(lbl, {
-    checked: prefs.turn === k,
+    checked: curTurn === k,
     onclick: () => {
       prefs.turn = k
       savePrefs()
-      closePopovers()
+      closePopovers(true)
       if (book) {
         calcLayoutDims()
         jumpToAnchor(anchor)
@@ -3509,28 +4039,38 @@ $('#appearBtn').onclick = e => {
   ]
   pop.replaceChildren(...modes.map(([k, lbl]) => popItem(lbl, {
     checked: prefs.appearance === k,
-    onclick: () => { prefs.appearance = k; closePopovers(); applyTheme(true, true) },
+    onclick: () => { prefs.appearance = k; closePopovers(true); applyTheme(true, true) },
   })))
   openPopover(pop, e.currentTarget, { above: true, alignRight: true })
 }
 
-// Scrubber inferior (apenas modos paginados)
+// Botão discreto de retorno após salto (Índice / Buscar / scrubber)
+$('#returnBtn').onclick = async () => {
+  if (!lastJumpOrigin || !book) return
+  const dest = lastJumpOrigin
+  hideReturnBtn()
+  await jumpToAnchor(dest)
+}
+
+// Scrubber inferior (apenas modos paginados — lê e escreve o mesmo mapa unificado)
 const bar = $('#bar')
 const scrubberBubble = $('#scrubberBubble')
 bar.addEventListener('input', e => {
   if (!book || isScrolling()) return
   const f = clamp(parseFloat(e.target.value), 0, 1)
-  const targetA = anchorFromFraction(f)
-  const pg = globalPageFromAnchor(targetA)
+  const targetPage = clamp(Math.round(1 + f * (totalPagesAll() - 1)), 1, totalPagesAll())
+  const targetA = anchorFromGlobalPage(targetPage)
   const ch = chapterTitleFor(targetA.chapterIndex)
-  scrubberBubble.textContent = ch ? `Pág. ${pg.globalPage} · ${ch}` : `Pág. ${pg.globalPage}`
+  scrubberBubble.textContent = ch ? `Pág. ${targetPage} · ${ch}` : `Pág. ${targetPage}`
   scrubberBubble.classList.add('show')
 })
 bar.addEventListener('change', e => {
   scrubberBubble.classList.remove('show')
   if (!book || isScrolling()) return
   const f = clamp(parseFloat(e.target.value), 0, 1)
-  jumpToAnchor(anchorFromFraction(f))
+  const targetPage = clamp(Math.round(1 + f * (totalPagesAll() - 1)), 1, totalPagesAll())
+  showReturnBtn(anchor)
+  jumpToAnchor(anchorFromGlobalPage(targetPage))
 })
 for (const ev of ['pointerup', 'pointercancel']) {
   bar.addEventListener(ev, () => scrubberBubble.classList.remove('show'), { passive: true })
@@ -3559,7 +4099,7 @@ function renderTocList() {
       rows.push(el('button', {
         className: 'toc-row' + (anchor.chapterIndex === 0 ? ' on' : ''),
         type: 'button',
-        onclick: () => { closeSolid('#toc'); jumpToAnchor(makeAnchor(0, 0)) },
+        onclick: () => { showReturnBtn(anchor); closeSolid('#toc'); jumpToAnchor(makeAnchor(0, 0)) },
       }, el('span', { textContent: 'Capa' }), el('span', { className: 'pg', textContent: '1' })))
     }
     let activeMarked = anchor.chapterIndex === 0 && !hasCover
@@ -3574,6 +4114,7 @@ function renderTocList() {
           type: 'button',
           style: `padding-left:${12 + depth * 16}px`,
           onclick: () => {
+            showReturnBtn(anchor)
             closeSolid('#toc')
             if (r) jumpToHref(r.index, it.href.split('#')[1])
           },
@@ -3649,11 +4190,7 @@ function openTocSheet() {
 // Folha "Personalizar Tema" (prévia ao vivo -> confirma em ✓)
 // =========================================================
 let draftCust = null
-function populateFontSelect() {
-  const sel = $('#custFont')
-  if (sel.children.length) return
-  for (const [name] of LOCAL_FONTS) sel.append(el('option', { value: name, textContent: name }))
-}
+const COLS_LABELS = { auto: 'Definir Automaticamente', '1': '1', '2': '2' }
 function getPreviewParagraph() {
   const txt = chapTextCache.get(anchor.chapterIndex) || ''
   if (txt.length > 90) {
@@ -3663,14 +4200,39 @@ function getPreviewParagraph() {
   }
   return 'A leitura ganha fluidez quando a tipografia, a entrelinha e as margens respeitam o ritmo natural dos olhos em cada página.'
 }
+function renderFontSheet() {
+  const body = $('#fontListBody')
+  const list = el('div', { className: 'font-list' },
+    ...LOCAL_FONTS.map(([name, css]) => {
+      const row = el('button', {
+        type: 'button',
+        className: 'font-row',
+        style: css ? `font-family:${css}` : '',
+        onclick: () => {
+          draftCust.fontName = name
+          renderCustPreview()
+          closeSolid('#fontSheet')
+        },
+      }, el('span', { textContent: name }))
+      if ((draftCust.fontName || 'Original') === name) {
+        const ck = document.createElement('span')
+        ck.innerHTML = iconCheck()
+        ck.style.color = '#0A84FF'
+        ck.style.display = 'inline-flex'
+        row.append(ck)
+      }
+      return row
+    }),
+  )
+  body.replaceChildren(list)
+}
 function renderCustPreview() {
   const base = THEMES[prefs.theme]
   const dark = base.forceDark || resolveAppearanceDark()
   const pal = dark ? base.dark : base.light
   $('#customize').style.setProperty('--cust-bg', pal.bg)
   $('#customize').style.setProperty('--cust-fg', pal.fg)
-  $('#customize').style.setProperty('--cust-card', dark ? 'rgba(255,255,255,.06)' : 'rgba(0,0,0,.04)')
-  $('#customize').style.setProperty('--cust-group', dark ? 'rgba(255,255,255,.09)' : 'rgba(0,0,0,.05)')
+  $('#customize').style.setProperty('--cust-card', dark ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.04)')
   const fontObj = draftCust.fontName ? LOCAL_FONTS.find(f => f[0] === draftCust.fontName) : null
   const font = (fontObj && fontObj[1]) ? fontObj[1] : base.font
   const weight = draftCust.bold ? Math.max(600, base.weight) : base.weight
@@ -3697,16 +4259,15 @@ function renderCustPreview() {
   $('#custCs').value = String(draftCust.cs)
   $('#custCsVal').textContent = `${draftCust.cs > 0 ? '+' : ''}${draftCust.cs}%`
   $('#custWs').value = String(draftCust.ws)
-  $('#custWsVal').textContent = `+${draftCust.ws}%`
+  $('#custWsVal').textContent = `${draftCust.ws > 0 ? '+' : ''}${draftCust.ws}%`
   $('#custMg').value = String(draftCust.mg)
   $('#custMgVal').textContent = `${draftCust.mg > 0 ? '+' : ''}${draftCust.mg}%`
-  $('#custCols').value = draftCust.cols || 'auto'
-  $('#custFont').value = draftCust.fontName || 'Original'
+  $('#custColsVal').textContent = COLS_LABELS[draftCust.cols || 'auto'] || 'Definir Automaticamente'
+  $('#custFontVal').textContent = draftCust.fontName || 'Original'
   syncCustLh(); syncCustCs(); syncCustWs(); syncCustMg()
 }
 
 $('#customizeBtn').onclick = () => {
-  populateFontSelect()
   const base = THEMES[prefs.theme]
   const cur = prefs.custom[prefs.theme] || {}
   draftCust = {
@@ -3718,7 +4279,7 @@ $('#customizeBtn').onclick = () => {
     ws: typeof cur.ws === 'number' ? cur.ws : Math.round(base.ws * 100),
     mg: typeof cur.mg === 'number' ? cur.mg : 0,
     cols: cur.cols || 'auto',
-    justify: cur.justify !== undefined ? !!cur.justify : true,
+    justify: cur.justify !== undefined ? !!cur.justify : false,
   }
   $('#custPreviewP').textContent = getPreviewParagraph()
   renderCustPreview()
@@ -3726,18 +4287,31 @@ $('#customizeBtn').onclick = () => {
   openSolid('#customize')
 }
 $('#custClose').onclick = () => closeSolid('#customize')
-$('#custFont').onchange = e => { draftCust.fontName = e.target.value; renderCustPreview() }
+$('#custFontBtn').onclick = () => { renderFontSheet(); openSolid('#fontSheet') }
+$('#fontCloseBtn').onclick = () => closeSolid('#fontSheet')
+$('#custColsBtn').onclick = e => {
+  const pop = $('#colsPop')
+  const opts = [['auto', 'Definir Automaticamente'], ['1', '1'], ['2', '2']]
+  pop.replaceChildren(...opts.map(([k, lbl]) => popItem(lbl, {
+    checked: (draftCust.cols || 'auto') === k,
+    onclick: () => {
+      draftCust.cols = k
+      renderCustPreview()
+      closePopovers(true)
+    },
+  })))
+  openPopover(pop, e.currentTarget, { above: true, alignRight: true })
+}
 $('#custBold').onclick = () => { draftCust.bold = !draftCust.bold; renderCustPreview() }
 $('#custAccessToggle').onclick = () => { draftCust.access = !draftCust.access; renderCustPreview() }
 $('#custLh').oninput = e => { draftCust.lh = parseFloat(e.target.value); renderCustPreview() }
 $('#custCs').oninput = e => { draftCust.cs = parseInt(e.target.value, 10); renderCustPreview() }
 $('#custWs').oninput = e => { draftCust.ws = parseInt(e.target.value, 10); renderCustPreview() }
 $('#custMg').oninput = e => { draftCust.mg = parseInt(e.target.value, 10); renderCustPreview() }
-$('#custCols').onchange = e => { draftCust.cols = e.target.value; renderCustPreview() }
 $('#custJustify').onclick = () => { draftCust.justify = !draftCust.justify; renderCustPreview() }
 $('#custReset').onclick = () => {
   const base = THEMES[prefs.theme]
-  draftCust = { fontName: 'Original', bold: false, access: false, lh: base.lh, cs: Math.round(base.ls * 100), ws: Math.round(base.ws * 100), mg: 0, cols: 'auto', justify: true }
+  draftCust = { fontName: 'Original', bold: false, access: false, lh: base.lh, cs: Math.round(base.ls * 100), ws: Math.round(base.ws * 100), mg: 0, cols: 'auto', justify: false }
   renderCustPreview()
 }
 $('#custApply').onclick = () => {
@@ -3750,28 +4324,39 @@ $('#custApply').onclick = () => {
 // Buscar no Livro (tela cheia opaca + visualViewport dock)
 // =========================================================
 let searchGen = 0
+function syncSearchClear() {
+  $('#searchClearBtn').hidden = !$('#searchInput').value.length
+}
 function openSearchSheet() {
   openSolid('#searchSheet')
-  renderRecentSearches()
+  syncSearchClear()
+  if ($('#searchInput').value.trim()) runBookSearch($('#searchInput').value)
+  else renderRecentSearches()
   setTimeout(() => $('#searchInput').focus(), 200)
 }
 $('#searchClose').onclick = () => closeSolid('#searchSheet')
+$('#searchClearBtn').onclick = () => {
+  $('#searchInput').value = ''
+  syncSearchClear()
+  renderRecentSearches()
+  $('#searchInput').focus()
+}
 
 function renderRecentSearches() {
   const box = $('#searchResults')
   box.replaceChildren()
-  if (!prefs.recentSearches.length) {
-    box.append(el('div', { className: 'empty-tab', textContent: 'Digite uma palavra ou frase para buscar em todo o livro.' }))
-    return
-  }
   box.append(el('div', { className: 'search-sec-hdr' },
     el('span', { textContent: 'Buscas Recentes' }),
     el('button', { type: 'button', textContent: 'Limpar', onclick: () => { prefs.recentSearches = []; savePrefs(); renderRecentSearches() } }),
   ))
+  if (!prefs.recentSearches.length) {
+    box.append(el('div', { className: 'empty-tab', textContent: 'Nenhuma busca recente. Digite uma palavra ou frase para buscar neste livro.' }))
+    return
+  }
   for (const term of prefs.recentSearches) {
     box.append(el('button', {
       className: 'search-row', type: 'button',
-      onclick: () => { $('#searchInput').value = term; runBookSearch(term) },
+      onclick: () => { $('#searchInput').value = term; syncSearchClear(); runBookSearch(term) },
     }, el('div', { className: 'sr-txt', textContent: term })))
   }
 }
@@ -3779,10 +4364,11 @@ function renderRecentSearches() {
 async function runBookSearch(rawQ) {
   const q = (rawQ || '').trim()
   const box = $('#searchResults')
+  syncSearchClear()
   if (!q) { renderRecentSearches(); return }
   const g = ++searchGen
   const ql = q.toLowerCase()
-  box.replaceChildren(el('div', { className: 'empty-tab', textContent: 'Buscando…' }))
+  box.replaceChildren(el('div', { className: 'search-loading' }, el('span', { className: 'spinner' }), el('span', { textContent: 'Buscando…' })))
   const hits = []
   for (let i = 0; i < book.sections.length; i++) {
     if (book.sections[i]?.linear === 'no') continue
@@ -3806,7 +4392,7 @@ async function runBookSearch(rawQ) {
   }
   box.replaceChildren()
   if (!hits.length) {
-    box.append(el('div', { className: 'empty-tab', textContent: `Nenhum resultado para “${q}”.` }))
+    box.append(el('div', { className: 'empty-tab', textContent: `Nenhum resultado para '${q}'.` }))
     return
   }
   for (const h of hits) {
@@ -3819,15 +4405,16 @@ async function runBookSearch(rawQ) {
     )
     box.append(el('button', {
       className: 'search-row', type: 'button',
-      onclick: () => { closeSolid('#searchSheet'); jumpToAnchor(makeAnchor(h.ci, h.offset)) },
+      onclick: () => { showReturnBtn(anchor); closeSolid('#searchSheet'); jumpToAnchor(makeAnchor(h.ci, h.offset)) },
     }, el('div', { className: 'sr-top' }, el('span', { textContent: chapterTitleFor(h.ci) }), el('span', { textContent: `Pág. ${pg}` })), txtEl))
   }
 }
 
 let searchDebounce = 0
 $('#searchInput').addEventListener('input', e => {
+  syncSearchClear()
   clearTimeout(searchDebounce)
-  searchDebounce = setTimeout(() => runBookSearch(e.target.value), 220)
+  searchDebounce = setTimeout(() => runBookSearch(e.target.value), 180)
 })
 $('#searchInput').addEventListener('keydown', e => {
   if (e.key === 'Enter') { clearTimeout(searchDebounce); runBookSearch(e.target.value) }
