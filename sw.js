@@ -1,4 +1,4 @@
-const CACHE = 'leitor-v7', CDN = 'https://cdn.jsdelivr.net/gh/johnfactotum/foliate-js@78914ae/'
+const CACHE = 'leitor-v9', CDN = 'https://cdn.jsdelivr.net/gh/johnfactotum/foliate-js@78914ae/'
 const FILES = ['./', ...['view.js', 'epubcfi.js', 'progress.js', 'overlayer.js', 'text-walker.js', 'epub.js', 'vendor/zip.js'].map(f => CDN + f)]
 self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(async c => {
   await Promise.allSettled(FILES.map(f => c.add(new Request(f, { cache: 'reload' }))))
@@ -12,7 +12,12 @@ self.addEventListener('fetch', e => {
   const req = e.request, url = new URL(req.url)
   const cdn = req.url.startsWith(CDN), own = url.origin === location.origin
   if (req.method !== 'GET' || !(cdn || own)) return
-  const network = () => (own ? fetch(req.url, { cache: 'no-cache' }) : fetch(req)).then(async res => {
+  const fetchWithTimeout = (url, opts = {}, ms = 3500) => {
+    const ctrl = new AbortController()
+    const t = setTimeout(() => ctrl.abort(), ms)
+    return fetch(url, { ...opts, signal: ctrl.signal }).finally(() => clearTimeout(t))
+  }
+  const network = () => (own ? fetchWithTimeout(req.url, { cache: 'no-cache' }, 3500) : fetch(req)).then(async res => {
     if (res && (res.ok || res.type === 'opaque')) {
       try { await (await caches.open(CACHE)).put(req, res.clone()) } catch {}
     }

@@ -25,10 +25,10 @@ A CSP no <head> usa nonce="biblioteca": mantenha o nonce no <script>.
   --ui-surface:rgba(0,0,0,.055);
   --ui-card:#F2F2F7;
   --ui-sheet-solid:#FAF9F6;
-  --glass-bg:rgba(247,244,238,0.56);
-  --glass-bg-strong:rgba(247,244,238,0.68);
-  --glass-blur:blur(26px) saturate(195%);
-  --glass-shadow:0 14px 38px rgba(0,0,0,0.14),inset 0 1px 0.5px rgba(255,255,255,0.92),inset 0 -1px 0.5px rgba(0,0,0,0.06);
+  --glass-bg:rgba(255,255,255,0.62);
+  --glass-bg-strong:rgba(255,255,255,0.80);
+  --glass-blur:blur(22px) saturate(210%);
+  --glass-shadow:0 12px 34px rgba(0,0,0,0.13),0 0 0 0.5px rgba(0,0,0,0.06),inset 0 1px 0.5px rgba(255,255,255,0.96),inset 0 -1px 0.5px rgba(0,0,0,0.05);
   --glass-sheen:none;
   --glass-fg:#111111;
   --glass-press:rgba(255,255,255,.45);
@@ -52,7 +52,9 @@ A CSP no <head> usa nonce="biblioteca": mantenha o nonce no <script>.
   --ease-out:cubic-bezier(.22,1,.36,1);
 }
 html[data-ui="light"][data-theme="Relaxante"]{
-  --lg-bg:rgba(238,231,218,0.68);
+  --lg-bg:rgba(250,244,234,0.48);
+  --lg-blur:blur(20px) saturate(190%);
+  --lg-shadow:0 12px 34px rgba(0,0,0,0.13),0 0 0 0.5px rgba(59,46,34,0.08),inset 0 1px 0.5px rgba(255,255,255,0.92),inset 0 -1px 0.5px rgba(59,46,34,0.05);
 }
 html[data-ui="dark"]{
   --ui-bg:#000000;
@@ -183,17 +185,17 @@ html[data-ui="dark"] .seg-thumb{
   z-index:160;
   min-width:228px;
   max-width:min(290px,calc(100vw - 24px));
-  border-radius:22px;
+  border-radius:26px;
   padding:6px;
   isolation:isolate;
   overflow:hidden;
   transform-origin:bottom right;
   opacity:0;
   visibility:hidden;
-  transform:scale(0.62);
+  transform:scale(0.32);
   pointer-events:none;
   will-change:transform,opacity;
-  transition:transform 190ms cubic-bezier(0.4,0,1,1),opacity 150ms ease-in,visibility 0s linear 190ms;
+  transition:transform 155ms cubic-bezier(0.4,0,1,1),opacity 105ms ease-in,visibility 0s linear 155ms;
 }
 .popover.instant-hide{transition:none!important;opacity:0!important;visibility:hidden!important;pointer-events:none!important}
 .popover.open{
@@ -201,7 +203,8 @@ html[data-ui="dark"] .seg-thumb{
   visibility:visible;
   transform:scale(1);
   pointer-events:auto;
-  transition:transform 260ms cubic-bezier(0.28,1.26,0.46,1),opacity 170ms ease-out,visibility 0s linear 0s;
+  transition:transform 260ms cubic-bezier(0.28,1.24,0.44,1),opacity 105ms ease-out,visibility 0s linear 0s;
+  transition-timing-function:linear(0,0.12 6%,0.42 14%,0.84 26%,1.05 40%,1.03 54%,1 74%,1),ease-out,linear;
 }
 .popover.origin-bottom-right{transform-origin:bottom right}
 .popover.origin-top-right{transform-origin:top right}
@@ -230,6 +233,9 @@ html[data-ui="dark"] .popover-sep{background:rgba(255,255,255,0.14)}
 .pop-item .ico-left{display:inline-flex;align-items:center;gap:10px;min-width:0}
 .pop-item .ico-left span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pop-item.danger{color:#FF453A}
+.pop-item:disabled{opacity:.46;pointer-events:none}
+.pop-item .pop-lbl-stack{display:flex;flex-direction:column;min-width:0;white-space:normal}
+.pop-item .pop-lbl-stack small{font-size:11.5px;color:var(--ui-muted);font-weight:400;line-height:1.2;margin-top:1px}
 .pop-item.is-touching,.pop-item:active{background-color:rgba(120,120,128,0.18);transition-duration:40ms}
 html[data-ui="dark"] .pop-item.is-touching,html[data-ui="dark"] .pop-item:active{background-color:rgba(255,255,255,0.14)}
 .pop-check{width:16px;height:16px;display:inline-flex;align-items:center;justify-content:center;color:var(--glass-fg)}
@@ -262,8 +268,6 @@ html[data-ui="dark"] .pop-shortcut:active,html[data-ui="dark"] .pop-shortcut.is-
   padding:calc(var(--sat) + 12px) 20px calc(var(--sab) + 104px);
   max-width:960px;
   margin:0 auto;
-  -webkit-overflow-scrolling:touch;
-  overscroll-behavior-y:contain;
 }
 .lib-top{
   display:flex;
@@ -358,18 +362,23 @@ div.cover{
 div.cover small{font:400 12px/1.3 -apple-system,system-ui,sans-serif;opacity:.65}
 .sel-badge{
   position:absolute;right:8px;bottom:8px;width:24px;height:24px;border-radius:999px;
-  border:1.5px solid rgba(255,255,255,0.92);background:rgba(0,0,0,0.28);
-  box-shadow:0 1px 4px rgba(0,0,0,0.35);
+  border:1.5px solid rgba(255,255,255,0.94);
+  background:rgba(255,255,255,0.22);
+  box-shadow:0 1px 4px rgba(0,0,0,0.24),inset 0 0 0 0.5px rgba(0,0,0,0.16);
   display:flex;align-items:center;justify-content:center;color:#FFFFFF;z-index:2;
 }
-.sel-badge.on{background:#1C1C1E;border-color:#FFFFFF;color:#FFFFFF}
+.sel-badge.on{background:#1C1C1E;border-color:#FFFFFF;color:#FFFFFF;box-shadow:0 2px 6px rgba(0,0,0,0.28)}
+.list-sel-badge{position:static;flex:none;margin-right:2px;border-color:rgba(120,120,128,0.42);background:transparent;box-shadow:none;cursor:pointer}
+html[data-ui="dark"] .list-sel-badge{border-color:rgba(255,255,255,0.36)}
+.list-sel-badge.on{background:#1C1C1E;border-color:#1C1C1E;color:#FFFFFF}
+html[data-ui="dark"] .list-sel-badge.on{background:#FFFFFF;border-color:#FFFFFF;color:#1C1C1E}
 .book-meta{
   display:flex;align-items:center;justify-content:space-between;gap:8px;
   margin-top:8px;font-size:13px;color:var(--ui-muted);
 }
 .book-meta span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .book-more{
-  width:28px;height:24px;border-radius:8px;
+  width:34px;height:28px;margin-right:-6px;border-radius:8px;
   display:inline-flex;align-items:center;justify-content:center;
   color:var(--ui-muted);flex:none;
 }
@@ -388,6 +397,7 @@ div.cover small{font:400 12px/1.3 -apple-system,system-ui,sans-serif;opacity:.65
 }
 html[data-ui="dark"] .list-row::after{background:rgba(255,255,255,0.14)}
 .list-row:last-child::after{display:none}
+.list-row:has(.list-sel-badge)::after{left:calc(var(--cover-w) + var(--gap) * 2 + 26px)}
 .list-row:active{background-color:rgba(120,120,128,0.18);transition-duration:40ms}
 html[data-ui="dark"] .list-row:active{background-color:rgba(255,255,255,0.14)}
 .list-row .cover-wrap{width:var(--cover-w);aspect-ratio:2/3;flex:none;border-radius:4px}
@@ -402,9 +412,9 @@ html[data-ui="dark"] .list-row:active{background-color:rgba(255,255,255,0.14)}
 .home-sec{margin-bottom:26px}
 .home-sec h2{font:700 20px/1.2 "New York",Georgia,serif;margin:0 0 12px}
 .home-hero{
-  display:flex;align-items:center;gap:16px;padding:16px;border-radius:20px;
-  background:rgba(255,252,246,0.78);
-  box-shadow:0 2px 12px rgba(0,0,0,0.05),inset 0 1px 0 rgba(255,255,255,0.8);
+  display:flex;align-items:center;gap:8px;padding:16px;border-radius:20px;
+  background:rgba(255,255,255,0.92);
+  box-shadow:0 4px 18px rgba(0,0,0,0.06),0 0 0 0.5px rgba(0,0,0,0.06);
   width:100%;text-align:left;
   touch-action:manipulation;-webkit-tap-highlight-color:transparent;
   transition:transform 260ms cubic-bezier(0.28,1.32,0.5,1),opacity 160ms cubic-bezier(0.32,0.72,0,1);
@@ -414,14 +424,17 @@ html[data-ui="dark"] .home-hero{
   box-shadow:0 4px 16px rgba(0,0,0,0.28),inset 0 1px 0 rgba(255,255,255,0.08);
 }
 .home-hero:active{transform:scale(0.96);transition-duration:90ms}
+.home-hero-open{flex:1;min-width:0;display:flex;align-items:center;gap:16px;padding:0;text-align:left;background:transparent;color:inherit;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 .home-hero .cover-wrap{width:84px;flex:none}
 .home-hero-info{flex:1;min-width:0}
 .home-hero-info strong{display:block;font:700 19px/1.2 "New York",Georgia,serif;margin-bottom:4px}
 .home-hero-info span{display:block;font-size:13px;color:var(--ui-muted);margin-bottom:10px}
-.home-prog{height:4px;border-radius:999px;background:var(--ui-divider);overflow:hidden}
+.home-prog{height:4px;border-radius:999px;background:rgba(0,0,0,0.09);overflow:hidden}
+html[data-ui="dark"] .home-prog{background:rgba(255,255,255,0.16)}
 .home-prog i{display:block;height:100%;background:var(--ui-fg);border-radius:999px}
 .home-strip{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 16px}
 .group-hdr{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--ui-muted);margin:20px 0 12px;grid-column:1 / -1}
+#empty,.group-hdr{-webkit-user-select:none;user-select:none}
 
 /* Barra inferior flutuante em cápsula Liquid Glass com lente arrastável */
 #tabbar{
@@ -455,31 +468,29 @@ body.kb-open #tabbar{
   pointer-events:none;
 }
 .tab-lens{
-  position:absolute;
-  top:4px;left:4px;
-  width:calc((100% - 8px) / 3);
-  height:54px;
-  border-radius:999px;
-  pointer-events:none;
-  z-index:0;
-  background:rgba(120,120,128,0.13);
-  box-shadow:inset 0 1px 0.5px rgba(255,255,255,0.65);
+  position:absolute;top:4px;left:4px;
+  width:calc((100% - 8px) / 3);height:54px;border-radius:999px;
+  pointer-events:none;z-index:0;
+  background:rgba(120,120,128,0.12);
+  box-shadow:inset 0 1px 0.5px rgba(255,255,255,0.72);
   transform:translate3d(var(--lens-x,0px),0,0) scale(1);
   will-change:transform;
-  transition:transform 360ms cubic-bezier(0.28,1.24,0.46,1),background-color 180ms ease,box-shadow 180ms ease;
+  transition:transform 360ms cubic-bezier(0.28,1.24,0.46,1),background-color 140ms ease,box-shadow 140ms ease;
+  transition-timing-function:linear(0,0.09 5%,0.36 12%,0.78 22%,1.04 34%,1.06 42%,1.01 58%,0.995 76%,1),ease,ease;
 }
 html[data-ui="dark"] .tab-lens{
   background:rgba(255,255,255,0.14);
-  box-shadow:inset 0 1px 0.5px rgba(255,255,255,0.32);
+  box-shadow:inset 0 1px 0.5px rgba(255,255,255,0.34);
 }
 #tabbar.is-dragging .tab-lens{
-  background:rgba(255,255,255,0.18);
-  -webkit-backdrop-filter:blur(2px) saturate(140%) brightness(1.06);
-  backdrop-filter:blur(2px) saturate(140%) brightness(1.06);
-  box-shadow:0 8px 22px rgba(0,0,0,0.16),inset 0 1.5px 1.5px rgba(255,255,255,0.95),inset 0 -1px 1.5px rgba(0,0,0,0.12),inset 1.5px 0 3px rgba(255,190,120,0.22),inset -1.5px 0 3px rgba(120,200,255,0.22);
-  transform:translate3d(var(--lens-x,0px),0,0) scale(1.12,1.24);
-  transition:background-color 120ms ease,box-shadow 120ms ease;
+  z-index:2;
+  background:radial-gradient(120% 110% at 50% 12%,rgba(255,255,255,0.38) 0%,rgba(255,255,255,0.06) 58%,rgba(255,255,255,0.22) 100%);
+  box-shadow:0 10px 26px rgba(0,0,0,0.18),0 0 0 0.5px rgba(255,255,255,0.65),inset 0 1.5px 1.5px rgba(255,255,255,0.96),inset 0 -1.5px 2px rgba(0,0,0,0.12),inset 2px 0 4px rgba(255,155,110,0.22),inset -2px 0 4px rgba(100,190,255,0.26);
+  transform:translate3d(var(--lens-x,0px),0,0) scale(1.16,1.32);
+  transition:background-color 100ms ease,box-shadow 100ms ease;
 }
+#tabbar.is-dragging button.tab-item.is-under-lens{opacity:1;color:#000000}
+html[data-ui="dark"] #tabbar.is-dragging button.tab-item.is-under-lens{color:#FFFFFF}
 #tabbar button.tab-item{
   position:relative;z-index:1;
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
@@ -493,11 +504,13 @@ html[data-ui="dark"] .tab-lens{
 #tabbar.is-dragging button.tab-item{transition:opacity 120ms linear}
 #tabbar button.tab-item.active{opacity:1}
 #tabLib.active svg{stroke-width:2.1}
-#tabLib.active svg rect,#tabLib.active svg path{fill:currentColor;fill-opacity:.18}
+#tabLib.active svg rect,#tabLib.active svg path{fill:currentColor;fill-opacity:.88}
 #tabbar button.tab-item.is-pressed{transform:scale(0.92);transition-duration:90ms}
 body.reading #tabbar{display:none!important}
 @keyframes tabViewFade{from{opacity:0}to{opacity:1}}
 .tab-fade{animation:tabViewFade 180ms cubic-bezier(0.32,0.72,0,1)}
+@keyframes libPushIn{from{opacity:.6;transform:translate3d(28px,0,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+.lib-push-in{animation:libPushIn 260ms cubic-bezier(0.28,1,0.4,1)}
 
 /* =========================================================
    LEITOR (área cheia — cabeçalho e rodapé dentro das folhas)
@@ -606,8 +619,7 @@ body.reading #tabbar{display:none!important}
   color:var(--fg);
   padding-top:calc(var(--sat) + 72px);
   padding-bottom:calc(var(--sab) + 64px);
-  scrollbar-width:thin;
-  scrollbar-color:var(--scrollbar) transparent;
+  scrollbar-width:none;
   -webkit-user-select:text;
   user-select:text;
   will-change:auto;
@@ -616,9 +628,7 @@ body.reading #tabbar{display:none!important}
   transition:background-color 180ms ease,color 180ms ease;
   z-index:5;
 }
-#scroll::-webkit-scrollbar{width:4px}
-#scroll::-webkit-scrollbar-track{background:transparent}
-#scroll::-webkit-scrollbar-thumb{background:var(--scrollbar);border-radius:999px}
+#scroll::-webkit-scrollbar{display:none}
 .scroll-chap{
   display:block;
   position:relative;
@@ -642,16 +652,8 @@ body.reading #tabbar{display:none!important}
   -webkit-backdrop-filter:none!important;
   backdrop-filter:none!important;
 }
-.scroll-fade-top{
-  top:0;
-  height:calc(var(--sat) + 64px);
-  background:linear-gradient(to bottom,var(--bg) 55%,transparent);
-}
-.scroll-fade-bot{
-  bottom:0;
-  height:calc(var(--sab) + 52px);
-  background:linear-gradient(to top,var(--bg) 55%,transparent);
-}
+.scroll-fade-top{top:0;height:calc(var(--sat) + 74px);background:linear-gradient(to bottom,var(--bg) 62%,transparent)}
+.scroll-fade-bot{bottom:0;height:calc(var(--sab) + 56px);background:linear-gradient(to top,var(--bg) 58%,transparent)}
 #scrollHeader,#scrollFooter{
   position:fixed;left:0;right:0;text-align:center;pointer-events:none;z-index:26;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 24px;
@@ -788,20 +790,16 @@ body.reading #tabbar{display:none!important}
 }
 #reader.is-scroll.show-ui .rem-pill{
   flex:0 1 auto;
-  max-width:calc(100vw - 128px);
-  padding:6px 14px;
+  height:40px;line-height:40px;padding:0 16px;
+  max-width:calc(100vw - 132px);
   border-radius:999px;
-  background:rgba(255,255,255,.56)!important;
-  -webkit-backdrop-filter:blur(20px) saturate(180%)!important;
-  backdrop-filter:blur(20px) saturate(180%)!important;
-  border:1px solid rgba(255,255,255,.45)!important;
-  box-shadow:0 4px 16px rgba(0,0,0,.08)!important;
-  opacity:.94;
-}
-html[data-ui="dark"] #reader.is-scroll.show-ui .rem-pill{
-  background:rgba(30,30,34,.60)!important;
-  border:1px solid rgba(255,255,255,.16)!important;
-  box-shadow:0 6px 18px rgba(0,0,0,.38)!important;
+  text-overflow:ellipsis;
+  -webkit-mask-image:none!important;mask-image:none!important;
+  background:var(--lg-bg)!important;
+  -webkit-backdrop-filter:var(--lg-blur)!important;backdrop-filter:var(--lg-blur)!important;
+  border:0!important;
+  box-shadow:var(--lg-shadow)!important;
+  color:var(--fg);opacity:1;
 }
 #bmNotice{
   position:fixed;
@@ -938,7 +936,6 @@ html[data-ui="dark"] #returnBtn{
   border:0;
   box-shadow:0 1px 5px rgba(0,0,0,.32);
 }
-#reader.is-scroll #scrubberWrap{display:none!important}
 #scrubberBubble{
   position:fixed;
   bottom:calc(var(--sab) + 74px);
@@ -1187,6 +1184,10 @@ html[data-ui="dark"] .opt-cap::before{background:rgba(255,255,255,0.18)}
 .opt-cap #smaller{opacity:.56;font-weight:500}
 .opt-cap #bigger{opacity:1;font-weight:600}
 .opt-cap button.is-touching{background:rgba(128,128,128,.22)}
+.size-dots{display:flex;align-items:center;gap:6px;padding:0 16px;height:0;opacity:0;overflow:hidden;margin:-8px 0 6px;transition:opacity 180ms ease,height 180ms ease}
+.size-dots.show{height:12px;opacity:1}
+.size-dots i{width:4px;height:4px;border-radius:999px;background:var(--glass-fg);opacity:0.24;transition:transform 160ms ease,opacity 160ms ease}
+.size-dots i.on{opacity:0.92;transform:scale(1.45)}
 .opt-light{
   display:flex;align-items:center;gap:12px;
   padding:0 4px;
@@ -1289,19 +1290,33 @@ html[data-ui="dark"] .opt-customize{background:rgba(255,255,255,0.14);color:#F5F
 }
 
 /* Índice com 3 abas segmentadas + cabeçalho translúcido */
+#toc{
+  top:calc(var(--sat) + 12px);
+  border-radius:28px 28px 0 0;
+  box-shadow:0 -12px 42px rgba(0,0,0,0.20);
+}
+#toc .solid-hdr{padding:14px 16px 10px}
 #toc .toc-top{
   position:absolute;top:0;left:0;right:0;z-index:5;
-  background:rgba(250,249,246,.72);
-  -webkit-backdrop-filter:blur(24px);
-  backdrop-filter:blur(24px);
+  background:rgba(255,255,255,0.58);
+  -webkit-backdrop-filter:blur(26px) saturate(185%);
+  backdrop-filter:blur(26px) saturate(185%);
   border-bottom:.5px solid rgba(120,120,128,.18);
+  touch-action:none;
 }
 html[data-ui="dark"] #toc .toc-top{
-  background:rgba(28,28,30,.72);
+  background:rgba(28,28,30,0.58);
   border-bottom-color:rgba(255,255,255,.12);
 }
 #toc .solid-body{
-  padding-top:calc(var(--sat) + 116px);
+  padding-top:114px;
+}
+@keyframes tocListFade{
+  from{opacity:.55;transform:translate3d(0,4px,0)}
+  to{opacity:1;transform:none}
+}
+#tocList.toc-fade{
+  animation:tocListFade 160ms var(--ease-out) both;
 }
 .seg-wrap{padding:0 16px 10px;flex:none}
 .seg{
@@ -1366,10 +1381,14 @@ html[data-ui="dark"] .toc-row.is-touching,html[data-ui="dark"] .toc-row:active{b
 /* Personalizar Tema (paleta fiel ao Apple Books) */
 #customize{background:var(--sheet-grouped-bg);color:var(--ui-fg)}
 .cust-top-zone{
-  background:var(--cust-bg,var(--ui-sheet-solid));
+  position:relative;z-index:4;
+  background:color-mix(in srgb,var(--cust-bg,var(--ui-sheet-solid)) 82%,transparent);
+  -webkit-backdrop-filter:blur(20px) saturate(185%);
+  backdrop-filter:blur(20px) saturate(185%);
   color:var(--cust-fg,var(--ui-fg));
   padding-bottom:14px;
-  border-bottom:.5px solid var(--ui-divider);
+  border-bottom:0.5px solid var(--ui-divider);
+  transform:translate3d(0,0,0);
   flex:none;
 }
 #customize .solid-hdr-btn{
@@ -1415,29 +1434,35 @@ html[data-ui="dark"] .toc-row.is-touching,html[data-ui="dark"] .toc-row:active{b
 .cust-slider-row{padding:12px 16px;border-bottom:.5px solid var(--ui-divider)}
 .cust-slider-row:last-child{border-bottom:0}
 .cust-slider-lbl{display:flex;justify-content:space-between;font-size:11.5px;font-weight:700;letter-spacing:.04em;color:var(--ui-muted);margin-bottom:6px;text-transform:uppercase}
+.cust-slider-flex{display:flex;align-items:center;gap:12px}
+.cust-slider-flex .ios-slider{flex:1;min-width:0}
+.cust-slider-ico{width:22px;height:22px;flex:none;display:inline-flex;align-items:center;justify-content:center;opacity:0.75}
+#customize input.ios-slider::-webkit-slider-thumb{width:24px;height:16px}
+#customize input.ios-slider::-moz-range-thumb{width:24px;height:16px}
+#customize input.ios-slider.is-dragging::-webkit-slider-thumb{transform:scale(1.42,1.38)}
 .cust-switch{
-  position:relative;width:58px;height:28px;padding:2px;border-radius:999px;
+  position:relative;width:48px;height:28px;padding:2px;border-radius:999px;
   background:rgba(120,120,128,0.28);flex:none;
   border:0;background-clip:padding-box;
   transition:background-color 200ms cubic-bezier(0.32,0.72,0,1);
 }
 html[data-ui="dark"] .cust-switch{background:rgba(120,120,128,0.42)}
 .cust-switch::after{
-  content:"";position:absolute;top:2px;left:2px;width:34px;height:24px;border-radius:999px;
-  background:#FFFFFF;box-shadow:0 2px 5px rgba(0,0,0,0.20),0 0 0 0.5px rgba(0,0,0,0.05);
-  transform:translateX(0);transform-origin:left center;
-  transition:transform 320ms cubic-bezier(0.28,1.32,0.5,1),background-color 200ms cubic-bezier(0.32,0.72,0,1),box-shadow 200ms cubic-bezier(0.32,0.72,0,1);
+  content:"";position:absolute;top:2px;left:2px;right:auto;width:24px;height:24px;border-radius:999px;
+  background:#FFFFFF;box-shadow:0 2px 5px rgba(0,0,0,0.22),0 0 0 0.5px rgba(0,0,0,0.06);
+  transform:translate3d(0,0,0);transform-origin:left center;
+  transition:transform 280ms cubic-bezier(0.28,1.28,0.5,1),background-color 180ms ease,box-shadow 180ms ease;
 }
-.cust-switch.on{background:#34C759}
-#tradTapSwitch.on{background:#26B480}
-.cust-switch.on::after{transform:translateX(20px);transform-origin:right center}
+.cust-switch.on,html[data-ui="dark"] .cust-switch.on{background:#34C759}
+#tradTapSwitch.on,html[data-ui="dark"] #tradTapSwitch.on{background:#26B480}
+.cust-switch.on::after{transform:translate3d(20px,0,0);transform-origin:right center}
 .cust-switch:active::after{
-  transform:translateX(0) scale(1.08,1.06);
+  transform:translate3d(0,0,0) scale(1.08,1.06);
   background:rgba(255,255,255,0.42);
   box-shadow:inset 0 1px 1.5px rgba(255,255,255,0.95),0 3px 10px rgba(0,0,0,0.18);
 }
 .cust-switch.on:active::after{
-  transform:translateX(20px) scale(1.08,1.06);
+  transform:translate3d(20px,0,0) scale(1.08,1.06);
 }
 .cust-reset{
   display:block;width:calc(100% - 32px);margin:4px 16px 0;height:48px;
@@ -1449,7 +1474,10 @@ html[data-ui="dark"] .cust-switch{background:rgba(120,120,128,0.42)}
 .cust-reset:active{transform:scale(0.96);transition-duration:90ms}
 
 /* Folha Fonte */
-#fontSheet{z-index:150;background:var(--sheet-grouped-bg)}
+#fontSheet{
+  z-index:150;top:0;bottom:0;border-radius:0;
+  background:var(--sheet-grouped-bg);
+}
 .font-list{margin:6px 16px 24px;border-radius:20px;background:var(--sheet-card-bg);overflow:hidden}
 .font-row{
   width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;
@@ -1461,12 +1489,30 @@ html[data-ui="dark"] .cust-switch{background:rgba(120,120,128,0.42)}
 html[data-ui="dark"] .font-row:active{background-color:rgba(255,255,255,0.14)}
 .font-row:last-child{border-bottom:0}
 
-/* Folha Coleções (opaca, quase tela cheia) */
-#collectionsSheet{z-index:135;background:color-mix(in srgb,var(--bg) 22%,rgba(255,255,255,.74));-webkit-backdrop-filter:blur(28px) saturate(180%);backdrop-filter:blur(28px) saturate(180%);border-top:1px solid rgba(255,255,255,.68);color:var(--ui-fg)}
-html[data-ui="dark"] #collectionsSheet{background:color-mix(in srgb,var(--bg) 26%,rgba(24,24,26,.74));border-top:1px solid rgba(255,255,255,.16);color:var(--ui-fg)}
-.col-del-circle{width:24px;height:24px;border-radius:999px;background:#FF453A;color:#FFFFFF;display:inline-flex;align-items:center;justify-content:center;flex:none;margin-right:2px}
+/* Folha Coleções (Liquid Glass neutra, sem vazar tema) */
+#collectionsSheet{
+  z-index:135;top:auto;bottom:0;left:10px;right:10px;
+  height:min(74dvh,640px);
+  border-radius:30px 30px 0 0;
+  background:rgba(255,255,255,0.82);
+  -webkit-backdrop-filter:blur(24px) saturate(185%);
+  backdrop-filter:blur(24px) saturate(185%);
+  box-shadow:0 -10px 40px rgba(0,0,0,0.16),0 0 0 0.5px rgba(0,0,0,0.06),inset 0 1px 0.5px rgba(255,255,255,0.92);
+  color:var(--ui-fg);
+}
+html[data-ui="dark"] #collectionsSheet{
+  background:rgba(30,30,34,0.84);
+  box-shadow:0 -12px 44px rgba(0,0,0,0.48),0 0 0 0.5px rgba(255,255,255,0.12),inset 0 1px 0.5px rgba(255,255,255,0.22);
+}
+#collectionsSheet .col-group{background:transparent;margin:0 16px;border-radius:0}
+#collectionsSheet .col-row{padding:14px 4px;border-bottom:0.5px solid var(--ui-divider)}
+#collectionsSheet .col-row:last-child{border-bottom:0}
+#collectionsSheet .solid-hdr{padding:18px 16px 10px}
+#collectionsSheet .solid-hdr-mid{text-align:left;padding-left:4px}
+#collectionsSheet .solid-hdr-mid strong{font-size:20px;font-weight:700}
 #collectionsSheet .solid-hdr-btn.confirm{background:#1C1C1E;color:#FFFFFF}
 html[data-ui="dark"] #collectionsSheet .solid-hdr-btn.confirm{background:#FFFFFF;color:#1C1C1E}
+.col-del-circle{width:24px;height:24px;border-radius:999px;background:#FF453A;color:#FFFFFF;display:inline-flex;align-items:center;justify-content:center;flex:none;margin-right:2px}
 .col-group{margin:6px 16px 16px;border-radius:20px;background:var(--sheet-card-bg);overflow:hidden}
 .col-row{
   width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;
@@ -1484,13 +1530,19 @@ html[data-ui="dark"] .col-row:active{background-color:rgba(255,255,255,0.14)}
 .col-edit-actions button{padding:5px 10px;border-radius:8px;font-size:13px;font-weight:600;background:var(--ui-surface)}
 .col-edit-actions button.danger{color:#FF453A}
 .col-new-btn{
-  display:flex;align-items:center;gap:10px;width:calc(100% - 32px);margin:4px 16px 16px;
-  padding:14px 16px;border-radius:20px;background:var(--sheet-card-bg);
-  color:#0A84FF;font-size:16px;font-weight:600;text-align:left;
+  display:flex;align-items:center;gap:12px;width:calc(100% - 32px);margin:4px 16px 16px;
+  padding:14px 4px;border-radius:0;background:transparent;
+  border-top:0.5px solid var(--ui-divider);
+  color:var(--ui-fg);font-size:16px;font-weight:500;text-align:left;
 }
 
 /* Buscar no Livro */
-#searchSheet{z-index:140;height:100dvh;bottom:auto;background:#F8F7F4;color:#111111}
+#searchSheet{
+  z-index:140;top:calc(var(--sat) + 12px);height:calc(100dvh - var(--sat) - 12px);bottom:auto;
+  border-radius:26px 26px 0 0;
+  box-shadow:0 -10px 38px rgba(0,0,0,0.18);
+  background:#F8F7F4;color:#111111;
+}
 html[data-ui="dark"] #searchSheet{background:#1C1C1E;color:#F5F5F7}
 #searchSheet .solid-body{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;padding-bottom:84px}
 .search-results{padding:4px 16px 12px}
@@ -1532,43 +1584,49 @@ html[data-ui="dark"] #searchSheet{background:#1C1C1E;color:#F5F5F7}
 
 /* Modal Liquid Glass customizado (substitui prompt/confirm nativos) */
 #modalBackdrop{
-  position:fixed;inset:0;z-index:210;
-  background:rgba(0,0,0,0.22);
+  position:fixed;inset:0;z-index:880;
+  background:rgba(0,0,0,0.14);
   display:flex;align-items:center;justify-content:center;
   padding:20px;
   opacity:0;visibility:hidden;pointer-events:none;
   will-change:opacity;
-  transition:opacity 180ms cubic-bezier(0.32,0.72,0,1),visibility 0s linear 180ms;
+  transition:opacity 170ms cubic-bezier(0.32,0.72,0,1),visibility 0s linear 170ms;
 }
-html[data-ui="dark"] #modalBackdrop{background:rgba(0,0,0,0.42)}
-#modalBackdrop.open{opacity:1;visibility:visible;pointer-events:auto;transition:opacity 180ms cubic-bezier(0.32,0.72,0,1),visibility 0s linear 0s}
+html[data-ui="dark"] #modalBackdrop{background:rgba(0,0,0,0.40)}
+#modalBackdrop.open{opacity:1;visibility:visible;pointer-events:auto;transition:opacity 170ms cubic-bezier(0.32,0.72,0,1),visibility 0s linear 0s}
 #appModal{
   position:relative;isolation:isolate;
-  width:100%;max-width:320px;
-  border-radius:26px;
-  padding:20px 18px 14px;
-  background:var(--glass-bg)!important;
-  -webkit-backdrop-filter:var(--glass-blur)!important;
-  backdrop-filter:var(--glass-blur)!important;
+  width:100%;max-width:324px;
+  border-radius:30px;
+  padding:22px 18px 16px;
+  background:rgba(255,255,255,0.88)!important;
+  -webkit-backdrop-filter:blur(24px) saturate(185%)!important;
+  backdrop-filter:blur(24px) saturate(185%)!important;
   border:0!important;
-  box-shadow:var(--glass-shadow)!important;
+  box-shadow:0 20px 52px rgba(0,0,0,0.18),0 0 0 0.5px rgba(0,0,0,0.06),inset 0 1px 0.5px rgba(255,255,255,0.95)!important;
   will-change:transform,opacity;
   opacity:0;
-  transform:scale(0.88);
-  transition:transform 180ms cubic-bezier(0.4,0,1,1),opacity 160ms ease-in;
+  transform:scale(0.92);
+  transition:transform 170ms cubic-bezier(0.4,0,1,1),opacity 140ms ease-in;
+}
+html[data-ui="dark"] #appModal{
+  background:rgba(38,38,42,0.88)!important;
+  box-shadow:0 22px 54px rgba(0,0,0,0.52),0 0 0 0.5px rgba(255,255,255,0.12),inset 0 1px 0.5px rgba(255,255,255,0.22)!important;
 }
 #modalBackdrop.open #appModal{
   opacity:1;
   transform:scale(1);
-  transition:transform 260ms cubic-bezier(0.28,1.24,0.46,1),opacity 180ms ease-out;
+  transition:transform 240ms cubic-bezier(0.28,1.22,0.46,1),opacity 150ms ease-out;
 }
-#modalTitle{font-size:17px;font-weight:700;text-align:center;margin:0 0 6px}
-#modalMsg{font-size:13.5px;color:var(--ui-muted);text-align:center;margin:0 0 14px;line-height:1.4}
+#modalTitle{font-size:18px;font-weight:700;text-align:left;margin:0 0 6px;color:var(--ui-fg)}
+#modalMsg{font-size:14px;color:rgba(17,17,17,0.68);text-align:left;margin:0 0 14px;line-height:1.4}
+html[data-ui="dark"] #modalMsg{color:rgba(245,245,247,0.70)}
 #modalInput{
-  width:100%;height:42px;border-radius:14px;
-  background:var(--ui-surface);color:var(--glass-fg);
-  padding:0 14px;font-size:15.5px;margin-bottom:14px;
+  width:100%;height:44px;border-radius:999px;
+  background:rgba(120,120,128,0.12);color:var(--ui-fg);
+  padding:0 16px;font-size:16px;margin-bottom:14px;
 }
+html[data-ui="dark"] #modalInput{background:rgba(255,255,255,0.12)}
 #modalChips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
 #modalChips button{padding:6px 12px;border-radius:999px;border:0;outline:none;box-shadow:none;background:rgba(120,120,128,0.14);color:var(--glass-fg);font-size:13px;font-weight:500}
 html[data-ui="dark"] #modalChips button{background:rgba(255,255,255,0.14)}
@@ -1600,15 +1658,11 @@ html[data-ui="dark"] #light{height:6px;border-radius:999px;background:linear-gra
 #light:active::-webkit-slider-thumb,#light.is-dragging::-webkit-slider-thumb{transform:scale(1.22);background:rgba(255,255,255,0.34);box-shadow:inset 0 1px 1.5px rgba(255,255,255,0.95),inset 0 -1px 1px rgba(0,0,0,0.16),0 4px 14px rgba(0,0,0,0.24)}
 #light::-moz-range-thumb{width:30px;height:18px;border:0;border-radius:999px;background:#FFFFFF;box-shadow:0 2px 6px rgba(0,0,0,0.24),0 0 0 0.5px rgba(0,0,0,0.08);transition:transform 180ms cubic-bezier(0.28,1.3,0.5,1),background-color 150ms ease,box-shadow 150ms ease}
 #light:active::-moz-range-thumb,#light.is-dragging::-moz-range-thumb{transform:scale(1.22);background:rgba(255,255,255,0.34);box-shadow:inset 0 1px 1.5px rgba(255,255,255,0.95),inset 0 -1px 1px rgba(0,0,0,0.16),0 4px 14px rgba(0,0,0,0.24)}
-#collectionsSheet{height:88dvh!important}
 .cust-preview{padding:0 22px!important;overflow:hidden;box-sizing:border-box}.cust-preview *{margin-left:0!important;transform:none!important}
 #vscroll{z-index:60}#scrollHeader,#scrollFooter{z-index:40}
 #scroll{overflow-anchor:none;will-change:auto!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;bottom:0!important}
 .page-host{bottom:calc(var(--sab) + 78px)!important}
 #returnBtn.faded{opacity:0;pointer-events:none}#reader.show-ui #returnBtn.faded{opacity:1;pointer-events:auto}
-#collectionsSheet{top:auto!important;bottom:0!important;border-radius:28px 28px 0 0}
-#collectionsSheet .col-group{background:transparent;margin:0 20px;border-radius:0}
-#collectionsSheet .col-row{border-bottom:.5px solid var(--ui-divider)}
 .search-peek{margin:28px 8px 0;font:17px/1.6 ui-serif,serif;opacity:.22;pointer-events:none}
 @media (display-mode:standalone){body.reading{position:fixed;top:0;left:0;margin:0;width:100%;height:100vh;overflow:hidden;transform:translateZ(0)}body:not(.reading) #tabbar{translate:0 calc(100vh - 100dvh)}}
 
@@ -2311,15 +2365,31 @@ html[data-ui="dark"] .trad-lang-row:active{background-color:rgba(255,255,255,0.1
 #reader.show-ui #scrollHeader,#reader.show-ui #scrollFooter{opacity:0!important}
 #scrollHeader{top:0!important;height:calc(var(--sat) + 64px);padding-top:calc(var(--sat) + 12px);background:linear-gradient(to bottom,var(--bg) 55%,transparent)!important}
 #scrollFooter{bottom:0!important;height:calc(var(--sab) + 54px);display:flex;align-items:flex-end;justify-content:center;padding-bottom:calc(var(--sab) + 12px);background:linear-gradient(to top,var(--bg) 55%,transparent)!important}
+#reader.is-scroll #scrollHeader,#reader.is-scroll #scrollFooter{color:transparent!important;background:none!important;pointer-events:none}
 #scrollHeader[hidden],#scrollFooter[hidden]{display:none!important}
 #vscroll{position:fixed!important;right:2px;width:22px;top:calc(var(--sat) + 68px)!important;bottom:calc(var(--sab) + 58px)!important;height:auto!important}
 #vthumb{position:absolute;right:3px;width:3.5px;border-radius:99px;background:rgba(0,0,0,.34)!important}html[data-ui="dark"] #vthumb{background:rgba(255,255,255,.45)!important}
-#returnBtn{position:static!important;flex:none;width:40px;height:40px;padding:0!important;border-radius:999px;display:grid;place-items:center;opacity:1!important;pointer-events:auto!important;color:var(--fg)}
+#returnBtn{position:static!important;flex:none;width:40px;height:40px;padding:0!important;border-radius:999px;display:grid;place-items:center;opacity:1!important;pointer-events:auto!important;color:var(--fg);transform:translateZ(0);will-change:opacity,transform}
 #returnBtn[hidden]{display:none!important}
 .popover{background:var(--glass-bg)!important;-webkit-backdrop-filter:var(--glass-blur)!important;backdrop-filter:var(--glass-blur)!important;border:0!important;box-shadow:var(--glass-shadow)!important;isolation:isolate}
 html[data-ui="dark"] .popover{background:var(--glass-bg)!important;border:0!important;box-shadow:var(--glass-shadow)!important}
-#appearPop{min-width:244px;background:var(--glass-bg)!important;-webkit-backdrop-filter:var(--glass-blur)!important;backdrop-filter:var(--glass-blur)!important;border:0!important}
-html[data-ui="dark"] #appearPop{background:var(--glass-bg)!important;border:0!important}
+#appearPop{min-width:244px}
+#readerPop,#turnPop,#appearPop,#colsPop,#tocModePop{
+  background:var(--lg-bg)!important;
+  -webkit-backdrop-filter:var(--lg-blur)!important;
+  backdrop-filter:var(--lg-blur)!important;
+  box-shadow:var(--lg-shadow)!important;
+}
+#readerPop{
+  border-radius:26px;
+  transform:scale(0.28);
+  transition:transform 155ms cubic-bezier(0.4,0,1,1),opacity 100ms ease-in,visibility 0s linear 155ms;
+}
+#readerPop.open{
+  transform:scale(1);
+  transition:transform 260ms cubic-bezier(0.28,1.24,0.44,1),opacity 95ms ease-out,visibility 0s linear 0s;
+  transition-timing-function:linear(0,0.12 6%,0.42 14%,0.84 26%,1.05 40%,1.03 54%,1 74%,1),ease-out,linear;
+}
 /* Borda especular direcional (Fresnel) nas cascas principais de Liquid Glass */
 #options::before,.popover::before,#tabbar::before,.glass-circle::before,.lib-pill-btn::before,.opt-x::before,#toast::before,#appModal::before,#libSelDock .sel-dock-item::before,#wbar::before{
   content:"";position:absolute;inset:0;border-radius:inherit;
@@ -2388,7 +2458,7 @@ html.ios-full #tabbar{translate:0 calc(var(--full) - 100dvh)}
 #xflap,#xshade{display:none!important}
 #foldShadow{position:absolute;top:0;left:0;width:56px;height:240vh;pointer-events:none;z-index:2;transform-origin:0 50%;will-change:transform,opacity}
 #foldBack{position:absolute;inset:0;pointer-events:none;z-index:4;overflow:hidden;transform-origin:0 0;background:var(--bg);will-change:transform,clip-path}
-#foldBackContent{position:absolute;inset:0;opacity:.26;pointer-events:none;overflow:hidden}
+#foldBackContent{position:absolute;top:calc(var(--sat) + 48px);bottom:calc(var(--sab) + 56px);left:0;right:0;opacity:.14;pointer-events:none;overflow:hidden}
 #foldBackShade{position:absolute;inset:0;pointer-events:none}
 #foldShadow[hidden],#foldBack[hidden]{display:none!important}
 #wbar{position:fixed!important;left:50%;transform:translateX(-50%);bottom:calc(var(--sab) + 70px);z-index:400;display:flex;align-items:center;gap:2px;padding:4px 6px;border-radius:999px;white-space:nowrap;background:rgba(255,255,255,.72)!important;-webkit-backdrop-filter:blur(26px) saturate(180%)!important;backdrop-filter:blur(26px) saturate(180%)!important;border:1px solid rgba(255,255,255,.45);box-shadow:0 10px 28px rgba(0,0,0,.16)}
@@ -2398,14 +2468,34 @@ html[data-ui="dark"] #wbar{background:rgba(32,32,36,.74)!important;border-color:
 #wbar[hidden],#wsheet[hidden],body:not(.reading) #wbar{display:none}
 #wbarHl{position:fixed;inset:0;pointer-events:none;z-index:24}
 #wbarHl i{position:fixed;background:rgba(38,180,128,.22);border-radius:5px;box-shadow:0 0 0 1px rgba(38,180,128,.35)}
-#wsheet{position:fixed;inset:0;z-index:600;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;background:var(--bg,#fff);color:var(--fg,#111);padding:calc(var(--sat) + 12px) 20px calc(var(--sab) + 24px);font:16px/1.45 -apple-system,sans-serif}
-#wsheet header{display:flex;justify-content:space-between;align-items:center}#wsheet h2{font:700 24px ui-serif,serif}
-#wsheet article{padding:14px 0;border-bottom:.5px solid rgba(128,128,128,.4)}#wsheet b{font-size:19px;margin-right:10px}#wsheet article span{color:#26B480;font-weight:600}
-#wsheet article p{margin:6px 0;opacity:.8;font-family:ui-serif,serif}#wsheet small{opacity:.55}
-#wsheet button{border:0;border-radius:999px;padding:8px 14px;margin:8px 8px 0 0;background:rgba(128,128,128,.18);color:inherit;font:inherit;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#wsheet{
+  position:fixed;inset:0;z-index:600;
+  overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;
+  background:var(--ui-bg);color:var(--ui-fg);
+  padding:calc(var(--sat) + 14px) 20px calc(var(--sab) + 28px);
+  font:15.5px/1.45 -apple-system,"SF Pro Text",system-ui,sans-serif;
+}
+#wsheet header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}
+#wsheet h2{font:700 28px/1.15 "New York",Georgia,serif;margin:0;letter-spacing:-0.015em}
+#wsheet header button{
+  width:40px;height:40px;padding:0;margin:0;border-radius:999px;
+  display:inline-flex;align-items:center;justify-content:center;
+  background:var(--ui-surface);color:var(--ui-fg);font-size:16px;font-weight:600;
+}
+#wsheet article{padding:14px 0;border-bottom:0.5px solid var(--ui-divider)}
+#wsheet article:last-child{border-bottom:0}
+#wsheet b{font-size:18px;font-weight:700;margin-right:10px}
+#wsheet article span{color:var(--rl-text);font-weight:600}
+#wsheet article p{margin:6px 0;opacity:0.82;font-family:"New York",Georgia,serif}
+#wsheet small{color:var(--ui-muted);font-size:12.5px}
+#wsheet article button{
+  border:0;border-radius:999px;padding:8px 14px;margin:8px 8px 0 0;
+  background:var(--ui-surface);color:var(--ui-fg);font:600 13.5px -apple-system,"SF Pro Text",system-ui,sans-serif;
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+}
 .opt-cap,.opt-cap button,.lib-pill-btn,.search-capsule,.pop-shortcut,.solid-hdr-btn{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 @media (prefers-reduced-motion: reduce){
-  #options,.solid-sheet,.popover,#toast,#bmNotice,#appModal,#gemModal,#sheetBackdrop,#modalBackdrop,#gemModalBackdrop,#rTop,#rBot,#vscroll,#vthumb,.seg-thumb,.tab-lens,#tabbar,#tabbar button.tab-item,.glass-btn,.opt-x,.theme-card,.book-card,.cover-btn,.opt-customize,.home-hero,.cust-switch::after{
+  #options,.solid-sheet,.popover,#toast,#bmNotice,#appModal,#gemModal,#sheetBackdrop,#modalBackdrop,#gemModalBackdrop,#rTop,#rBot,#vscroll,#vthumb,.seg-thumb,.tab-lens,#tabbar,#tabbar button.tab-item,.glass-btn,.opt-x,.theme-card,.book-card,.cover-btn,.opt-customize,.home-hero,.cust-switch::after,#libSelDock .sel-dock-item,.list-row,.book-meta,#tocList.toc-fade{
     transition-property:opacity!important;
     transition-duration:120ms!important;
     transition-timing-function:linear!important;
@@ -2429,6 +2519,9 @@ html[data-ui="dark"] #wbar{background:rgba(32,32,36,.74)!important;border-color:
       <button id="collectionsBtn" class="glass-btn glass-circle" type="button" aria-label="Coleções">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M5 7h14M5 12h14M5 17h14"/></svg>
       </button>
+      <button id="libBackBtn" class="glass-btn glass-circle" type="button" aria-label="Voltar para Biblioteca" hidden>
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18-6-6 6-6"/></svg>
+      </button>
       <button id="libSelAllBtn" class="glass-btn lib-pill-btn" type="button" hidden>Selecionar Tudo</button>
     </div>
     <div class="lib-top-right">
@@ -2450,6 +2543,9 @@ html[data-ui="dark"] #wbar{background:rgba(32,32,36,.74)!important;border-color:
   <div id="libSearchWrap" class="glass lib-search-bar" hidden>
     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
     <input id="libSearchInput" type="search" placeholder="Buscar por título ou autoria…" aria-label="Buscar na Biblioteca">
+    <button id="libSearchClear" class="search-clear" type="button" hidden aria-label="Limpar busca">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button>
   </div>
 
   <p id="empty">Toque em + para adicionar um EPUB.</p>
@@ -2538,6 +2634,7 @@ html[data-ui="dark"] #wbar{background:rgba(32,32,36,.74)!important;border-color:
 <div id="turnPop" class="glass popover" role="menu" aria-label="Transição de página"></div>
 <div id="appearPop" class="glass popover" role="menu" aria-label="Aparência"></div>
 <div id="colsPop" class="glass popover" role="menu" aria-label="Colunas"></div>
+<div id="tocModePop" class="glass popover origin-center-top" role="menu"></div>
 
 <!-- ==================== TEMAS E AJUSTES ==================== -->
 <div id="sheetBackdrop"></div>
@@ -2563,6 +2660,7 @@ html[data-ui="dark"] #wbar{background:rgba(32,32,36,.74)!important;border-color:
       </button>
     </div>
   </div>
+  <div id="sizeDots" class="size-dots" aria-hidden="true"></div>
 
   <div class="opt-light">
     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
@@ -2601,9 +2699,12 @@ html[data-ui="dark"] #wbar{background:rgba(32,32,36,.74)!important;border-color:
       </button>
       <div class="solid-hdr-mid">
         <strong id="tocTitle">Livro</strong>
-        <small id="tocPageLbl">Página 1 de 1</small>
+        <button id="tocPageLbl" type="button" style="display:inline-flex;align-items:center;gap:3px;margin:2px auto 0;font-size:12px;color:var(--ui-muted);font-variant-numeric:tabular-nums">Página 1 de 1</button>
       </div>
-      <div class="solid-hdr-spacer"></div>
+      <button id="tocFilterBtn" class="solid-hdr-btn" type="button" aria-label="Filtrar e ordenar" hidden>
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M6 12h12M10 18h4"/></svg>
+      </button>
+      <div id="tocFilterSpacer" class="solid-hdr-spacer"></div>
     </div>
     <div class="seg-wrap">
       <div id="tocSeg" class="seg" role="tablist" style="--count:3;--index:0">
@@ -2620,9 +2721,9 @@ html[data-ui="dark"] #wbar{background:rgba(32,32,36,.74)!important;border-color:
 <!-- ==================== COLEÇÕES (OPACA, QUASE TELA CHEIA) ==================== -->
 <div id="collectionsSheet" class="solid-sheet near-full" role="dialog" aria-label="Coleções">
   <div class="solid-hdr">
+    <div class="solid-hdr-mid"><strong>Coleções</strong></div>
     <button id="colEditBtn" class="solid-hdr-btn" style="width:auto;padding:0 14px;font-size:14px;font-weight:600" type="button">Editar</button>
     <div id="colEditSpacer" class="solid-hdr-spacer" hidden></div>
-    <div class="solid-hdr-mid"><strong>Coleções</strong></div>
     <button id="colCloseBtn" class="solid-hdr-btn" type="button" aria-label="Fechar Coleções">
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
     </button>
@@ -2648,6 +2749,7 @@ html[data-ui="dark"] #wbar{background:rgba(32,32,36,.74)!important;border-color:
     </div>
   </div>
   <div class="solid-body cust-body-grouped">
+    <div style="font-size:13px;font-weight:600;opacity:.55;padding:0 16px 6px">Texto</div>
     <div class="cust-group">
       <button id="custFontBtn" class="cust-row" type="button" aria-label="Fonte">
         <span class="cust-row-l">
@@ -2676,20 +2778,32 @@ html[data-ui="dark"] #wbar{background:rgba(32,32,36,.74)!important;border-color:
       </div>
       <div id="custSliders" hidden>
         <div class="cust-slider-row">
-          <div class="cust-slider-lbl"><span>ENTRELINHA</span><span id="custLhVal">1.55</span></div>
-          <input id="custLh" class="ios-slider" type="range" min="1.00" max="2.40" step="0.05" aria-label="Entrelinha">
+          <div class="cust-slider-lbl"><span>ENTRELINHA</span><span id="custLhVal">1,55</span></div>
+          <div class="cust-slider-flex">
+            <span class="cust-slider-ico" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M5 7v10m-2-8 2-2 2 2m-4 6 2 2 2-2M11 7h9M11 12h9M11 17h9"/></svg></span>
+            <input id="custLh" class="ios-slider" type="range" min="1.00" max="2.40" step="0.05" aria-label="Entrelinha">
+          </div>
         </div>
         <div class="cust-slider-row">
           <div class="cust-slider-lbl"><span>ESPAÇAMENTO DE CARACTERES</span><span id="custCsVal">0%</span></div>
-          <input id="custCs" class="ios-slider" type="range" min="-5" max="25" step="1" aria-label="Espaçamento de caracteres">
+          <div class="cust-slider-flex">
+            <span class="cust-slider-ico" aria-hidden="true"><svg width="20" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><text x="2" y="13" font-size="11" fill="currentColor" stroke="none" font-family="-apple-system,sans-serif" font-weight="600">Abc</text><path d="M4 18h16m-14-2-2 2 2 2m12-4 2 2-2 2"/></svg></span>
+            <input id="custCs" class="ios-slider" type="range" min="-5" max="25" step="1" aria-label="Espaçamento de caracteres">
+          </div>
         </div>
         <div class="cust-slider-row">
           <div class="cust-slider-lbl"><span>ESPAÇO ENTRE PALAVRAS</span><span id="custWsVal">0%</span></div>
-          <input id="custWs" class="ios-slider" type="range" min="0" max="30" step="1" aria-label="Espaço entre palavras">
+          <div class="cust-slider-flex">
+            <span class="cust-slider-ico" aria-hidden="true"><svg width="20" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M3 8h7M14 8h7M7 15h10m-8-2-2 2 2 2m6-4 2 2-2 2"/></svg></span>
+            <input id="custWs" class="ios-slider" type="range" min="0" max="30" step="1" aria-label="Espaço entre palavras">
+          </div>
         </div>
         <div class="cust-slider-row">
           <div class="cust-slider-lbl"><span>MARGENS</span><span id="custMgVal">0%</span></div>
-          <input id="custMg" class="ios-slider" type="range" min="-10" max="30" step="2" aria-label="Margens">
+          <div class="cust-slider-flex">
+            <span class="cust-slider-ico" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M7.5 4v16M16.5 4v16" opacity="0.75"/></svg></span>
+            <input id="custMg" class="ios-slider" type="range" min="-10" max="30" step="2" aria-label="Margens">
+          </div>
         </div>
       </div>
     </div>
@@ -2700,11 +2814,10 @@ html[data-ui="dark"] #wbar{background:rgba(32,32,36,.74)!important;border-color:
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="7" height="16" rx="1"/><rect x="14" y="4" width="7" height="16" rx="1"/></svg>
           <span>Colunas</span>
         </span>
-        <span class="cust-row-r"><span id="custColsVal">Definir Automaticamente</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg></span>
+        <span class="cust-row-r"><span id="custColsVal">Definir Automaticamente</span><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7 15 5 5 5-5M7 9l5-5 5 5"/></svg></span>
       </button>
       <div class="cust-row">
         <span class="cust-row-l">
-          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
           <span>Justificar o Texto</span>
         </span>
         <button id="custJustify" class="cust-switch" type="button" role="switch" aria-checked="false" aria-label="Justificar o Texto"></button>
@@ -2836,7 +2949,7 @@ html[data-ui="dark"] #wbar{background:rgba(32,32,36,.74)!important;border-color:
 </div>
 
 <!-- ==================== MODAL CUSTOMIZADO ==================== -->
-<div id="modalBackdrop" role="dialog" aria-modal="true">
+<div id="modalBackdrop" role="dialog" aria-modal="true" hidden>
   <div id="appModal" class="glass">
     <h3 id="modalTitle"></h3>
     <p id="modalMsg" hidden></p>
@@ -2982,24 +3095,24 @@ const LOCAL_FONTS = [
   ['Georgia', 'Georgia, serif'],
   ['Iowan Old Style', '"Iowan Old Style", Georgia, serif'],
   ['Palatino', '"Palatino", Georgia, serif'],
-  ['San Francisco', '-apple-system, "SF Pro Text", sans-serif'],
-  ['New York', '"New York", Georgia, serif'],
+  ['San Francisco', '-apple-system, ui-sans-serif, "SF Pro Text", sans-serif'],
+  ['New York', 'ui-serif, "New York", Georgia, serif'],
   ['Seravek', '"Seravek", -apple-system, sans-serif'],
   ['Times New Roman', '"Times New Roman", Times, serif'],
 ]
 
 const THEMES = {
   Original: {
-    font: '"New York", Georgia, serif', weight: 400, cardWeight: 400, headingWeight: 700, lh: 1.48,
+    font: 'ui-serif, "New York", Georgia, serif', weight: 400, cardWeight: 400, headingWeight: 700, lh: 1.48,
     margin: 24, ls: 0, ws: 0, forceDark: false,
     light: { bg: '#FFFFFF', fg: '#000000', curl: '#FAF9F6', card: '#FFFFFF', cardFg: '#000000', labelFg: '#000000', btnBg: 'rgba(246,246,248,0.66)', btnFg: '#000000', btnBorder: 'rgba(0,0,0,0.08)' },
     dark:  { bg: '#000000', fg: '#FFFFFF', curl: '#2A2A2D', card: '#000000', cardFg: '#FFFFFF', labelFg: '#FFFFFF', btnBg: 'rgba(34,34,36,0.56)', btnFg: '#FFFFFF', btnBorder: 'rgba(255,255,255,0.16)' },
   },
   Silencioso: {
-    font: '"New York", "Iowan Old Style", Georgia, serif', weight: 400, cardWeight: 400, headingWeight: 700, lh: 1.50,
+    font: 'ui-serif, "New York", "Iowan Old Style", Georgia, serif', weight: 400, cardWeight: 400, headingWeight: 700, lh: 1.50,
     margin: 24, ls: 0, ws: 0, forceDark: true,
     light: { bg: '#57585A', fg: '#C7C7CC', curl: '#48494B', card: '#5A5A5E', cardFg: '#D1D1D6', labelFg: '#D1D1D6', btnBg: 'rgba(74,74,77,0.72)', btnFg: '#D1D1D6', btnBorder: 'rgba(255,255,255,0.18)' },
-    dark:  { bg: '#1D1D1F', fg: '#8E8E93', curl: '#272729', card: '#1D1D1F', cardFg: '#8E8E93', labelFg: '#8E8E93', btnBg: 'rgba(34,34,36,0.56)', btnFg: '#B8B8BE', btnBorder: 'rgba(255,255,255,0.13)' },
+    dark:  { bg: '#141415', fg: '#78787E', curl: '#1E1E20', card: '#141415', cardFg: '#78787E', labelFg: '#8E8E93', btnBg: 'rgba(30,30,32,0.58)', btnFg: '#A8A8AE', btnBorder: 'rgba(255,255,255,0.12)' },
   },
   Papel: {
     font: '"Charter", "Palatino", Georgia, serif', weight: 400, cardWeight: 400, headingWeight: 700, lh: 1.48,
@@ -3008,8 +3121,8 @@ const THEMES = {
     dark:  { bg: '#242426', fg: '#D8D8DC', curl: '#2F2F32', card: '#242426', cardFg: '#D8D8DC', labelFg: '#D8D8DC', btnBg: 'rgba(34,34,36,0.56)', btnFg: '#D8D8DC', btnBorder: 'rgba(255,255,255,0.14)' },
   },
   Negrito: {
-    font: '-apple-system, "SF Pro Text", sans-serif', weight: 700, cardWeight: 700, headingWeight: 700, lh: 1.44,
-    margin: 24, ls: -0.01, ws: 0, forceDark: false,
+    font: '-apple-system, ui-sans-serif, "SF Pro Text", sans-serif', weight: 700, cardWeight: 700, headingWeight: 700, lh: 1.44,
+    margin: 24, ls: 0.005, ws: 0, forceDark: false,
     light: { bg: '#FFFFFF', fg: '#000000', curl: '#FAF9F6', card: '#FFFFFF', cardFg: '#000000', labelFg: '#000000', btnBg: 'rgba(246,246,248,0.66)', btnFg: '#000000', btnBorder: 'rgba(0,0,0,0.09)' },
     dark:  { bg: '#000000', fg: '#FFFFFF', curl: '#242426', card: '#000000', cardFg: '#FFFFFF', labelFg: '#FFFFFF', btnBg: 'rgba(34,34,36,0.56)', btnFg: '#FFFFFF', btnBorder: 'rgba(255,255,255,0.16)' },
   },
@@ -3172,12 +3285,15 @@ const iconSelectCircle = () => `<svg width="16" height="16" viewBox="0 0 24 24" 
 const iconListPlus = () => `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h12M4 11h12M4 16h7M17 13.5v6M14 16.5h6"/></svg>`
 const iconRename = () => `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4.5 18L8.5 6l4 12M5.8 14.5h5.4M16.5 5v14M14.5 5h4M14.5 19h4"/></svg>`
 const iconMinusCircle = () => `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12h8"/></svg>`
+const iconArrowRightCircle = () => `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8.5 12h7m-3-3 3 3-3 3"/></svg>`
+const iconBookClosed = () => `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>`
 
 function popItem(label, opts = {}) {
   const b = el('button', {
     className: 'pop-item' + (opts.danger ? ' danger' : ''),
     type: 'button',
     role: 'menuitem',
+    disabled: !!opts.disabled,
     onclick: opts.onclick,
   })
   const left = el('span', { className: 'ico-left' })
@@ -3193,7 +3309,14 @@ function popItem(label, opts = {}) {
     ic.style.display = 'inline-flex'
     left.append(ic)
   }
-  left.append(el('span', { textContent: label }))
+  if (opts.sub) {
+    left.append(el('span', { className: 'pop-lbl-stack' },
+      el('span', { textContent: label }),
+      el('small', { textContent: opts.sub }),
+    ))
+  } else {
+    left.append(el('span', { textContent: label }))
+  }
   b.append(left)
   if (opts.checked && !opts.checkLeft) {
     const ck = document.createElement('span')
@@ -3311,13 +3434,28 @@ function showToast(msg, sub, icon) {
 // Modal Liquid Glass customizado (sem prompt/confirm nativos)
 // =========================================================
 let modalResolver = null
+let modalHideTimer = 0
+function syncAppModalViewport() {
+  const bd = $('#modalBackdrop')
+  if (!window.visualViewport || !bd || bd.hidden) return
+  const vv = window.visualViewport
+  const kb = Math.max(0, window.innerHeight - vv.height - vv.offsetTop)
+  bd.style.paddingBottom = `${20 + kb}px`
+}
+window.visualViewport?.addEventListener('resize', syncAppModalViewport)
+window.visualViewport?.addEventListener('scroll', syncAppModalViewport)
 function closeModal(val = null) {
+  clearTimeout(modalHideTimer)
   const bd = $('#modalBackdrop')
   bd.classList.remove('open')
+  bd.style.paddingBottom = ''
+  modalHideTimer = setTimeout(() => { if (!bd.classList.contains('open')) bd.hidden = true }, 180)
   if (modalResolver) { const r = modalResolver; modalResolver = null; r(val) }
 }
 function openModalPrompt({ title, msg = '', placeholder = '', value = '', okLabel = 'Salvar', chips = [] }) {
   if (typeof hideTrad === 'function') hideTrad()
+  hideToast()
+  clearTimeout(modalHideTimer)
   return new Promise(resolve => {
     modalResolver = resolve
     const bd = $('#modalBackdrop'), inp = $('#modalInput'), msgEl = $('#modalMsg'), chipsEl = $('#modalChips'), okBtn = $('#modalOk')
@@ -3333,12 +3471,19 @@ function openModalPrompt({ title, msg = '', placeholder = '', value = '', okLabe
     okBtn.textContent = okLabel
     $('#modalCancel').hidden = false
     bd.hidden = false
+    syncAppModalViewport()
     requestAnimationFrame(() => bd.classList.add('open'))
-    setTimeout(() => { inp.focus(); inp.select() }, 80)
+    setTimeout(() => {
+      if (!bd.classList.contains('open')) return
+      inp.focus()
+      try { inp.setSelectionRange(0, inp.value.length) } catch {}
+    }, 260)
   })
 }
 function openModalConfirm({ title, msg = '', okLabel = 'Remover', danger = true, hideCancel = false }) {
   if (typeof hideTrad === 'function') hideTrad()
+  hideToast()
+  clearTimeout(modalHideTimer)
   return new Promise(resolve => {
     modalResolver = resolve
     const bd = $('#modalBackdrop'), msgEl = $('#modalMsg'), okBtn = $('#modalOk')
@@ -3351,6 +3496,7 @@ function openModalConfirm({ title, msg = '', okLabel = 'Remover', danger = true,
     okBtn.className = danger ? 'danger' : 'primary'
     okBtn.textContent = okLabel
     bd.hidden = false
+    syncAppModalViewport()
     requestAnimationFrame(() => bd.classList.add('open'))
   })
 }
@@ -3370,7 +3516,7 @@ $('#modalBackdrop').addEventListener('click', e => {
 // =========================================================
 // Gerenciador de popovers Liquid Glass (sem bolha preta / ghosting)
 // =========================================================
-const ALL_POPS = ['#libMenuPop', '#collectionsPop', '#bookPop', '#readerPop', '#turnPop', '#appearPop', '#colsPop']
+const ALL_POPS = ['#libMenuPop', '#collectionsPop', '#bookPop', '#readerPop', '#turnPop', '#appearPop', '#colsPop', '#tocModePop']
 let openPopEl = null
 let openPopAnchor = null
 let popOpenToken = 0
@@ -3394,7 +3540,7 @@ function closePopovers(instant = false) {
   openPopAnchor = null
 }
 
-function positionPopover(pop, anchor, preferAbove = false, alignRight = true) {
+function positionPopover(pop, anchor, preferAbove = false, alignRight = true, alignCenter = false) {
   const ar = anchor.getBoundingClientRect()
   pop.style.top = '0px'
   pop.style.left = '0px'
@@ -3403,7 +3549,7 @@ function positionPopover(pop, anchor, preferAbove = false, alignRight = true) {
   const pr = pop.getBoundingClientRect()
   const vw = window.innerWidth, vh = window.innerHeight
   const pw = pop.offsetWidth || pr.width || 240, ph = pop.offsetHeight || pr.height || 180
-  let left = alignRight ? ar.right - pw : ar.left
+  let left = alignCenter ? (ar.left + ar.width / 2 - pw / 2) : (alignRight ? ar.right - pw : ar.left)
   left = clamp(left, 12, Math.max(12, vw - pw - 12))
   let top = preferAbove ? ar.top - ph - 8 : ar.bottom + 8
   let placedAbove = preferAbove
@@ -3417,20 +3563,21 @@ function positionPopover(pop, anchor, preferAbove = false, alignRight = true) {
   top = clamp(top, 12, Math.max(12, vh - ph - 12))
   pop.style.left = `${left}px`
   pop.style.top = `${top}px`
-  const origY = placedAbove ? 'bottom' : 'top'
-  const origX = alignRight ? 'right' : 'left'
-  pop.style.transformOrigin = `${origY} ${origX}`
+  const ox = (ar.left + ar.width / 2) - left
+  const oy = (ar.top + ar.height / 2) - top
+  pop.style.transformOrigin = `${ox.toFixed(1)}px ${oy.toFixed(1)}px`
 }
 
 function openPopover(pop, anchor, opts = {}) {
   if (typeof hideTrad === 'function') hideTrad()
+  hideToast()
   if (openPopEl === pop && openPopAnchor === anchor) {
     closePopovers()
     return
   }
   closePopovers()
   const token = ++popOpenToken
-  positionPopover(pop, anchor, !!opts.above, opts.alignRight !== false)
+  positionPopover(pop, anchor, !!opts.above, opts.alignRight !== false, !!opts.alignCenter)
   openPopEl = pop
   openPopAnchor = anchor
   requestAnimationFrame(() => {
@@ -3682,7 +3829,7 @@ function renderBookCard(b) {
       if (selecting) {
         if (selectedIds.has(b.id)) selectedIds.delete(b.id)
         else selectedIds.add(b.id)
-        renderLibrary()
+        renderLibrary(false)
       } else {
         openBook(b)
       }
@@ -3707,17 +3854,17 @@ function renderBookCard(b) {
 
 function renderBookRow(b) {
   const row = el('div', { className: 'list-row' })
+  const toggleRow = () => {
+    if (selectedIds.has(b.id)) selectedIds.delete(b.id)
+    else selectedIds.add(b.id)
+    renderLibrary(false)
+  }
   const btn = el('button', {
     type: 'button',
     style: 'display:flex;align-items:center;gap:14px;flex:1;min-width:0',
     onclick: () => {
-      if (selecting) {
-        if (selectedIds.has(b.id)) selectedIds.delete(b.id)
-        else selectedIds.add(b.id)
-        renderLibrary()
-      } else {
-        openBook(b)
-      }
+      if (selecting) toggleRow()
+      else openBook(b)
     },
   }, makeCoverNode(b), el('div', { className: 'list-info' },
     el('strong', { textContent: b.title || 'Sem título' }),
@@ -3732,10 +3879,19 @@ function renderBookRow(b) {
   })
   moreBtn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>`
   row.append(btn, moreBtn)
+  if (selecting) {
+    const badge = el('span', {
+      className: 'sel-badge list-sel-badge' + (selectedIds.has(b.id) ? ' on' : ''),
+      onclick: e => { e.stopPropagation(); toggleRow() },
+    })
+    if (selectedIds.has(b.id)) badge.innerHTML = iconCheck()
+    row.prepend(badge)
+  }
   return row
 }
 
 function filterLabel() {
+  if (libFilter === 'books') return 'Livros'
   if (libFilter === 'want') return 'Quero Ler'
   if (libFilter === 'done') return 'Concluídos'
   if (libFilter.startsWith('col:')) return libFilter.slice(4)
@@ -3753,7 +3909,7 @@ function renderHomeView(books) {
   const current = books[0]
   if (current) {
     const pct = Math.round((current.fraction || 0) * 100)
-    const hero = el('button', { className: 'home-hero pressable', type: 'button', onclick: () => openBook(current) },
+    const openHeroBtn = el('button', { className: 'home-hero-open', type: 'button', onclick: () => openBook(current) },
       makeCoverNode(current),
       el('div', { className: 'home-hero-info' },
         el('strong', { textContent: current.title || 'Sem título' }),
@@ -3761,6 +3917,15 @@ function renderHomeView(books) {
         el('div', { className: 'home-prog' }, el('i', { style: `width:${clamp(pct, 0, 100)}%` })),
       ),
     )
+    const moreHeroBtn = el('button', {
+      className: 'book-more',
+      type: 'button',
+      ariaLabel: `Opções de ${current.title}`,
+      onpointerdown: e => e.stopPropagation(),
+      onclick: e => { e.stopPropagation(); openBookPopover(current, e.currentTarget) },
+    })
+    moreHeroBtn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>`
+    const hero = el('div', { className: 'home-hero pressable' }, openHeroBtn, moreHeroBtn)
     hv.append(el('div', { className: 'home-sec' }, el('h2', { textContent: 'Lendo Agora' }), hero))
   }
   const want = books.filter(b => b.wantToRead || (b.collections || []).includes('Quero Ler'))
@@ -3784,7 +3949,9 @@ function syncSelectionChrome() {
   const colBtn = $('#collectionsBtn')
   const fLbl = libTab === 'lib' ? filterLabel() : 'Coleções'
   colBtn.setAttribute('aria-label', fLbl === 'Coleções' ? 'Coleções' : `Coleções: ${fLbl}`)
-  colBtn.hidden = isSel || libTab !== 'lib'
+  const showBack = !isSel && libTab === 'lib' && libFilter !== 'all'
+  colBtn.hidden = isSel || libTab !== 'lib' || showBack
+  $('#libBackBtn').hidden = !showBack
   $('#libSelAllBtn').hidden = !isSel
   $('#add').hidden = isSel
   $('#libMenuBtn').hidden = isSel
@@ -3797,9 +3964,15 @@ function syncSelectionChrome() {
   }
 }
 
-async function renderLibrary() {
-  syncSelectionChrome()
-  libBooksCache = sortedBooks(await getAllBooks())
+let libLoadedOnce = false
+function libBooksSignature(books) {
+  return books.map(b => [
+    b.id, b.title || '', JSON.stringify(b.author || ''),
+    Math.round((b.fraction || 0) * 1000), b.done ? 1 : 0, b.wantToRead ? 1 : 0,
+    (b.collections || []).join('\x1f'), b.opened || 0,
+  ].join('\x1e')).join('\x1d')
+}
+function renderLibraryDom(books) {
   const isSel = selecting && libTab !== 'home'
   syncSelectionChrome()
   $('#tabHome').classList.toggle('active', libTab === 'home')
@@ -3817,8 +3990,8 @@ async function renderLibrary() {
     subEl.hidden = true
     grid.hidden = true
     hv.hidden = false
-    libFilteredCache = libBooksCache
-    renderHomeView(libBooksCache)
+    libFilteredCache = books
+    renderHomeView(books)
     return
   }
 
@@ -3826,22 +3999,25 @@ async function renderLibrary() {
   grid.hidden = false
   grid.classList.toggle('list-view', prefs.view === 'list')
 
-  let filtered = libBooksCache
+  let filtered = books
   if (libTab === 'search') {
     titleEl.textContent = 'Buscar'
     const q = $('#libSearchInput').value.trim().toLowerCase()
-    filtered = q ? libBooksCache.filter(b => (b.title || '').toLowerCase().includes(q) || (b.author || '').toLowerCase().includes(q)) : libBooksCache
+    filtered = q ? books.filter(b => (b.title || '').toLowerCase().includes(q) || (b.author || '').toLowerCase().includes(q)) : books
   } else {
-    if (libFilter === 'want') {
+    if (libFilter === 'books') {
+      titleEl.textContent = 'Livros'
+      filtered = books
+    } else if (libFilter === 'want') {
       titleEl.textContent = 'Quero Ler'
-      filtered = libBooksCache.filter(b => b.wantToRead || (b.collections || []).includes('Quero Ler'))
+      filtered = books.filter(b => b.wantToRead || (b.collections || []).includes('Quero Ler'))
     } else if (libFilter === 'done') {
       titleEl.textContent = 'Concluídos'
-      filtered = libBooksCache.filter(b => b.done || (b.fraction || 0) > 0.99)
+      filtered = books.filter(b => b.done || (b.fraction || 0) > 0.99)
     } else if (libFilter.startsWith('col:')) {
       const col = libFilter.slice(4)
       titleEl.textContent = col
-      filtered = libBooksCache.filter(b => (b.collections || []).includes(col))
+      filtered = books.filter(b => (b.collections || []).includes(col))
     } else {
       titleEl.textContent = 'Biblioteca'
     }
@@ -3860,8 +4036,33 @@ async function renderLibrary() {
 
   $('#empty').hidden = !!filtered.length
   if (!filtered.length) {
-    $('#empty').textContent = libTab === 'search' ? 'Nenhum livro encontrado.' : 'Toque em + para adicionar um EPUB.'
+    if (libTab === 'search') $('#empty').textContent = 'Nenhum livro encontrado.'
+    else if (libFilter === 'want') $('#empty').textContent = 'Nenhum livro em Quero Ler.'
+    else if (libFilter === 'done') $('#empty').textContent = 'Nenhum livro concluído ainda.'
+    else if (libFilter.startsWith('col:')) $('#empty').textContent = 'Nenhum livro nesta coleção.'
+    else $('#empty').textContent = 'Toque em + para adicionar um EPUB.'
     grid.replaceChildren()
+    return
+  }
+
+  if (libTab === 'lib' && libFilter === 'books') {
+    grid.classList.add('list-view')
+    const sorted = [...filtered].sort((a, b) =>
+      (a.author || 'Sem autoria').localeCompare(b.author || 'Sem autoria', 'pt-BR', { sensitivity: 'base' }) ||
+      (a.title || '').localeCompare(b.title || '', 'pt-BR', { sensitivity: 'base' })
+    )
+    const groups = new Map()
+    for (const b of sorted) {
+      const key = (b.author || 'Sem autoria').toUpperCase()
+      if (!groups.has(key)) groups.set(key, [])
+      groups.get(key).push(b)
+    }
+    const nodes = []
+    for (const [label, items] of groups) {
+      nodes.push(el('div', { className: 'group-hdr', textContent: label }))
+      nodes.push(...items.map(renderBookRow))
+    }
+    grid.replaceChildren(...nodes)
     return
   }
 
@@ -3882,6 +4083,22 @@ async function renderLibrary() {
   }
 
   grid.replaceChildren(...filtered.map(prefs.view === 'list' ? renderBookRow : renderBookCard))
+}
+async function renderLibrary(forceDb = true) {
+  if (libLoadedOnce && !forceDb) {
+    renderLibraryDom(libBooksCache)
+    return
+  }
+  const hadLoaded = libLoadedOnce
+  const prevSig = hadLoaded ? libBooksSignature(libBooksCache) : ''
+  if (hadLoaded) renderLibraryDom(libBooksCache)
+  const next = sortedBooks(await getAllBooks())
+  const nextSig = libBooksSignature(next)
+  libBooksCache = next
+  libLoadedOnce = true
+  if (!hadLoaded || nextSig !== prevSig) {
+    renderLibraryDom(libBooksCache)
+  }
 }
 
 function openBookPopover(b, anchor) {
@@ -3913,7 +4130,7 @@ function openBookPopover(b, anchor) {
       className: 'pop-shortcut', type: 'button',
       onclick: toggleWant,
     })
-    wantBtn.innerHTML = `${iconWant()}<span>Quero Ler</span>`
+    wantBtn.innerHTML = `${iconPlus()}<span>Quero Ler</span>`
     shortcutItems.push(wantBtn)
   }
 
@@ -4006,7 +4223,7 @@ function openBookPopover(b, anchor) {
 
 let colEditing = false
 function countBooksForFilter(f) {
-  if (f === 'all') return libBooksCache.length
+  if (f === 'all' || f === 'books') return libBooksCache.length
   if (f === 'want') return libBooksCache.filter(b => b.wantToRead || (b.collections || []).includes('Quero Ler')).length
   if (f === 'done') return libBooksCache.filter(b => b.done || (b.fraction || 0) > 0.99).length
   if (f.startsWith('col:')) {
@@ -4015,6 +4232,13 @@ function countBooksForFilter(f) {
   }
   return 0
 }
+function playLibPushIn() {
+  const g = $('#grid')
+  if (!g) return
+  g.classList.remove('lib-push-in')
+  void g.offsetWidth
+  g.classList.add('lib-push-in')
+}
 function makeColRow(label, filterKey, iconHtml, isCustom = false, customName = '') {
   const row = el('div', { className: 'col-row' })
   const left = el('button', {
@@ -4022,10 +4246,12 @@ function makeColRow(label, filterKey, iconHtml, isCustom = false, customName = '
     className: 'col-row-l',
     onclick: () => {
       if (colEditing) return
+      const changed = libFilter !== filterKey
       libFilter = filterKey
       libTab = 'lib'
       closeSolid('#collectionsSheet')
-      renderLibrary()
+      renderLibrary(false)
+      if (changed) playLibPushIn()
     },
   })
   if (colEditing && isCustom) {
@@ -4088,7 +4314,7 @@ function makeColRow(label, filterKey, iconHtml, isCustom = false, customName = '
     if (libFilter === filterKey) {
       const ck = document.createElement('span')
       ck.innerHTML = iconCheck()
-      ck.style.color = '#0A84FF'
+      ck.style.color = 'var(--ui-fg)'
       ck.style.display = 'inline-flex'
       right.append(ck)
     } else {
@@ -4112,9 +4338,9 @@ function renderCollectionsSheet() {
     : '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>'
   const body = $('#colBody')
   const baseGroup = el('div', { className: 'col-group' },
-    makeColRow('Livros', 'all', iconFolder()),
-    makeColRow('Quero Ler', 'want', iconWant()),
+    makeColRow('Quero Ler', 'want', iconArrowRightCircle()),
     makeColRow('Concluídos', 'done', iconDoneCircle()),
+    makeColRow('Livros', 'books', iconBookClosed()),
   )
   const nodes = [baseGroup]
   const customCols = prefs.collections.filter(c => c !== 'Quero Ler')
@@ -4169,16 +4395,17 @@ function openLibMenuPopover(anchor) {
           selecting = !selecting
           if (!selecting) selectedIds.clear()
           syncSelectionChrome()
-          renderLibrary()
+          renderLibrary(false)
         },
       }),
+      el('div', { className: 'popover-sep' }),
       popItem('Grade', {
         icon: iconGrid(),
         checkLeft: true,
         checked: prefs.view === 'grid',
         onclick: () => {
           const changed = prefs.view !== 'grid'
-          prefs.view = 'grid'; savePrefs(); closePopovers(true); renderLibrary()
+          prefs.view = 'grid'; savePrefs(); closePopovers(true); renderLibrary(false)
           if (changed) { const g = $('#grid'); g.classList.remove('view-swap'); void g.offsetWidth; g.classList.add('view-swap') }
         },
       }),
@@ -4188,16 +4415,16 @@ function openLibMenuPopover(anchor) {
         checked: prefs.view === 'list',
         onclick: () => {
           const changed = prefs.view !== 'list'
-          prefs.view = 'list'; savePrefs(); closePopovers(true); renderLibrary()
+          prefs.view = 'list'; savePrefs(); closePopovers(true); renderLibrary(false)
           if (changed) { const g = $('#grid'); g.classList.remove('view-swap'); void g.offsetWidth; g.classList.add('view-swap') }
         },
       }),
       el('div', { className: 'popover-sep' }),
       el('div', { className: 'popover-head', textContent: 'Ordenar por…' }),
-      popItem('Recentes', { checkLeft: true, checked: prefs.sort === 'recent', onclick: () => { prefs.sort = 'recent'; savePrefs(); closePopovers(true); renderLibrary() } }),
-      popItem('Título', { checkLeft: true, checked: prefs.sort === 'title', onclick: () => { prefs.sort = 'title'; savePrefs(); closePopovers(true); renderLibrary() } }),
-      popItem('Autoria', { checkLeft: true, checked: prefs.sort === 'author', onclick: () => { prefs.sort = 'author'; savePrefs(); closePopovers(true); renderLibrary() } }),
-      popItem('Manual', { checkLeft: true, checked: prefs.sort === 'manual', onclick: () => { prefs.sort = 'manual'; savePrefs(); closePopovers(true); renderLibrary() } }),
+      popItem('Recentes', { checkLeft: true, checked: prefs.sort === 'recent', onclick: () => { prefs.sort = 'recent'; savePrefs(); closePopovers(true); renderLibrary(true) } }),
+      popItem('Título', { checkLeft: true, checked: prefs.sort === 'title', onclick: () => { prefs.sort = 'title'; savePrefs(); closePopovers(true); renderLibrary(true) } }),
+      popItem('Autoria', { checkLeft: true, checked: prefs.sort === 'author', onclick: () => { prefs.sort = 'author'; savePrefs(); closePopovers(true); renderLibrary(true) } }),
+      popItem('Manual', { checkLeft: true, checked: prefs.sort === 'manual', onclick: () => { prefs.sort = 'manual'; savePrefs(); closePopovers(true); renderLibrary(true) } }),
       el('div', { className: 'popover-sep' }),
     )
   }
@@ -4213,6 +4440,12 @@ function openLibMenuPopover(anchor) {
 }
 
 $('#collectionsBtn').onclick = () => openCollectionsSheet()
+$('#libBackBtn').onclick = () => {
+  libFilter = 'all'
+  libTab = 'lib'
+  renderLibrary(false)
+  playLibPushIn()
+}
 $('#libMenuBtn').onclick = e => openLibMenuPopover(e.currentTarget)
 $('#add').onclick = () => $('#file').click()
 // Tab bar Liquid Glass: lente arrastável + efeito lupa + sync único + kb-open
@@ -4233,10 +4466,15 @@ function applyTabProximity(lensX, active) {
   const { lensW } = tabLensMetrics()
   const lensCx = lensX + lensW / 2
   tabBtnEls.forEach((btn, i) => {
-    if (!active || lensW <= 0) { btn.style.transform = ''; return }
+    if (!active || lensW <= 0) {
+      btn.style.transform = ''
+      btn.classList.remove('is-under-lens')
+      return
+    }
     const btnCx = i * lensW + lensW / 2
     const prox = Math.max(0, 1 - Math.abs(lensCx - btnCx) / lensW)
-    btn.style.transform = `scale(${(1 + 0.14 * prox).toFixed(3)})`
+    btn.classList.toggle('is-under-lens', prox > 0.5)
+    btn.style.transform = `scale(${(1 + 0.16 * prox).toFixed(3)})`
   })
 }
 function syncTabLens(withProximity = false) {
@@ -4268,7 +4506,7 @@ function setActiveTab(indexOrName, opts = {}) {
   const { lensW } = tabLensMetrics()
   tabbarEl.style.setProperty('--lens-x', `${(idx * lensW).toFixed(2)}px`)
   applyTabProximity(idx * lensW, false)
-  renderLibrary()
+  renderLibrary(false)
   if (changed) {
     fadeTabView(next === 'home' ? $('#homeView') : $('#grid'))
   }
@@ -4335,9 +4573,18 @@ if (window.visualViewport) window.visualViewport.addEventListener('resize', sync
 $('#tabHome').onclick = () => { if (Date.now() - lastTabPointerUp > 220) setActiveTab(0) }
 $('#tabLib').onclick = () => { if (Date.now() - lastTabPointerUp > 220) setActiveTab(1) }
 $('#tabSearch').onclick = () => { if (Date.now() - lastTabPointerUp > 220) setActiveTab(2, { focusSearch: true }) }
-$('#libSearchInput').oninput = () => renderLibrary()
+$('#libSearchInput').oninput = () => {
+  $('#libSearchClear').hidden = !$('#libSearchInput').value.length
+  renderLibrary(false)
+}
+$('#libSearchClear').onclick = () => {
+  $('#libSearchInput').value = ''
+  $('#libSearchClear').hidden = true
+  renderLibrary(false)
+  $('#libSearchInput').focus()
+}
 requestAnimationFrame(() => syncTabLens(false))
-$('#libSelExitBtn').onclick = () => { selecting = false; selectedIds.clear(); renderLibrary() }
+$('#libSelExitBtn').onclick = () => { selecting = false; selectedIds.clear(); renderLibrary(false) }
 $('#libSelAllBtn').onclick = () => {
   const allSelected = libFilteredCache.length > 0 && libFilteredCache.every(b => selectedIds.has(b.id))
   if (allSelected) {
@@ -4345,7 +4592,7 @@ $('#libSelAllBtn').onclick = () => {
   } else {
     for (const b of libFilteredCache) selectedIds.add(b.id)
   }
-  renderLibrary()
+  renderLibrary(false)
 }
 $('#libSelAddCol').onclick = async () => {
   if (!selectedIds.size) return
@@ -4404,7 +4651,7 @@ $('#file').onchange = async e => {
       const bk = await makeBook(file)
       const name = textOf(bk.metadata?.title) || file.name.replace(/\.epub$/i, '')
       const same = (await db('readonly', s => s.getAll())).some(b => b.title === name && JSON.stringify(b.author) === JSON.stringify(authorOf(bk.metadata)))
-      if (same && !confirm(`“${name}” já está na biblioteca. Adicionar outra cópia?`)) continue
+      if (same && !(await openModalConfirm({ title: 'Livro duplicado', msg: `“${name}” já está na biblioteca. Adicionar outra cópia?`, okLabel: 'Adicionar', danger: false }))) continue
       await saveBook({
         id: crypto.randomUUID(),
         file,
@@ -4428,7 +4675,7 @@ $('#file').onchange = async e => {
     }
   }
   e.target.value = ''
-  renderLibrary()
+  renderLibrary(true)
 }
 
 // =========================================================
@@ -4465,8 +4712,10 @@ let lastJumpOrigin = null
 function showReturnBtn(fromAnchor) {
   if (!fromAnchor) return
   lastJumpOrigin = { chapterIndex: fromAnchor.chapterIndex, charOffsetInChapter: fromAnchor.charOffsetInChapter, globalCharOffset: fromAnchor.globalCharOffset }
-  $('#returnBtn').hidden = false
-  $('#returnBtn').classList.remove('faded')
+  const btn = $('#returnBtn')
+  btn.hidden = false
+  btn.classList.remove('faded')
+  void btn.offsetWidth
   clearTimeout(showReturnBtn.t)
   showReturnBtn.t = setTimeout(() => $('#returnBtn').classList.add('faded'), 6000)
 }
@@ -4488,8 +4737,13 @@ function getPageState() {
 }
 
 function recalibratePageState(chapterIndex, realPages) {
-  // o total não muda durante a leitura
-  if (sizes[chapterIndex] && realPages) getPageState().measured.add(chapterIndex)
+  if (!sizes[chapterIndex] || !realPages) return
+  const st = getPageState()
+  const safeReal = Math.max(1, realPages)
+  if (!st.measured.has(chapterIndex) || st.counts[chapterIndex] !== safeReal) {
+    st.counts[chapterIndex] = safeReal
+    st.measured.add(chapterIndex)
+  }
 }
 
 function totalPagesAll() {
@@ -4523,7 +4777,9 @@ function pageInfoForLayer(layer) {
   const cPages = Math.max(1, st.counts[ci] || 1)
   const n = Math.max(1, layer._n || 1)
   const p = clamp(layer._p || 0, 0, n - 1)
-  const pageInChap = n === 1 ? 0 : Math.min(cPages - 1, Math.round((p / Math.max(1, n - 1)) * (cPages - 1)))
+  const pageInChap = cPages === n
+    ? p
+    : (n === 1 ? 0 : Math.min(cPages - 1, Math.round((p / Math.max(1, n - 1)) * (cPages - 1))))
   return {
     pageInChap,
     cPages,
@@ -5011,10 +5267,10 @@ function ensureClockwisePoly(poly) {
 }
 
 function makeCurlConfig(startY, h) {
-  const anchor = startY < h * 0.33 ? 'top' : startY > h * 0.67 ? 'bottom' : 'middle'
-  const cy = anchor === 'top' ? 0 : anchor === 'bottom' ? h : clamp(startY, 24, h - 24)
-  const mode = anchor === 'middle' ? 'cylinder' : 'diagonal'
-  return { anchor, cy, mode, startY }
+  const anchor = startY < h * 0.30 ? 'top' : startY > h * 0.70 ? 'bottom' : 'middle'
+  const cy = anchor === 'top' ? 0 : anchor === 'bottom' ? h : clamp(startY, 32, h - 32)
+  const tilt = anchor === 'middle' ? clamp(((startY / h) - 0.5) * 0.22, -0.09, 0.09) : 0
+  return { anchor, cy, mode: anchor === 'middle' ? 'cylinder' : 'diagonal', startY, tilt }
 }
 
 function computeCurl(rawX, rawY, startY, w, h, allowOffscreen = false, curlCfg = null) {
@@ -5026,14 +5282,14 @@ function computeCurl(rawX, rawY, startY, w, h, allowOffscreen = false, curlCfg =
   if (cfg.mode === 'cylinder') {
     py = cy
   } else if (cfg.anchor === 'top') {
-    py = clamp(rawY, -h * 0.12, h * 0.52)
+    py = clamp(rawY, -h * 0.06, h * 0.38)
   } else {
-    py = clamp(rawY, h * 0.48, h * 1.12)
+    py = clamp(rawY, h * 0.62, h * 1.06)
   }
   const P = allowOffscreen ? { x: rawX, y: py } : clampToSpine(rawX, py, cy, w, h)
-  const nx = P.x - cx, ny = cfg.mode === 'cylinder' ? 0 : (P.y - cy)
+  const nx = P.x - cx, ny = cfg.mode === 'cylinder' ? (P.x - cx) * (cfg.tilt || 0) : (P.y - cy)
   const len = Math.hypot(nx, ny)
-  const mx = (cx + P.x) / 2, my = cfg.mode === 'cylinder' ? cy : (cy + P.y) / 2
+  const mx = (cx + P.x) / 2, my = cfg.mode === 'cylinder' ? (cy + ny / 2) : (cy + P.y) / 2
   const theta = Math.atan2(ny, nx)
   const progress = clamp((w - P.x) / (2 * w), 0, 1)
   if (len < 0.8) {
@@ -5067,6 +5323,8 @@ function resetStageStyles() {
     l.style.webkitClipPath = ''
     l.style.zIndex = ''
     l.style.willChange = ''
+    l.style.boxShadow = ''
+    l.style.borderRadius = ''
   }
   if (curlNodes) {
     curlNodes.shadowBase.hidden = true
@@ -5104,6 +5362,10 @@ function syncFoldBackClone(topLayer) {
   foldBackKey = key
   const cloned = [...topLayer._sr.childNodes].map(n => n.cloneNode(true))
   fn.contentSR.replaceChildren(...cloned)
+  const clonedFlow = fn.contentSR.querySelector('.flow')
+  if (clonedFlow && topLayer._flow) {
+    clonedFlow.style.transform = topLayer._flow.style.transform
+  }
 }
 function renderFoldFrame(topLayer, baseLayer, rawX, rawY, startY, allowOffscreen = false, curlCfg = null) {
   const fn = ensureFoldNodes()
@@ -5151,21 +5413,23 @@ function renderFoldFrame(topLayer, baseLayer, rawX, rawY, startY, allowOffscreen
   fn.back.style.webkitClipPath = backClip
   // g.matrix tem det = -1: reflete exatamente sobre a dobra (espelhado real sem scaleX duplo)
   fn.back.style.transform = g.matrix
-  const angDeg = Math.atan2(-g.uy, -g.ux) * 180 / Math.PI
+  const rollAng = Math.atan2(g.uy, g.ux) * 180 / Math.PI
+  const castAng = Math.atan2(-g.uy, -g.ux) * 180 / Math.PI
+  fn.back.style.background = `var(--bg)`
+  // Gradiente cilíndrico realista sobre o verso: leve sombra na borda externa -> papel claro -> brilho da dobra -> micro-sombra na dobra
   fn.shade.style.background = dark
-    ? `linear-gradient(${(angDeg + 90).toFixed(1)}deg, rgba(255,255,255,.08) 0%, rgba(0,0,0,.04) 40%, rgba(0,0,0,.18) 100%)`
-    : `linear-gradient(${(angDeg + 90).toFixed(1)}deg, rgba(255,255,255,.22) 0%, rgba(0,0,0,.02) 42%, rgba(0,0,0,.10) 100%)`
-
-  // Sombra única projetada exatamente na direção -u perpendicular à reta de dobra
+    ? `linear-gradient(${(rollAng + 90).toFixed(1)}deg, rgba(0,0,0,.22) 0%, rgba(0,0,0,.04) 22%, rgba(255,255,255,.10) 76%, rgba(0,0,0,.18) 100%)`
+    : `linear-gradient(${(rollAng + 90).toFixed(1)}deg, rgba(0,0,0,.08) 0%, rgba(255,255,255,.04) 24%, rgba(255,255,255,.46) 78%, rgba(0,0,0,.09) 100%)`
+  // Adiciona sutil vinco de brilho de papel também com drop shadow único suave na página revelada:
   const diag = Math.hypot(W, H) * 2
-  const sw = Math.round(20 + 42 * sinP)
+  const sw = Math.round(18 + 52 * sinP)
   fn.shadow.hidden = false
   fn.shadow.style.width = `${sw}px`
   fn.shadow.style.height = `${diag.toFixed(0)}px`
   fn.shadow.style.top = `${(-diag / 2).toFixed(0)}px`
-  fn.shadow.style.opacity = String(clamp(sinP, 0, 1))
-  fn.shadow.style.background = `linear-gradient(90deg, rgba(0,0,0,${dark ? 0.28 : 0.20}) 0%, rgba(0,0,0,${dark ? 0.12 : 0.08}) 38%, rgba(0,0,0,0) 100%)`
-  fn.shadow.style.transform = `translate3d(${g.mx.toFixed(1)}px,${g.my.toFixed(1)}px,0) rotate(${angDeg.toFixed(2)}deg)`
+  fn.shadow.style.opacity = String(clamp(sinP * 0.92, 0, 1))
+  fn.shadow.style.background = `linear-gradient(90deg, rgba(0,0,0,${dark ? 0.24 : 0.16}) 0%, rgba(0,0,0,${dark ? 0.09 : 0.06}) 35%, rgba(0,0,0,0) 100%)`
+  fn.shadow.style.transform = `translate3d(${g.mx.toFixed(1)}px,${g.my.toFixed(1)}px,0) rotate(${castAng.toFixed(2)}deg)`
   return { progress: g.progress }
 }
 
@@ -5228,6 +5492,8 @@ function paintSlide(d, t) {
   nxtLayer.style.willChange = 'transform'
   curLayer.style.transform = `translate3d(${(-d * t * W).toFixed(1)}px,0,0)`
   nxtLayer.style.transform = `translate3d(${(d * (1 - t) * W).toFixed(1)}px,0,0)`
+  curLayer.style.boxShadow = t > 0.01 && t < 0.99 ? `${d > 0 ? 12 : -12}px 0 28px rgba(0,0,0,0.10)` : ''
+  curLayer.style.borderRadius = t > 0.01 && t < 0.99 ? '22px' : ''
   curLayer.style.zIndex = '2'
   nxtLayer.style.zIndex = '1'
 }
@@ -5314,6 +5580,7 @@ function runCurlAnim(topLayer, baseLayer, fromP, toP, startY, ms, onCross, curlC
 function commitAnchorFromLayer(layer) {
   if (!layer || layer._i === undefined) return
   const info = pageInfoForLayer(layer)
+  if (!isScrolling() && layer._bot) layer._bot.textContent = `${info.globalPage}`
   const f = layer._n <= 1 ? 0 : layer._p / Math.max(1, layer._n - 1)
   anchor = makeAnchor(layer._i, f * (sizes[layer._i] || 0))
   updateUIReadout(anchor, info)
@@ -5364,10 +5631,12 @@ function finishTurn(swap) {
   nxtLayer.style.visibility = 'hidden'
   busy = false
   if (swap) commitAnchorFromLayer(curLayer)
+  else if (!isScrolling() && curLayer && curLayer._i !== undefined && curLayer._n) commitAnchorFromLayer(curLayer)
   else updateUIReadout(anchor)
 }
 
 async function turnPage(d, tapY = H * 0.72) {
+  readerEl.classList.remove('show-ui')
   hideTrad()
   clearNativeSelection()
   closePopovers(true)
@@ -5434,6 +5703,7 @@ async function startScrollAt(a) {
   if (g !== scrollGen) return
   scrollBox.replaceChildren(ch)
   scrollLo = scrollHi = ci
+  lastScroll = Date.now()
   const f = sizes[ci] ? clamp(a.charOffsetInChapter / sizes[ci], 0, 0.999) : 0
   const padTop = parseFloat(getComputedStyle(scrollBox).paddingTop) || 72
   const baseTop = Math.max(0, ch.offsetTop - padTop)
@@ -5492,7 +5762,8 @@ function updateScrollPosition(scroller = activeScroller) {
   const src = resolveScrollContainer(scroller)
   activeScroller = src
   const scrollTopVal = src === scrollBox ? scrollBox.scrollTop : src.scrollTop
-  const top = scrollTopVal + 88
+  const padTop = parseFloat(getComputedStyle(scrollBox).paddingTop) || 72
+  const top = scrollTopVal + padTop + 16
   const children = [...scrollBox.children]
   const active = children.findLast(c => c.offsetTop <= top) || children[0]
   if (!active) return
@@ -5716,8 +5987,8 @@ function closeReader() {
   document.body.classList.remove('reading')
   $('#lib').hidden = false
   $('#tabbar').hidden = false
-  if (rec) saveBook(rec).then(renderLibrary)
-  else renderLibrary()
+  if (rec) saveBook(rec).then(() => renderLibrary(true))
+  else renderLibrary(true)
 }
 
 // =========================================================
@@ -5821,9 +6092,9 @@ stage.addEventListener('pointermove', e => {
   if (g.curlCfg.mode === 'cylinder') {
     g.ty = g.curlCfg.cy
   } else if (g.curlCfg.anchor === 'top') {
-    g.ty = clamp(e.clientY, -H * 0.12, H * 0.52)
+    g.ty = clamp(e.clientY, -H * 0.06, H * 0.38)
   } else {
-    g.ty = clamp(e.clientY, H * 0.48, H * 1.12)
+    g.ty = clamp(e.clientY, H * 0.62, H * 1.06)
   }
   const dx = e.clientX - g.startX
   const dy = e.clientY - g.startY
@@ -5839,9 +6110,11 @@ stage.addEventListener('pointermove', e => {
     }
     if (prefs.turn === 'fade') {
       g.dir = dx < 0 ? 1 : -1
+      readerEl.classList.remove('show-ui')
       return
     }
     g.dir = dx < 0 ? 1 : -1
+    readerEl.classList.remove('show-ui')
     busy = true
     g.ready = prepareAdjacent(g.dir).then(ok => {
       g.ok = ok
@@ -5953,7 +6226,7 @@ addEventListener('keydown', e => {
     else if (optSheet.classList.contains('open')) closeOptionsSheet()
     else if ($('#tradSheet').classList.contains('open')) closeTradSheet(false)
     else if ($('#customize').classList.contains('open')) closeSolid('#customize')
-    else if ($('#searchSheet').classList.contains('open')) closeSolid('#searchSheet')
+    else if ($('#searchSheet').classList.contains('open')) $('#searchClose').onclick()
     else if ($('#toc').classList.contains('open')) closeSolid('#toc')
     return
   }
@@ -6205,8 +6478,18 @@ $('#menu').onclick = e => {
   openPopover(pop, e.currentTarget, { above: true, alignRight: true })
 }
 
-$('#smaller').onclick = () => { prefs.size = Math.max(13, prefs.size - 2); applyTheme(true) }
-$('#bigger').onclick = () => { prefs.size = Math.min(31, prefs.size + 2); applyTheme(true) }
+let sizeDotsTimer = 0
+function showSizeDots() {
+  const box = $('#sizeDots')
+  if (!box) return
+  const activeIdx = clamp(Math.round((prefs.size - 13) / 2), 0, 9)
+  box.replaceChildren(...Array.from({ length: 10 }, (_, i) => el('i', { className: i === activeIdx ? 'on' : '' })))
+  box.classList.add('show')
+  clearTimeout(sizeDotsTimer)
+  sizeDotsTimer = setTimeout(() => box.classList.remove('show'), 1600)
+}
+$('#smaller').onclick = () => { prefs.size = Math.max(13, prefs.size - 2); showSizeDots(); applyTheme(true, true) }
+$('#bigger').onclick = () => { prefs.size = Math.min(31, prefs.size + 2); showSizeDots(); applyTheme(true, true) }
 $('#light').oninput = e => { prefs.light = clamp(parseFloat(e.target.value), 0.38, 1); applyTheme(false) }
 
 $('#turnBtn').onclick = e => {
@@ -6272,7 +6555,7 @@ $('#returnBtn').onclick = async () => {
 const bar = $('#bar')
 const scrubberBubble = $('#scrubberBubble')
 bar.addEventListener('input', e => {
-  if (!book || isScrolling()) return
+  if (!book) return
   const f = clamp(parseFloat(e.target.value), 0, 1)
   const targetPage = clamp(Math.round(1 + f * (totalPagesAll() - 1)), 1, totalPagesAll())
   const targetA = anchorFromGlobalPage(targetPage)
@@ -6290,7 +6573,7 @@ bar.addEventListener('input', e => {
 })
 bar.addEventListener('change', e => {
   scrubberBubble.classList.remove('show')
-  if (!book || isScrolling()) return
+  if (!book) return
   const f = clamp(parseFloat(e.target.value), 0, 1)
   const targetPage = clamp(Math.round(1 + f * (totalPagesAll() - 1)), 1, totalPagesAll())
   showReturnBtn(anchor)
@@ -6304,10 +6587,25 @@ for (const ev of ['pointerup', 'pointercancel']) {
 // Índice opaco com 3 abas deslizantes (Capítulos | Marcadores | Destaques)
 // =========================================================
 let tocTab = 'chapters'
+let tocSort = 'page'
+function sortTocItems(arr) {
+  const copy = [...(arr || [])]
+  if (tocSort === 'recent') {
+    return copy.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0) || (b.page || 0) - (a.page || 0))
+  }
+  return copy.sort((a, b) => (a.page || 0) - (b.page || 0) || (a.chapterIndex || 0) - (b.chapterIndex || 0) || (a.charOffsetInChapter || 0) - (b.charOffsetInChapter || 0))
+}
 function setTocTab(tab) {
+  closePopovers(true)
   tocTab = tab
   const idx = tab === 'chapters' ? 0 : tab === 'bookmarks' ? 1 : 2
   $('#tocSeg').style.setProperty('--index', String(idx))
+  $('#tocFilterBtn').hidden = (tab === 'chapters')
+  $('#tocFilterSpacer').hidden = (tab !== 'chapters')
+  const list = $('#tocList')
+  list.classList.remove('toc-fade')
+  void list.offsetWidth
+  list.classList.add('toc-fade')
   renderTocList()
 }
 $$('#tocSeg button').forEach(btn => { btn.onclick = () => setTocTab(btn.dataset.tab) })
@@ -6365,7 +6663,7 @@ function renderTocList() {
   }
 
   if (tocTab === 'bookmarks') {
-    const bms = rec?.bookmarks || []
+    const bms = sortTocItems(rec?.bookmarks)
     if (!bms.length) {
       list.append(el('div', { className: 'empty-tab', textContent: 'Nenhum marcador ainda. Toque no ícone de marcador no topo da página para salvar.' }))
       return
@@ -6374,7 +6672,7 @@ function renderTocList() {
       const row = el('div', { className: 'toc-sub-row' },
         el('button', {
           type: 'button',
-          onclick: () => { closeSolid('#toc'); jumpToAnchor(makeAnchor(bm.chapterIndex, bm.charOffsetInChapter)) },
+          onclick: () => { showReturnBtn(anchor); closeSolid('#toc'); jumpToAnchor(makeAnchor(bm.chapterIndex, bm.charOffsetInChapter)) },
         }, el('strong', { textContent: bm.chapter || `Página ${bm.page}` }), el('small', { textContent: `Página ${bm.page}` })),
         el('button', {
           className: 'toc-del', type: 'button', textContent: 'Remover',
@@ -6392,7 +6690,7 @@ function renderTocList() {
   }
 
   // Destaques
-  const hls = rec?.highlights || []
+  const hls = sortTocItems(rec?.highlights)
   if (!hls.length) {
     list.append(el('div', { className: 'empty-tab', textContent: 'Nenhum destaque salvo neste livro ainda.' }))
     return
@@ -6401,7 +6699,7 @@ function renderTocList() {
     list.append(el('div', { className: 'toc-sub-row' },
       el('button', {
         type: 'button',
-        onclick: () => { closeSolid('#toc'); jumpToAnchor(makeAnchor(hl.chapterIndex, hl.charOffsetInChapter)) },
+        onclick: () => { showReturnBtn(anchor); closeSolid('#toc'); jumpToAnchor(makeAnchor(hl.chapterIndex, hl.charOffsetInChapter)) },
       }, el('strong', { textContent: `Página ${hl.page}` }), el('small', { textContent: hl.text || '' })),
       el('button', {
         className: 'toc-del', type: 'button', textContent: 'Remover',
@@ -6415,10 +6713,76 @@ function renderTocList() {
   }
 }
 
+$('#tocFilterBtn').onclick = e => {
+  e.stopPropagation()
+  const pop = $('#tocModePop')
+  pop.replaceChildren(
+    popItem('Por Página', {
+      checkLeft: true,
+      checked: tocSort === 'page',
+      onclick: () => { tocSort = 'page'; closePopovers(true); renderTocList() },
+    }),
+    popItem('Mais Recentes', {
+      checkLeft: true,
+      checked: tocSort === 'recent',
+      onclick: () => { tocSort = 'recent'; closePopovers(true); renderTocList() },
+    }),
+  )
+  openPopover(pop, e.currentTarget, { alignRight: true })
+}
+
+$('#tocPageLbl').onclick = e => {
+  e.stopPropagation()
+  const hasPageList = !!book?.pageList?.length
+  const pop = $('#tocModePop')
+  pop.replaceChildren(
+    popItem('Livro Digital', {
+      checkLeft: true,
+      checked: true,
+      onclick: () => closePopovers(true),
+    }),
+    popItem('Edição Impressa', {
+      checkLeft: true,
+      checked: false,
+      disabled: !hasPageList,
+      sub: hasPageList ? undefined : 'Não disponível neste EPUB',
+      onclick: () => { if (hasPageList) closePopovers(true) },
+    }),
+  )
+  openPopover(pop, e.currentTarget, { alignCenter: true })
+}
+
+;(() => {
+  const topEl = $('#toc .toc-top')
+  const tocEl = $('#toc')
+  let drag = null
+  topEl.addEventListener('pointerdown', e => {
+    if (e.target.closest('button')) return
+    drag = { y0: e.clientY, dy: 0 }
+    tocEl.style.transition = 'none'
+    try { topEl.setPointerCapture(e.pointerId) } catch {}
+  })
+  topEl.addEventListener('pointermove', e => {
+    if (!drag) return
+    drag.dy = Math.max(0, e.clientY - drag.y0)
+    tocEl.style.transform = `translate3d(0,${drag.dy}px,0)`
+  })
+  const endDrag = () => {
+    if (!drag) return
+    const dy = drag.dy
+    drag = null
+    tocEl.style.transition = ''
+    tocEl.style.transform = ''
+    if (dy > 90) closeSolid('#toc')
+  }
+  topEl.addEventListener('pointerup', endDrag)
+  topEl.addEventListener('pointercancel', endDrag)
+})()
+
 function openTocSheet() {
   const info = currentPageInfo(anchor)
   $('#tocTitle').textContent = rec?.title || 'Livro'
-  $('#tocPageLbl').textContent = `Página ${info.globalPage} de ${info.totalPages}`
+  $('#tocPageLbl').innerHTML = `<span>Página ${info.globalPage} de ${info.totalPages}</span><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`
   setTocTab('chapters')
   openSolid('#toc')
 }
@@ -6429,11 +6793,14 @@ function openTocSheet() {
 let draftCust = null
 const COLS_LABELS = { auto: 'Definir Automaticamente', '1': '1', '2': '2' }
 function getPreviewParagraph() {
-  const txt = chapTextCache.get(anchor.chapterIndex) || ''
+  const txt = (chapTextCache.get(anchor.chapterIndex) || '').replace(/\s+/g, ' ').trim()
   if (txt.length > 90) {
-    const start = Math.min(txt.length - 200, Math.max(0, anchor.charOffsetInChapter))
-    const slice = txt.slice(start, start + 280).trim()
-    return slice || 'A leitura ganha fluidez quando a tipografia respeita o ritmo natural dos olhos em cada página.'
+    let start = Math.min(txt.length - 180, Math.max(0, anchor.charOffsetInChapter))
+    const sent = txt.slice(start).match(/[.!?]\s+([A-ZÀ-Ú"“'‘])/)
+    if (sent && sent.index < 120) start += sent.index + sent[0].length - 1
+    else if (start > 0) { const sp = txt.indexOf(' ', start); if (sp !== -1 && sp - start < 24) start = sp + 1 }
+    const slice = txt.slice(start, start + 260).trim()
+    if (slice) return slice
   }
   return 'A leitura ganha fluidez quando a tipografia, a entrelinha e as margens respeitam o ritmo natural dos olhos em cada página.'
 }
@@ -6454,7 +6821,7 @@ function renderFontSheet() {
       if ((draftCust.fontName || 'Original') === name) {
         const ck = document.createElement('span')
         ck.innerHTML = iconCheck()
-        ck.style.color = '#0A84FF'
+        ck.style.color = 'var(--ui-fg)'
         ck.style.display = 'inline-flex'
         row.append(ck)
       }
@@ -6492,7 +6859,7 @@ function renderCustPreview() {
   $('#custJustify').classList.toggle('on', !!draftCust.justify)
   $('#custJustify').setAttribute('aria-checked', String(!!draftCust.justify))
   $('#custLh').value = String(draftCust.lh)
-  $('#custLhVal').textContent = Number(draftCust.lh).toFixed(2)
+  $('#custLhVal').textContent = Number(draftCust.lh).toFixed(2).replace('.', ',')
   $('#custCs').value = String(draftCust.cs)
   $('#custCsVal').textContent = `${draftCust.cs > 0 ? '+' : ''}${draftCust.cs}%`
   $('#custWs').value = String(draftCust.ws)
@@ -6569,13 +6936,25 @@ function openSearchSheet() {
   syncSearchClear()
   requestAnimationFrame(syncSearchDock)
   if ($('#searchInput').value.trim()) runBookSearch($('#searchInput').value)
-  else {
-    renderRecentSearches()
-    $('#searchSheet .search-results')?.append(el('p', { className: 'search-peek', textContent: getPreviewParagraph() }))
-  }
+  else renderRecentSearches()
   setTimeout(() => { $('#searchInput').focus(); syncSearchDock() }, 200)
 }
-$('#searchClose').onclick = () => closeSolid('#searchSheet')
+let searchClosing = false
+$('#searchClose').onclick = () => {
+  if (searchClosing) return
+  searchClosing = true
+  const inp = $('#searchInput')
+  inp.blur()
+  closeSolid('#searchSheet')
+  setTimeout(() => {
+    inp.value = ''
+    syncSearchClear()
+    const sheet = $('#searchSheet')
+    sheet.style.top = ''
+    sheet.style.height = ''
+    searchClosing = false
+  }, 270)
+}
 $('#searchClearBtn').onclick = () => {
   $('#searchInput').value = ''
   syncSearchClear()
@@ -6583,13 +6962,21 @@ $('#searchClearBtn').onclick = () => {
   $('#searchInput').focus()
 }
 
+function saveRecentSearch(q) {
+  const clean = (q || '').trim()
+  if (!clean) return
+  prefs.recentSearches = [clean, ...prefs.recentSearches.filter(t => t !== clean && !clean.startsWith(t))].slice(0, 8)
+  savePrefs()
+}
+
 function renderRecentSearches() {
   const box = $('#searchResults')
   box.replaceChildren()
-  box.append(el('div', { className: 'search-sec-hdr' },
-    el('span', { textContent: 'Buscas Recentes' }),
-    el('button', { type: 'button', textContent: 'Limpar', onclick: () => { prefs.recentSearches = []; savePrefs(); renderRecentSearches() } }),
-  ))
+  const hdr = el('div', { className: 'search-sec-hdr' }, el('span', { textContent: 'Buscas Recentes' }))
+  if (prefs.recentSearches.length) {
+    hdr.append(el('button', { type: 'button', textContent: 'Limpar', onclick: () => { prefs.recentSearches = []; savePrefs(); renderRecentSearches() } }))
+  }
+  box.append(hdr)
   if (!prefs.recentSearches.length) {
     box.append(el('div', { className: 'empty-tab', textContent: 'Nenhuma busca recente. Digite uma palavra ou frase para buscar neste livro.' }))
     return
@@ -6619,18 +7006,16 @@ async function runBookSearch(rawQ) {
     const low = txt.toLowerCase()
     let pos = 0
     while ((pos = low.indexOf(ql, pos)) !== -1 && hits.length < 80) {
-      const start = Math.max(0, pos - 42)
-      const end = Math.min(txt.length, pos + q.length + 58)
+      let start = Math.max(0, pos - 42)
+      if (start > 0) { const sp = txt.lastIndexOf(' ', start); if (sp !== -1 && pos - sp < 64) start = sp + 1 }
+      let end = Math.min(txt.length, pos + q.length + 58)
+      if (end < txt.length) { const sp = txt.indexOf(' ', end); if (sp !== -1 && sp - end < 24) end = sp }
       hits.push({ ci: i, offset: pos, snippet: txt.slice(start, end), matchStart: pos - start, matchLen: q.length })
       pos += q.length
     }
     if (hits.length >= 80) break
   }
   if (g !== searchGen) return
-  if (!prefs.recentSearches.includes(q)) {
-    prefs.recentSearches = [q, ...prefs.recentSearches].slice(0, 8)
-    savePrefs()
-  }
   box.replaceChildren()
   if (!hits.length) {
     box.append(el('div', { className: 'empty-tab', textContent: `Nenhum resultado para '${q}'.` }))
@@ -6646,7 +7031,14 @@ async function runBookSearch(rawQ) {
     )
     box.append(el('button', {
       className: 'search-row', type: 'button',
-      onclick: () => { showReturnBtn(anchor); closeSolid('#searchSheet'); jumpToAnchor(makeAnchor(h.ci, h.offset)) },
+      onclick: () => {
+        showReturnBtn(anchor)
+        saveRecentSearch(q)
+        $('#searchInput').blur()
+        closeSolid('#searchSheet')
+        setTimeout(() => { const s = $('#searchSheet'); s.style.top = ''; s.style.height = '' }, 270)
+        jumpToAnchor(makeAnchor(h.ci, h.offset))
+      },
     }, el('div', { className: 'sr-top' }, el('span', { textContent: chapterTitleFor(h.ci) }), el('span', { textContent: `Pág. ${pg}` })), txtEl))
   }
 }
@@ -6658,7 +7050,7 @@ $('#searchInput').addEventListener('input', e => {
   searchDebounce = setTimeout(() => runBookSearch(e.target.value), 180)
 })
 $('#searchInput').addEventListener('keydown', e => {
-  if (e.key === 'Enter') { clearTimeout(searchDebounce); runBookSearch(e.target.value) }
+  if (e.key === 'Enter') { clearTimeout(searchDebounce); saveRecentSearch(e.target.value); runBookSearch(e.target.value) }
 })
 
 // Mantém "Buscar no Livro" e sua barra ajustados exatamente à visualViewport quando o teclado do iPhone abre
@@ -6667,12 +7059,10 @@ function syncSearchDock() {
   if (!window.visualViewport) return
   const vv = window.visualViewport
   if (sheet.classList.contains('open')) {
-    sheet.style.top = `${vv.offsetTop}px`
-    sheet.style.height = `${vv.height}px`
-    $('#searchDock').style.transform = 'translate3d(0,0,0)'
-  } else {
-    sheet.style.top = ''
-    sheet.style.height = ''
+    const top = Math.max(0, vv.offsetTop)
+    const baseTop = top === 0 ? (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat')) || 0) + 12 : top
+    sheet.style.top = `${baseTop}px`
+    sheet.style.height = `${Math.max(240, vv.height - (top === 0 ? baseTop : 0))}px`
     $('#searchDock').style.transform = 'translate3d(0,0,0)'
   }
 }
