@@ -193,10 +193,10 @@ html[data-ui="dark"] .seg-thumb{
   transform-origin:bottom right;
   opacity:0;
   visibility:hidden;
-  transform:scale(0.32);
+  transform:scale(0.44);
   pointer-events:none;
   will-change:transform,opacity;
-  transition:transform 155ms cubic-bezier(0.4,0,1,1),opacity 105ms ease-in,visibility 0s linear 155ms;
+  transition:transform 165ms cubic-bezier(0.32,0.72,0,1),opacity 85ms ease-out,visibility 0s linear 165ms;
 }
 .popover.instant-hide{transition:none!important;opacity:0!important;visibility:hidden!important;pointer-events:none!important}
 .popover.open{
@@ -204,8 +204,7 @@ html[data-ui="dark"] .seg-thumb{
   visibility:visible;
   transform:scale(1);
   pointer-events:auto;
-  transition:transform 260ms cubic-bezier(0.28,1.24,0.44,1),opacity 105ms ease-out,visibility 0s linear 0s;
-  transition-timing-function:linear(0,0.12 6%,0.42 14%,0.84 26%,1.05 40%,1.03 54%,1 74%,1),ease-out,linear;
+  transition:transform 210ms cubic-bezier(0.22,1.05,0.36,1),opacity 85ms ease-out,visibility 0s linear 0s;
 }
 .popover.origin-bottom-right{transform-origin:bottom right}
 .popover.origin-top-right{transform-origin:top right}
@@ -511,8 +510,8 @@ html[data-ui="dark"] #tabbar.is-dragging button.tab-item.is-under-lens{color:#FF
 #tabLib.active svg rect,#tabLib.active svg path{fill:currentColor;fill-opacity:.88}
 #tabbar button.tab-item.is-pressed{transform:scale(0.92);transition-duration:90ms}
 body.reading #tabbar{display:none!important}
-@keyframes tabViewFade{from{opacity:0}to{opacity:1}}
-.tab-fade{animation:tabViewFade 180ms cubic-bezier(0.32,0.72,0,1)}
+@keyframes tabViewFade{from{opacity:0.72}to{opacity:1}}
+.tab-fade{animation:tabViewFade 110ms cubic-bezier(0.32,0.72,0,1)}
 @keyframes libPushIn{from{opacity:.6;transform:translate3d(28px,0,0)}to{opacity:1;transform:translate3d(0,0,0)}}
 .lib-push-in{animation:libPushIn 260ms cubic-bezier(0.28,1,0.4,1)}
 
@@ -571,7 +570,7 @@ body.reading #tabbar{display:none!important}
 .page-chrome-bot{bottom:calc(var(--sab) + 16px);font-size:15px;font-weight:400;line-height:18px;opacity:.54;color:var(--fg);font-variant-numeric:tabular-nums}
 .page-host{position:absolute;top:calc(var(--sat) + 64px);bottom:calc(var(--sab) + 74px);left:0;right:0;overflow:hidden}
 #reader.text-swap .page-host,#reader.text-swap #scroll{opacity:0}
-.page-host,#scroll{transition:opacity 95ms ease}
+.page-host,#scroll{transition:opacity 55ms ease}
 
 /* Folha opaca com sombra macia de lombada no modo Folhear */
 #curlShadowBase{
@@ -741,18 +740,10 @@ body:not(.reading) #dim{display:none}
 }
 
 /* Controles flutuantes do leitor (ocultos em estado ocioso) */
-#rTop,#rBot{
-  position:fixed;
-  left:16px;right:16px;
-  display:flex;align-items:center;gap:10px;
-  z-index:32;
-  pointer-events:none;
-  opacity:0;
-  will-change:opacity;
-  transition:opacity 200ms cubic-bezier(0.32,0.72,0,1);
-}
-#rTop{top:calc(var(--sat) + 6px);justify-content:space-between}
-#rBot{bottom:calc(var(--sab) + 10px);justify-content:space-between}
+#rTop,#rBot{position:fixed;left:16px;right:16px;display:flex;align-items:center;gap:10px;z-index:32;pointer-events:none}
+#rTop{top:calc(var(--sat) + 6px);justify-content:space-between;opacity:0;will-change:opacity;transition:opacity 200ms cubic-bezier(0.32,0.72,0,1)}
+#rBot{bottom:calc(var(--sab) + 10px);justify-content:space-between;opacity:1}
+#scrubberWrap,#menu{transition:opacity 200ms cubic-bezier(0.32,0.72,0,1)}
 #reader.show-ui #rTop,#reader.show-ui #rBot{opacity:1}
 #reader.show-ui #rTop button,#reader.show-ui #rBot button,
 #reader.show-ui #rBot #scrubberWrap{pointer-events:auto}
@@ -784,6 +775,7 @@ body:not(.reading) #dim{display:none}
 #reader.is-scroll.show-ui .rem-pill{
   flex:0 1 auto;
   height:40px;line-height:40px;padding:0 16px;
+  font-size:14px;
   max-width:calc(100vw - 132px);
   border-radius:999px;
   text-overflow:ellipsis;
@@ -1225,15 +1217,15 @@ html[data-ui="dark"] .opt-customize{background:rgba(255,255,255,0.14);color:#F5F
   transform:translate3d(0,0,0) scale(1);
   transition:transform 380ms cubic-bezier(0.32,0.72,0,1),opacity 240ms cubic-bezier(0.32,0.72,0,1),visibility 0s linear 0s;
 }
-#toc,#customize,#fontSheet,#searchSheet,#tradSheet,#tradLangSheet{
+#toc,#customize,#fontSheet,#searchSheet,#tradSheet,#tradLangSheet,#collectionsSheet{
   opacity:1;
   transform:translate3d(0,100%,0);
-  transition:transform 280ms cubic-bezier(0.32,0.72,0,1),visibility 0s linear 280ms;
+  transition:transform 260ms cubic-bezier(0.32,0.72,0,1),visibility 0s linear 260ms;
 }
-#toc.open,#customize.open,#fontSheet.open,#searchSheet.open,#tradSheet.open,#tradLangSheet.open{
+#toc.open,#customize.open,#fontSheet.open,#searchSheet.open,#tradSheet.open,#tradLangSheet.open,#collectionsSheet.open{
   opacity:1;
   transform:translate3d(0,0,0);
-  transition:transform 340ms cubic-bezier(0.28,1.08,0.42,1),visibility 0s linear 0s;
+  transition:transform 320ms cubic-bezier(0.32,0.72,0,1),visibility 0s linear 0s;
 }
 .solid-sheet.near-full{
   top:calc(var(--sat) + 28px);
@@ -2468,7 +2460,7 @@ html.ios-full #tabbar{translate:0 calc(var(--full) - 100dvh)}
 #xflap,#xshade{display:none!important}
 #foldShadow{position:absolute;top:0;left:0;width:56px;height:240vh;pointer-events:none;z-index:2;transform-origin:0 50%;will-change:transform,opacity}
 #foldBack{position:absolute;inset:0;pointer-events:none;z-index:4;overflow:hidden;transform-origin:0 0;background:var(--bg);will-change:transform,clip-path}
-#foldBackContent{position:absolute;top:calc(var(--sat) + 48px);bottom:calc(var(--sab) + 56px);left:0;right:0;opacity:.14;pointer-events:none;overflow:hidden}
+#foldBackContent{position:absolute;top:calc(var(--sat) + 64px);bottom:calc(var(--sab) + 74px);left:0;right:0;opacity:.12;pointer-events:none;overflow:hidden}
 #foldBackShade{position:absolute;inset:0;pointer-events:none}
 #foldShadow[hidden],#foldBack[hidden]{display:none!important}
 #wbar,#wbarHl{display:none!important}
@@ -4533,8 +4525,9 @@ function setActiveTab(indexOrName, opts = {}) {
   const idx = typeof indexOrName === 'number'
     ? clamp(Math.round(indexOrName), 0, 2)
     : Math.max(0, TAB_KEYS.indexOf(indexOrName))
+  const prev = libTab
   const next = TAB_KEYS[idx]
-  const changed = libTab !== next
+  const changed = prev !== next
   hideToast()
   libTab = next
   tabBtnEls.forEach((btn, i) => {
@@ -4545,7 +4538,7 @@ function setActiveTab(indexOrName, opts = {}) {
   tabbarEl.style.setProperty('--lens-x', `${(idx * lensW).toFixed(2)}px`)
   applyTabProximity(idx * lensW, false)
   renderLibrary(false)
-  if (changed) {
+  if (changed && !(prev !== 'home' && next !== 'home')) {
     fadeTabView(next === 'home' ? $('#homeView') : $('#grid'))
   }
   if (opts.focusSearch && next === 'search') {
@@ -5471,7 +5464,7 @@ function renderFoldFrame(topLayer, baseLayer, rawX, rawY, startY, allowOffscreen
   fn.shadow.style.opacity = String(clamp(sinP * 0.96, 0, 1))
   fn.shadow.style.background = dark
     ? `linear-gradient(90deg, rgba(0,0,0,0) 0%, rgba(255,255,255,0.07) ${(seamPct * 0.58).toFixed(1)}%, rgba(255,255,255,0.14) ${(seamPct * 0.84).toFixed(1)}%, rgba(0,0,0,0.34) ${seamPct.toFixed(1)}%, rgba(0,0,0,0.14) ${(seamPct + (100 - seamPct) * 0.42).toFixed(1)}%, rgba(0,0,0,0) 100%)`
-    : `linear-gradient(90deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.03) ${(seamPct * 0.25).toFixed(1)}%, rgba(255,255,255,0.52) ${(seamPct * 0.80).toFixed(1)}%, rgba(0,0,0,0.15) ${seamPct.toFixed(1)}%, rgba(0,0,0,0.06) ${(seamPct + (100 - seamPct) * 0.40).toFixed(1)}%, rgba(0,0,0,0) 100%)`
+    : `linear-gradient(90deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.025) ${(seamPct * 0.28).toFixed(1)}%, rgba(255,255,255,0.28) ${(seamPct * 0.78).toFixed(1)}%, rgba(0,0,0,0.13) ${seamPct.toFixed(1)}%, rgba(0,0,0,0.05) ${(seamPct + (100 - seamPct) * 0.44).toFixed(1)}%, rgba(0,0,0,0) 100%)`
   fn.shadow.style.transform = `translate3d(${startX.toFixed(1)}px,${startYPos.toFixed(1)}px,0) rotate(${castAng.toFixed(2)}deg)`
   return { progress: g.progress }
 }
@@ -5741,6 +5734,8 @@ async function startScrollAt(a) {
   $('#scrollFooter').hidden = false
   $('#scrubberBubble').classList.remove('show')
   readerEl.classList.add('is-scroll')
+  const rp = $('#remPill')
+  if (rp) { rp.style.display = 'none'; void rp.offsetHeight; rp.style.display = '' }
 
   let ci = clamp(a.chapterIndex, 0, Math.max(0, sizes.length - 1))
   const ch = await makeScrollChapter(ci)
@@ -5861,6 +5856,7 @@ scrollBox.addEventListener('touchmove', () => showVScroll(), { passive: true })
 
 // Arraste interativo na barra vertical direita
 let vPendingPage = null
+let lastVDragEnd = 0
 vscroll.addEventListener('pointerdown', e => {
   if (!isScrolling() || !book) return
   e.stopPropagation()
@@ -5880,6 +5876,7 @@ vscroll.addEventListener('pointermove', e => {
 const endVDrag = e => {
   if (!vDragging) return
   vDragging = false
+  lastVDragEnd = Date.now()
   const targetPage = vPendingPage
   vPendingPage = null
   vscroll.classList.remove('dragging')
@@ -6009,6 +6006,9 @@ async function openBook(b) {
     await jumpToAnchor(startA)
     applyGuide()
     busy = false
+    if (getGemKey() && navigator.onLine !== false) {
+      fetch('https://generativelanguage.googleapis.com/v1beta/models', { method: 'HEAD', mode: 'no-cors' }).catch(() => {})
+    }
   } catch (err) {
     console.error(err)
     if (isOfflineOrNetworkError(err)) {
@@ -6154,8 +6154,10 @@ stage.addEventListener('pointermove', e => {
   const dy = e.clientY - g.startY
   if (!g.dir) {
     // Máquina de gestos: > 14px horizontal (ou movimento >= 14px) = sempre virar página
-    if (Math.abs(dx) <= 14 && Math.hypot(dx, dy) < 14) return
-    if (Math.abs(dy) > Math.abs(dx) * 1.35 && hasNativeSelection()) { gesture = null; return }
+    if (typeof lpA !== 'undefined' && lpA) { gesture = null; return }
+    if (Math.abs(dx) <= 22 || Math.abs(dy) > Math.abs(dx) * 0.88) return
+    if (e.timeStamp - g.startT >= 200 && Math.abs(dx) < 44) return
+    if (hasNativeSelection()) { gesture = null; return }
     // Se iniciou arraste horizontal, cancela qualquer tradução ou seleção ativa
     if (hasActiveTrad() || hasSelCap()) hideTrad()
     if (typeof clearNativeSelection === 'function') clearNativeSelection()
@@ -6239,6 +6241,7 @@ stage.addEventListener('pointerup', endGesture)
 stage.addEventListener('pointercancel', endGesture)
 
 scrollBox.addEventListener('click', e => {
+  if (Date.now() - lastVDragEnd < 350) return
   if (e.target.closest('button, a, #vscroll, #selCap, #trad')) return
   if (hasActiveTrad() || hasSelCap()) {
     const hitWrap = activeWrapAt(e.clientX, e.clientY)
@@ -6417,11 +6420,11 @@ function applyTheme(redraw = true, swapFade = false) {
     const savedA = anchor
     if (swapFade) {
       readerEl.classList.add('text-swap')
-      setTimeout(async () => {
+      requestAnimationFrame(async () => {
         calcLayoutDims()
         await jumpToAnchor(savedA)
         requestAnimationFrame(() => readerEl.classList.remove('text-swap'))
-      }, 65)
+      })
     } else {
       calcLayoutDims()
       jumpToAnchor(savedA)
@@ -6672,6 +6675,11 @@ const endScrub = e => {
   scrubberBubble.classList.remove('show')
   if (!d.active || e.type !== 'pointerup' || !book) {
     syncScrubberTrack(d.startFrac)
+    if (!d.active && e.type === 'pointerup') {
+      closePopovers()
+      hideTrad()
+      readerEl.classList.remove('show-ui')
+    }
     return
   }
   const targetPage = clamp(Math.round(1 + d.frac * (totalPagesAll() - 1)), 1, totalPagesAll())
@@ -6682,6 +6690,13 @@ const endScrub = e => {
 }
 scrubberHit.addEventListener('pointerup', endScrub)
 scrubberHit.addEventListener('pointercancel', endScrub)
+$('#scrubberInfo').addEventListener('click', e => {
+  e.stopPropagation()
+  if (scrubDrag?.active) return
+  closePopovers()
+  hideTrad()
+  readerEl.classList.remove('show-ui')
+})
 
 // =========================================================
 // Índice opaco com 3 abas deslizantes (Capítulos | Marcadores | Destaques)
@@ -6990,7 +7005,7 @@ $('#customizeBtn').onclick = () => {
   closeOptionsSheet()
   openSolid('#customize')
 }
-$('#custClose').onclick = () => { closeSolid('#customize'); closePopovers(true); openOptionsSheet() }
+$('#custClose').onclick = () => { closeSolid('#customize'); closePopovers(true); setTimeout(openOptionsSheet, 130) }
 $('#custFontBtn').onclick = () => { renderFontSheet(); openSolid('#fontSheet') }
 $('#fontCloseBtn').onclick = () => closeSolid('#fontSheet')
 $('#custColsBtn').onclick = e => {
@@ -7608,14 +7623,12 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
   const langLabel = TRAD_LANG_LABELS[targetLang] || 'português do Brasil'
   const cleanSentence = sentence || extractSentence(block?.textContent || '', cleanText)
   const wordCount = cleanText.split(/\s+/).filter(Boolean).length
-  if (wordCount <= 5 && typeof speak === 'function') {
-    try { speak(cleanText, bookLang()) } catch {}
-  }
   const prefStyle = prefs.trad?.style || 'highlight'
-  const isPhrase = !block && (forcePhraseCard || wordCount > 6)
+  const isPhrase = forcePhraseCard || wordCount > 4
   const effectiveMode = isPhrase ? 'popover' : prefStyle
 
   const cacheId = `${targetLang}|${useCtx ? 'ctx' : 'noctx'}|${cleanText}|${useCtx ? cleanSentence : ''}`
+  const quickKey = `${targetLang}|q|${cleanText.toLowerCase()}`
   const cached = tradCache.get(cacheId)
 
   // BUG FIX CRÍTICO: Nunca exiba loading/shimmer antes de confirmar chave salva!
@@ -7635,40 +7648,67 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
   if (!state) {
     if (!anchorRect) return
     state = { wrap: null, origFrag: null, origText: cleanText, trText: '', mode: 'popover', shownTranslated: false, anchorRect }
-    positionTradPopover(anchorRect, '…', false, isPhrase)
+    if (cached || (wordCount <= 2 && tradCache.has(quickKey))) {
+      // prévia imediata evita flash de '…'
+    } else {
+      positionTradPopover(anchorRect, '…', false, isPhrase)
+    }
   }
   activeTrad = state
   const seq = ++tradSeq
 
   if (cached) {
+    if (wordCount <= 5 && typeof speak === 'function') {
+      setTimeout(() => { try { speak(cleanText, bookLang()) } catch {} }, 0)
+    }
     renderActiveTranslation(state, effectiveMode, cached, false, isPhrase)
     return
   }
 
+  if (wordCount <= 2 && tradCache.has(quickKey)) {
+    renderActiveTranslation(state, effectiveMode, tradCache.get(quickKey), false, isPhrase)
+  }
+
   const markedSentence = markSnippetInSentence(cleanSentence, cleanText)
   const prompt = useCtx
-    ? `Traduza só <<<>>> para ${langLabel} no contexto. Só a tradução, sem aspas:\n${markedSentence}`
-    : `Traduza "${cleanText}" para ${langLabel}. Só a tradução mais comum, sem aspas.`
+    ? `Traduza <<<>>> para ${langLabel} no contexto (só a tradução, sem aspas):\n${markedSentence}`
+    : `Traduza "${cleanText}" para ${langLabel} (só a tradução, sem aspas).`
+
+  const MODELS = ['gemini-2.5-flash-lite', 'gemini-3.5-flash-lite', 'gemini-flash-lite-latest']
+  const savedM = (() => { try { return localStorage.getItem('gemModel') || '' } catch { return '' } })()
+  const order = savedM && MODELS.includes(savedM) ? [savedM, ...MODELS.filter(m => m !== savedM)] : MODELS
+  const buildBody = model => {
+    const cfg = { temperature: 0, maxOutputTokens: wordCount <= 2 ? 16 : 96 }
+    if (model.includes('2.5')) cfg.thinkingConfig = { thinkingBudget: 0 }
+    else if (model.includes('3.')) cfg.thinkingConfig = { thinkingLevel: 'minimal' }
+    return JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: cfg })
+  }
+  const callModel = (model, stream = false) => fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${model}:${stream ? 'streamGenerateContent?alt=sse' : 'generateContent'}`,
+    { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: buildBody(model), keepalive: true }
+  )
 
   try {
-    const reqBody = JSON.stringify({
-      contents: [{ parts: [{ text: prompt }] }],
-      generationConfig: { temperature: 0, maxOutputTokens: wordCount <= 4 ? 32 : 96 },
-    })
-    const callModel = model => fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-      body: reqBody,
-    })
-    let res = await callModel('gemini-2.5-flash-lite')
-    if (res.status === 404) res = await callModel('gemini-flash-lite-latest')
+    const firstReq = callModel(order[0], isPhrase)
+    if (wordCount <= 5 && typeof speak === 'function') {
+      setTimeout(() => { try { speak(cleanText, bookLang()) } catch {} }, 0)
+    }
+    let res = null
+    for (let i = 0; i < order.length; i++) {
+      const model = order[i]
+      res = i === 0 ? await firstReq : await callModel(model, isPhrase)
+      if (res.status !== 404) {
+        try { localStorage.setItem('gemModel', model) } catch {}
+        break
+      }
+    }
     if (seq !== tradSeq) return
     if (res.status === 429) {
       renderActiveTranslation(state, 'popover', 'Limite atingido. Tente em instantes.', true, isPhrase)
       return
     }
     if (res.status === 400 || res.status === 403) {
-      try { localStorage.removeItem('gemKey') } catch {}
+      try { localStorage.removeItem('gemKey'); localStorage.removeItem('gemModel') } catch {}
       refreshTradKeyStatus()
       renderActiveTranslation(state, 'popover', 'Chave recusada. Toque novamente para colar outra.', true, isPhrase)
       return
@@ -7677,7 +7717,50 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
       renderActiveTranslation(state, 'popover', 'Não foi possível traduzir agora.', true, isPhrase)
       return
     }
+
+    if (isPhrase && res.body) {
+      const reader = res.body.getReader()
+      const decoder = new TextDecoder()
+      let buf = '', rawAcc = ''
+      const stripQuotes = s => s.replace(/^["'“”«»]+|["'“”«»]+$/g, '').trim()
+      const consumeLine = line => {
+        if (!line.startsWith('data:')) return
+        const payload = line.slice(5).trim()
+        if (!payload || payload === '[DONE]') return
+        try {
+          const json = JSON.parse(payload)
+          const chunk = json?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || ''
+          if (!chunk) return
+          rawAcc += chunk
+          if (seq === tradSeq) {
+            const acc = stripQuotes(rawAcc)
+            if (acc) renderActiveTranslation(state, effectiveMode, acc, false, true)
+          }
+        } catch {}
+      }
+      while (true) {
+        const { done, value } = await reader.read()
+        if (seq !== tradSeq) { try { reader.cancel() } catch {}; return }
+        if (done) break
+        buf += decoder.decode(value, { stream: true })
+        const lines = buf.split('\n')
+        buf = lines.pop() || ''
+        for (const line of lines) consumeLine(line.trim())
+      }
+      buf += decoder.decode()
+      if (buf.trim()) consumeLine(buf.trim())
+      if (seq !== tradSeq) return
+      const cleaned = stripQuotes(rawAcc)
+      if (!cleaned) {
+        renderActiveTranslation(state, 'popover', 'Não consegui traduzir.', true, true)
+        return
+      }
+      saveTradCacheEntry(cacheId, cleaned)
+      return
+    }
+
     const data = await res.json()
+    if (seq !== tradSeq) return
     const raw = data?.candidates?.[0]?.content?.parts?.map(p => p.text).join('').trim() || ''
     const cleaned = raw.replace(/^["'“”«»]+|["'“”«»]+$/g, '').trim()
     if (!cleaned) {
@@ -7685,6 +7768,7 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
       return
     }
     saveTradCacheEntry(cacheId, cleaned)
+    if (wordCount <= 2) saveTradCacheEntry(quickKey, cleaned)
     renderActiveTranslation(state, effectiveMode, cleaned, false, isPhrase)
   } catch {
     if (seq === tradSeq) renderActiveTranslation(state, 'popover', 'Sem internet para traduzir.', true, isPhrase)
