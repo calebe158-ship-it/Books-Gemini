@@ -212,8 +212,8 @@ html[data-ui="dark"] .seg-thumb{
 .popover.origin-bottom-left{transform-origin:bottom left}
 .popover.origin-center-top{transform-origin:top center}
 .popover-head{padding:10px 12px 6px;font-size:12px;font-weight:600;color:var(--ui-muted);letter-spacing:.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.popover-sep{height:0.5px;background:rgba(60,60,67,0.16);margin:4px 10px}
-html[data-ui="dark"] .popover-sep{background:rgba(255,255,255,0.14)}
+.popover-sep{height:0.5px;background:rgba(60,60,67,0.11);margin:4px 14px}
+html[data-ui="dark"] .popover-sep{background:rgba(255,255,255,0.10)}
 .pop-item{
   width:100%;
   display:flex;
@@ -1172,6 +1172,8 @@ html[data-ui="dark"] .opt-cap::before{background:rgba(255,255,255,0.18)}
 .opt-cap #smaller{opacity:.56;font-weight:500}
 .opt-cap #bigger{opacity:1;font-weight:600}
 .opt-cap button.is-touching{background:rgba(128,128,128,.22)}
+.opt-cap button.is-open-trigger{background:rgba(255,255,255,0.78);box-shadow:0 2px 8px rgba(0,0,0,0.10);border-radius:999px}
+html[data-ui="dark"] .opt-cap button.is-open-trigger{background:rgba(255,255,255,0.18);box-shadow:inset 0 1px 0.5px rgba(255,255,255,0.22)}
 .size-dots{display:flex;align-items:center;gap:6px;padding:0 16px;height:12px;opacity:0;overflow:hidden;margin:-8px 0 6px;pointer-events:none;transition:opacity 180ms ease}
 .size-dots.show{opacity:1}
 .size-dots i{width:4px;height:4px;border-radius:999px;background:var(--glass-fg);opacity:0.24;transition:transform 160ms ease,opacity 160ms ease}
@@ -2383,13 +2385,21 @@ html[data-ui="dark"] .trad-lang-row:active{background-color:rgba(255,255,255,0.1
 #reader.show-ui #returnBtn.is-shown.faded{opacity:1;visibility:visible;pointer-events:auto}
 .popover{background:var(--glass-bg)!important;-webkit-backdrop-filter:var(--glass-blur)!important;backdrop-filter:var(--glass-blur)!important;border:0!important;box-shadow:var(--glass-shadow)!important;isolation:isolate}
 html[data-ui="dark"] .popover{background:var(--glass-bg)!important;border:0!important;box-shadow:var(--glass-shadow)!important}
-#appearPop{min-width:244px}
 #readerPop{
   background:var(--lg-bg)!important;
   -webkit-backdrop-filter:var(--lg-blur)!important;
   backdrop-filter:var(--lg-blur)!important;
   box-shadow:var(--lg-shadow)!important;
+  min-width:212px;
+  border-radius:30px;
+  padding:7px;
+  transform:scale(0.28);
+  transition:transform 155ms cubic-bezier(0.4,0,1,1),opacity 100ms ease-in,visibility 0s linear 155ms;
 }
+#readerPop .pop-shortcuts{padding:6px 6px 4px;gap:4px}
+#readerPop .pop-shortcut{padding:10px 6px;font-size:11.5px;white-space:nowrap}
+#turnPop,#appearPop{min-width:218px;border-radius:30px;padding:8px}
+#turnPop .pop-item,#appearPop .pop-item{padding:11px 14px}
 #turnPop,#appearPop,#colsPop,#tocModePop{
   background:rgba(255,255,255,0.90)!important;
   -webkit-backdrop-filter:blur(24px) saturate(185%)!important;
@@ -2399,11 +2409,6 @@ html[data-ui="dark"] .popover{background:var(--glass-bg)!important;border:0!impo
 html[data-ui="dark"] #turnPop,html[data-ui="dark"] #appearPop,html[data-ui="dark"] #colsPop,html[data-ui="dark"] #tocModePop{
   background:rgba(38,38,42,0.92)!important;
   box-shadow:0 18px 46px rgba(0,0,0,0.52),0 0 0 0.5px rgba(255,255,255,0.14),inset 0 1px 0.5px rgba(255,255,255,0.22)!important;
-}
-#readerPop{
-  border-radius:26px;
-  transform:scale(0.28);
-  transition:transform 155ms cubic-bezier(0.4,0,1,1),opacity 100ms ease-in,visibility 0s linear 155ms;
 }
 #readerPop.open{
   transform:scale(1);
@@ -2699,16 +2704,6 @@ html[data-ui="dark"] #wbar{background:rgba(32,32,36,.74)!important;border-color:
     <button id="customizeBtn" class="opt-customize pressable" type="button">
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09c-.66 0-1.25.4-1.51 1z"/></svg>
       <span>Personalizar</span>
-    </button>
-    <button id="tradOpenBtn" class="opt-customize opt-trad-row pressable" type="button" aria-label="Traduções">
-      <span class="opt-trad-l">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>
-        <span>Traduções</span>
-      </span>
-      <span class="opt-trad-r">
-        <span id="tradStyleBadge">Destaque</span>
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
-      </span>
     </button>
   </div>
 </div>
@@ -3299,6 +3294,7 @@ const iconList = () => `<svg width="16" height="16" viewBox="0 0 24 24" fill="no
 const iconGrid = () => `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>`
 const iconSearch = () => `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>`
 const iconGuide = () => `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 6h18M3 12h18M3 18h18"/><rect x="2" y="9" width="20" height="6" rx="1.5" fill="currentColor" opacity=".18"/></svg>`
+const iconTranslate = (sz = 19) => `<svg width="${sz}" height="${sz}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>`
 const iconTrash = () => `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>`
 const iconEdit = () => `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/></svg>`
 const iconDownload = () => `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>`
@@ -3574,6 +3570,7 @@ function closePopovers(instant = false) {
       p.classList.remove('open')
     }
   }
+  document.querySelectorAll('.is-open-trigger').forEach(n => n.classList.remove('is-open-trigger'))
   openPopEl = null
   openPopAnchor = null
 }
@@ -3618,6 +3615,7 @@ function openPopover(pop, anchor, opts = {}) {
   positionPopover(pop, anchor, !!opts.above, opts.alignRight !== false, !!opts.alignCenter)
   openPopEl = pop
   openPopAnchor = anchor
+  if (anchor?.matches?.('#turnBtn, #appearBtn')) anchor.classList.add('is-open-trigger')
   requestAnimationFrame(() => {
     if (token !== popOpenToken) return
     pop.classList.add('open')
@@ -5530,16 +5528,24 @@ function applyCurlFrame(topLayer, baseLayer, rawX) {
 
 function paintSlide(d, t) {
   resetStageStyles()
-  curLayer.style.visibility = 'visible'
-  nxtLayer.style.visibility = 'visible'
-  curLayer.style.willChange = 'transform'
-  nxtLayer.style.willChange = 'transform'
-  curLayer.style.transform = `translate3d(${(-d * t * W).toFixed(1)}px,0,0)`
-  nxtLayer.style.transform = `translate3d(${(d * (1 - t) * W).toFixed(1)}px,0,0)`
-  curLayer.style.boxShadow = t > 0.01 && t < 0.99 ? `${d > 0 ? 12 : -12}px 0 28px rgba(0,0,0,0.10)` : ''
-  curLayer.style.borderRadius = t > 0.01 && t < 0.99 ? '22px' : ''
-  curLayer.style.zIndex = '2'
-  nxtLayer.style.zIndex = '1'
+  const active = t > 0.005 && t < 0.995
+  const dark = activeThemeSpec().dark
+  const card = d > 0 ? curLayer : nxtLayer
+  const under = d > 0 ? nxtLayer : curLayer
+  card.style.visibility = 'visible'
+  under.style.visibility = 'visible'
+  card.style.willChange = 'transform'
+  under.style.willChange = 'transform'
+  card.style.zIndex = '2'
+  under.style.zIndex = '1'
+  const cardTx = d > 0 ? (-t * W) : (-(1 - t) * W)
+  const underTx = d > 0 ? ((1 - t) * W * 0.08) : (t * W * 0.08)
+  card.style.transform = `translate3d(${cardTx.toFixed(1)}px,0,0)`
+  under.style.transform = `translate3d(${underTx.toFixed(1)}px,0,0)`
+  card.style.borderRadius = active ? '38px' : ''
+  card.style.boxShadow = active
+    ? (dark ? '14px 0 36px rgba(0,0,0,0.48)' : '14px 0 34px rgba(0,0,0,0.14)')
+    : ''
 }
 
 function cancelAnim() {
@@ -5583,16 +5589,9 @@ function runSlideAnim(d, fromT, toT, ms) {
       crossed = true
       commitAnchorFromLayer(nxtLayer)
     }
-    const springEase = k => {
-      // Curva Apple fluida com snap elástico sutil ao assentar
-      if (k >= 1) return 1
-      const c1 = 1.08
-      const c3 = c1 + 1
-      return 1 + c3 * Math.pow(k - 1, 3) + c1 * Math.pow(k - 1, 2)
-    }
     const step = now => {
       const k = clamp((now - t0) / ms)
-      const val = fromT + (toT - fromT) * springEase(k)
+      const val = fromT + (toT - fromT) * easeCurlOut(k)
       paintSlide(d, val)
       if (!crossed && toT === 1 && val >= 0.5) { crossed = true; commitAnchorFromLayer(nxtLayer) }
       if (k < 1) animRaf = requestAnimationFrame(step)
@@ -6346,6 +6345,18 @@ function syncAppearBtnIcon() {
   btn.innerHTML = resolveAppearanceDark() ? iconMoonStars(20) : iconSunHorizon(20)
 }
 
+const turnIco = d => `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`
+const TURN_ICONS = {
+  slide: turnIco('<rect x="3" y="5" width="7" height="14" rx="1.2"/><rect x="14" y="5" width="7" height="14" rx="1.2"/><path d="M9 12h6m-2-2 2 2-2 2"/>'),
+  curl: turnIco('<path d="M5 3h14v12l-6 6H5zM13 21v-6h6"/>'),
+  fade: turnIco('<path d="M13 2 4 14h7l-1 8 9-12h-7l1-8z"/>'),
+  scroll: turnIco('<rect x="5" y="3" width="11" height="18" rx="2"/><path d="M20 7v10m-2-8 2-2 2 2m-4 6 2 2 2-2"/>'),
+}
+function syncTurnBtnIcon() {
+  const b = $('#turnBtn')
+  if (b) b.innerHTML = TURN_ICONS[prefs.turn] || TURN_ICONS.curl
+}
+
 function syncOptionsDark() {
   const panelDark = isDarkUI()
   const appDark = resolveAppearanceDark()
@@ -6364,6 +6375,7 @@ function syncOptionsDark() {
     card.classList.toggle('on', tName === prefs.theme)
   }
   syncAppearBtnIcon()
+  syncTurnBtnIcon()
   syncLightFill()
   const badge = $('#tradStyleBadge')
   if (badge) badge.textContent = TRAD_STYLE_LABELS[prefs.trad?.style] || 'Destaque'
@@ -6474,31 +6486,15 @@ $('#bookmarkBtn').onclick = async () => {
 
 $('#menu').onclick = e => {
   const pop = $('#readerPop')
-  const guideOn = !!(prefs.guideEnabled && prefs.guideIntensity !== 'none')
-  const guideBtn = el('button', {
-    className: 'pop-shortcut' + (guideOn ? ' active' : ''),
+  const tradBtn = el('button', {
+    className: 'pop-shortcut',
     type: 'button',
-    onclick: ev => {
-      if (guideOn) {
-        ev.stopPropagation()
-        const set = (k, lbl) => { prefs.guideIntensity = k; prefs.guideEnabled = k !== 'none'; savePrefs(); applyGuide(); closePopovers(true); showToast(prefs.guideEnabled ? `Guia de Leitura: ${lbl}` : 'Guia de Leitura: Desativado') }
-        pop.replaceChildren(
-          el('div', { className: 'popover-head', textContent: 'Escurecimento do Fundo' }),
-          ...[['high', 'Alto'], ['medium', 'Médio'], ['low', 'Baixo'], ['none', 'Nenhum']].map(([k, lbl]) => popItem(lbl, { checked: prefs.guideIntensity === k, onclick: () => set(k, lbl) })),
-          el('div', { className: 'popover-sep' }),
-          popItem('Desativar Guia de Leitura', { onclick: () => set('none', '') }),
-        )
-        return
-      }
-      prefs.guideEnabled = true
-      if (prefs.guideEnabled && prefs.guideIntensity === 'none') prefs.guideIntensity = 'medium'
-      savePrefs()
-      applyGuide()
-      showToast(prefs.guideEnabled ? 'Guia de Leitura: Ativado' : 'Guia de Leitura: Desativado')
+    onclick: () => {
       closePopovers(true)
+      openTradSheet()
     },
   })
-  guideBtn.innerHTML = `${iconGuide()}<span>Guia de Leitura</span>`
+  tradBtn.innerHTML = `${iconTranslate(19)}<span>Traduções</span>`
 
   const shareBtn = el('button', {
     className: 'pop-shortcut',
@@ -6512,12 +6508,12 @@ $('#menu').onclick = e => {
   shareBtn.innerHTML = `${iconShare()}<span>Compartilhar</span>`
 
   pop.replaceChildren(
-    el('div', { className: 'pop-shortcuts' }, guideBtn, shareBtn),
+    el('div', { className: 'pop-shortcuts' }, tradBtn, shareBtn),
     el('div', { className: 'popover-sep' }),
     popItem('Índice', { icon: iconList(), onclick: openTocSheet }),
     popItem('Buscar no Livro', { icon: iconSearch(), onclick: openSearchSheet }),
     el('div', { className: 'popover-sep' }),
-    popItem('Temas e Ajustes', { icon: '<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><text x="0" y="18" font-size="17" font-family="-apple-system,sans-serif" font-weight="600">Aa</text></svg>', onclick: openOptionsSheet }),
+    popItem('Temas e Ajustes', { icon: '<svg width="20" height="18" viewBox="0 0 26 24" fill="currentColor" aria-hidden="true"><text x="1" y="18" font-size="16" font-family="-apple-system,sans-serif" font-weight="500">Aa</text></svg>', onclick: openOptionsSheet }),
   )
   openPopover(pop, e.currentTarget, { above: true, alignRight: true })
 }
@@ -6542,32 +6538,36 @@ $('#turnBtn').onclick = e => {
   const modes = [
     ['slide', 'Deslizar'],
     ['curl', 'Folhear'],
-    ['fade', 'Esmaecimento Rápido'],
+    ['fade', 'Esmaecimento\nRápido'],
     ['scroll', 'Rolar'],
   ]
-  const ico = d => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`
-  const icons = {
-    slide: ico('<rect x="3" y="5" width="7" height="14" rx="1"/><rect x="14" y="5" width="7" height="14" rx="1"/><path d="M8 22h8m-2-2 2 2-2 2"/>'),
-    curl: ico('<path d="M5 3h14v12l-6 6H5zM13 21v-6h6"/>'),
-    fade: ico('<rect x="5" y="3" width="14" height="18" rx="2" stroke-dasharray="3 3"/><path d="M9 12h6"/>'),
-    scroll: ico('<rect x="4" y="3" width="12" height="18" rx="2"/><path d="M20 7v10m-2-8 2-2 2 2m-4 6 2 2 2-2"/>'),
-  }
-  pop.replaceChildren(...modes.map(([k, lbl]) => popItem(lbl, {
-    icon: icons[k],
-    checkLeft: true,
-    checked: curTurn === k,
-    onclick: () => {
-      if (typeof hideTrad === 'function') hideTrad()
-      prefs.turn = k
-      savePrefs()
-      closePopovers(true)
-      if (book) {
-        calcLayoutDims()
-        jumpToAnchor(anchor)
+  pop.replaceChildren(...modes.map(([k, lbl]) => {
+    const item = popItem(lbl, {
+      icon: TURN_ICONS[k],
+      checkLeft: true,
+      checked: curTurn === k,
+      onclick: () => {
+        if (typeof hideTrad === 'function') hideTrad()
+        prefs.turn = k
+        savePrefs()
+        syncTurnBtnIcon()
+        closePopovers(true)
+        if (book) {
+          calcLayoutDims()
+          jumpToAnchor(anchor)
+        }
+      },
+    })
+    if (k === 'fade') {
+      const span = item.querySelector('.ico-left > span:last-child')
+      if (span) {
+        span.style.whiteSpace = 'pre-line'
+        span.style.lineHeight = '1.18'
       }
-    },
-  })))
-  openPopover(pop, e.currentTarget, { above: true, alignRight: true })
+    }
+    return item
+  }))
+  openPopover(pop, e.currentTarget, { above: true, alignCenter: true })
 }
 
 $('#appearBtn').onclick = e => {
@@ -6584,7 +6584,7 @@ $('#appearBtn').onclick = e => {
     checked: prefs.appearance === k,
     onclick: () => { prefs.appearance = k; closePopovers(true); applyTheme(true, true) },
   })))
-  openPopover(pop, e.currentTarget, { above: true, alignRight: true })
+  openPopover(pop, e.currentTarget, { above: true, alignCenter: true })
 }
 
 // Botão discreto de retorno após salto (Índice / Buscar / scrubber)
@@ -7150,6 +7150,7 @@ window.visualViewport?.addEventListener('scroll', syncSearchDock)
 // =========================================================
 renderThemeCards()
 applyTheme(false)
+syncTurnBtnIcon()
 renderLibrary()
 
 stage.addEventListener('click', e => { if (e.composedPath().some(n => n.localName === 'a')) e.preventDefault() })
@@ -7857,10 +7858,10 @@ function closeTradSheet(commit = false) {
   draftTrad = null
   closeSolid('#tradLangSheet')
   closeSolid('#tradSheet')
-  if (book) openOptionsSheet()
 }
 
-$('#tradOpenBtn').onclick = openTradSheet
+const tradOpenBtnEl = $('#tradOpenBtn')
+if (tradOpenBtnEl) tradOpenBtnEl.onclick = openTradSheet
 $('#tradClose').onclick = () => closeTradSheet(false)
 $('#tradApply').onclick = () => closeTradSheet(true)
 $('#tradLangBtn').onclick = openTradLangSheet
