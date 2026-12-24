@@ -100,6 +100,7 @@ button,input,select{font:inherit;color:inherit;background:none;border:0;padding:
 button{cursor:pointer}
 button:focus-visible{outline:2px solid rgba(120,120,128,0.45);outline-offset:2px}
 input[type="search"],input[type="text"]{-webkit-appearance:none;appearance:none;outline:none;box-shadow:none}
+input,textarea{-webkit-user-select:text!important;user-select:text!important;-webkit-touch-callout:default!important}
 input[type="search"]::-webkit-search-decoration,
 input[type="search"]::-webkit-search-cancel-button,
 input[type="search"]::-webkit-search-results-button,
@@ -2972,7 +2973,8 @@ html[data-ui="dark"] #wbar{background:rgba(32,32,36,.74)!important;border-color:
     <h3 id="gemModalTitle">Chave do Gemini</h3>
     <p id="gemModalMsg">Cole sua chave do Google AI Studio para ativar a tradução. Ela fica salva apenas neste aparelho.</p>
     <div class="gem-input-wrap">
-      <input id="gemKeyInput" type="password" placeholder="AIza..." aria-label="Chave da API do Gemini" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+      <input id="gemKeyInput" type="text" inputmode="text" placeholder="AIza..." aria-label="Chave da API do Gemini" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
+      <button id="gemKeyPaste" type="button" style="height:30px;padding:0 11px;margin-right:4px;border-radius:999px;font-size:13px;font-weight:600;background:var(--ui-surface);color:var(--rl-text);flex:none">Colar</button>
       <button id="gemKeyToggle" type="button" aria-label="Mostrar ou ocultar chave">
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>
       </button>
@@ -7368,20 +7370,37 @@ function openGeminiKeyModal() {
     const inp = $('#gemKeyInput')
     const delBtn = $('#gemKeyDelete')
     const cur = getGemKey()
-    inp.type = 'password'
+    inp.type = 'text'
     inp.value = cur
     delBtn.hidden = !cur
     bd.hidden = false
     void bd.offsetWidth
     bd.classList.add('open')
     syncGemModalViewport()
-    setTimeout(() => { inp.focus(); if (cur) inp.select() }, 90)
+    setTimeout(() => { inp.focus() }, 90)
   })
 }
 $('#gemKeyToggle').onclick = () => {
   const inp = $('#gemKeyInput')
   inp.type = inp.type === 'password' ? 'text' : 'password'
   inp.focus()
+}
+window.addEventListener('selectstart', e => {
+  if (e.target?.matches?.('input, textarea')) e.stopImmediatePropagation()
+}, true)
+$('#gemKeyPaste').onclick = async () => {
+  try {
+    const txt = (await navigator.clipboard.readText() || '').trim()
+    if (txt) {
+      $('#gemKeyInput').value = txt
+      showToast('Chave colada')
+    } else {
+      showToast('Nada copiado ainda')
+    }
+  } catch {
+    $('#gemKeyInput').focus()
+    showToast('Toque no campo e escolha Colar')
+  }
 }
 $('#gemKeyCancel').onclick = () => closeGeminiKeyModal(null)
 $('#gemKeySave').onclick = () => {
