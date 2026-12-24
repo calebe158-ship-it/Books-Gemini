@@ -39,7 +39,7 @@ A CSP no <head> usa nonce="biblioteca": mantenha o nonce no <script>.
   --glass-press:rgba(255,255,255,.45);
   --slider-track:rgba(0,0,0,.14);
   --slider-fill:#1C1C1E;
-  --scrollbar:rgba(0,0,0,.36);
+  --scrollbar:rgba(0,0,0,.34);
   --bg:#F3EAD8;
   --bg-rgb:243,234,216;
   --fg:#382F24;
@@ -88,7 +88,7 @@ html[data-ui="dark"]{
 html,body{margin:0;padding:0;min-height:100%;background:var(--ui-bg);color:var(--ui-fg);font-family:-apple-system,"SF Pro Text",system-ui,sans-serif;overscroll-behavior-y:none}
 button,input,select{font:inherit;color:inherit;background:none;border:0;padding:0;outline:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
 button{cursor:pointer}
-button:focus-visible{outline:2px solid #0A84FF;outline-offset:2px}
+button:focus-visible{outline:2px solid #26B480;outline-offset:2px}
 input[type="search"],input[type="text"]{-webkit-appearance:none;appearance:none;outline:none;box-shadow:none}
 input[type="search"]::-webkit-search-decoration,
 input[type="search"]::-webkit-search-cancel-button,
@@ -164,16 +164,16 @@ svg{display:block;flex:none}
   overflow:hidden;
   transform-origin:top right;
   opacity:0;
-  transform:scale(.74) translate3d(0,-6px,0);
+  transform:scale(.94) translate3d(0,-4px,0);
   pointer-events:none;
-  transition:opacity 140ms cubic-bezier(.4,0,1,1),transform 140ms cubic-bezier(.4,0,1,1);
+  transition:opacity 170ms cubic-bezier(.4,0,1,1),transform 170ms cubic-bezier(.4,0,1,1);
 }
 .popover.instant-hide{transition:none!important;opacity:0!important;pointer-events:none!important}
 .popover.open{
   opacity:1;
   transform:scale(1) translate3d(0,0,0);
   pointer-events:auto;
-  transition:opacity 210ms cubic-bezier(.2,.96,.32,1),transform 210ms cubic-bezier(.2,.96,.32,1);
+  transition:opacity 240ms cubic-bezier(.22,1,.36,1),transform 240ms cubic-bezier(.22,1,.36,1);
 }
 .popover.origin-bottom-right{transform-origin:bottom right}
 .popover.origin-top-left{transform-origin:top left}
@@ -274,6 +274,11 @@ svg{display:block;flex:none}
   #grid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:28px 22px}
 }
 #grid.list-view{display:flex;flex-direction:column;gap:0;align-items:stretch}
+#grid.view-swap{animation:gridSwap 240ms cubic-bezier(.22,1,.36,1)}
+@keyframes gridSwap{
+  0%{opacity:.25;transform:translate3d(0,8px,0)}
+  100%{opacity:1;transform:translate3d(0,0,0)}
+}
 .book-card{position:relative;display:flex;flex-direction:column}
 .cover-btn{position:relative;display:block;width:100%;text-align:left;border-radius:6px}
 .cover-wrap{
@@ -360,6 +365,16 @@ div.cover small{font:400 12px/1.3 -apple-system,system-ui,sans-serif;opacity:.65
   border-radius:999px;
   z-index:40;
   max-width:calc(100vw - 32px);
+  background-color:rgba(248,245,238,.66)!important;
+  -webkit-backdrop-filter:blur(32px) saturate(180%)!important;
+  backdrop-filter:blur(32px) saturate(180%)!important;
+  border:.5px solid rgba(255,255,255,.72);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.78),0 14px 36px rgba(0,0,0,.14),0 2px 6px rgba(0,0,0,.06);
+}
+html[data-ui="dark"] #tabbar{
+  background-color:rgba(26,26,28,.62)!important;
+  border:.5px solid rgba(255,255,255,.22);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 16px 40px rgba(0,0,0,.48);
 }
 #tabbar button{
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
@@ -388,6 +403,7 @@ body.reading #tabbar{display:none!important}
   user-select:none;
   -webkit-touch-callout:none;
   touch-action:none;
+  transition:background-color 180ms ease,color 180ms ease;
 }
 #reader.hidden-view{display:none}
 #stage{
@@ -396,6 +412,7 @@ body.reading #tabbar{display:none!important}
   overflow:hidden;
   touch-action:none;
   background:var(--bg);
+  transition:background-color 180ms ease;
 }
 .page-layer{
   position:absolute;
@@ -405,6 +422,12 @@ body.reading #tabbar{display:none!important}
   overflow:hidden;
   backface-visibility:hidden;
   -webkit-backface-visibility:hidden;
+  transition:background-color 180ms ease,color 180ms ease;
+}
+.page-host{
+  -webkit-user-select:text;
+  user-select:text;
+  -webkit-touch-callout:default;
 }
 .page-chrome-top,.page-chrome-bot{
   position:absolute;
@@ -442,67 +465,23 @@ body.reading #tabbar{display:none!important}
 #reader.text-swap .page-host,#reader.text-swap #scroll{opacity:0}
 .page-host,#scroll{transition:opacity 95ms ease}
 
-/* Camadas do Page Curl real 2D */
+/* Folha opaca com sombra macia de lombada no modo Folhear */
 #curlShadowBase{
   position:absolute;
-  top:0;left:0;
-  width:64px;height:300vh;
-  transform-origin:0 50%;
+  top:0;bottom:0;left:0;
+  width:64px;
   pointer-events:none;
   z-index:2;
 }
 #curlShadowFront{
   position:absolute;
-  top:0;left:0;
-  width:64px;height:300vh;
-  transform-origin:100% 50%;
+  top:0;bottom:0;left:0;
+  width:10px;
   pointer-events:none;
   z-index:4;
 }
-#curlBackWrap{
-  position:absolute;
-  inset:0;
-  overflow:hidden;
-  pointer-events:none;
-  z-index:5;
-}
-#curlBackSheet{
-  position:absolute;
-  inset:0;
-  transform-origin:0 0;
-  background:var(--curl-back);
-  overflow:hidden;
-  backface-visibility:hidden;
-  -webkit-backface-visibility:hidden;
-}
-#curlBackBleed{
-  position:absolute;
-  inset:0;
-  opacity:var(--bleed-op);
-  pointer-events:none;
-  overflow:hidden;
-}
-#curlBackTint{
-  position:absolute;
-  inset:0;
-  background:rgba(var(--curl-back-rgb),.90);
-  pointer-events:none;
-}
-#curlBackCrease{
-  position:absolute;
-  top:0;left:0;
-  width:110px;height:300vh;
-  transform-origin:0 50%;
-  pointer-events:none;
-}
-#curlBackEdge{
-  position:absolute;
-  inset:0;
-  box-shadow:inset 0 0 0 .5px rgba(0,0,0,.09);
-  pointer-events:none;
-}
-html[data-ui="dark"] #curlBackEdge{
-  box-shadow:inset 0 0 0 .5px #3A3A3D;
+#curlBackWrap,#curlBackSheet,#curlBackBleed,#curlBackTint,#curlBackCrease,#curlBackEdge{
+  display:none!important;
 }
 
 /* Modo Rolar (contínuo) */
@@ -515,14 +494,15 @@ html[data-ui="dark"] #curlBackEdge{
   overscroll-behavior-y:contain;
   background:var(--bg);
   color:var(--fg);
-  padding-top:calc(var(--sat) + 84px);
-  padding-bottom:calc(var(--sab) + 84px);
+  padding-top:calc(var(--sat) + 72px);
+  padding-bottom:calc(var(--sab) + 64px);
   scrollbar-width:none;
   -webkit-user-select:text;
   user-select:text;
   will-change:auto;
   -webkit-backdrop-filter:none;
   backdrop-filter:none;
+  transition:background-color 180ms ease,color 180ms ease;
   z-index:5;
 }
 #scroll::-webkit-scrollbar{display:none}
@@ -546,23 +526,27 @@ html[data-ui="dark"] #curlBackEdge{
   left:0;right:0;
   pointer-events:none;
   z-index:25;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
 }
 .scroll-fade-top{
   top:0;
-  height:calc(var(--sat) + 92px);
-  background:linear-gradient(to bottom,rgb(var(--bg-rgb)) 0%,rgb(var(--bg-rgb)) 60%,rgba(var(--bg-rgb),0) 100%);
+  height:calc(var(--sat) + 64px);
+  background:linear-gradient(to bottom,rgb(var(--bg-rgb)) 0%,rgb(var(--bg-rgb)) 56%,rgba(var(--bg-rgb),0) 100%);
 }
 .scroll-fade-bot{
   bottom:0;
-  height:calc(var(--sab) + 76px);
-  background:linear-gradient(to top,rgb(var(--bg-rgb)) 0%,rgb(var(--bg-rgb)) 56%,rgba(var(--bg-rgb),0) 100%);
+  height:calc(var(--sab) + 52px);
+  background:linear-gradient(to top,rgb(var(--bg-rgb)) 0%,rgb(var(--bg-rgb)) 52%,rgba(var(--bg-rgb),0) 100%);
 }
 #scrollHeader,#scrollFooter{
   position:fixed;left:0;right:0;text-align:center;pointer-events:none;z-index:26;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 24px;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
 }
-#scrollHeader{top:calc(var(--sat) + 12px);font-size:12px;opacity:.5;color:var(--fg)}
-#scrollFooter{bottom:calc(var(--sab) + 12px);font-size:12px;opacity:.58;color:var(--fg);font-variant-numeric:tabular-nums}
+#scrollHeader{top:calc(var(--sat) + 12px);font-size:12px;opacity:.55;color:var(--fg)}
+#scrollFooter{bottom:calc(var(--sab) + 12px);font-size:12px;opacity:.60;color:var(--fg);font-variant-numeric:tabular-nums}
 
 /* Barra vertical fina na lateral direita (modo Rolar) */
 #vscroll{
@@ -689,22 +673,47 @@ html[data-ui="dark"] #curlBackEdge{
 }
 #bookmarkBtn.saved{color:#FF3B30}
 #reader .glass-circle{
-  background:var(--reader-btn-bg,var(--glass-bg));
+  background:color-mix(in srgb,rgba(var(--bg-rgb),0.56) 62%,rgba(255,255,255,0.44))!important;
+  -webkit-backdrop-filter:blur(28px) saturate(180%)!important;
+  backdrop-filter:blur(28px) saturate(180%)!important;
   color:var(--reader-btn-fg,var(--glass-fg));
-  box-shadow:inset 0 0 0 .5px var(--reader-btn-border,rgba(255,255,255,.22)),0 6px 20px rgba(0,0,0,.14);
+  border:.5px solid rgba(255,255,255,.70);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.72),0 6px 18px rgba(0,0,0,.12);
+}
+html[data-ui="dark"] #reader .glass-circle{
+  background:rgba(28,28,30,.54)!important;
+  border:.5px solid rgba(255,255,255,.22);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 8px 22px rgba(0,0,0,.38);
 }
 #reader #bookmarkBtn.saved{color:#FF3B30}
 #returnBtn{
   position:fixed;
   left:16px;
-  bottom:calc(var(--sab) + 10px);
+  bottom:calc(var(--sab) + 12px);
   z-index:34;
-  width:44px;height:44px;
+  height:36px;
+  padding:0 14px;
   border-radius:999px;
-  font-size:18px;
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+  font-size:13.5px;
   font-weight:600;
+  color:var(--fg)!important;
+  background:color-mix(in srgb,rgba(var(--bg-rgb),0.60) 68%,rgba(255,255,255,0.42))!important;
+  -webkit-backdrop-filter:blur(26px) saturate(180%)!important;
+  backdrop-filter:blur(26px) saturate(180%)!important;
+  border:.5px solid rgba(255,255,255,.68);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.72),0 6px 18px rgba(0,0,0,.12);
+  transition:bottom 220ms var(--ease-out),opacity 220ms ease,transform 240ms var(--spring);
 }
-#reader.show-ui #returnBtn{bottom:calc(var(--sab) + 64px)}
+html[data-ui="dark"] #returnBtn{
+  color:var(--fg)!important;
+  background:rgba(28,28,30,.58)!important;
+  border:.5px solid rgba(255,255,255,.22);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 8px 22px rgba(0,0,0,.40);
+}
+#reader.show-ui #returnBtn{bottom:calc(var(--sab) + 66px)}
 #scrubberWrap{
   position:relative;
   flex:1;
@@ -867,10 +876,10 @@ input.ios-slider.is-dragging::-moz-range-thumb{
   position:fixed;
   inset:0;
   z-index:110;
-  background:rgba(0,0,0,.20);
+  background:rgba(0,0,0,.22);
   opacity:0;
   pointer-events:none;
-  transition:opacity 280ms ease;
+  transition:opacity 260ms var(--ease-out);
 }
 #sheetBackdrop.open{opacity:1;pointer-events:auto}
 #options{
@@ -882,9 +891,21 @@ input.ios-slider.is-dragging::-moz-range-thumb{
   z-index:120;
   border-radius:34px;
   padding:16px;
+  background-color:color-mix(in srgb,rgba(var(--bg-rgb),0.68) 38%,rgba(248,245,238,0.68))!important;
+  background-image:radial-gradient(120% 70% at 20% 0%,rgba(255,255,255,.32) 0%,rgba(255,255,255,0) 65%)!important;
+  -webkit-backdrop-filter:blur(32px) saturate(180%)!important;
+  backdrop-filter:blur(32px) saturate(180%)!important;
+  border:.5px solid rgba(255,255,255,.75);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.82),0 18px 46px rgba(0,0,0,.16),0 2px 8px rgba(0,0,0,.06);
   transform:translate3d(0,calc(100% + 28px),0);
-  transition:transform 330ms var(--ease-out);
+  transition:transform 300ms cubic-bezier(.22,1,.36,1),background-color 180ms ease,visibility 300ms;
   touch-action:none;
+}
+html[data-ui="dark"] #options{
+  background-color:rgba(26,26,28,.62)!important;
+  background-image:radial-gradient(120% 70% at 20% 0%,rgba(255,255,255,.08) 0%,rgba(255,255,255,0) 65%)!important;
+  border:.5px solid rgba(255,255,255,.22);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 20px 52px rgba(0,0,0,.52);
 }
 #options.open{transform:translate3d(0,0,0)}
 .opt-drag{display:flex;align-items:center;gap:12px;margin-bottom:14px;cursor:grab}
@@ -952,6 +973,7 @@ html[data-ui="dark"] .opt-cap{background:rgba(115,115,120,.34)}
   background-clip:border-box;
   box-shadow:inset 0 0 0 .5px rgba(128,128,128,.22);
 }
+html[data-ui="dark"] .theme-card:not(.on){box-shadow:inset 0 0 0 .5px rgba(255,255,255,.12)}
 .theme-card b{display:block;font-size:24px;line-height:1.05}
 .theme-card span{font-family:-apple-system,"SF Pro Text",system-ui,sans-serif;font-weight:500;font-size:11.5px;opacity:.9}
 .theme-card.on{border:2.5px solid var(--theme-border);box-shadow:none}
@@ -979,11 +1001,12 @@ html[data-ui="dark"] .opt-customize{background:rgba(115,115,120,.34);color:#F5F5
   color:var(--ui-fg);
   display:flex;
   flex-direction:column;
+  opacity:0;
   transform:translate3d(0,100%,0);
-  transition:transform 300ms var(--ease-out);
+  transition:transform 300ms cubic-bezier(.22,1,.36,1),opacity 240ms cubic-bezier(.22,1,.36,1),visibility 300ms;
   overflow:hidden;
 }
-.solid-sheet.open{transform:translate3d(0,0,0)}
+.solid-sheet.open{opacity:1;transform:translate3d(0,0,0)}
 .solid-sheet.near-full{
   top:calc(var(--sat) + 28px);
   border-radius:26px 26px 0 0;
@@ -1167,11 +1190,12 @@ html[data-ui="dark"] .opt-customize{background:rgba(115,115,120,.34);color:#F5F5
 }
 
 /* Buscar no Livro */
-#searchSheet{z-index:140;background:#F8F7F4;color:#111111}
+#searchSheet{z-index:140;height:100dvh;bottom:auto;background:#F8F7F4;color:#111111}
 html[data-ui="dark"] #searchSheet{background:#1C1C1E;color:#F5F5F7}
+#searchSheet .solid-body{flex:1;min-height:0;overflow-y:auto;padding-bottom:84px}
 .search-results{padding:4px 16px 12px}
 .search-sec-hdr{display:flex;align-items:center;justify-content:space-between;padding:8px 0 6px;font-size:13px;font-weight:700;color:var(--ui-muted)}
-.search-sec-hdr button{color:#0A84FF;font-size:13px;font-weight:600}
+.search-sec-hdr button{color:#26B480;font-size:13px;font-weight:600}
 .search-row{
   width:100%;display:flex;flex-direction:column;gap:4px;text-align:left;
   padding:12px 10px;border-radius:12px;border-bottom:.5px solid var(--ui-divider);
@@ -1187,7 +1211,7 @@ html[data-ui="dark"] #searchSheet{background:#1C1C1E;color:#F5F5F7}
 }
 @keyframes spin{to{transform:rotate(360deg)}}
 .search-dock{
-  position:fixed;
+  position:absolute;
   left:12px;right:12px;
   bottom:calc(var(--sab) + 12px);
   display:flex;align-items:center;gap:10px;
@@ -1235,7 +1259,8 @@ html[data-ui="dark"] #searchSheet{background:#1C1C1E;color:#F5F5F7}
 #modalChips button{padding:6px 12px;border-radius:999px;background:var(--ui-surface);font-size:13px;font-weight:500}
 .modal-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .modal-actions button{height:42px;border-radius:14px;font-size:15px;font-weight:600;background:var(--ui-surface);color:var(--glass-fg)}
-.modal-actions button.primary{background:#0A84FF;color:#FFFFFF}
+.modal-actions button.primary{background:#26B480;color:#FFFFFF}
+.modal-actions button.primary:active{background:#1E996B}
 .modal-actions button.danger{background:#FF453A;color:#FFFFFF}
 
 /* Hover apenas em dispositivos com mouse real (evita :hover grudado no Safari iOS) */
@@ -1249,15 +1274,16 @@ html[data-ui="dark"] #searchSheet{background:#1C1C1E;color:#F5F5F7}
   .col-row:hover,.font-row:hover{background:var(--ui-surface)}
 }
 #options:not(.open),.solid-sheet:not(.open){visibility:hidden;box-shadow:none}
-#options{transition:transform 330ms var(--ease-out),visibility 330ms}.solid-sheet{transition:transform 300ms var(--ease-out),visibility 300ms}
-html:has(body.reading),body.reading{background:var(--bg)!important}
+#options{transition:transform 300ms cubic-bezier(.22,1,.36,1),background-color 180ms ease,visibility 300ms}.solid-sheet{transition:transform 300ms cubic-bezier(.22,1,.36,1),opacity 240ms cubic-bezier(.22,1,.36,1),visibility 300ms}
+html:has(body.reading),body.reading{background:var(--bg)!important;transition:background-color 180ms ease}
 #guide{z-index:35}#guide[hidden]{display:none!important}
-#reader:not(.show-ui) #returnBtn{width:32px;height:32px;left:12px;bottom:calc(var(--sab) + 4px)}
 :root,html[data-ui="light"]{--glass-bg:color-mix(in srgb,var(--bg,#fff) 54%,rgba(255,255,255,0));--glass-blur:blur(26px) saturate(195%) brightness(1.05);--glass-shadow:inset 0 1px .5px rgba(255,255,255,.92),inset 1px 0 .5px rgba(255,255,255,.42),inset 0 -.5px .5px rgba(255,255,255,.22),inset 0 0 0 .5px rgba(0,0,0,.08),0 14px 36px rgba(0,0,0,.14),0 2px 6px rgba(0,0,0,.06);--glass-sheen:radial-gradient(120% 80% at 24% 0%,rgba(255,255,255,.45) 0%,rgba(255,255,255,.06) 45%,rgba(255,255,255,0) 70%)}
 html[data-ui="dark"]{--glass-bg:rgba(44,44,48,.58);--glass-blur:blur(26px) saturate(185%) brightness(1.02);--glass-shadow:inset 0 1px .5px rgba(255,255,255,.34),inset 1px 0 .5px rgba(255,255,255,.16),inset 0 -.5px .5px rgba(255,255,255,.06),inset 0 0 0 .5px rgba(255,255,255,.14),0 16px 40px rgba(0,0,0,.46);--glass-sheen:radial-gradient(120% 80% at 24% 0%,rgba(255,255,255,.16) 0%,rgba(255,255,255,.02) 48%,rgba(255,255,255,0) 74%)}
 .pop-shortcut{background:none!important}.pop-shortcuts{border-bottom:.5px solid var(--ui-divider);margin-bottom:4px}
-#light::-webkit-slider-thumb{-webkit-appearance:none;width:34px;height:22px;border-radius:999px;background:#fff;box-shadow:0 1px 6px rgba(0,0,0,.28);transition:transform .2s}
-#light.is-dragging::-webkit-slider-thumb{transform:scale(1.18,1.24);background:rgba(255,255,255,.22);border:.75px solid rgba(255,255,255,.88);-webkit-backdrop-filter:blur(2px) saturate(150%);backdrop-filter:blur(2px) saturate(150%)}
+#light::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:38px;height:22px;border-radius:999px;background:#FFFFFF;box-shadow:0 2px 6px rgba(0,0,0,.24),0 0 0 .5px rgba(0,0,0,.06);transition:transform 180ms var(--spring),background-color 140ms ease,box-shadow 140ms ease}
+#light.is-dragging::-webkit-slider-thumb{transform:scale(1.14,1.22);background:rgba(255,255,255,.24);border:.75px solid rgba(255,255,255,.90);-webkit-backdrop-filter:blur(2px) saturate(160%);backdrop-filter:blur(2px) saturate(160%);box-shadow:inset 0 1px 1px rgba(255,255,255,.92),0 4px 12px rgba(0,0,0,.22)}
+#light::-moz-range-thumb{width:38px;height:22px;border:0;border-radius:999px;background:#FFFFFF;box-shadow:0 2px 6px rgba(0,0,0,.24),0 0 0 .5px rgba(0,0,0,.06);transition:transform 180ms var(--spring)}
+#light.is-dragging::-moz-range-thumb{transform:scale(1.14,1.22);background:rgba(255,255,255,.24);border:.75px solid rgba(255,255,255,.90)}
 #collectionsSheet{height:88dvh!important}#toast{top:calc(var(--sat) + 60px)!important;bottom:auto!important}
 .cust-preview{padding:0 22px!important;overflow:hidden;box-sizing:border-box}.cust-preview *{margin-left:0!important;transform:none!important}
 #vscroll{z-index:60}#scrollHeader,#scrollFooter{z-index:40}
@@ -1293,31 +1319,80 @@ html[data-ui="dark"]{
   --rl-seg-thumb:#3A3A3C;
 }
 
-/* Seleção por toque longo (arraste multi-palavra) */
+/* Seleção por destaque (z-index sempre abaixo das barras/menus/modais dentro de #reader) */
 #marks i{
   position:fixed;
-  background:rgba(38,180,128,.24);
+  background:rgba(38,180,128,.22);
   border-radius:4px;
   pointer-events:none;
-  z-index:498;
+  z-index:27;
 }
 
-/* Balão compacto Readlang (Popover) */
+/* Cápsula discreta Liquid Glass para seleção multi-palavra nativa */
+#selCap{
+  position:fixed;
+  z-index:29;
+  display:inline-flex;
+  align-items:center;
+  gap:4px;
+  padding:4px;
+  border-radius:999px;
+  background:rgba(255,255,255,.92);
+  -webkit-backdrop-filter:blur(22px) saturate(185%);
+  backdrop-filter:blur(22px) saturate(185%);
+  border:1px solid rgba(0,0,0,.10);
+  box-shadow:0 10px 28px rgba(0,0,0,.16),0 2px 6px rgba(0,0,0,.08);
+  transform-origin:bottom center;
+  transition:opacity 140ms ease,transform 160ms var(--ease-out);
+}
+html[data-ui="dark"] #selCap{
+  background:rgba(30,30,34,.92);
+  border-color:rgba(255,255,255,.16);
+  box-shadow:0 12px 32px rgba(0,0,0,.54),0 2px 6px rgba(0,0,0,.32);
+}
+#selCap[hidden]{display:none!important}
+#selCap.is-below{transform-origin:top center}
+#selCap .sel-cap-tr{
+  height:30px;
+  padding:0 13px;
+  border-radius:999px;
+  background:#26B480;
+  color:#FFFFFF;
+  font:600 13px/1 -apple-system,"SF Pro Text",system-ui,sans-serif;
+  white-space:nowrap;
+  display:inline-flex;
+  align-items:center;
+  gap:5px;
+}
+#selCap .sel-cap-tr:active{background:#1E996B}
+#selCap .sel-cap-ico{
+  width:30px;
+  height:30px;
+  border-radius:999px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  color:var(--ui-fg);
+  background:transparent;
+}
+#selCap .sel-cap-ico:active{background:rgba(128,128,128,.20)}
+
+/* Card/Balão compacto Readlang (sempre abaixo de #rTop/#rBot, menus, sheets e modais) */
 #trad{
   position:fixed!important;
-  z-index:500;
-  max-width:min(320px,calc(100vw - 28px));
+  z-index:28;
+  max-width:min(324px,calc(100vw - 28px));
   max-height:38vh;
   overflow:visible;
-  padding:8px 13px;
+  padding:9px 14px;
   border-radius:14px;
-  background-color:rgba(255,255,255,.94);
-  -webkit-backdrop-filter:blur(22px) saturate(180%);
-  backdrop-filter:blur(22px) saturate(180%);
-  border:1px solid rgba(38,180,128,.38);
-  box-shadow:0 8px 24px rgba(0,0,0,.14),0 1px 4px rgba(0,0,0,.06);
-  color:var(--rl-text);
-  font-size:15.5px;
+  background-color:rgba(255,255,255,.97);
+  -webkit-backdrop-filter:blur(24px) saturate(180%);
+  backdrop-filter:blur(24px) saturate(180%);
+  border:1px solid rgba(0,0,0,.10);
+  box-shadow:0 10px 28px rgba(0,0,0,.16),0 2px 6px rgba(0,0,0,.07);
+  color:#1C1C1E;
+  font-size:13.5px;
   line-height:1.35;
   text-align:center;
   word-wrap:break-word;
@@ -1326,21 +1401,35 @@ html[data-ui="dark"]{
   transition:opacity 140ms ease,transform 160ms var(--ease-out);
 }
 html[data-ui="dark"] #trad{
-  background-color:rgba(28,28,30,.94);
-  border-color:rgba(63,208,155,.38);
-  box-shadow:0 10px 28px rgba(0,0,0,.52),0 1px 4px rgba(0,0,0,.32);
+  background-color:rgba(28,28,30,.96);
+  border-color:rgba(255,255,255,.15);
+  box-shadow:0 12px 32px rgba(0,0,0,.56),0 2px 6px rgba(0,0,0,.32);
+  color:#F5F5F7;
 }
 #trad[hidden]{display:none!important}
 #trad.is-below{transform-origin:top center}
 #trad .trad-pop-txt{
   display:block;
-  max-height:calc(38vh - 18px);
+  max-height:calc(38vh - 20px);
   overflow-y:auto;
   color:var(--rl-text);
+  font-size:13px;
+  line-height:1.32;
+  padding:0 2px;
+}
+#trad.is-phrase .trad-pop-txt{
+  color:#1C1C1E;
+  font-size:14px;
+  line-height:1.38;
+  text-align:left;
+}
+html[data-ui="dark"] #trad.is-phrase .trad-pop-txt{
+  color:#F5F5F7;
 }
 #trad.rl-font-italic .trad-pop-txt{
-  font-family:Georgia,"Snell Roundhand",serif;
+  font-family:-apple-system,"SF Pro Text",system-ui,sans-serif;
   font-style:italic;
+  font-weight:500;
 }
 #trad.rl-font-normal .trad-pop-txt{
   font-family:-apple-system,"SF Pro Text",system-ui,sans-serif;
@@ -1352,29 +1441,29 @@ html[data-ui="dark"] #trad{
   left:50%;
   width:0;
   height:0;
-  border-left:6px solid transparent;
-  border-right:6px solid transparent;
+  border-left:5px solid transparent;
+  border-right:5px solid transparent;
   pointer-events:none;
 }
 #trad:not(.is-below) .trad-arrow{
-  bottom:-6px;
-  margin-left:-6px;
-  border-top:6px solid var(--rl-green);
+  bottom:-5px;
+  margin-left:-5px;
+  border-top:5px solid var(--rl-green);
 }
 #trad.is-below .trad-arrow{
-  top:-6px;
-  margin-left:-6px;
-  border-bottom:6px solid var(--rl-green);
+  top:-5px;
+  margin-left:-5px;
+  border-bottom:5px solid var(--rl-green);
 }
 #trad.is-error .trad-pop-txt{
   font-family:-apple-system,"SF Pro Text",system-ui,sans-serif;
   font-style:normal;
-  font-size:13.5px;
+  font-size:13px;
   color:var(--ui-fg);
-  opacity:.88;
+  opacity:.92;
 }
 #trad.is-error{
-  border-color:rgba(255,69,58,.45);
+  border-color:rgba(255,69,58,.48);
 }
 
 /* Modal z-index sempre acima de tudo (incluindo tradução e toasts) */
@@ -1534,19 +1623,21 @@ html[data-ui="dark"] #trad{
 .tp-tr{
   position:absolute;
   left:50%;
-  bottom:calc(100% + 7px);
+  bottom:calc(100% + 8px);
   transform:translateX(-50%);
   display:block;
   font-size:12.5px;
-  line-height:1.18;
+  line-height:1.2;
+  padding:0 4px;
   color:var(--rl-text);
   white-space:nowrap;
   pointer-events:none;
 }
 .trad-preview-card.is-italic .tp-tr,
 .trad-preview-card.is-italic .tp-pop-bubble{
-  font-family:Georgia,"Snell Roundhand",serif;
+  font-family:-apple-system,"SF Pro Text",system-ui,sans-serif;
   font-style:italic;
+  font-weight:500;
 }
 .trad-preview-card.is-normal .tp-tr,
 .trad-preview-card.is-normal .tp-pop-bubble{
@@ -1582,9 +1673,9 @@ html[data-ui="dark"] #trad{
   padding:0 2px;
 }
 .tp-word.is-ul .tp-tr{
-  bottom:calc(100% + 4px);
+  bottom:calc(100% + 5px);
   border-bottom:2px solid var(--rl-underline);
-  padding-bottom:1px;
+  padding:0 4px 1px;
 }
 /* Preview: Substituir */
 .tp-rep-btn{
@@ -1595,16 +1686,18 @@ html[data-ui="dark"] #trad{
   background:var(--rl-replace-bg);
   border-radius:5px;
   color:var(--ui-fg);
-  font-size:17px;
+  font-size:16px;
   line-height:1.35;
 }
 .trad-preview-card.is-italic .tp-rep-btn{
-  font-family:Georgia,"Snell Roundhand",serif;
+  font-family:-apple-system,"SF Pro Text",system-ui,sans-serif;
   font-style:italic;
+  font-weight:500;
 }
 .trad-preview-card.is-normal .tp-rep-btn{
   font-family:-apple-system,"SF Pro Text",system-ui,sans-serif;
   font-style:normal;
+  font-weight:500;
 }
 /* Preview: Balão */
 .tp-word.is-pop .tp-orig{
@@ -1620,21 +1713,22 @@ html[data-ui="dark"] #trad{
   bottom:calc(100% + 8px);
   transform:translateX(-50%);
   display:block;
-  padding:4px 10px;
+  padding:5px 10px;
   border-radius:10px;
-  background:var(--sheet-card-bg);
-  border:1px solid rgba(38,180,128,.45);
-  box-shadow:0 4px 14px rgba(0,0,0,.10);
+  background:#FFFFFF;
+  border:1px solid rgba(0,0,0,.10);
+  box-shadow:0 4px 14px rgba(0,0,0,.12);
   font-size:12.5px;
-  line-height:1.25;
-  color:var(--rl-text);
+  line-height:1.2;
+  color:#1FA270;
   white-space:nowrap;
   pointer-events:none;
 }
 html[data-ui="dark"] .tp-pop-bubble{
   background:#2C2C2E;
-  border-color:rgba(63,208,155,.45);
-  box-shadow:0 6px 16px rgba(0,0,0,.42);
+  border-color:rgba(255,255,255,.18);
+  box-shadow:0 6px 18px rgba(0,0,0,.50);
+  color:#FFFFFF;
 }
 .tp-pop-bubble::after{
   content:"";
@@ -1714,10 +1808,11 @@ html[data-ui="dark"] .trad-style-item.on .trad-style-name{
 /* Miniaturas dentro dos 4 cartões */
 .tm-top{
   font-size:11px;
-  line-height:1.15;
+  line-height:1.18;
   color:var(--rl-text);
-  font-family:Georgia,serif;
+  font-family:-apple-system,"SF Pro Text",system-ui,sans-serif;
   font-style:italic;
+  font-weight:500;
 }
 .tm-pill{
   position:relative;
@@ -1734,12 +1829,12 @@ html[data-ui="dark"] .trad-style-item.on .trad-style-name{
 .tm-hl .tm-pill::before{
   content:"";
   position:absolute;
-  top:-4px;
+  top:-5px;
   left:50%;
   transform:translateX(-50%);
-  border-left:4px solid transparent;
-  border-right:4px solid transparent;
-  border-bottom:4px solid var(--rl-green);
+  border-left:5px solid transparent;
+  border-right:5px solid transparent;
+  border-bottom:5px solid var(--rl-green);
 }
 .tm-ul .tm-top{margin-bottom:3px}
 .tm-ul .tm-sub{
@@ -1757,27 +1852,32 @@ html[data-ui="dark"] .trad-style-item.on .trad-style-name{
   border:1px solid var(--rl-green);
   background:var(--rl-replace-bg);
   font-size:12px;
-  font-family:Georgia,serif;
+  font-family:-apple-system,"SF Pro Text",system-ui,sans-serif;
+  font-style:italic;
   color:var(--ui-fg);
   line-height:1.2;
 }
-.tm-pop .tm-pill{margin-bottom:5px}
+.tm-pop .tm-pill{margin-bottom:6px}
 .tm-pop .tm-pill::after{
   content:"";
   position:absolute;
-  bottom:-4px;
+  bottom:-5px;
   left:50%;
   transform:translateX(-50%);
-  border-left:4px solid transparent;
-  border-right:4px solid transparent;
-  border-top:4px solid var(--rl-green);
+  border-left:5px solid transparent;
+  border-right:5px solid transparent;
+  border-top:5px solid var(--rl-green);
 }
 .tm-pop .tm-bot{
   font-size:11px;
-  line-height:1.15;
+  line-height:1.18;
   color:var(--rl-text);
-  font-family:Georgia,serif;
+  font-family:-apple-system,"SF Pro Text",system-ui,sans-serif;
   font-style:italic;
+  font-weight:600;
+}
+html[data-ui="dark"] .tm-pop .tm-bot{
+  color:#FFFFFF;
 }
 
 /* Controle segmentado estilo iOS */
@@ -1837,30 +1937,39 @@ html[data-ui="dark"] .trad-style-item.on .trad-style-name{
 }
 .trad-info-btn.is-touching{opacity:.7}
 
-/* Seletor de idioma nativo alinhado à direita no cartão GERAL */
-.trad-select-wrap{
-  position:relative;
-  display:inline-flex;
-  align-items:center;
-  gap:4px;
-  color:var(--ui-muted);
-}
-.trad-select{
-  -webkit-appearance:none;
-  appearance:none;
-  background:transparent;
-  color:var(--ui-muted);
-  font-size:15px;
-  font-weight:450;
-  text-align:right;
-  text-align-last:right;
-  padding-right:4px;
-  cursor:pointer;
-}
-.trad-select option{
-  background:var(--sheet-card-bg);
+/* Folha dedicada "Idioma de Destino" (iOS Settings) */
+#tradLangSheet{
+  z-index:134;
+  background:var(--sheet-grouped-bg);
   color:var(--ui-fg);
 }
+.trad-lang-list{
+  margin:6px 16px calc(var(--sab) + 28px);
+  border-radius:20px;
+  background:var(--sheet-card-bg);
+  overflow:hidden;
+}
+.trad-lang-row{
+  width:100%;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:12px;
+  padding:14px 16px;
+  border-bottom:.5px solid var(--ui-divider);
+  text-align:left;
+  font-size:16px;
+  color:var(--ui-fg);
+}
+.trad-lang-row:last-child{border-bottom:0}
+.trad-lang-row:active{background:var(--ui-surface)}
+.trad-lang-row .tl-check{
+  color:#26B480;
+  flex:none;
+  display:inline-flex;
+  align-items:center;
+}
+.trad-lang-row.on{font-weight:600}
 .trad-key-status{
   font-size:14.5px;
   color:var(--ui-muted);
@@ -1967,7 +2076,7 @@ html[data-ui="dark"] .trad-style-item.on .trad-style-name{
     </button>
   </div>
 
-  <button id="returnBtn" class="glass-btn glass-circle" type="button" hidden aria-label="Voltar à posição anterior">↩</button>
+  <button id="returnBtn" type="button" hidden aria-label="Voltar à posição anterior">↩ Voltar</button>
   <div id="scrubberBubble" class="glass"></div>
 </section>
 
@@ -2235,23 +2344,16 @@ html[data-ui="dark"] .trad-style-item.on .trad-style-name{
         </span>
         <button id="tradTapSwitch" class="cust-switch on" type="button" role="switch" aria-checked="true" aria-label="Tradução por Toque"></button>
       </div>
-      <label class="cust-row" for="tradLangSelect" style="cursor:pointer">
+      <button id="tradLangBtn" class="cust-row" type="button" aria-label="Escolher Idioma de Destino">
         <span class="cust-row-l">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3.6 9h16.8M3.6 15h16.8"/><path d="M12 3a13.5 13.5 0 0 1 0 18M12 3a13.5 13.5 0 0 0 0 18"/></svg>
           <span>Idioma de Destino</span>
         </span>
-        <span class="trad-select-wrap">
-          <select id="tradLangSelect" class="trad-select" aria-label="Idioma de Destino">
-            <option value="pt-BR">Português (BR)</option>
-            <option value="en">Inglês</option>
-            <option value="es">Espanhol</option>
-            <option value="de">Alemão</option>
-            <option value="fr">Francês</option>
-            <option value="it">Italiano</option>
-          </select>
+        <span class="cust-row-r">
+          <span id="tradLangVal">Português (BR)</span>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
         </span>
-      </label>
+      </button>
       <button id="tradKeyBtn" class="cust-row" type="button" aria-label="Configurar Chave do Gemini">
         <span class="cust-row-l">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>
@@ -2263,6 +2365,20 @@ html[data-ui="dark"] .trad-style-item.on .trad-style-name{
         </span>
       </button>
     </div>
+  </div>
+</div>
+
+<!-- ==================== IDIOMA DE DESTINO (iOS SETTINGS) ==================== -->
+<div id="tradLangSheet" class="solid-sheet" role="dialog" aria-label="Idioma de Destino">
+  <div class="solid-hdr">
+    <button id="tradLangClose" class="solid-hdr-btn" type="button" aria-label="Voltar para Traduções">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button>
+    <div class="solid-hdr-mid"><strong>Idioma de Destino</strong></div>
+    <div style="width:38px" aria-hidden="true"></div>
+  </div>
+  <div class="solid-body">
+    <div id="tradLangList" class="trad-lang-list" role="radiogroup" aria-label="Selecionar idioma de destino"></div>
   </div>
 </div>
 
@@ -2463,7 +2579,7 @@ const DEFAULT_TRAD_PREFS = {
   typography: 'italic', // italic | normal
   context: true,        // true = Com Contexto | false = Sem Contexto
   tapEnabled: true,     // Tradução por Toque
-  targetLang: 'pt-BR',  // pt-BR | en | es | de | fr | it
+  targetLang: 'pt-BR',  // pt-BR | pt-PT | en | es | de | fr | it | ja | ko | zh-CN
 }
 const TRAD_STYLE_LABELS = {
   highlight: 'Destaque',
@@ -2471,14 +2587,20 @@ const TRAD_STYLE_LABELS = {
   replace: 'Substituir',
   popover: 'Balão',
 }
-const TRAD_LANG_LABELS = {
-  'pt-BR': 'português do Brasil',
-  en: 'inglês',
-  es: 'espanhol',
-  de: 'alemão',
-  fr: 'francês',
-  it: 'italiano',
-}
+const TRAD_LANGS = [
+  { code: 'pt-BR', label: 'Português (BR)', prompt: 'português do Brasil' },
+  { code: 'pt-PT', label: 'Português (PT)', prompt: 'português de Portugal' },
+  { code: 'en', label: 'Inglês', prompt: 'inglês' },
+  { code: 'es', label: 'Espanhol', prompt: 'espanhol' },
+  { code: 'de', label: 'Alemão', prompt: 'alemão' },
+  { code: 'fr', label: 'Francês', prompt: 'francês' },
+  { code: 'it', label: 'Italiano', prompt: 'italiano' },
+  { code: 'ja', label: 'Japonês', prompt: 'japonês' },
+  { code: 'ko', label: 'Coreano', prompt: 'coreano' },
+  { code: 'zh-CN', label: 'Chinês (Simplificado)', prompt: 'chinês simplificado' },
+]
+const TRAD_LANG_LABELS = Object.fromEntries(TRAD_LANGS.map(l => [l.code, l.prompt]))
+const TRAD_LANG_DISPLAY = Object.fromEntries(TRAD_LANGS.map(l => [l.code, l.label]))
 
 const DEFAULT_PREFS = {
   theme: 'Relaxante',
@@ -2709,6 +2831,7 @@ function closeModal(val = null) {
   if (modalResolver) { const r = modalResolver; modalResolver = null; r(val) }
 }
 function openModalPrompt({ title, msg = '', placeholder = '', value = '', okLabel = 'Salvar', chips = [] }) {
+  if (typeof hideTrad === 'function') hideTrad()
   return new Promise(resolve => {
     modalResolver = resolve
     const bd = $('#modalBackdrop'), inp = $('#modalInput'), msgEl = $('#modalMsg'), chipsEl = $('#modalChips'), okBtn = $('#modalOk')
@@ -2730,6 +2853,7 @@ function openModalPrompt({ title, msg = '', placeholder = '', value = '', okLabe
   })
 }
 function openModalConfirm({ title, msg = '', okLabel = 'Remover', danger = true, hideCancel = false }) {
+  if (typeof hideTrad === 'function') hideTrad()
   return new Promise(resolve => {
     modalResolver = resolve
     const bd = $('#modalBackdrop'), msgEl = $('#modalMsg'), okBtn = $('#modalOk')
@@ -2812,6 +2936,7 @@ function positionPopover(pop, anchor, preferAbove = false, alignRight = true) {
 }
 
 function openPopover(pop, anchor, opts = {}) {
+  if (typeof hideTrad === 'function') hideTrad()
   if (openPopEl === pop && openPopAnchor === anchor) {
     closePopovers()
     return
@@ -2837,6 +2962,7 @@ document.addEventListener('click', e => {
 const optSheet = $('#options')
 const sheetBackdrop = $('#sheetBackdrop')
 function openOptionsSheet() {
+  if (typeof hideTrad === 'function') hideTrad()
   closePopovers(true)
   hideToast()
   renderThemeCards()
@@ -2880,6 +3006,7 @@ $('#optDrag').addEventListener('pointerup', endOptDrag)
 $('#optDrag').addEventListener('pointercancel', endOptDrag)
 
 function openSolid(sel) {
+  if (typeof hideTrad === 'function') hideTrad()
   closePopovers(true)
   hideToast()
   if (sel === '#toc' || sel === '#searchSheet' || sel === '#customize' || sel === '#tradSheet') closeOptionsSheet()
@@ -2888,6 +3015,7 @@ function openSolid(sel) {
 function closeSolid(sel) {
   closePopovers(true)
   $(sel).classList.remove('open')
+  if (sel === '#searchSheet' && typeof syncSearchDock === 'function') syncSearchDock()
 }
 
 // =========================================================
@@ -3477,12 +3605,20 @@ function openLibMenuPopover(anchor) {
     popItem('Grade', {
       icon: iconGrid(),
       checked: prefs.view === 'grid',
-      onclick: () => { prefs.view = 'grid'; savePrefs(); closePopovers(true); renderLibrary() },
+      onclick: () => {
+        const changed = prefs.view !== 'grid'
+        prefs.view = 'grid'; savePrefs(); closePopovers(true); renderLibrary()
+        if (changed) { const g = $('#grid'); g.classList.remove('view-swap'); void g.offsetWidth; g.classList.add('view-swap') }
+      },
     }),
     popItem('Lista', {
       icon: iconList(),
       checked: prefs.view === 'list',
-      onclick: () => { prefs.view = 'list'; savePrefs(); closePopovers(true); renderLibrary() },
+      onclick: () => {
+        const changed = prefs.view !== 'list'
+        prefs.view = 'list'; savePrefs(); closePopovers(true); renderLibrary()
+        if (changed) { const g = $('#grid'); g.classList.remove('view-swap'); void g.offsetWidth; g.classList.add('view-swap') }
+      },
     }),
     el('div', { className: 'popover-sep' }),
     el('div', { className: 'popover-head', textContent: 'Ordenar por…' }),
@@ -3759,11 +3895,9 @@ function buildChapterCss(isScrollMode = false) {
   const imgMaxH = isScrollMode ? '72vh' : 'var(--h,78vh)'
   const colFontScale = !isScrollMode && useTwo && W < 520 ? Math.max(11, Math.round(prefs.size * 0.80)) : prefs.size
   const rlTextColor = sp.dark ? '#3FD09B' : '#1FA270'
-  const rlFontCss = prefs.trad?.typography === 'normal'
-    ? '-apple-system,"SF Pro Text",system-ui,sans-serif'
-    : 'Georgia,"Snell Roundhand",serif'
+  const rlFontCss = '-apple-system,"SF Pro Text",system-ui,sans-serif'
   const rlFontStyle = prefs.trad?.typography === 'normal' ? 'normal' : 'italic'
-  const rlFontWeight = prefs.trad?.typography === 'normal' ? '500' : '400'
+  const rlFontWeight = '500'
   return el('style', {
     textContent: `*,*::before,*::after{box-sizing:border-box}
 ${hostRule}
@@ -3774,6 +3908,8 @@ ${flowRule}
   word-spacing:${sp.ws}em;
   overflow-wrap:break-word;
   -webkit-hyphens:auto;hyphens:auto;
+  -webkit-user-select:text;user-select:text;
+  -webkit-touch-callout:default;
 }
 .c *:not(.rl-wrap):not(.rl-wrap *){color:inherit!important;background:transparent!important;font-family:inherit!important;line-height:inherit!important;letter-spacing:inherit!important;word-spacing:inherit!important}
 .c p{margin:0 0 .32em;text-indent:${sp.justify ? '1.3em' : '0'};text-align:${sp.justify ? 'justify' : 'left'}}
@@ -3798,8 +3934,8 @@ ${flowRule}
   display:inline-block!important;
   position:relative!important;
   vertical-align:baseline!important;
-  line-height:1.2!important;
-  padding-top:1.15em!important;
+  line-height:1.22!important;
+  padding-top:1.45em!important;
   margin:0 1px!important;
   text-indent:0!important;
 }
@@ -3817,15 +3953,16 @@ ${flowRule}
   font-family:${rlFontCss}!important;
   font-style:${rlFontStyle}!important;
   font-weight:${rlFontWeight}!important;
-  font-size:0.68em!important;
-  line-height:1.15!important;
+  font-size:12.5px!important;
+  line-height:1.2!important;
+  padding:0 4px!important;
   letter-spacing:0!important;
   word-spacing:0!important;
   color:${rlTextColor}!important;
   background:transparent!important;
   text-align:center!important;
   width:max-content!important;
-  max-width:min(220px,74vw)!important;
+  max-width:min(230px,76vw)!important;
   overflow-wrap:break-word!important;
   white-space:normal!important;
   pointer-events:none;
@@ -3833,7 +3970,7 @@ ${flowRule}
 /* Destaque (Highlight) */
 .rl-wrap.rl-hl .rl-tr{
   top:auto!important;
-  bottom:calc(100% - 0.85em)!important;
+  bottom:calc(100% - 0.9em)!important;
 }
 .rl-wrap.rl-hl .rl-orig{
   position:relative!important;
@@ -3860,9 +3997,9 @@ ${flowRule}
 /* Sublinhado (Underline) */
 .rl-wrap.rl-ul .rl-tr{
   top:auto!important;
-  bottom:calc(100% - 0.92em)!important;
+  bottom:calc(100% - 0.95em)!important;
   border-bottom:2px solid rgba(38,180,128,.45)!important;
-  padding:0 2px 1px!important;
+  padding:0 4px 1px!important;
 }
 .rl-wrap.rl-ul .rl-orig{
   color:${rlTextColor}!important;
@@ -3959,17 +4096,8 @@ function ensureCurlNodes() {
   return curlNodes
 }
 
-function syncBackBleed(fromLayer) {
-  if (!curlNodes || !fromLayer) return
-  const host = el('div', { className: 'page-host' })
-  const sr = host.attachShadow({ mode: 'open' })
-  if (fromLayer._flow) {
-    const clonedFlow = fromLayer._flow.cloneNode(true)
-    sr.replaceChildren(clonedFlow, buildChapterCss(false))
-  }
-  const topC = el('div', { className: 'page-chrome-top', textContent: fromLayer._top.textContent })
-  const botC = el('div', { className: 'page-chrome-bot tnum', textContent: fromLayer._bot.textContent })
-  curlNodes.backBleed.replaceChildren(topC, host, botC)
+function syncBackBleed() {
+  // Folha atual 100% opaca — sem texto do verso vazando/espelhado
 }
 
 function calcLayoutDims() {
@@ -4179,63 +4307,55 @@ function resetStageStyles() {
   }
 }
 
-function applyCurlFrame(topLayer, baseLayer, rawX, rawY, startY, allowOffscreen = false, curlCfg = null) {
+function applyCurlFrame(topLayer, baseLayer, rawX) {
   const cn = ensureCurlNodes()
-  const g = computeCurl(rawX, rawY, startY, W, H, allowOffscreen, curlCfg)
   const dark = activeThemeSpec().dark
+  const progress = clamp((W - rawX) / (2 * W), 0, 1)
+  const tx = -progress * W
 
+  // Página de baixo (revelada) — imóvel e limpa
   baseLayer.style.zIndex = '1'
   baseLayer.style.visibility = 'visible'
   baseLayer.style.clipPath = ''
   baseLayer.style.webkitClipPath = ''
-  baseLayer.style.transform = ''
+  baseLayer.style.transform = 'translate3d(0,0,0)'
   baseLayer.style.opacity = '1'
 
+  // Página de cima (folha sendo virada) — 100% opaca, desliza liso com dobra lateral limpa
   topLayer.style.zIndex = '3'
   topLayer.style.visibility = 'visible'
-  topLayer.style.transform = ''
+  topLayer.style.clipPath = ''
+  topLayer.style.webkitClipPath = ''
   topLayer.style.opacity = '1'
-  topLayer.style.willChange = 'clip-path'
+  topLayer.style.willChange = 'transform'
+  topLayer.style.transform = `translate3d(${tx.toFixed(1)}px,0,0)`
 
-  if (!g.active || g.progress <= 0.01 || g.progress >= 0.99) {
-    topLayer.style.clipPath = ''
-    topLayer.style.webkitClipPath = ''
+  cn.backWrap.hidden = true
+
+  if (progress <= 0.005 || progress >= 0.995) {
     cn.shadowBase.hidden = true
     cn.shadowFront.hidden = true
-    cn.backWrap.hidden = true
-    return g
+    return { active: false, progress }
   }
 
-  const fp = polyCss(g.frontPoly)
-  const bp = polyCss(g.backPoly)
-  topLayer.style.clipPath = fp
-  topLayer.style.webkitClipPath = fp
+  const sinP = Math.sin(progress * Math.PI)
+  const edgeX = W + tx
+  const shadowW = Math.round(20 + 44 * sinP)
 
-  const sinP = Math.sin(g.progress * Math.PI)
-  const deg = (g.theta * 180) / Math.PI
-  const baseHalfH = window.innerHeight * 1.5
-
-  // Camada 2: sombra projetada sobre a próxima página (lado revelado, direção -u)
+  // Sombra de lombada macia e difusa projetada na página revelada (opacidade máx. ~0.26)
   cn.shadowBase.hidden = false
-  cn.shadowBase.style.transform = `translate3d(${g.mx.toFixed(1)}px,${(g.my - baseHalfH).toFixed(1)}px,0) rotate(${(deg + 180).toFixed(2)}deg)`
-  cn.shadowBase.style.opacity = String(clamp(sinP * (dark ? 0.72 : 1)))
-  cn.shadowBase.style.background = `linear-gradient(90deg, rgba(0,0,0,${dark ? 0.28 : 0.18}) 0px, rgba(0,0,0,${dark ? 0.10 : 0.06}) 24px, rgba(0,0,0,0) 64px)`
+  cn.shadowBase.style.width = `${shadowW}px`
+  cn.shadowBase.style.opacity = String(clamp(sinP * (dark ? 0.95 : 1), 0, 1))
+  cn.shadowBase.style.transform = `translate3d(${edgeX.toFixed(1)}px,0,0)`
+  cn.shadowBase.style.background = `linear-gradient(90deg, rgba(0,0,0,${dark ? 0.26 : 0.22}) 0%, rgba(0,0,0,${dark ? 0.11 : 0.08}) 36%, rgba(0,0,0,0) 100%)`
 
-  // Camada 3.5: sombra projetada pela folha elevada sobre a página atual (direção +u)
+  // Fino brilho de papel na borda dobrada da folha
   cn.shadowFront.hidden = false
-  cn.shadowFront.style.transform = `translate3d(${(g.mx - 64).toFixed(1)}px,${(g.my - baseHalfH).toFixed(1)}px,0) rotate(${(deg + 180).toFixed(2)}deg)`
-  cn.shadowFront.style.opacity = String(clamp(sinP * (dark ? 0.50 : 0.68)))
-  cn.shadowFront.style.background = `linear-gradient(270deg, rgba(0,0,0,0.14) 0px, rgba(0,0,0,0.04) 20px, rgba(0,0,0,0) 64px)`
+  cn.shadowFront.style.opacity = String(clamp(sinP * 0.92, 0, 1))
+  cn.shadowFront.style.transform = `translate3d(${(edgeX - 10).toFixed(1)}px,0,0)`
+  cn.shadowFront.style.background = `linear-gradient(270deg, rgba(255,255,255,${dark ? 0.16 : 0.42}) 0px, rgba(255,255,255,0) 10px)`
 
-  // Camada 4: verso espelhado da folha dobrada com papel do tema + brilho especular
-  cn.backWrap.hidden = false
-  cn.backSheet.style.willChange = 'transform, clip-path'
-  cn.backSheet.style.clipPath = bp
-  cn.backSheet.style.webkitClipPath = bp
-  cn.backSheet.style.transform = g.matrix
-  cn.backCrease.style.transform = `translate3d(${g.mx.toFixed(1)}px,${(g.my - baseHalfH).toFixed(1)}px,0) rotate(${(deg + 180).toFixed(2)}deg)`
-  cn.backCrease.style.background = `linear-gradient(90deg, rgba(0,0,0,0.08) 0px, rgba(255,255,255,${dark ? 0.14 : 0.34}) 12px, rgba(0,0,0,0.05) 48px, rgba(0,0,0,0) 96px)`
-  return g
+  return { active: true, progress }
 }
 
 function paintSlide(d, t) {
@@ -4291,13 +4411,20 @@ function runSlideAnim(d, fromT, toT, ms) {
       crossed = true
       commitAnchorFromLayer(nxtLayer)
     }
+    const springEase = k => {
+      // Curva Apple fluida com snap elástico sutil ao assentar
+      if (k >= 1) return 1
+      const c1 = 1.08
+      const c3 = c1 + 1
+      return 1 + c3 * Math.pow(k - 1, 3) + c1 * Math.pow(k - 1, 2)
+    }
     const step = now => {
       const k = clamp((now - t0) / ms)
-      const val = fromT + (toT - fromT) * easeCurlOut(k)
+      const val = fromT + (toT - fromT) * springEase(k)
       paintSlide(d, val)
       if (!crossed && toT === 1 && val >= 0.5) { crossed = true; commitAnchorFromLayer(nxtLayer) }
       if (k < 1) animRaf = requestAnimationFrame(step)
-      else { animRaf = 0; ok() }
+      else { animRaf = 0; paintSlide(d, toT); ok() }
     }
     animRaf = requestAnimationFrame(step)
   })
@@ -4362,7 +4489,10 @@ async function prepareAdjacent(d) {
 }
 
 function finishTurn(swap) {
-  if (swap) [curLayer, nxtLayer] = [nxtLayer, curLayer]
+  if (swap) {
+    if (typeof hideTrad === 'function') hideTrad()
+    ;[curLayer, nxtLayer] = [nxtLayer, curLayer]
+  }
   resetStageStyles()
   curLayer.style.zIndex = '2'
   curLayer.style.visibility = 'visible'
@@ -4418,6 +4548,7 @@ async function makeScrollChapter(ci) {
 }
 
 async function startScrollAt(a) {
+  if (typeof hideTrad === 'function') hideTrad()
   const g = ++scrollGen
   scrollLoading = true
   cancelAnim()
@@ -4545,6 +4676,7 @@ function onAnyReaderScroll(e) {
 }
 scrollBox.addEventListener('scroll', onAnyReaderScroll, { passive: true })
 document.addEventListener('scroll', onAnyReaderScroll, { passive: true, capture: true })
+window.addEventListener('scroll', onAnyReaderScroll, { passive: true, capture: true })
 scrollBox.addEventListener('wheel', () => showVScroll(), { passive: true })
 scrollBox.addEventListener('touchmove', () => showVScroll(), { passive: true })
 
@@ -4590,6 +4722,7 @@ function scrubVScroll(clientY) {
 // Salto unificado preservando âncora exata
 // =========================================================
 async function jumpToAnchor(targetA) {
+  if (typeof hideTrad === 'function') hideTrad()
   anchor = makeAnchor(targetA.chapterIndex, targetA.charOffsetInChapter)
   if (isScrolling()) {
     await startScrollAt(anchor)
@@ -4614,6 +4747,7 @@ async function jumpToAnchor(targetA) {
 }
 
 async function jumpToHref(ci, id) {
+  if (typeof hideTrad === 'function') hideTrad()
   if (isScrolling()) {
     await startScrollAt(makeAnchor(ci, 0))
     if (id) {
@@ -4697,6 +4831,7 @@ function closeReader() {
   closeOptionsSheet()
   closeSolid('#toc')
   closeSolid('#customize')
+  closeSolid('#tradLangSheet')
   closeSolid('#tradSheet')
   closeSolid('#fontSheet')
   closeSolid('#searchSheet')
@@ -4727,27 +4862,33 @@ function followLink(a, ci) {
   showReturnBtn(anchor)
   jumpToHref(r.index, decodeURIComponent(href.split('#')[1] || ''))
 }
-function handleTap(x, y) {
-  if (!openPopEl && !optSheet.classList.contains('open')) {
-    const hitWrap = activeWrapAt(x, y)
-    if (hitWrap) { onActiveWrapTap(hitWrap); return }
-    let n = document.elementFromPoint(x, y)
-    while (n?.shadowRoot) { const m = n.shadowRoot.elementFromPoint(x, y); if (!m || m === n) break; n = m }
-    const a = n?.closest?.('a[href]')
-    if (a) { hideTrad(); return followLink(a, anchor.chapterIndex) }
-    if (prefs.trad?.tapEnabled) {
-      const w = wordAt(x, y)
-      if (w) return translate(w, w)
-    }
-    if (hasActiveTrad()) { hideTrad(); return }
-  } else if (hasActiveTrad()) {
-    hideTrad()
-  }
+function handleTap(x, y, totalMove = 0, duration = 0) {
   if (openPopEl) { closePopovers(); return }
   if (optSheet.classList.contains('open')) { closeOptionsSheet(); return }
+  // 1) Se houver qualquer tradução ou cápsula de seleção aberta:
+  //    1º toque fora da própria palavra traduzida APENAS fecha (consome o evento)
+  if (hasActiveTrad() || hasSelCap()) {
+    const hitWrap = activeWrapAt(x, y)
+    if (hitWrap) { onActiveWrapTap(hitWrap); return }
+    hideTrad()
+    return
+  }
+  // 2) Se há seleção nativa de texto ativa, não interfere com as alças do iOS
+  if (hasNativeSelection()) return
+  // 3) Links internos do EPUB
+  let n = document.elementFromPoint(x, y)
+  while (n?.shadowRoot) { const m = n.shadowRoot.elementFromPoint(x, y); if (!m || m === n) break; n = m }
+  const a = n?.closest?.('a[href]')
+  if (a) { hideTrad(); return followLink(a, anchor.chapterIndex) }
+  // 4) Toque rápido (< 14px movimento, < 280ms, sem seleção nativa)
+  if (totalMove >= 14 || duration >= 280) return
   if (!isScrolling()) {
-    if (x < W * 0.25) { turnPage(-1, y); return }
-    if (x > W * 0.75) { turnPage(1, y); return }
+    if (x < W * 0.15) { turnPage(-1, y); return }
+    if (x > W * 0.85) { turnPage(1, y); return }
+  }
+  if (prefs.trad?.tapEnabled) {
+    const w = wordAt(x, y)
+    if (w) { translate(w, w); return }
   }
   readerEl.classList.toggle('show-ui')
   updateUIReadout(anchor)
@@ -4780,7 +4921,7 @@ function scheduleCurlDragFrame(g) {
 
 stage.addEventListener('pointerdown', e => {
   if (!book || !curLayer || isScrolling()) return
-  if (e.target.closest('button, input, .popover')) return
+  if (e.target.closest('button, input, .popover, #selCap, #trad')) return
   // Permite interromper animação em andamento e assumir o dedo!
   if (animRaf) {
     cancelAnim()
@@ -4790,14 +4931,13 @@ stage.addEventListener('pointerdown', e => {
   const curlCfg = makeCurlConfig(e.clientY, H)
   gesture = {
     id: e.pointerId,
-    startX: e.clientX, startY: e.clientY,
+    startX: e.clientX, startY: e.clientY, startT: e.timeStamp,
     x: e.clientX, y: curlCfg.mode === 'cylinder' ? curlCfg.cy : e.clientY,
     tx: e.clientX, ty: curlCfg.mode === 'cylinder' ? curlCfg.cy : e.clientY,
     lastX: e.clientX, lastT: e.timeStamp, vx: 0,
-    dir: 0, ready: null, ok: false,
+    dir: 0, ready: null, ok: false, captured: false,
     curlCfg, raf: 0,
   }
-  stage.setPointerCapture(e.pointerId)
 })
 
 stage.addEventListener('pointermove', e => {
@@ -4816,13 +4956,21 @@ stage.addEventListener('pointermove', e => {
     g.ty = clamp(e.clientY, H * 0.48, H * 1.12)
   }
   const dx = e.clientX - g.startX
+  const dy = e.clientY - g.startY
   if (!g.dir) {
-    if (Math.hypot(dx, e.clientY - g.startY) < 10) return
+    // Máquina de gestos: > 14px horizontal (ou movimento >= 14px) = sempre virar página
+    if (Math.abs(dx) <= 14 && Math.hypot(dx, dy) < 14) return
+    if (Math.abs(dy) > Math.abs(dx) * 1.35 && hasNativeSelection()) { gesture = null; return }
+    // Se iniciou arraste horizontal, cancela qualquer tradução ou seleção ativa
+    if (hasActiveTrad() || hasSelCap()) hideTrad()
+    if (typeof clearNativeSelection === 'function') clearNativeSelection()
+    if (!g.captured) {
+      try { stage.setPointerCapture(e.pointerId); g.captured = true } catch {}
+    }
     if (prefs.turn === 'fade') {
       g.dir = dx < 0 ? 1 : -1
       return
     }
-    // Direção baseada no arraste ou borda inicial
     g.dir = dx < 0 ? 1 : -1
     busy = true
     g.ready = prepareAdjacent(g.dir).then(ok => {
@@ -4850,14 +4998,15 @@ async function endGesture(e) {
   gesture = null
   const dx = e.clientX - g.startX
   const totalMove = Math.hypot(dx, e.clientY - g.startY)
-  if (!g.dir || totalMove < 10) {
+  const duration = Math.max(0, e.timeStamp - g.startT)
+  if (!g.dir || totalMove < 14) {
     if (g.dir && g.ready) {
       await g.ready.catch(() => false)
       finishTurn(false)
     } else {
       busy = false
     }
-    if (e.type === 'pointerup') handleTap(e.clientX, e.clientY)
+    if (e.type === 'pointerup') handleTap(e.clientX, e.clientY, totalMove, duration)
     return
   }
   if (prefs.turn === 'fade') {
@@ -4868,9 +5017,10 @@ async function endGesture(e) {
   const speedInDir = -g.dir * g.vx
   if (prefs.turn === 'slide') {
     const prog = clamp(-g.dir * dx / W)
-    const commit = e.type === 'pointerup' && (prog > 0.35 || speedInDir > 0.45)
+    const commit = e.type === 'pointerup' && (prog > 0.30 || speedInDir > 0.38)
+    const dur = Math.round(clamp(320 - Math.abs(g.vx) * 90, 210, 320))
     if (commit) commitAnchorFromLayer(nxtLayer)
-    await runSlideAnim(g.dir, prog, commit ? 1 : 0, commit ? 280 : 220)
+    await runSlideAnim(g.dir, prog, commit ? 1 : 0, dur)
     finishTurn(commit)
   } else {
     const cy = g.curlCfg.cy
@@ -4891,17 +5041,20 @@ stage.addEventListener('pointerup', endGesture)
 stage.addEventListener('pointercancel', endGesture)
 
 scrollBox.addEventListener('click', e => {
-  if (e.target.closest('button, a, #vscroll')) return
+  if (e.target.closest('button, a, #vscroll, #selCap, #trad')) return
+  if (hasActiveTrad() || hasSelCap()) {
+    const hitWrap = activeWrapAt(e.clientX, e.clientY)
+    e.stopPropagation()
+    if (hitWrap) onActiveWrapTap(hitWrap)
+    else hideTrad()
+    return
+  }
   if (e.composedPath().some(n => n.localName === 'a' && n.getAttribute?.('href'))) { hideTrad(); return }
-  const sel = window.getSelection?.()?.toString?.()
-  if (sel) return
-  const hitWrap = activeWrapAt(e.clientX, e.clientY)
-  if (hitWrap) { e.stopPropagation(); onActiveWrapTap(hitWrap); return }
+  if (hasNativeSelection()) return
   if (prefs.trad?.tapEnabled) {
     const w = wordAt(e.clientX, e.clientY)
     if (w) { e.stopPropagation(); translate(w, w); return }
   }
-  if (hasActiveTrad()) { e.stopPropagation(); hideTrad(); return }
   if (openPopEl) { closePopovers(); return }
   readerEl.classList.toggle('show-ui')
   updateUIReadout(anchor)
@@ -4910,7 +5063,7 @@ scrollBox.addEventListener('click', e => {
 let wheelAcc = 0, wheelLock = false, wheelIdle = 0
 addEventListener('wheel', e => {
   if (readerEl.classList.contains('hidden-view') || isScrolling() || openPopEl || optSheet.classList.contains('open')) return
-  if ($('#toc').classList.contains('open') || $('#customize').classList.contains('open') || $('#fontSheet').classList.contains('open') || $('#searchSheet').classList.contains('open') || $('#collectionsSheet').classList.contains('open') || !$('#modalBackdrop').hidden) return
+  if ($('#toc').classList.contains('open') || $('#customize').classList.contains('open') || $('#fontSheet').classList.contains('open') || $('#tradLangSheet').classList.contains('open') || $('#tradSheet').classList.contains('open') || $('#searchSheet').classList.contains('open') || $('#collectionsSheet').classList.contains('open') || !$('#modalBackdrop').hidden) return
   clearTimeout(wheelIdle)
   wheelIdle = setTimeout(() => { wheelAcc = 0; wheelLock = false }, 220)
   wheelAcc += Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY
@@ -4922,7 +5075,8 @@ addEventListener('keydown', e => {
     if (!$('#gemModalBackdrop').hidden) closeGeminiKeyModal(null)
     else if (!$('#modalBackdrop').hidden) closeModal(null)
     else if (openPopEl) closePopovers()
-    else if (hasActiveTrad()) hideTrad()
+    else if (hasActiveTrad() || hasSelCap()) hideTrad()
+    else if ($('#tradLangSheet').classList.contains('open')) closeTradLangSheet()
     else if ($('#fontSheet').classList.contains('open')) closeSolid('#fontSheet')
     else if ($('#collectionsSheet').classList.contains('open')) closeSolid('#collectionsSheet')
     else if (optSheet.classList.contains('open')) closeOptionsSheet()
@@ -4933,7 +5087,7 @@ addEventListener('keydown', e => {
     return
   }
   if (readerEl.classList.contains('hidden-view')) return
-  if ($('#searchSheet').classList.contains('open') || $('#toc').classList.contains('open') || $('#customize').classList.contains('open') || $('#tradSheet').classList.contains('open') || $('#fontSheet').classList.contains('open') || !$('#modalBackdrop').hidden || !$('#gemModalBackdrop').hidden) return
+  if ($('#searchSheet').classList.contains('open') || $('#toc').classList.contains('open') || $('#customize').classList.contains('open') || $('#tradLangSheet').classList.contains('open') || $('#tradSheet').classList.contains('open') || $('#fontSheet').classList.contains('open') || !$('#modalBackdrop').hidden || !$('#gemModalBackdrop').hidden) return
   const d = ['ArrowRight', 'PageDown', ' '].includes(e.key) ? 1 : ['ArrowLeft', 'PageUp'].includes(e.key) ? -1 : 0
   if (d) { e.preventDefault(); turnPage(d) }
 })
@@ -5184,6 +5338,7 @@ $('#turnBtn').onclick = e => {
     icon: icons[k],
     checked: curTurn === k,
     onclick: () => {
+      if (typeof hideTrad === 'function') hideTrad()
       prefs.turn = k
       savePrefs()
       closePopovers(true)
@@ -5497,12 +5652,13 @@ function syncSearchClear() {
 function openSearchSheet() {
   openSolid('#searchSheet')
   syncSearchClear()
+  requestAnimationFrame(syncSearchDock)
   if ($('#searchInput').value.trim()) runBookSearch($('#searchInput').value)
   else {
     renderRecentSearches()
     $('#searchSheet .search-results')?.append(el('p', { className: 'search-peek', textContent: getPreviewParagraph() }))
   }
-  setTimeout(() => $('#searchInput').focus(), 200)
+  setTimeout(() => { $('#searchInput').focus(); syncSearchDock() }, 200)
 }
 $('#searchClose').onclick = () => closeSolid('#searchSheet')
 $('#searchClearBtn').onclick = () => {
@@ -5590,12 +5746,20 @@ $('#searchInput').addEventListener('keydown', e => {
   if (e.key === 'Enter') { clearTimeout(searchDebounce); runBookSearch(e.target.value) }
 })
 
-// Mantém a cápsula de busca acima do teclado no iOS Safari via visualViewport
+// Mantém "Buscar no Livro" e sua barra ajustados exatamente à visualViewport quando o teclado do iPhone abre
 function syncSearchDock() {
+  const sheet = $('#searchSheet')
   if (!window.visualViewport) return
   const vv = window.visualViewport
-  const kb = Math.max(0, window.innerHeight - vv.height - vv.offsetTop)
-  $('#searchDock').style.transform = `translate3d(0,${-kb}px,0)`
+  if (sheet.classList.contains('open')) {
+    sheet.style.top = `${vv.offsetTop}px`
+    sheet.style.height = `${vv.height}px`
+    $('#searchDock').style.transform = 'translate3d(0,0,0)'
+  } else {
+    sheet.style.top = ''
+    sheet.style.height = ''
+    $('#searchDock').style.transform = 'translate3d(0,0,0)'
+  }
 }
 window.visualViewport?.addEventListener('resize', syncSearchDock)
 window.visualViewport?.addEventListener('scroll', syncSearchDock)
@@ -5636,14 +5800,42 @@ const tradPopTxt = el('span', { className: 'trad-pop-txt' })
 const tradArrow = el('span', { className: 'trad-arrow', ariaHidden: 'true' })
 tradBox.append(tradPopTxt, tradArrow)
 const marks = el('div', { id: 'marks' })
-document.body.append(marks, tradBox)
+
+// Cápsula discreta Liquid Glass para seleção nativa multi-palavra
+const selCap = el('div', { id: 'selCap', hidden: true, role: 'toolbar', ariaLabel: 'Ações da seleção' })
+const selCapTrBtn = el('button', { type: 'button', className: 'sel-cap-tr', textContent: 'Traduzir' })
+const selCapCopyBtn = el('button', {
+  type: 'button',
+  className: 'sel-cap-ico',
+  ariaLabel: 'Copiar texto selecionado',
+})
+selCapCopyBtn.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>'
+const selCapCloseBtn = el('button', {
+  type: 'button',
+  className: 'sel-cap-ico',
+  ariaLabel: 'Fechar ações da seleção',
+})
+selCapCloseBtn.innerHTML = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>'
+selCap.append(selCapTrBtn, selCapCopyBtn, selCapCloseBtn)
+
+// Anexa dentro de #reader para que z-index (27–29) fique SEMPRE abaixo de #rTop/#rBot (32), menus, sheets e modais
+readerEl.append(marks, tradBox, selCap)
 
 const tradCache = new Map()
 let tradSeq = 0
-let activeTrad = null // { wrap, origFrag, origText, trText, mode, shownTranslated, rangeParent, popoverRect }
+let activeTrad = null // { wrap, origFrag, origText, trText, mode, shownTranslated, isPhrase }
+let pendingSel = null // { text, rect, block, startOff, endOff }
 
 function hasActiveTrad() {
   return !!activeTrad || !tradBox.hidden
+}
+function hasSelCap() {
+  return !selCap.hidden
+}
+function hideSelCap() {
+  selCap.hidden = true
+  selCap.classList.remove('is-below')
+  pendingSel = null
 }
 
 function getGemKey() {
@@ -5684,6 +5876,7 @@ window.visualViewport?.addEventListener('resize', syncGemModalViewport)
 window.visualViewport?.addEventListener('scroll', syncGemModalViewport)
 
 function openGeminiKeyModal() {
+  hideTrad()
   return new Promise(resolve => {
     if (gemModalResolver) { const prev = gemModalResolver; gemModalResolver = null; prev(null) }
     gemModalResolver = resolve
@@ -5735,8 +5928,9 @@ $('#gemModalBackdrop').addEventListener('click', e => {
 function hideTrad() {
   tradSeq++
   tradBox.hidden = true
-  tradBox.classList.remove('is-below', 'is-error')
+  tradBox.classList.remove('is-below', 'is-error', 'is-phrase')
   marks.replaceChildren()
+  hideSelCap()
   if (activeTrad?.wrap?.isConnected) {
     const { wrap, origFrag } = activeTrad
     const parent = wrap.parentNode
@@ -5810,7 +6004,6 @@ function extractSentence(blockText, target) {
   if (clean.length <= 220) return clean
   const idx = clean.indexOf(target)
   if (idx === -1) return clean.slice(0, 600)
-  // Encontra início e fim da frase contendo o trecho
   let start = idx
   while (start > 0 && idx - start < 240) {
     const ch = clean[start - 1]
@@ -5826,37 +6019,62 @@ function extractSentence(blockText, target) {
   return clean.slice(start, end).trim() || clean.slice(0, 600)
 }
 
-function positionTradPopover(targetEl, text, isError = false) {
+function markSnippetInSentence(sentence, target) {
+  const s = (sentence || '').trim()
+  const t = (target || '').trim()
+  if (!s) return `<<<${t}>>>`
+  if (!t) return s
+  const exactIdx = s.indexOf(t)
+  if (exactIdx !== -1) {
+    return `${s.slice(0, exactIdx)}<<<${s.slice(exactIdx, exactIdx + t.length)}>>>${s.slice(exactIdx + t.length)}`
+  }
+  const lowIdx = s.toLowerCase().indexOf(t.toLowerCase())
+  if (lowIdx !== -1) {
+    return `${s.slice(0, lowIdx)}<<<${s.slice(lowIdx, lowIdx + t.length)}>>>${s.slice(lowIdx + t.length)}`
+  }
+  const esc = t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/\s+/g, '\\s+')
+  const rx = new RegExp(esc, 'i')
+  if (rx.test(s)) return s.replace(rx, m => `<<<${m}>>>`)
+  return `${s} <<<${t}>>>`
+}
+
+function positionTradPopover(targetOrRect, text, isError = false, isPhrase = false) {
   const typo = prefs.trad?.typography === 'normal' ? 'normal' : 'italic'
-  tradBox.classList.remove('rl-font-italic', 'rl-font-normal', 'is-error', 'is-below')
+  tradBox.classList.remove('rl-font-italic', 'rl-font-normal', 'is-error', 'is-below', 'is-phrase')
   tradBox.classList.add(typo === 'normal' ? 'rl-font-normal' : 'rl-font-italic')
   if (isError) tradBox.classList.add('is-error')
+  if (isPhrase) tradBox.classList.add('is-phrase')
   tradPopTxt.textContent = text
   tradBox.style.left = '0px'
   tradBox.style.top = '0px'
   tradBox.style.bottom = 'auto'
   tradBox.hidden = false
-  const rect = targetEl.getBoundingClientRect()
+  const rect = typeof targetOrRect?.getBoundingClientRect === 'function' ? targetOrRect.getBoundingClientRect() : targetOrRect
+  if (!rect) return
   const vw = window.innerWidth
   const vh = window.innerHeight
   const pw = tradBox.offsetWidth || 160
   const ph = tradBox.offsetHeight || 42
   const cx = rect.left + rect.width / 2
   const left = clamp(cx - pw / 2, 12, Math.max(12, vw - pw - 12))
-  // Se estiver nas primeiras linhas da página, posiciona abaixo automaticamente
-  const placeBelow = rect.top < ph + 62
-  let top = placeBelow ? rect.bottom + 9 : rect.top - ph - 9
+  // Se estiver nas primeiras 3 linhas da tela, posiciona ABAIXO automaticamente para nunca cobrir o topo
+  const placeBelow = rect.top < ph + (isPhrase ? 84 : 68)
+  let top = placeBelow ? rect.bottom + 10 : rect.top - ph - 10
   top = clamp(top, 12, Math.max(12, vh - ph - 12))
   tradBox.style.left = `${left.toFixed(1)}px`
   tradBox.style.top = `${top.toFixed(1)}px`
   tradBox.classList.toggle('is-below', placeBelow)
   const arrowLeft = clamp(cx - left, 16, Math.max(16, pw - 16))
   tradArrow.style.left = `${arrowLeft.toFixed(1)}px`
-  tradArrow.style.marginLeft = '-6px'
+  tradArrow.style.marginLeft = '-5px'
 }
 
-function renderActiveTranslation(state, mode, translation, isError = false) {
+function renderActiveTranslation(state, mode, translation, isError = false, isPhrase = false) {
   const { wrap, origText } = state
+  if (isPhrase && !wrap?.isConnected) {
+    positionTradPopover(state.anchorRect, translation, isError, true)
+    return
+  }
   if (!wrap?.isConnected) return
   wrap.className = 'rl-wrap'
   tradBox.hidden = true
@@ -5864,13 +6082,20 @@ function renderActiveTranslation(state, mode, translation, isError = false) {
   if (isError) {
     wrap.classList.add('rl-pop', 'rl-err')
     wrap.textContent = origText
-    positionTradPopover(wrap, translation, true)
+    positionTradPopover(wrap, translation, true, isPhrase)
     return
   }
 
   state.trText = translation
   state.mode = mode
   state.shownTranslated = true
+
+  if (isPhrase) {
+    wrap.classList.add('rl-pop')
+    wrap.textContent = origText
+    positionTradPopover(wrap, translation, false, true)
+    return
+  }
 
   if (mode === 'highlight' || mode === 'underline') {
     const isHl = mode === 'highlight'
@@ -5881,7 +6106,7 @@ function renderActiveTranslation(state, mode, translation, isError = false) {
     // Reserva exatamente a altura real da tradução acima da linha e evita corte lateral
     requestAnimationFrame(() => {
       if (!trEl.isConnected || !wrap.isConnected) return
-      const gap = isHl ? 7 : 4
+      const gap = isHl ? 8 : 5
       const needed = Math.ceil(trEl.offsetHeight + gap)
       wrap.style.setProperty('padding-top', `${needed}px`, 'important')
       trEl.style.setProperty('bottom', `calc(100% - ${needed - gap}px)`, 'important')
@@ -5899,7 +6124,7 @@ function renderActiveTranslation(state, mode, translation, isError = false) {
     // Balão (popover)
     wrap.classList.add('rl-pop')
     wrap.textContent = origText
-    positionTradPopover(wrap, translation, false)
+    positionTradPopover(wrap, translation, false, false)
   }
 }
 
@@ -5938,54 +6163,52 @@ function rangeFromBlockOffsets(block, start, end) {
   return r
 }
 
-async function translate(a, b) {
-  if (!a || !b) return
-  const initialRange = rangeOf(a, b)
-  const text = initialRange.toString().trim()
-  if (!text) return
-  const block = a.block
-  const startOff = blockOffsetOf(block, initialRange.startContainer, initialRange.startOffset)
-  const endOff = blockOffsetOf(block, initialRange.endContainer, initialRange.endOffset)
-
-  // Se já existe tradução ativa, restaura antes de reconstruir o Range limpo
+async function runGeminiTranslation({ text, sentence, block, startOff, endOff, anchorRect = null, forcePhraseCard = false }) {
+  const cleanText = (text || '').trim()
+  if (!cleanText) return
   hideTrad()
 
   const useCtx = prefs.trad?.context !== false
   const targetLang = prefs.trad?.targetLang || 'pt-BR'
   const langLabel = TRAD_LANG_LABELS[targetLang] || 'português do Brasil'
-  const sentence = extractSentence(block?.textContent || '', text)
-  const wordCount = text.split(/\s+/).filter(Boolean).length
+  const cleanSentence = sentence || extractSentence(block?.textContent || '', cleanText)
+  const wordCount = cleanText.split(/\s+/).filter(Boolean).length
   const prefStyle = prefs.trad?.style || 'highlight'
-  // Se exceder ~6 palavras no modo inline, usa Balão automaticamente para nunca truncar
-  const effectiveMode = wordCount > 6 && (prefStyle === 'highlight' || prefStyle === 'underline') ? 'popover' : prefStyle
+  const isPhrase = forcePhraseCard || wordCount > 6
+  const effectiveMode = isPhrase ? 'popover' : prefStyle
 
-  const cacheId = `${targetLang}|${useCtx ? 'ctx' : 'noctx'}|${text}|${useCtx ? sentence : ''}`
+  const cacheId = `${targetLang}|${useCtx ? 'ctx' : 'noctx'}|${cleanText}|${useCtx ? cleanSentence : ''}`
   const cached = tradCache.get(cacheId)
 
   // BUG FIX CRÍTICO: Nunca exiba loading/shimmer antes de confirmar chave salva!
   let key = getGemKey()
   if (!cached && !key) {
-    marks.replaceChildren()
     key = (await openGeminiKeyModal())?.trim() || ''
     if (!key) return
   }
 
-  // Envolve o texto diretamente no Shadow DOM (micro-shimmer verde se ainda não está em cache)
-  const freshRange = rangeFromBlockOffsets(block, startOff, endOff)
-  if (!freshRange) return
-  const state = wrapRangeForTrad(freshRange, text)
-  if (!state) return
+  let state = null
+  if (block && startOff != null && endOff != null) {
+    const freshRange = rangeFromBlockOffsets(block, startOff, endOff)
+    if (freshRange) state = wrapRangeForTrad(freshRange, cleanText)
+  }
+  if (!state) {
+    if (!anchorRect) return
+    state = { wrap: null, origFrag: null, origText: cleanText, trText: '', mode: 'popover', shownTranslated: false, anchorRect }
+    positionTradPopover(anchorRect, '…', false, isPhrase)
+  }
   activeTrad = state
   const seq = ++tradSeq
 
   if (cached) {
-    renderActiveTranslation(state, effectiveMode, cached, false)
+    renderActiveTranslation(state, effectiveMode, cached, false, isPhrase)
     return
   }
 
+  const markedSentence = markSnippetInSentence(cleanSentence, cleanText)
   const prompt = useCtx
-    ? `Traduza somente o trecho "${text}" para ${langLabel}, levando em conta o contexto desta frase completa: "${sentence}". Respeite o tempo verbal, o sentido exato e a naturalidade (se for parte de uma expressão, traduza o sentido da expressão para o trecho). Responda APENAS com a tradução completa e concisa, sem aspas, sem explicações e sem cortar o final.`
-    : `Traduza "${text}" para ${langLabel} com a tradução direta mais comum e natural. Responda APENAS com a tradução completa e concisa, sem aspas e sem explicações.`
+    ? `Traduza APENAS o trecho entre <<< >>> no contexto da frase inteira abaixo para ${langLabel}. Respeite tempo verbal, expressões idiomáticas e phrasal verbs (ex.: 'were supposed to' -> 'deveriam', 'in his career' -> 'na carreira dele'). Responda SOMENTE com a tradução natural e curta, sem explicações nem aspas.\n\n${markedSentence}`
+    : `Traduza APENAS "${cleanText}" para ${langLabel} com a tradução direta mais comum e natural. Responda SOMENTE com a tradução natural e curta, sem explicações nem aspas.`
 
   try {
     const res = await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-flash-lite-latest:generateContent', {
@@ -5998,31 +6221,51 @@ async function translate(a, b) {
     })
     if (seq !== tradSeq) return
     if (res.status === 429) {
-      renderActiveTranslation(state, 'popover', 'Limite atingido. Tente em instantes.', true)
+      renderActiveTranslation(state, 'popover', 'Limite atingido. Tente em instantes.', true, isPhrase)
       return
     }
     if (res.status === 400 || res.status === 403) {
       try { localStorage.removeItem('gemKey') } catch {}
       refreshTradKeyStatus()
-      renderActiveTranslation(state, 'popover', 'Chave recusada. Toque novamente para colar outra.', true)
+      renderActiveTranslation(state, 'popover', 'Chave recusada. Toque novamente para colar outra.', true, isPhrase)
       return
     }
     if (!res.ok) {
-      renderActiveTranslation(state, 'popover', 'Não foi possível traduzir agora.', true)
+      renderActiveTranslation(state, 'popover', 'Não foi possível traduzir agora.', true, isPhrase)
       return
     }
     const data = await res.json()
     const raw = data?.candidates?.[0]?.content?.parts?.map(p => p.text).join('').trim() || ''
     const cleaned = raw.replace(/^["'“”«»]+|["'“”«»]+$/g, '').trim()
     if (!cleaned) {
-      renderActiveTranslation(state, 'popover', 'Não consegui traduzir.', true)
+      renderActiveTranslation(state, 'popover', 'Não consegui traduzir.', true, isPhrase)
       return
     }
     tradCache.set(cacheId, cleaned)
-    renderActiveTranslation(state, effectiveMode, cleaned, false)
+    renderActiveTranslation(state, effectiveMode, cleaned, false, isPhrase)
   } catch {
-    if (seq === tradSeq) renderActiveTranslation(state, 'popover', 'Sem internet para traduzir.', true)
+    if (seq === tradSeq) renderActiveTranslation(state, 'popover', 'Sem internet para traduzir.', true, isPhrase)
   }
+}
+
+async function translate(a, b) {
+  if (!a || !b) return
+  const initialRange = rangeOf(a, b)
+  const text = initialRange.toString().trim()
+  if (!text) return
+  const block = a.block
+  const startOff = blockOffsetOf(block, initialRange.startContainer, initialRange.startOffset)
+  const endOff = blockOffsetOf(block, initialRange.endContainer, initialRange.endOffset)
+  const rect = initialRange.getBoundingClientRect()
+  await runGeminiTranslation({
+    text,
+    sentence: extractSentence(block?.textContent || '', text),
+    block,
+    startOff,
+    endOff,
+    anchorRect: rect,
+    forcePhraseCard: false,
+  })
 }
 
 // =========================================================
@@ -6140,14 +6383,52 @@ function renderTradSheet() {
   $('#tradTapSwitch').classList.toggle('on', !!draftTrad.tapEnabled)
   $('#tradTapSwitch').setAttribute('aria-checked', String(!!draftTrad.tapEnabled))
 
-  // Select Idioma de Destino
-  $('#tradLangSelect').value = draftTrad.targetLang
+  // Botão Idioma de Destino (exibe rótulo completo da língua atual)
+  $('#tradLangVal').textContent = TRAD_LANG_DISPLAY[draftTrad.targetLang] || 'Português (BR)'
 
   // Chave do Gemini status
   refreshTradKeyStatus()
 
   // Prévia ao vivo
   renderTradPreview()
+}
+
+function renderTradLangSheet() {
+  const curCode = draftTrad?.targetLang || prefs.trad?.targetLang || 'pt-BR'
+  const list = $('#tradLangList')
+  list.replaceChildren(...TRAD_LANGS.map(lang => {
+    const selected = lang.code === curCode
+    const row = el('button', {
+      type: 'button',
+      role: 'radio',
+      className: 'trad-lang-row' + (selected ? ' on' : ''),
+      onclick: () => {
+        const changed = (draftTrad?.targetLang || prefs.trad?.targetLang) !== lang.code
+        if (draftTrad) draftTrad.targetLang = lang.code
+        prefs.trad = { ...DEFAULT_TRAD_PREFS, ...(prefs.trad || {}), targetLang: lang.code }
+        savePrefs()
+        if (changed) tradCache.clear()
+        $('#tradLangVal').textContent = lang.label
+        closeTradLangSheet()
+        if (draftTrad) renderTradSheet()
+      },
+    }, el('span', { textContent: lang.label }))
+    row.setAttribute('aria-checked', String(selected))
+    if (selected) {
+      const ck = el('span', { className: 'tl-check', ariaHidden: 'true' })
+      ck.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>'
+      row.append(ck)
+    }
+    return row
+  }))
+}
+
+function openTradLangSheet() {
+  renderTradLangSheet()
+  openSolid('#tradLangSheet')
+}
+function closeTradLangSheet() {
+  closeSolid('#tradLangSheet')
 }
 
 function openTradSheet() {
@@ -6160,7 +6441,9 @@ function openTradSheet() {
 
 function closeTradSheet(commit = false) {
   if (commit && draftTrad) {
+    const langChanged = prefs.trad?.targetLang !== draftTrad.targetLang
     prefs.trad = { ...draftTrad }
+    if (langChanged) tradCache.clear()
     savePrefs()
     syncTradBadge()
     // Atualiza estilo de tipografia/cor nas camadas abertas do livro
@@ -6180,6 +6463,7 @@ function closeTradSheet(commit = false) {
     showToast('Preferências salvas')
   }
   draftTrad = null
+  closeSolid('#tradLangSheet')
   closeSolid('#tradSheet')
   if (book) openOptionsSheet()
 }
@@ -6187,6 +6471,8 @@ function closeTradSheet(commit = false) {
 $('#tradOpenBtn').onclick = openTradSheet
 $('#tradClose').onclick = () => closeTradSheet(false)
 $('#tradApply').onclick = () => closeTradSheet(true)
+$('#tradLangBtn').onclick = openTradLangSheet
+$('#tradLangClose').onclick = closeTradLangSheet
 
 $$('#tradTypoSeg button').forEach(btn => {
   btn.onclick = () => {
@@ -6216,44 +6502,173 @@ $('#tradTapSwitch').onclick = () => {
   draftTrad.tapEnabled = !draftTrad.tapEnabled
   renderTradSheet()
 }
-$('#tradLangSelect').onchange = e => {
-  if (!draftTrad) return
-  draftTrad.targetLang = e.target.value
-}
 $('#tradKeyBtn').onclick = () => openGeminiKeyModal()
 
 syncTradBadge()
 refreshTradKeyStatus()
 
-let hold, from, to, downAt
-addEventListener('pointerdown', e => {
-  if (!book || !document.body.classList.contains('reading') || !e.composedPath().some(n => n === stage || n === scrollBox)) return
-  downAt = { x: e.clientX, y: e.clientY }
-  hold = setTimeout(() => {
-    from = to = wordAt(downAt.x, downAt.y)
-    if (from) { gesture = null; mark(rangeOf(from, to)) }
-  }, 350)
-}, true)
-addEventListener('pointermove', e => {
-  if (from) {
-    e.stopPropagation()
-    const w = wordAt(e.clientX, e.clientY)
-    if (w && w.block === from.block) { to = w; mark(rangeOf(from, to)) }
-  } else if (downAt && Math.hypot(e.clientX - downAt.x, e.clientY - downAt.y) > 8) clearTimeout(hold)
-}, true)
-for (const type of ['pointerup', 'pointercancel']) addEventListener(type, e => {
-  clearTimeout(hold); downAt = null
-  if (!from) return
+// =========================================================
+// Seleção nativa de múltiplas palavras (estilo iOS — sem hack manual)
+// =========================================================
+function getReaderShadowRoots() {
+  const roots = []
+  if (curLayer?._sr) roots.push(curLayer._sr)
+  if (!scrollBox.hidden) {
+    for (const ch of scrollBox.children) if (ch.shadowRoot) roots.push(ch.shadowRoot)
+  }
+  return roots
+}
+
+function getActiveSelectionRange() {
+  const roots = getReaderShadowRoots()
+  // 1) Safari iOS / WebKit: shadowRoot.getSelection()
+  for (const sr of roots) {
+    try {
+      const s = sr.getSelection?.()
+      if (s && !s.isCollapsed && s.rangeCount > 0) {
+        const txt = (s.toString() || '').trim()
+        if (txt) return { range: s.getRangeAt(0), text: txt, sel: s }
+      }
+    } catch {}
+  }
+  // 2) Padrão + getComposedRanges() (Shadow DOM em Chromium/Safari moderno)
+  const ws = window.getSelection?.()
+  if (ws && !ws.isCollapsed) {
+    let range = null
+    if (typeof ws.getComposedRanges === 'function' && roots.length) {
+      try {
+        const cr = ws.getComposedRanges(...roots)
+        if (cr && cr.length > 0 && !cr[0].collapsed) {
+          const r = document.createRange()
+          r.setStart(cr[0].startContainer, cr[0].startOffset)
+          r.setEnd(cr[0].endContainer, cr[0].endOffset)
+          range = r
+        }
+      } catch {}
+    }
+    if (!range && ws.rangeCount > 0) {
+      range = ws.getRangeAt(0)
+    }
+    if (range) {
+      const txt = (range.toString() || ws.toString() || '').trim()
+      if (txt) return { range, text: txt, sel: ws }
+    }
+  }
+  return null
+}
+
+function hasNativeSelection() {
+  const info = getActiveSelectionRange()
+  return !!info && info.text.length > 0
+}
+
+function clearNativeSelection() {
+  try { window.getSelection?.()?.removeAllRanges?.() } catch {}
+  for (const sr of getReaderShadowRoots()) {
+    try { sr.getSelection?.()?.removeAllRanges?.() } catch {}
+  }
+}
+
+function unionRectOfRange(r) {
+  const rects = [...(r.getClientRects?.() || [])].filter(c => c.width > 0.5 && c.height > 0.5)
+  if (!rects.length) return r.getBoundingClientRect()
+  let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity
+  for (const c of rects) {
+    left = Math.min(left, c.left)
+    top = Math.min(top, c.top)
+    right = Math.max(right, c.right)
+    bottom = Math.max(bottom, c.bottom)
+  }
+  return { left, top, right, bottom, width: right - left, height: bottom - top }
+}
+
+function showSelCapForSelection(info) {
+  if (!info || !book || !document.body.classList.contains('reading')) return hideSelCap()
+  if (openPopEl || optSheet.classList.contains('open') || $('#tradSheet').classList.contains('open') || $('#tradLangSheet').classList.contains('open') || $('#toc').classList.contains('open') || $('#searchSheet').classList.contains('open') || $('#customize').classList.contains('open') || !$('#modalBackdrop').hidden || !$('#gemModalBackdrop').hidden) {
+    return hideSelCap()
+  }
+  const { range, text } = info
+  const containerEl = range.commonAncestorContainer.nodeType === 1 ? range.commonAncestorContainer : range.commonAncestorContainer.parentElement
+  if (!containerEl?.closest?.('.c')) return hideSelCap()
+  const words = text.split(/\s+/).filter(Boolean)
+  if (words.length < 2) return hideSelCap()
+
+  const block = containerEl.closest('p,li,h1,h2,h3,h4,blockquote,div')
+  let startOff = null, endOff = null
+  if (block && !block.classList.contains('c')) {
+    try {
+      startOff = blockOffsetOf(block, range.startContainer, range.startOffset)
+      endOff = blockOffsetOf(block, range.endContainer, range.endOffset)
+    } catch {}
+  }
+  const rect = unionRectOfRange(range)
+  if (!rect || rect.width < 1 || rect.height < 1) return hideSelCap()
+
+  pendingSel = {
+    text,
+    rect,
+    block: block && !block.classList.contains('c') ? block : null,
+    startOff,
+    endOff,
+    sentence: extractSentence(block?.textContent || containerEl.closest('.c')?.textContent || '', text),
+  }
+
+  selCap.style.left = '0px'
+  selCap.style.top = '0px'
+  selCap.hidden = false
+  const cw = selCap.offsetWidth || 160
+  const ch = selCap.offsetHeight || 38
+  const vw = window.innerWidth
+  const vh = window.innerHeight
+  const cx = rect.left + rect.width / 2
+  const left = clamp(cx - cw / 2, 12, Math.max(12, vw - cw - 12))
+  const placeBelow = rect.top < ch + 74
+  const top = clamp(placeBelow ? rect.bottom + 10 : rect.top - ch - 10, 12, Math.max(12, vh - ch - 12))
+  selCap.style.left = `${left.toFixed(1)}px`
+  selCap.style.top = `${top.toFixed(1)}px`
+  selCap.classList.toggle('is-below', placeBelow)
+}
+
+selCapTrBtn.onclick = e => {
   e.stopPropagation()
-  const a = from, b = to
-  from = to = null
-  marks.replaceChildren()
-  if (type === 'pointerup') { translate(a, b); skipClick = Date.now() } else hideTrad()
-}, true)
-let skipClick = 0
-addEventListener('click', e => { if (Date.now() - skipClick < 400) { e.stopPropagation(); e.preventDefault() } }, true)
-addEventListener('touchmove', e => { if (from) e.preventDefault() }, { passive: false, capture: true })
-scrollBox.addEventListener('scroll', () => { if (!from && hasActiveTrad()) hideTrad() }, { passive: true })
+  if (!pendingSel) return
+  const snap = { ...pendingSel }
+  clearNativeSelection()
+  runGeminiTranslation({
+    text: snap.text,
+    sentence: snap.sentence,
+    block: snap.block,
+    startOff: snap.startOff,
+    endOff: snap.endOff,
+    anchorRect: snap.rect,
+    forcePhraseCard: true,
+  })
+}
+selCapCopyBtn.onclick = async e => {
+  e.stopPropagation()
+  const t = pendingSel?.text || ''
+  if (!t) return
+  try { await navigator.clipboard.writeText(t); showToast('Texto copiado') } catch { showToast('Não foi possível copiar') }
+  clearNativeSelection()
+  hideSelCap()
+}
+selCapCloseBtn.onclick = e => {
+  e.stopPropagation()
+  clearNativeSelection()
+  hideSelCap()
+}
+
+let selChangeTimer = 0
+document.addEventListener('selectionchange', () => {
+  clearTimeout(selChangeTimer)
+  selChangeTimer = setTimeout(() => {
+    if (!book || !document.body.classList.contains('reading')) { hideSelCap(); return }
+    const info = getActiveSelectionRange()
+    if (!info) { hideSelCap(); return }
+    showSelCapForSelection(info)
+  }, 250)
+})
+scrollBox.addEventListener('scroll', () => { if (hasActiveTrad() || hasSelCap()) hideTrad() }, { passive: true })
 </script>
 </body>
 </html>
