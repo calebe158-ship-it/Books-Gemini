@@ -82,19 +82,19 @@ html[data-ui="dark"]{
   --ui-surface:rgba(255,255,255,.10);
   --ui-card:#1C1C1E;
   --ui-sheet-solid:#1C1C1E;
-  --glass-bg:rgba(36,36,40,0.48);
-  --glass-bg-strong:rgba(44,44,48,0.64);
-  --glass-blur:blur(28px) saturate(200%) brightness(1.06);
-  --glass-shadow:0 16px 44px rgba(0,0,0,0.50),0 0 0 0.5px rgba(255,255,255,0.14),inset 0 1.5px 1px rgba(255,255,255,0.38),inset 0 -1.5px 2px rgba(255,255,255,0.14);
-  --glass-sheen:linear-gradient(165deg,rgba(255,255,255,0.14) 0%,rgba(255,255,255,0.01) 46%,rgba(255,255,255,0.07) 100%);
+  --glass-bg:rgba(28,28,30,0.72);
+  --glass-bg-strong:rgba(34,34,38,0.82);
+  --glass-blur:blur(22px) saturate(180%) brightness(0.92);
+  --glass-shadow:0 12px 34px rgba(0,0,0,0.52),0 0 0 0.5px rgba(255,255,255,0.08),inset 0 0.75px 0.5px rgba(255,255,255,0.16),inset 0 -0.75px 0.5px rgba(255,255,255,0.08);
+  --glass-sheen:linear-gradient(165deg,rgba(255,255,255,0.04) 0%,rgba(255,255,255,0) 48%,rgba(255,255,255,0.02) 100%);
   --glass-fg:#F5F5F7;
-  --glass-press:rgba(255,255,255,.28);
+  --glass-press:rgba(255,255,255,.22);
   --slider-track:rgba(255,255,255,0.22);
   --slider-fill:#FFFFFF;
   --lg-bg:color-mix(in srgb,rgba(var(--bg-rgb),0.52) 52%,rgba(42,42,46,0.48));
-  --lg-blur:blur(28px) saturate(200%) brightness(1.06);
-  --lg-shadow:0 16px 44px rgba(0,0,0,0.50),0 0 0 0.5px rgba(255,255,255,0.14),inset 0 1.5px 1px rgba(255,255,255,0.38),inset 0 -1.5px 2px rgba(255,255,255,0.14);
-  --lg-rim:linear-gradient(148deg,rgba(255,255,255,0.58) 0%,rgba(255,255,255,0.16) 30%,rgba(255,255,255,0.05) 60%,rgba(255,255,255,0.34) 100%);
+  --lg-blur:blur(22px) saturate(180%) brightness(0.92);
+  --lg-shadow:0 12px 34px rgba(0,0,0,0.52),0 0 0 0.5px rgba(255,255,255,0.08),inset 0 0.75px 0.5px rgba(255,255,255,0.16),inset 0 -0.75px 0.5px rgba(255,255,255,0.08);
+  --lg-rim:linear-gradient(155deg,rgba(255,255,255,0.18) 0%,rgba(255,255,255,0.04) 36%,rgba(255,255,255,0.02) 64%,rgba(255,255,255,0.14) 100%);
   --scrollbar:rgba(255,255,255,.45);
   --curl-back:#2A2A2D;
   --curl-back-rgb:42,42,45;
@@ -102,8 +102,8 @@ html[data-ui="dark"]{
   --theme-border:#FFFFFF;
   --sheet-grouped-bg:#000000;
   --sheet-card-bg:#1C1C1E;
-  --btn-shadow:0 8px 24px rgba(0,0,0,0.44),0 1px 4px rgba(0,0,0,0.24),0 0 0 0.5px rgba(255,255,255,0.14),inset 0 1.5px 1px rgba(255,255,255,0.40),inset 0 -1.5px 1.5px rgba(255,255,255,0.14);
-  --btn-bloom:radial-gradient(125% 125% at var(--tx,50%) var(--ty,50%),rgba(255,255,255,0.46) 0%,rgba(255,255,255,0.24) 56%,rgba(255,255,255,0.08) 100%);
+  --btn-shadow:0 6px 18px rgba(0,0,0,0.44),0 1px 3px rgba(0,0,0,0.24),0 0 0 0.5px rgba(255,255,255,0.06),inset 0 0.75px 0.5px rgba(255,255,255,0.12),inset 0 -0.75px 0.5px rgba(255,255,255,0.08);
+  --btn-bloom:radial-gradient(125% 125% at var(--tx,50%) var(--ty,50%),rgba(255,255,255,0.34) 0%,rgba(255,255,255,0.16) 56%,rgba(255,255,255,0.04) 100%);
 }
 html[data-ui="dark"][data-theme="Silencioso"][data-app="light"]{
   --lg-bg:rgba(74,75,80,0.58);
@@ -349,6 +349,464 @@ html[data-ui="dark"] #lib .glass-circle{
   color:var(--ui-muted);
   margin:0 0 18px;
 }
+/* Coleções filtradas (Quero Ler, Livros, Concluídos, coleções próprias) */
+#lib.is-col-view{padding-top:0}
+#lib.is-col-view .lib-top{
+  position:sticky;
+  top:0;
+  z-index:30;
+  margin:0 -32px;
+  padding:var(--sat) 16px 16px;
+  min-height:calc(var(--sat) + 60px);
+  gap:0;
+  background:linear-gradient(180deg,rgba(255,255,255,1) 0%,rgba(255,255,255,0.98) 84%,rgba(255,255,255,0) 100%);
+}
+html[data-ui="dark"] #lib.is-col-view .lib-top{
+  background:linear-gradient(180deg,rgba(11,11,13,1) 0%,rgba(11,11,13,0.98) 84%,rgba(11,11,13,0) 100%);
+}
+#lib.is-col-view .lib-top-left{position:static;flex:none;gap:0;min-height:44px}
+#lib.is-col-view .lib-top-right{margin-right:0;gap:12px}
+#lib.is-col-view .lib-title{
+  position:absolute;
+  left:72px;
+  right:72px;
+  top:var(--sat);
+  height:44px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  text-align:center;
+  font:700 18.5px/1.15 "New York",ui-serif,Georgia,serif;
+  letter-spacing:-0.015em;
+  color:#000000;
+  opacity:1;
+  transform:translate3d(0,0,0);
+  pointer-events:auto;
+  cursor:pointer;
+  transition:opacity 180ms ease,transform 260ms var(--ease-fluid);
+}
+html[data-ui="dark"] #lib.is-col-view .lib-title{color:#F5F5F7}
+#lib.is-col-view.is-col-expanded .lib-title{
+  opacity:0;
+  transform:translate3d(0,8px,0);
+  pointer-events:none;
+}
+.lib-col-large-title{
+  display:none;
+  margin:0;
+  padding:0;
+  font:700 35px/1.08 "New York",ui-serif,Georgia,serif;
+  letter-spacing:-0.015em;
+  color:#000000;
+  max-height:0;
+  opacity:0;
+  overflow:hidden;
+  transform:translate3d(0,-10px,0);
+  transition:max-height 260ms var(--ease-fluid),opacity 200ms ease,margin-top 260ms var(--ease-fluid),margin-bottom 260ms var(--ease-fluid),transform 260ms var(--ease-fluid);
+}
+html[data-ui="dark"] .lib-col-large-title{color:#F5F5F7}
+#lib.is-col-view .lib-col-large-title{display:block;margin-left:2px}
+#lib.is-col-view.is-col-expanded .lib-col-large-title{
+  max-height:56px;
+  opacity:1;
+  margin-top:4px;
+  margin-bottom:39px;
+  transform:translate3d(0,0,0);
+}
+#lib.is-col-view #libView{
+  padding-top:30px;
+  transition:padding-top 260ms var(--ease-fluid);
+}
+#lib.is-col-view.is-col-expanded #libView{padding-top:0}
+/* Layout editorial de Quero Ler */
+#grid.want-view{display:flex;flex-direction:column;gap:0;align-items:stretch}
+.want-row{
+  position:relative;
+  display:flex;
+  align-items:center;
+  gap:25px;
+  padding:35px 0 36px 2px;
+}
+.want-row:first-child{padding-top:0}
+.want-row::after{
+  content:"";
+  position:absolute;
+  left:2px;
+  right:0;
+  bottom:0;
+  height:0.5px;
+  background:rgba(0,0,0,0.09);
+  pointer-events:none;
+}
+html[data-ui="dark"] .want-row::after{background:rgba(255,255,255,0.14)}
+.want-row:last-child::after{display:none}
+.want-cover-btn{
+  position:relative;
+  flex:none;
+  width:126px;
+  aspect-ratio:2/3;
+  border-radius:3px;
+  text-align:left;
+  touch-action:manipulation;
+  -webkit-tap-highlight-color:transparent;
+  transition:transform 220ms var(--ease-fluid);
+}
+.want-cover-btn:active{transform:scale(0.965);transition-duration:100ms}
+.want-cover-btn .cover-wrap{
+  width:126px;
+  height:189px;
+  border-radius:3px;
+  box-shadow:0 8px 22px rgba(0,0,0,0.18),0 2px 6px rgba(0,0,0,0.10);
+}
+html[data-ui="dark"] .want-cover-btn .cover-wrap{
+  box-shadow:0 10px 24px rgba(0,0,0,0.38),0 2px 6px rgba(0,0,0,0.22);
+}
+.want-cover-btn .cover{width:126px;height:189px;object-fit:cover;border-radius:3px}
+.want-info{
+  flex:1;
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  justify-content:center;
+}
+.want-title{
+  font:700 20px/1.2 "New York",ui-serif,Georgia,serif;
+  letter-spacing:-0.015em;
+  color:#000000;
+  text-align:left;
+  margin:0;
+  padding:0;
+  display:-webkit-box;
+  -webkit-line-clamp:2;
+  -webkit-box-orient:vertical;
+  overflow:hidden;
+  max-width:100%;
+  touch-action:manipulation;
+}
+html[data-ui="dark"] .want-title{color:#F5F5F7}
+.want-author{
+  font:400 15px/1.25 -apple-system,system-ui,sans-serif;
+  color:#000000;
+  margin:5px 0 0;
+  max-width:100%;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+html[data-ui="dark"] .want-author{color:rgba(245,245,247,0.88)}
+.want-actions{
+  display:flex;
+  align-items:center;
+  gap:0;
+  margin-top:10px;
+}
+.want-read-btn{
+  height:32px;
+  min-width:70px;
+  padding:0 18px;
+  border-radius:999px;
+  background:#000000;
+  color:#FFFFFF;
+  font:700 14.5px/1 -apple-system,system-ui,sans-serif;
+  letter-spacing:0.01em;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  touch-action:manipulation;
+  transition:transform 160ms var(--ease-fluid),opacity 160ms ease;
+}
+html[data-ui="dark"] .want-read-btn{background:#FFFFFF;color:#000000}
+.want-read-btn:active{transform:scale(0.95);opacity:.86}
+.want-more{
+  width:32px;
+  height:32px;
+  margin-left:9px;
+  border-radius:999px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  color:#868686;
+  flex:none;
+  touch-action:manipulation;
+}
+html[data-ui="dark"] .want-more{color:rgba(235,235,245,0.6)}
+.want-more:active,.want-more.is-touching{background:var(--ui-surface)}
+.want-cloud{margin-left:8px;color:#8E8E93;opacity:1;width:19px;height:14px}
+html[data-ui="dark"] .want-cloud{color:rgba(235,235,245,0.58)}
+/* Timeline editorial de Concluídos */
+#lib.is-col-view.is-done-view #libView{padding-top:17px}
+#lib.is-col-view.is-done-view.is-col-expanded #libView{padding-top:0}
+#grid.done-view{
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  gap:0;
+  align-items:stretch;
+  margin-left:-32px;
+  margin-right:-16px;
+}
+.done-row{
+  position:relative;
+  padding-bottom:64px;
+}
+.done-row:last-child{padding-bottom:28px}
+.done-row::before{
+  content:"";
+  position:absolute;
+  left:63px;
+  top:0;
+  bottom:0;
+  width:1.5px;
+  background:#C7C7C9;
+  pointer-events:none;
+}
+html[data-ui="dark"] .done-row::before{background:rgba(255,255,255,0.22)}
+.done-row:first-child::before{top:61px}
+.done-row:last-child::before{
+  bottom:-140px;
+  background:linear-gradient(180deg,#C7C7C9 0%,#C7C7C9 65%,rgba(199,199,201,0) 100%);
+}
+html[data-ui="dark"] .done-row:last-child::before{
+  background:linear-gradient(180deg,rgba(255,255,255,0.22) 0%,rgba(255,255,255,0.22) 65%,rgba(255,255,255,0) 100%);
+}
+.done-date{
+  position:absolute;
+  left:0;
+  top:61px;
+  width:53px;
+  transform:translateY(-50%);
+  text-align:right;
+  font:500 10.5px/1.2 -apple-system,system-ui,sans-serif;
+  letter-spacing:-0.01em;
+  color:#898989;
+  pointer-events:none;
+  display:flex;
+  flex-direction:column;
+  align-items:flex-end;
+  gap:1px;
+  white-space:nowrap;
+}
+html[data-ui="dark"] .done-date{color:rgba(235,235,245,0.58)}
+.done-date-yr{font-weight:400;opacity:.92}
+.done-dot{
+  position:absolute;
+  left:59px;
+  top:61px;
+  width:10px;
+  height:10px;
+  border-radius:999px;
+  transform:translateY(-50%);
+  background:#C3C3C5;
+  z-index:2;
+  pointer-events:none;
+}
+html[data-ui="dark"] .done-dot{background:#636366}
+.done-row.is-prev-year .done-dot{
+  background:#FFFFFF;
+  border:2px solid #C2C2C4;
+}
+html[data-ui="dark"] .done-row.is-prev-year .done-dot{
+  background:#0B0B0D;
+  border-color:#636366;
+}
+.done-body{
+  margin-left:88px;
+  padding-right:16px;
+  display:flex;
+  align-items:center;
+  gap:15px;
+}
+.done-row.is-stacked .done-body{
+  flex-direction:column;
+  align-items:flex-start;
+  gap:11px;
+}
+.done-cover-btn{
+  position:relative;
+  flex:none;
+  width:82px;
+  height:122px;
+  border-radius:3px;
+  text-align:left;
+  touch-action:manipulation;
+  -webkit-tap-highlight-color:transparent;
+  transition:transform 220ms var(--ease-fluid);
+}
+.done-cover-btn:active{transform:scale(0.96);transition-duration:100ms}
+.done-cover-btn .cover-wrap{
+  width:82px;
+  height:122px;
+  border-radius:3px;
+  box-shadow:0 6px 16px rgba(0,0,0,0.16),0 1px 4px rgba(0,0,0,0.08);
+}
+html[data-ui="dark"] .done-cover-btn .cover-wrap{
+  box-shadow:0 8px 18px rgba(0,0,0,0.38),0 2px 5px rgba(0,0,0,0.22);
+}
+.done-cover-btn .cover{width:82px;height:122px;object-fit:cover;border-radius:3px}
+.done-info{
+  flex:1;
+  min-width:0;
+  width:100%;
+  display:flex;
+  flex-direction:column;
+  align-items:flex-start;
+  justify-content:center;
+}
+.done-title{
+  font:700 19px/1.2 "New York",ui-serif,Georgia,serif;
+  letter-spacing:-0.015em;
+  color:#000000;
+  text-align:left;
+  margin:0;
+  padding:0;
+  max-width:100%;
+  touch-action:manipulation;
+}
+html[data-ui="dark"] .done-title{color:#F5F5F7}
+.done-author{
+  font:400 14.5px/1.25 -apple-system,system-ui,sans-serif;
+  color:#000000;
+  margin:5px 0 0;
+  max-width:100%;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
+}
+html[data-ui="dark"] .done-author{color:rgba(245,245,247,0.88)}
+.done-actions{
+  display:flex;
+  align-items:center;
+  gap:0;
+  margin-top:9px;
+}
+.done-pill{
+  height:32px;
+  padding:0 20px;
+  border-radius:999px;
+  background:#000000;
+  color:#FFFFFF;
+  font:700 13.5px/1 -apple-system,system-ui,sans-serif;
+  letter-spacing:0.01em;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  touch-action:manipulation;
+  transition:transform 160ms var(--ease-fluid),opacity 160ms ease;
+}
+html[data-ui="dark"] .done-pill{background:#FFFFFF;color:#000000}
+.done-pill:active{transform:scale(0.95);opacity:.86}
+.done-more{
+  width:24px;
+  height:28px;
+  margin-left:-4px;
+  border-radius:999px;
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  color:#868686;
+  flex:none;
+  touch-action:manipulation;
+}
+.done-pill + .done-more{margin-left:8px;width:30px}
+html[data-ui="dark"] .done-more{color:rgba(235,235,245,0.6)}
+.done-more:active,.done-more.is-touching{background:var(--ui-surface)}
+.done-cloud{margin-left:8px;color:#8E8E93;opacity:1;width:19px;height:14px}
+html[data-ui="dark"] .done-cloud{color:rgba(235,235,245,0.58)}
+/* Livros agrupados por autor (modos Grade e Lista) */
+#lib.is-col-view.is-books-view #libView{padding-top:10px}
+#lib.is-col-view.is-books-view.is-col-expanded #libView{padding-top:0}
+#grid.books-grid-view,#grid.books-list-view{
+  display:flex;
+  flex-direction:column;
+  gap:0;
+  align-items:stretch;
+}
+.books-group{
+  position:relative;
+  display:flex;
+  flex-direction:column;
+  padding-top:17px;
+  padding-bottom:22px;
+  border-bottom:0.5px solid rgba(0,0,0,0.10);
+}
+html[data-ui="dark"] .books-group{border-bottom-color:rgba(255,255,255,0.14)}
+.books-group:first-child{padding-top:0}
+.books-group:last-child{border-bottom:0;padding-bottom:8px}
+.books-group-hdr{
+  font:700 13px/1.2 -apple-system,system-ui,sans-serif;
+  letter-spacing:0.03em;
+  text-transform:uppercase;
+  color:#000000;
+  margin:0 0 14px 1px;
+  -webkit-user-select:none;
+  user-select:none;
+}
+html[data-ui="dark"] .books-group-hdr{color:#F5F5F7}
+#grid.books-list-view .books-group{padding-bottom:0}
+#grid.books-list-view .books-group-hdr{margin-bottom:2px}
+.books-group-grid{
+  display:grid;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:28px 24px;
+  align-items:end;
+}
+@media(min-width:680px){
+  .books-group-grid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:28px 22px}
+}
+#grid.books-list-view .list-row{
+  --cover-w:53px;
+  --gap:13px;
+  padding:12px 0 22px;
+}
+#grid.books-list-view .list-row::after{
+  left:0;
+  right:0;
+  background:rgba(0,0,0,0.09);
+}
+html[data-ui="dark"] #grid.books-list-view .list-row::after{background:rgba(255,255,255,0.14)}
+#grid.books-list-view .list-row:last-child::after{display:none}
+#grid.books-list-view .list-info strong{
+  font-size:16.5px;
+  font-weight:600;
+  line-height:1.22;
+  color:#000000;
+  white-space:normal;
+  display:-webkit-box;
+  -webkit-line-clamp:2;
+  -webkit-box-orient:vertical;
+  overflow:hidden;
+}
+html[data-ui="dark"] #grid.books-list-view .list-info strong{color:#F5F5F7}
+#grid.books-list-view .list-info .list-author{
+  font-size:14.5px;
+  color:#888888;
+  margin-top:2px;
+}
+html[data-ui="dark"] #grid.books-list-view .list-info .list-author{color:rgba(235,235,245,0.58)}
+#grid.books-list-view .list-info .list-prog{
+  font-size:14.5px;
+  color:#888888;
+  margin-top:4px;
+}
+html[data-ui="dark"] #grid.books-list-view .list-info .list-prog{color:rgba(235,235,245,0.58)}
+.books-novo-pill{
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  align-self:flex-start;
+  height:18px;
+  min-width:51px;
+  padding:0 10px;
+  margin-top:5px;
+  border-radius:999px;
+  background:#003E8C;
+  color:#FFFFFF;
+  font:700 10.5px/1 -apple-system,system-ui,sans-serif;
+  letter-spacing:0.04em;
+  text-transform:uppercase;
+}
+html[data-ui="dark"] .books-novo-pill{background:#0A5DC2;color:#FFFFFF}
 .lib-sel-bar{
   display:flex;align-items:center;justify-content:space-between;gap:10px;
   padding:10px 14px;border-radius:16px;background:var(--ui-card);margin-bottom:16px;
@@ -558,10 +1016,10 @@ html[data-ui="dark"] .book-meta{color:rgba(245,245,247,0.58)}
   display:inline-flex;align-items:center;justify-content:flex-end;
   color:rgba(17,17,17,0.50);opacity:1;flex:none;
 }
-html[data-ui="dark"] .book-more{color:rgba(245,245,247,0.65)}
+html[data-ui="dark"] .book-more{color:rgba(245,245,247,0.56)}
 .book-more.is-touching{background:var(--ui-surface)}
 .list-row .book-more{width:30px;justify-content:flex-end;color:rgba(17,17,17,0.62);margin-right:0}
-html[data-ui="dark"] .list-row .book-more{color:rgba(245,245,247,0.65)}
+html[data-ui="dark"] .list-row .book-more{color:rgba(245,245,247,0.56)}
 .list-row{
   --cover-w:54px;--gap:14px;
   position:relative;
@@ -763,11 +1221,14 @@ html[data-ui="dark"] .home-prog{background:rgba(255,255,255,0.16)}
   transition:transform 300ms var(--ease-settle),opacity 220ms var(--ease-settle);
 }
 html[data-ui="dark"] #tabbar{
-  background-color:var(--glass-bg)!important;
-  background-image:var(--glass-sheen)!important;
-  -webkit-backdrop-filter:var(--glass-blur)!important;
-  backdrop-filter:var(--glass-blur)!important;
-  box-shadow:var(--glass-shadow)!important;
+  background-color:rgba(18,18,20,0.52)!important;
+  background-image:linear-gradient(180deg,rgba(255,255,255,0.06) 0%,rgba(255,255,255,0.01) 50%,rgba(255,255,255,0.04) 100%)!important;
+  -webkit-backdrop-filter:blur(22px) saturate(175%) brightness(0.82)!important;
+  backdrop-filter:blur(22px) saturate(175%) brightness(0.82)!important;
+  box-shadow:0 12px 32px rgba(0,0,0,0.56),0 0 0 0.5px rgba(255,255,255,0.10),inset 0 0.75px 0.5px rgba(255,255,255,0.18),inset 0 -0.75px 0.5px rgba(255,255,255,0.10)!important;
+}
+html[data-ui="dark"] #tabbar::before{
+  background:linear-gradient(180deg,rgba(255,255,255,0.20) 0%,rgba(255,255,255,0.04) 50%,rgba(255,255,255,0.14) 100%);
 }
 body.kb-open #tabbar,body.search-active #tabbar{
   transform:translate3d(-50%,120%,0);
@@ -785,8 +1246,8 @@ body.kb-open #tabbar,body.search-active #tabbar{
   transition:transform 340ms var(--ease-fluid),background-color 160ms ease,box-shadow 160ms ease;
 }
 html[data-ui="dark"] .tab-lens{
-  background:rgba(255,255,255,0.14);
-  box-shadow:inset 0 1px 0.5px rgba(255,255,255,0.36),inset 0 -1px 0.5px rgba(255,255,255,0.14);
+  background:rgba(255,255,255,0.10);
+  box-shadow:none;
 }
 #tabbar.is-dragging .tab-lens{
   z-index:2;
@@ -2439,7 +2900,8 @@ html[data-ui="dark"] .acc-pill.warn{color:#FFB340}
 .acc-pill.err{background:rgba(255,69,58,0.16);color:#D70015}
 html[data-ui="dark"] .acc-pill.err{color:#FF6961}
 .acc-email{font-size:16.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.cloud-ico{display:inline-flex;align-items:center;justify-content:center;color:var(--ui-muted);flex:none;opacity:.85}
+.cloud-ico{display:inline-flex;align-items:center;justify-content:center;color:#8E8E93;flex:none;opacity:1;width:19px;height:14px}
+html[data-ui="dark"] .cloud-ico{color:rgba(235,235,245,0.58)}
 .meta-right{display:inline-flex;align-items:center;gap:4px;flex:none}
 .col-del-circle{width:24px;height:24px;border-radius:999px;background:#FF453A;color:#FFFFFF;display:inline-flex;align-items:center;justify-content:center;flex:none;margin-right:2px}
 .col-group{margin:6px 16px 16px;border-radius:20px;background:var(--sheet-card-bg);overflow:hidden}
@@ -3799,6 +4261,7 @@ html[data-ui="dark"] #wbar{background:rgba(32,32,36,.74)!important;border-color:
     <p id="homeEmpty" hidden>Toque em + para adicionar um EPUB.</p>
   </div>
   <div id="libView" class="lib-tab-panel">
+    <h2 id="libColLargeTitle" class="lib-col-large-title" aria-hidden="true"></h2>
     <p id="empty">Toque em + para adicionar um EPUB.</p>
     <div id="grid"></div>
   </div>
@@ -5449,7 +5912,7 @@ const isScrolling = () => prefs.turn === 'scroll'
 // SVG helpers (ícones limpos, zero dependência externa)
 // =========================================================
 const iconCheck = () => `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>`
-const iconCloudDownload = () => `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12v8m0 0-3-3m3 3 3-3"/><path d="M20.4 15.9A5 5 0 0 0 18 7h-1.3A8 8 0 1 0 4 15.2"/></svg>`
+const iconCloudDownload = () => `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.8 18.2h10.8a3.85 3.85 0 0 0 .5-7.67A5.6 5.6 0 0 0 7.45 9.1a4.25 4.25 0 0 0-.65 9.1Z"/></svg>`
 const iconShare = () => `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>`
 const iconWant = () => `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>`
 const iconFolder = () => `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>`
@@ -6075,6 +6538,16 @@ function formatMonthYear(ts) {
   }
 }
 
+const DONE_MONTHS_SHORT = ['jan.', 'fev.', 'mar.', 'abr.', 'mai.', 'jun.', 'jul.', 'ago.', 'set.', 'out.', 'nov.', 'dez.']
+function formatDoneDate(ts) {
+  const d = new Date(ts || Date.now())
+  const nowY = new Date().getFullYear()
+  const y = d.getFullYear()
+  const day = d.getDate()
+  const mon = DONE_MONTHS_SHORT[d.getMonth()] || ''
+  return { dayMonth: `${day} de ${mon}`, year: y, isPrevYear: y !== nowY }
+}
+
 function sortedBooks(books) {
   const arr = [...books]
   if (prefs.sort === 'title') arr.sort((a, b) => (a.title || '').localeCompare(b.title || '', 'pt-BR'))
@@ -6177,13 +6650,17 @@ function renderBookCard(b) {
   return card
 }
 
-function renderBookRow(b, showAuthor = true) {
+function renderBookRow(b, showAuthor = true, showNewPill = false) {
   const row = el('div', { className: 'list-row' })
   const toggleRow = () => {
     if (selectedIds.has(b.id)) selectedIds.delete(b.id)
     else selectedIds.add(b.id)
     renderLibrary(false)
   }
+  const isUnread = !b.done && (b.fraction || 0) < 0.01
+  const progNode = (showNewPill && isUnread)
+    ? el('span', { className: 'books-novo-pill', textContent: 'NOVO' })
+    : el('span', { className: 'list-prog', textContent: bookStatusText(b) })
   const btn = el('button', {
     type: 'button',
     style: 'display:flex;align-items:center;gap:14px;flex:1;min-width:0',
@@ -6194,7 +6671,7 @@ function renderBookRow(b, showAuthor = true) {
   }, makeCoverNode(b), el('div', { className: 'list-info' },
     el('strong', { textContent: b.title || 'Sem título' }),
     ...(showAuthor ? [el('span', { className: 'list-author', textContent: b.author || 'Sem autoria' })] : []),
-    el('span', { className: 'list-prog', textContent: bookStatusText(b) }),
+    progNode,
   ))
   const moreBtn = el('button', {
     className: 'book-more',
@@ -6214,6 +6691,124 @@ function renderBookRow(b, showAuthor = true) {
     row.prepend(badge)
   }
   return row
+}
+
+function renderWantRow(b) {
+  const row = el('div', { className: 'want-row' })
+  const toggleRow = () => {
+    if (selectedIds.has(b.id)) selectedIds.delete(b.id)
+    else selectedIds.add(b.id)
+    renderLibrary(false)
+  }
+  const coverBtn = el('button', {
+    type: 'button',
+    className: 'want-cover-btn',
+    ariaLabel: `Abrir ${b.title || 'livro'}`,
+    onclick: () => selecting ? toggleRow() : openBook(b),
+  }, makeCoverNode(b))
+  if (selecting) {
+    const badge = el('span', { className: 'sel-badge' + (selectedIds.has(b.id) ? ' on' : '') })
+    if (selectedIds.has(b.id)) badge.innerHTML = iconCheck()
+    coverBtn.append(badge)
+  }
+  const titleBtn = el('button', {
+    type: 'button',
+    className: 'want-title',
+    textContent: b.title || 'Sem título',
+    onclick: () => selecting ? toggleRow() : openBook(b),
+  })
+  const authorEl = el('p', {
+    className: 'want-author',
+    textContent: b.author || 'Sem autoria',
+  })
+  const readBtn = el('button', {
+    type: 'button',
+    className: 'want-read-btn',
+    textContent: 'LER',
+    onclick: () => selecting ? toggleRow() : openBook(b),
+  })
+  const moreBtn = el('button', {
+    className: 'want-more',
+    type: 'button',
+    ariaLabel: `Opções de ${b.title || 'livro'}`,
+    onclick: e => { e.stopPropagation(); openBookPopover(b, e.currentTarget) },
+  })
+  moreBtn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="3.5" cy="12" r="2.6"/><circle cx="12" cy="12" r="2.6"/><circle cx="20.5" cy="12" r="2.6"/></svg>`
+  const cloudNode = b.cloudOnly ? (() => { const s = el('span', { className: 'cloud-ico want-cloud', ariaLabel: 'Disponível na nuvem' }); s.innerHTML = iconCloudDownload(); return s })() : null
+  const actions = el('div', { className: 'want-actions' }, readBtn, moreBtn, ...(cloudNode ? [cloudNode] : []))
+  const info = el('div', { className: 'want-info' }, titleBtn, authorEl, actions)
+  row.append(coverBtn, info)
+  return row
+}
+
+function renderDoneRow(b) {
+  const titleStr = b.title || 'Sem título'
+  const isStacked = titleStr.length > 44
+  const dInfo = formatDoneDate(b.doneAt || b.opened || Date.now())
+  const row = el('div', { className: 'done-row' + (isStacked ? ' is-stacked' : '') + (dInfo.isPrevYear ? ' is-prev-year' : '') })
+  const toggleRow = () => {
+    if (selectedIds.has(b.id)) selectedIds.delete(b.id)
+    else selectedIds.add(b.id)
+    renderLibrary(false)
+  }
+  const dateEl = el('div', { className: 'done-date', ariaHidden: 'true' },
+    ...(dInfo.isPrevYear ? [el('span', { className: 'done-date-yr', textContent: String(dInfo.year) })] : []),
+    el('span', { textContent: dInfo.dayMonth }),
+  )
+  const dotEl = el('span', { className: 'done-dot', ariaHidden: 'true' })
+  const coverBtn = el('button', {
+    type: 'button',
+    className: 'done-cover-btn',
+    ariaLabel: `Abrir ${titleStr}`,
+    onclick: () => selecting ? toggleRow() : openBook(b),
+  }, makeCoverNode(b))
+  if (selecting) {
+    const badge = el('span', { className: 'sel-badge' + (selectedIds.has(b.id) ? ' on' : '') })
+    if (selectedIds.has(b.id)) badge.innerHTML = iconCheck()
+    coverBtn.append(badge)
+  }
+  const titleBtn = el('button', {
+    type: 'button',
+    className: 'done-title',
+    textContent: titleStr,
+    onclick: () => selecting ? toggleRow() : openBook(b),
+  })
+  const authorEl = el('p', {
+    className: 'done-author',
+    textContent: b.author || 'Sem autoria',
+  })
+  const moreBtn = el('button', {
+    className: 'done-more',
+    type: 'button',
+    ariaLabel: `Opções de ${titleStr}`,
+    onclick: e => { e.stopPropagation(); openBookPopover(b, e.currentTarget) },
+  })
+  moreBtn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="3.5" cy="12" r="2.6"/><circle cx="12" cy="12" r="2.6"/><circle cx="20.5" cy="12" r="2.6"/></svg>`
+  let actions
+  if (b.cloudOnly) {
+    const cloudNode = el('span', { className: 'cloud-ico done-cloud', ariaLabel: 'Disponível na nuvem' })
+    cloudNode.innerHTML = iconCloudDownload()
+    actions = el('div', { className: 'done-actions' }, moreBtn, cloudNode)
+  } else {
+    const pillBtn = el('button', {
+      type: 'button',
+      className: 'done-pill',
+      textContent: 'CONCLUÍDO',
+      onclick: () => selecting ? toggleRow() : openBook(b),
+    })
+    actions = el('div', { className: 'done-actions' }, pillBtn, moreBtn)
+  }
+  const info = el('div', { className: 'done-info' }, titleBtn, authorEl, actions)
+  const body = el('div', { className: 'done-body' }, coverBtn, info)
+  row.append(dateEl, dotEl, body)
+  return row
+}
+
+let colLargeExpanded = false
+function setColLargeExpanded(expanded) {
+  colLargeExpanded = !!expanded
+  const libEl = $('#lib')
+  if (libEl) libEl.classList.toggle('is-col-expanded', colLargeExpanded && libEl.classList.contains('is-col-view'))
 }
 
 function filterLabel() {
@@ -6318,6 +6913,8 @@ function renderHomeView(books) {
     onclick: () => {
       libFilter = 'want'
       libTab = 'lib'
+      setColLargeExpanded(false)
+      window.scrollTo(0, 0)
       renderLibrary(false)
       playLibPushIn()
     },
@@ -6346,7 +6943,7 @@ function syncSelectionChrome() {
   colBtn.hidden = isSel || libTab !== 'lib' || showBack
   $('#libBackBtn').hidden = !showBack
   $('#libSelAllBtn').hidden = !isSel
-  $('#add').hidden = isSel || libTab !== 'lib'
+  $('#add').hidden = isSel || libTab !== 'lib' || libFilter !== 'all'
   $('#libMenuBtn').hidden = isSel || libTab === 'search'
   $('#libSelExitBtn').hidden = !isSel
   $('#tabbar').hidden = isSel || document.body.classList.contains('reading')
@@ -6364,7 +6961,7 @@ let lastSearchSig = null
 function libBooksSignature(books) {
   return books.map(b => [
     b.id, b.title || '', JSON.stringify(b.author || ''),
-    Math.round((b.fraction || 0) * 1000), b.done ? 1 : 0, b.wantToRead ? 1 : 0,
+    Math.round((b.fraction || 0) * 1000), b.done ? 1 : 0, b.doneAt || 0, b.wantToRead ? 1 : 0,
     (b.collections || []).join('\x1f'), b.opened || 0, b.cloudOnly ? 1 : 0, b.cover ? (b.cover.size || 1) : 0,
   ].join('\x1e')).join('\x1d')
 }
@@ -6382,7 +6979,11 @@ function renderLibPanelDom(books, booksSig, isSel, selKey) {
   const sig = `${booksSig}|${libFilter}|${prefs.view}|${isSel ? 1 : 0}|${selKey}`
   if (lastLibSig !== sig) {
     lastLibSig = sig
-    grid.classList.toggle('list-view', prefs.view === 'list' || libFilter === 'books')
+    grid.classList.toggle('want-view', libFilter === 'want')
+    grid.classList.toggle('done-view', libFilter === 'done')
+    grid.classList.toggle('books-grid-view', libFilter === 'books' && prefs.view !== 'list')
+    grid.classList.toggle('books-list-view', libFilter === 'books' && prefs.view === 'list')
+    grid.classList.toggle('list-view', prefs.view === 'list' && libFilter !== 'want' && libFilter !== 'done' && libFilter !== 'books')
     emptyEl.hidden = !!filtered.length
     if (!filtered.length) {
       if (libFilter === 'want') emptyEl.textContent = 'Nenhum livro em Quero Ler.'
@@ -6401,25 +7002,22 @@ function renderLibPanelDom(books, booksSig, isSel, selKey) {
         if (!groups.has(key)) groups.set(key, [])
         groups.get(key).push(b)
       }
+      const isListMode = prefs.view === 'list'
       const nodes = []
       for (const [label, items] of groups) {
-        nodes.push(el('div', { className: 'group-hdr', textContent: label }))
-        nodes.push(...items.map(b => renderBookRow(b, false)))
+        const hdr = el('div', { className: 'books-group-hdr', textContent: label })
+        if (isListMode) {
+          nodes.push(el('div', { className: 'books-group' }, hdr, ...items.map(b => renderBookRow(b, true, true))))
+        } else {
+          nodes.push(el('div', { className: 'books-group' }, hdr, el('div', { className: 'books-group-grid' }, ...items.map(renderBookCard))))
+        }
       }
       grid.replaceChildren(...nodes)
     } else if (libFilter === 'done') {
-      const groups = new Map()
-      for (const b of filtered) {
-        const key = formatMonthYear(b.doneAt || b.opened || Date.now())
-        if (!groups.has(key)) groups.set(key, [])
-        groups.get(key).push(b)
-      }
-      const nodes = []
-      for (const [label, items] of groups) {
-        nodes.push(el('div', { className: 'group-hdr', textContent: label }))
-        nodes.push(...items.map(prefs.view === 'list' ? (b => renderBookRow(b)) : renderBookCard))
-      }
-      grid.replaceChildren(...nodes)
+      const sortedDone = [...filtered].sort((a, b) => Number(b.doneAt || b.opened || 0) - Number(a.doneAt || a.opened || 0))
+      grid.replaceChildren(...sortedDone.map(renderDoneRow))
+    } else if (libFilter === 'want') {
+      grid.replaceChildren(...filtered.map(renderWantRow))
     } else {
       grid.replaceChildren(...filtered.map(prefs.view === 'list' ? (b => renderBookRow(b)) : renderBookCard))
     }
@@ -6470,6 +7068,12 @@ function renderLibraryDom(books) {
   lv.hidden = libTab !== 'lib'
   sv.hidden = libTab !== 'search'
 
+  const isColView = libTab === 'lib' && libFilter !== 'all' && !isSel
+  $('#lib').classList.toggle('is-col-view', isColView)
+  $('#lib').classList.toggle('is-done-view', isColView && libFilter === 'done')
+  $('#lib').classList.toggle('is-books-view', isColView && libFilter === 'books')
+  if (!isColView) setColLargeExpanded(false)
+
   if (libTab === 'home') {
     titleEl.textContent = 'Início'
     subEl.hidden = true
@@ -6486,11 +7090,14 @@ function renderLibraryDom(books) {
     titleEl.textContent = 'Buscar'
     filtered = renderSearchPanelDom(books, booksSig, isSel, selKey)
   } else {
-    if (libFilter === 'books') titleEl.textContent = 'Livros'
-    else if (libFilter === 'want') titleEl.textContent = 'Quero Ler'
-    else if (libFilter === 'done') titleEl.textContent = 'Concluídos'
-    else if (libFilter.startsWith('col:')) titleEl.textContent = libFilter.slice(4)
-    else titleEl.textContent = 'Biblioteca'
+    let colTitle = 'Biblioteca'
+    if (libFilter === 'books') colTitle = 'Livros'
+    else if (libFilter === 'want') colTitle = 'Quero Ler'
+    else if (libFilter === 'done') colTitle = 'Concluídos'
+    else if (libFilter.startsWith('col:')) colTitle = libFilter.slice(4)
+    titleEl.textContent = colTitle
+    const ltEl = $('#libColLargeTitle')
+    if (ltEl) ltEl.textContent = colTitle
     filtered = renderLibPanelDom(books, booksSig, isSel, selKey)
   }
   libFilteredCache = filtered
@@ -6735,6 +7342,8 @@ function makeColRow(label, filterKey, iconHtml, isCustom = false, customName = '
       const changed = libFilter !== filterKey
       libFilter = filterKey
       libTab = 'lib'
+      setColLargeExpanded(false)
+      window.scrollTo(0, 0)
       closeSolid('#collectionsSheet')
       renderLibrary(false)
       if (changed) playLibPushIn()
@@ -7064,9 +7673,36 @@ $('#collectionsBtn').onclick = () => openCollectionsSheet()
 $('#libBackBtn').onclick = () => {
   libFilter = 'all'
   libTab = 'lib'
+  setColLargeExpanded(false)
+  window.scrollTo(0, 0)
   renderLibrary(false)
   playLibPushIn()
 }
+// Cabeçalho de coleção: compacto por padrão e expande grande ao puxar para o topo
+let colPullY0 = null
+const libMainEl = $('#lib')
+libMainEl.addEventListener('touchstart', e => {
+  if (!libMainEl.classList.contains('is-col-view') || window.scrollY > 2 || e.touches.length !== 1) { colPullY0 = null; return }
+  colPullY0 = e.touches[0].clientY
+}, { passive: true })
+libMainEl.addEventListener('touchmove', e => {
+  if (colPullY0 === null || !libMainEl.classList.contains('is-col-view')) return
+  const dy = e.touches[0].clientY - colPullY0
+  if (window.scrollY <= 2 && dy > 26 && !colLargeExpanded) { setColLargeExpanded(true); colPullY0 = e.touches[0].clientY }
+  else if (dy < -14 && colLargeExpanded) { setColLargeExpanded(false); colPullY0 = e.touches[0].clientY }
+}, { passive: true })
+libMainEl.addEventListener('touchend', () => { colPullY0 = null }, { passive: true })
+libMainEl.addEventListener('wheel', e => {
+  if (!libMainEl.classList.contains('is-col-view')) return
+  if (window.scrollY <= 2 && e.deltaY < -8 && !colLargeExpanded) setColLargeExpanded(true)
+  else if (e.deltaY > 8 && colLargeExpanded) setColLargeExpanded(false)
+}, { passive: true })
+window.addEventListener('scroll', () => {
+  if (colLargeExpanded && window.scrollY > 10 && libMainEl.classList.contains('is-col-view')) setColLargeExpanded(false)
+}, { passive: true })
+$('#libTitle').addEventListener('click', () => {
+  if (libMainEl.classList.contains('is-col-view') && window.scrollY <= 2) setColLargeExpanded(!colLargeExpanded)
+})
 $('#libMenuBtn').onclick = e => openLibMenuPopover(e.currentTarget)
 $('#add').onclick = () => $('#file').click()
 // Tab bar Liquid Glass: lente arrastável + efeito lupa + sync único + kb-open
@@ -7543,7 +8179,7 @@ function getColMetrics() {
   const useTwo = sp.cols === '2' || (sp.cols === 'auto' && textW >= 680)
   const colGap = useTwo ? (W < 520 ? 24 : 36) : 2 * marginX
   const colWidth = useTwo ? Math.max(120, Math.floor((textW - colGap) / 2)) : textW
-  const shift = useTwo ? 2 * (colWidth + colGap) : textW + 2 * marginX
+  const shift = useTwo ? textW + colGap : textW + 2 * marginX
   return { useTwo, colGap, colWidth, shift }
 }
 
@@ -7552,7 +8188,7 @@ function buildChapterCss(isScrollMode = false) {
   const { useTwo, colGap, colWidth } = getColMetrics()
   const hostRule = isScrollMode
     ? `:host{display:block!important;position:relative!important;color:${sp.pal.fg};width:100%;height:auto!important;max-height:none!important;overflow:visible!important;transform:none!important;clip-path:none!important}`
-    : `:host{display:block;color:${sp.pal.fg}}`
+    : `:host{display:block;color:${sp.pal.fg};clip-path:inset(-4px ${marginX}px -4px ${marginX}px);-webkit-clip-path:inset(-4px ${marginX}px -4px ${marginX}px)}`
   const flowRule = isScrollMode
     ? `.flow{position:relative!important;display:block!important;width:${textW}px;height:auto!important;max-height:none!important;margin:0 auto;padding:0 0 28px;column-count:auto!important;column-width:auto!important;column-gap:0!important;transform:none!important;clip-path:none!important;overflow:visible!important}`
     : `.flow{width:${textW}px;height:${hostH}px;margin:0 ${marginX}px;column-width:${colWidth}px;column-gap:${colGap}px;column-fill:auto;--h:${hostH}px}`
