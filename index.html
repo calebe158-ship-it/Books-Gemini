@@ -2488,6 +2488,14 @@ html[data-ui="dark"] .cust-switch{background:rgba(120,120,128,0.42)}
 .font-row:active{background-color:rgba(120,120,128,0.18);transition-duration:40ms}
 html[data-ui="dark"] .font-row:active{background-color:rgba(255,255,255,0.14)}
 .font-row:last-child{border-bottom:0}
+.font-sec-lbl{font-size:12px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;color:var(--ui-muted);padding:12px 28px 6px}
+.font-row-wrap{display:flex;align-items:center;border-bottom:.5px solid var(--ui-divider)}
+.font-row-wrap:last-child{border-bottom:0}
+.font-row-wrap .font-row{flex:1;border-bottom:0}
+.font-del-btn{width:42px;height:42px;margin-right:6px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;color:#FF453A;flex:none;touch-action:manipulation}
+.font-del-btn:active{background:var(--ui-surface)}
+.font-import-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:calc(100% - 32px);height:50px;margin:0 16px 24px;border-radius:20px;background:var(--sheet-card-bg);color:var(--ui-fg);font-size:16px;font-weight:600;touch-action:manipulation;transition:transform 220ms var(--ease-fluid),opacity 160ms ease}
+.font-import-btn:active{transform:scale(0.97);opacity:.82}
 
 /* Folha Coleções (Apple Books iOS 26: fundo sólido agrupado + cartões brancos) */
 #collectionsSheet{
@@ -4259,6 +4267,7 @@ html[data-ui="dark"] #wbar{background:rgba(32,32,36,.74)!important;border-color:
   </div>
   <input id="file" type="file" accept=".epub,application/epub+zip" multiple hidden>
   <input id="coverFile" type="file" accept="image/*" hidden>
+  <input id="fontFile" type="file" accept=".ttf,.otf,.woff,.woff2,font/ttf,font/otf,font/woff,font/woff2" hidden>
 </main>
 
 <nav id="tabbar" class="glass" role="tablist" aria-label="Navegação principal">
@@ -4789,10 +4798,16 @@ const hexToRgb = hex => {
 }
 
 const dbp = new Promise((ok, no) => {
-  const r = indexedDB.open('leitor', 1)
+  const r = indexedDB.open('leitor', 3)
   r.onupgradeneeded = () => {
     if (!r.result.objectStoreNames.contains('books')) {
       r.result.createObjectStore('books', { keyPath: 'id' })
+    }
+    if (!r.result.objectStoreNames.contains('fonts')) {
+      r.result.createObjectStore('fonts', { keyPath: 'id' })
+    }
+    if (!r.result.objectStoreNames.contains('trads')) {
+      r.result.createObjectStore('trads', { keyPath: 'key' })
     }
   }
   r.onsuccess = () => ok(r.result)
@@ -4805,6 +4820,89 @@ const db = async (mode, fn) => {
     t.oncomplete = () => ok(r?.result)
     t.onerror = t.onabort = () => no(t.error)
   })
+}
+const dbFonts = async (mode, fn) => {
+  const t = (await dbp).transaction('fonts', mode)
+  const r = fn(t.objectStore('fonts'))
+  return new Promise((ok, no) => {
+    t.oncomplete = () => ok(r?.result)
+    t.onerror = t.onabort = () => no(t.error)
+  })
+}
+const chapTradMem = new Map()
+const dbTrads = async (mode, fn) => {
+  const t = (await dbp).transaction('trads', mode)
+  const r = fn(t.objectStore('trads'))
+  return new Promise((ok, no) => {
+    t.oncomplete = () => ok(r?.result)
+    t.onerror = t.onabort = () => no(t.error)
+  })
+}
+const chapTradKey = (bookId, lang, ci) => `${bookId}|${lang}|${ci}`
+async function getChapTrad(bookId, lang, ci) {
+  if (!bookId) return null
+  const key = chapTradKey(bookId, lang, ci)
+  if (chapTradMem.has(key)) return chapTradMem.get(key)
+  const rec = await dbTrads('readonly', s => s.get(key)).catch(() => null)
+  if (rec) chapTradMem.set(key, rec)
+  return rec || null
+}
+async function putChapTrad(rec) {
+  if (!rec?.key) return
+  chapTradMem.set(rec.key, rec)
+  return dbTrads('readwrite', s => s.put(rec)).catch(() => {})
+}
+async function deleteBookTrads(bookId) {
+  const prefix = `${bookId}|`
+  for (const k of [...chapTradMem.keys()]) {
+    if (k.startsWith(prefix)) chapTradMem.delete(k)
+  }
+  const d = await dbp
+  return new Promise((ok, no) => {
+    const t = d.transaction('trads', 'readwrite')
+    const s = t.objectStore('trads')
+    const req = s.openCursor()
+    req.onsuccess = e => {
+      const cur = e.target.result
+      if (!cur) return
+      if (String(cur.key).startsWith(prefix)) cur.delete()
+      cur.continue()
+    }
+    t.oncomplete = () => ok()
+    t.onerror = t.onabort = () => no(t.error)
+  })
+}
+const saveFontLocal = async rec => {
+  const item = { ...rec }
+  if (item.data instanceof Blob) item.data = await item.data.arrayBuffer()
+  return dbFonts('readwrite', s => s.put(item))
+}
+const getFontLocal = id => dbFonts('readonly', s => s.get(id)).catch(() => null)
+const getAllFontsLocal = () => dbFonts('readonly', s => s.getAll()).catch(() => [])
+const deleteFontLocal = id => dbFonts('readwrite', s => s.delete(id)).catch(() => {})
+const loadedCustomFontIds = new Set()
+async function registerCustomFont(rec) {
+  if (!rec?.name || !rec?.data || loadedCustomFontIds.has(rec.id)) return false
+  const buf = rec.data instanceof Blob ? await rec.data.arrayBuffer() : rec.data
+  const face = new FontFace(rec.name, buf)
+  await face.load()
+  document.fonts.add(face)
+  loadedCustomFontIds.add(rec.id)
+  return true
+}
+async function loadSavedCustomFonts() {
+  const list = await getAllFontsLocal()
+  let any = false
+  for (const f of (Array.isArray(list) ? list : [])) {
+    try {
+      if (await registerCustomFont(f)) any = true
+    } catch (err) {
+      console.error('Falha ao carregar fonte salva:', f?.name, err)
+    }
+  }
+  if (any && typeof book !== 'undefined' && book && typeof curLayer !== 'undefined' && curLayer) {
+    applyTheme(true, false, true)
+  }
 }
 // ArrayBuffer em vez de Blob: o Safari pode perder um Blob regravado no IndexedDB
 let pendBook, pendT
@@ -4833,6 +4931,7 @@ const deleteBook = async (id, opts = {}) => {
     } catch {}
     scheduleSync()
   }
+  deleteBookTrads(id).catch(() => {})
   return db('readwrite', s => s.delete(id))
 }
 const getAllBooks = () => db('readonly', s => s.getAll())
@@ -5384,6 +5483,31 @@ async function syncNow(manual = false) {
       if (sbLastWordsSig !== null && localWordsSig !== sbLastWordsSig) {
         try { localStorage.setItem('wordsUpdatedAt', String(Date.now())) } catch {}
       }
+      // Upload fontes personalizadas locais ainda sem f.path antes de enviar user_state
+      let fontPathChanged = false
+      if (!Array.isArray(prefs.customFonts)) prefs.customFonts = []
+      for (const f of prefs.customFonts) {
+        if (!f?.id || f.path) continue
+        const fRec = await getFontLocal(f.id)
+        if (!fRec?.data) continue
+        const buf = fRec.data instanceof Blob ? await fRec.data.arrayBuffer() : fRec.data
+        const fPath = `${uid}/fonts/${f.id}.${f.ext || 'ttf'}`
+        const fRes = await sbFetch(`/storage/v1/object/library/${fPath}`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/octet-stream', 'x-upsert': 'true' },
+          body: buf,
+        })
+        if (fRes.ok) {
+          f.path = fPath
+          f.updatedAt = Date.now()
+          fontPathChanged = true
+        }
+      }
+      if (fontPathChanged) {
+        savePrefs({ fromSync: true })
+        try { localStorage.setItem('prefsUpdatedAt', String(Date.now())) } catch {}
+      }
+
       const pTs = Number(localStorage.getItem('prefsUpdatedAt') || 0)
       const wTs = Number(localStorage.getItem('wordsUpdatedAt') || 0)
       const localStTs = Math.max(pTs, wTs)
@@ -5411,6 +5535,7 @@ async function syncNow(manual = false) {
           delete safePrefs.gemKeyUpdatedAt
           delete safePrefs.gemModel
           Object.assign(prefs, safePrefs)
+          if (!Array.isArray(prefs.customFonts)) prefs.customFonts = []
           savePrefs({ fromSync: true })
           try { localStorage.setItem('prefsUpdatedAt', String(remStTs)) } catch {}
           if (typeof applyTheme === 'function' && !document.body.classList.contains('reading')) applyTheme(false, false, true)
@@ -5434,7 +5559,7 @@ async function syncNow(manual = false) {
           sbLastWordsSig = `${mergedWords.length}:${mwRaw.length}`
         }
       }
-      if (!remSt || localStTs > remStTs || needPushKey) {
+      if (!remSt || localStTs > remStTs || needPushKey || fontPathChanged) {
         const cleanPrefs = JSON.parse(JSON.stringify(prefs))
         delete cleanPrefs.gemModel
         const curKey = getGemKey()
@@ -5461,6 +5586,45 @@ async function syncNow(manual = false) {
           localStorage.setItem('wordsUpdatedAt', String(nowTs))
           sbLastWordsSig = `${mergedWords.length}:${mwRaw.length}`
         } catch {}
+      }
+
+      // Download fontes personalizadas presentes na nuvem e ausentes no IndexedDB local
+      let anyFontDownloaded = false
+      let activeFontDownloaded = false
+      const activeFontName = prefs.custom?.[prefs.theme]?.fontName
+      for (const f of (Array.isArray(prefs.customFonts) ? prefs.customFonts : [])) {
+        if (!f?.id || !f.path) continue
+        const local = await getFontLocal(f.id)
+        if (local?.data) continue
+        try {
+          let fRes = await sbFetch(`/storage/v1/object/authenticated/library/${f.path}`)
+          if (!fRes.ok) {
+            const signRes = await sbFetch(`/storage/v1/object/sign/library/${f.path}`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ expiresIn: 120 }),
+            })
+            if (signRes.ok) {
+              const signData = await signRes.json().catch(() => null)
+              const sUrl = signData?.signedURL || signData?.signedUrl || ''
+              if (sUrl) fRes = await fetch(`${cfg.url}/storage/v1${sUrl.startsWith('/') ? '' : '/'}${sUrl}`)
+            }
+          }
+          if (fRes.ok) {
+            const buf = await fRes.arrayBuffer()
+            await saveFontLocal({ id: f.id, name: f.name, ext: f.ext || 'ttf', data: buf })
+            await registerCustomFont({ id: f.id, name: f.name, data: buf })
+            anyFontDownloaded = true
+            if (activeFontName && f.name === activeFontName) activeFontDownloaded = true
+          }
+        } catch (err) {
+          console.error('Falha ao baixar fonte:', f?.name, err)
+        }
+      }
+      if (activeFontDownloaded && typeof applyTheme === 'function') {
+        applyTheme(!!(book && curLayer), false, true)
+      } else if (anyFontDownloaded && $('#fontSheet')?.classList.contains('open') && typeof renderFontSheet === 'function') {
+        renderFontSheet()
       }
     }
 
@@ -5844,6 +6008,7 @@ const DEFAULT_PREFS = {
   sort: 'recent', // recent | title | author | manual
   collections: ['Quero Ler'],
   hiddenCollections: [],
+  customFonts: [],
   recentSearches: [],
   guideEnabled: false,
   guideIntensity: 'medium', // high | medium | low | none
@@ -5860,6 +6025,7 @@ try {
     if (!THEMES[prefs.theme]) prefs.theme = 'Relaxante'
     if (!Array.isArray(prefs.collections)) prefs.collections = ['Quero Ler']
     if (!Array.isArray(prefs.hiddenCollections)) prefs.hiddenCollections = []
+    if (!Array.isArray(prefs.customFonts)) prefs.customFonts = []
     if (!Array.isArray(prefs.recentSearches)) prefs.recentSearches = []
     if (!prefs.custom || typeof prefs.custom !== 'object') prefs.custom = {}
     if (!['slide', 'curl', 'fade', 'scroll'].includes(prefs.turn)) prefs.turn = 'curl'
@@ -5918,6 +6084,14 @@ function resolveAppearanceDark() {
 function isDarkUI() {
   return THEMES[prefs.theme].forceDark || resolveAppearanceDark()
 }
+function resolveFontCss(fontName, fallback) {
+  if (!fontName || fontName === 'Original') return fallback
+  const fontObj = LOCAL_FONTS.find(f => f[0] === fontName)
+  if (fontObj && fontObj[1]) return fontObj[1]
+  const customObj = (prefs.customFonts || []).find(f => f && f.name === fontName)
+  if (customObj) return `"${customObj.name.replace(/"/g, '')}", Georgia, serif`
+  return fallback
+}
 function activeThemeSpec(name = prefs.theme) {
   const base = THEMES[name] || THEMES.Relaxante
   const ov = prefs.custom[name] || {}
@@ -5926,8 +6100,7 @@ function activeThemeSpec(name = prefs.theme) {
   // Silencioso mantém sua paleta clara própria (#555658 / #C7C7CC) na aparência Clara,
   // e usa a variante escura (#0B0B0C / #8E8E93) na aparência Escura.
   const pal = appDark ? base.dark : base.light
-  const fontObj = ov.fontName ? LOCAL_FONTS.find(f => f[0] === ov.fontName) : null
-  const font = (fontObj && fontObj[1]) ? fontObj[1] : base.font
+  const font = resolveFontCss(ov.fontName, base.font)
   const weight = ov.bold ? Math.max(600, base.weight) : base.weight
   const access = !!ov.access
   const lh = access && typeof ov.lh === 'number' ? ov.lh : base.lh
@@ -7388,6 +7561,73 @@ function openBookPopover(b, anchor) {
         $('#coverFile').click()
       },
     }),
+    (() => {
+      const lang = prefs.trad?.targetLang || 'pt-BR'
+      const cacheKey = offlineMetaCacheKey(b.id, lang)
+      const resolveState = meta => {
+        const isRunning = offlineTradJobs.has(b.id)
+        const rawStatus = meta?.status || 'idle'
+        const status = isRunning ? 'running' : (rawStatus === 'running' ? 'paused_user' : rawStatus)
+        const doneCh = meta?.doneChapters || 0
+        const totCh = meta?.totalChapters || 0
+        const pct = meta?.totalChunks ? Math.min(100, Math.round(((meta.doneChunksCount || 0) / meta.totalChunks) * 100)) : 0
+        if (status === 'running') {
+          return {
+            label: 'Pausar Tradução Offline',
+            sub: totCh ? `Cap. ${doneCh}/${totCh} (${pct}%)` : 'Preparando capítulos…',
+            action: () => { closePopovers(true); pauseOfflineBookTrad(b.id) },
+          }
+        }
+        if (status === 'paused_quota' || status === 'paused_user') {
+          return {
+            label: 'Continuar Tradução Offline',
+            sub: totCh ? `Pausado em ${doneCh}/${totCh} cap.` : 'Retomar download das traduções',
+            action: () => { closePopovers(true); startOfflineBookTrad(b) },
+          }
+        }
+        if (status === 'done') {
+          return {
+            label: 'Traduções Offline Prontas ✓',
+            sub: 'Toque para apagar deste aparelho',
+            action: async () => {
+              closePopovers(true)
+              const ok = await openModalConfirm({
+                title: 'Apagar traduções offline?',
+                msg: `As traduções offline de “${b.title}” serão removidas deste aparelho.`,
+                okLabel: 'Apagar',
+                danger: true,
+              })
+              if (ok) await clearOfflineBookTrad(b.id, lang)
+            },
+          }
+        }
+        return {
+          label: 'Traduzir p/ Offline',
+          sub: 'Baixar traduções com contexto',
+          action: () => { closePopovers(true); startOfflineBookTrad(b) },
+        }
+      }
+      let curState = resolveState(offlineMetaCache.get(cacheKey) || null)
+      const itemBtn = popItem(curState.label, {
+        icon: iconTranslate(20),
+        sub: curState.sub,
+        onclick: () => curState.action(),
+      })
+      if (!offlineMetaCache.has(cacheKey)) {
+        getOfflineTradMeta(b.id, lang).then(m => {
+          if (!m || !itemBtn.isConnected || !pop.classList.contains('open')) return
+          curState = resolveState(m)
+          const stack = itemBtn.querySelector('.pop-lbl-stack')
+          if (stack) {
+            const lblEl = stack.querySelector('span')
+            const subEl = stack.querySelector('small')
+            if (lblEl) lblEl.textContent = curState.label
+            if (subEl) subEl.textContent = curState.sub
+          }
+        }).catch(() => {})
+      }
+      return itemBtn
+    })(),
     el('div', { className: 'popover-sep' }),
   )
   if (isCloud) {
@@ -9131,7 +9371,10 @@ function finishTurn(swap) {
   nxtLayer.style.zIndex = '1'
   nxtLayer.style.visibility = 'hidden'
   busy = false
-  if (swap) commitAnchorFromLayer(curLayer)
+  if (swap) {
+    commitAnchorFromLayer(curLayer)
+    if (typeof schedulePrefetchChunk === 'function') schedulePrefetchChunk()
+  }
   else if (!isScrolling() && curLayer && curLayer._i !== undefined && curLayer._n) commitAnchorFromLayer(curLayer)
   else updateUIReadout(anchor)
 }
@@ -9406,6 +9649,7 @@ async function jumpToAnchor(targetA) {
   const p = Math.min(curLayer._n - 1, Math.floor(f * curLayer._n))
   await renderLayer(curLayer, ci, Math.max(0, p))
   finishTurn(false)
+  if (typeof schedulePrefetchChunk === 'function') schedulePrefetchChunk()
 }
 
 async function jumpToHref(ci, id) {
@@ -9495,6 +9739,7 @@ async function openBook(b) {
     applyGuide()
     busy = false
     warmGemini()
+    if (typeof schedulePrefetchChunk === 'function') schedulePrefetchChunk()
   } catch (err) {
     console.error(err)
     if (isOfflineOrNetworkError(err)) {
@@ -10599,6 +10844,7 @@ function getPreviewParagraph() {
 }
 function renderFontSheet() {
   const body = $('#fontListBody')
+  const nodes = []
   const list = el('div', { className: 'font-list' },
     ...LOCAL_FONTS.map(([name, css]) => {
       const row = el('button', {
@@ -10621,7 +10867,127 @@ function renderFontSheet() {
       return row
     }),
   )
-  body.replaceChildren(list)
+  nodes.push(list)
+
+  const customs = Array.isArray(prefs.customFonts) ? prefs.customFonts : []
+  if (customs.length > 0) {
+    nodes.push(el('div', { className: 'font-sec-lbl', textContent: 'MINHAS FONTES' }))
+    const customList = el('div', { className: 'font-list' },
+      ...customs.map(f => {
+        const safeName = String(f.name || '').replace(/"/g, '')
+        const row = el('button', {
+          type: 'button',
+          className: 'font-row',
+          style: `font-family:"${safeName}", Georgia, serif`,
+          onclick: () => {
+            draftCust.fontName = f.name
+            renderCustPreview()
+            closeSolid('#fontSheet')
+          },
+        }, el('span', { textContent: f.name }))
+        if ((draftCust.fontName || 'Original') === f.name) {
+          const ck = document.createElement('span')
+          ck.innerHTML = iconCheck()
+          ck.style.color = 'var(--ui-fg)'
+          ck.style.display = 'inline-flex'
+          row.append(ck)
+        }
+        const delBtn = el('button', {
+          type: 'button',
+          className: 'font-del-btn',
+          'aria-label': `Remover ${f.name}`,
+          onclick: async e => {
+            e.stopPropagation()
+            const ok = await openModalConfirm({
+              title: 'Remover fonte?',
+              msg: `“${f.name}” será removida deste aparelho e da sua conta.`,
+              okLabel: 'Remover',
+              danger: true,
+            })
+            if (!ok) return
+            await deleteFontLocal(f.id)
+            loadedCustomFontIds.delete(f.id)
+            prefs.customFonts = (prefs.customFonts || []).filter(x => x.id !== f.id)
+            if (f.path && getSbCfg() && getSbSession()) {
+              sbFetch('/storage/v1/object/library', {
+                method: 'DELETE',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ prefixes: [f.path] }),
+              }).catch(() => {})
+            }
+            if (draftCust?.fontName === f.name) draftCust.fontName = 'Original'
+            for (const k of Object.keys(prefs.custom || {})) {
+              if (prefs.custom[k]?.fontName === f.name) prefs.custom[k].fontName = 'Original'
+            }
+            savePrefs()
+            renderCustPreview()
+            renderFontSheet()
+            showToast('Fonte removida', f.name)
+          },
+        })
+        delBtn.innerHTML = iconTrash()
+        return el('div', { className: 'font-row-wrap' }, row, delBtn)
+      }),
+    )
+    nodes.push(customList)
+  }
+
+  const importBtn = el('button', {
+    type: 'button',
+    className: 'font-import-btn',
+    onclick: () => $('#fontFile').click(),
+  })
+  importBtn.innerHTML = `${iconPlus()}<span>Importar Fonte…</span>`
+  nodes.push(importBtn)
+  body.replaceChildren(...nodes)
+}
+$('#fontFile').onchange = async e => {
+  const file = e.target.files?.[0]
+  if (!file) return
+  if (file.size > 10 * 1024 * 1024) {
+    showToast('Fonte muito grande (máx. 10 MB)')
+    e.target.value = ''
+    return
+  }
+  const extMatch = file.name.match(/\.(ttf|otf|woff2?)$/i)
+  const ext = (extMatch ? extMatch[1] : 'ttf').toLowerCase()
+  const suggestedName = file.name.replace(/\.(ttf|otf|woff2?)$/i, '').replace(/[_-]+/g, ' ').trim()
+  const name = (await openModalPrompt({
+    title: 'Nome da Fonte',
+    value: suggestedName,
+    placeholder: 'Ex.: Newsreader',
+    okLabel: 'Importar',
+  }))?.trim()
+  if (!name) {
+    e.target.value = ''
+    return
+  }
+  const buf = await file.arrayBuffer()
+  const id = `f_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`
+  try {
+    await registerCustomFont({ id, name, data: buf })
+  } catch {
+    showToast('Arquivo de fonte inválido')
+    e.target.value = ''
+    return
+  }
+  await saveFontLocal({ id, name, ext, data: buf })
+  if (!Array.isArray(prefs.customFonts)) prefs.customFonts = []
+  const prevSame = prefs.customFonts.find(x => x.name === name)
+  if (prevSame && prevSame.id !== id) {
+    await deleteFontLocal(prevSame.id)
+    loadedCustomFontIds.delete(prevSame.id)
+  }
+  prefs.customFonts = prefs.customFonts.filter(x => x.name !== name)
+  prefs.customFonts.push({ id, name, ext, path: null, updatedAt: Date.now() })
+  savePrefs()
+  if (draftCust) {
+    draftCust.fontName = name
+    renderCustPreview()
+  }
+  renderFontSheet()
+  showToast('Fonte importada', name)
+  e.target.value = ''
 }
 function renderCustPreview() {
   const base = THEMES[prefs.theme]
@@ -10630,8 +10996,7 @@ function renderCustPreview() {
   $('#customize').style.setProperty('--cust-bg', pal.bg)
   $('#customize').style.setProperty('--cust-fg', pal.fg)
   $('#customize').style.setProperty('--cust-card', dark ? 'rgba(255,255,255,.07)' : 'rgba(0,0,0,.04)')
-  const fontObj = draftCust.fontName ? LOCAL_FONTS.find(f => f[0] === draftCust.fontName) : null
-  const font = (fontObj && fontObj[1]) ? fontObj[1] : base.font
+  const font = resolveFontCss(draftCust.fontName, base.font)
   const weight = draftCust.bold ? Math.max(600, base.weight) : base.weight
   const lh = draftCust.access ? draftCust.lh : base.lh
   const cs = draftCust.access ? draftCust.cs / 100 : base.ls
@@ -10922,6 +11287,7 @@ window.visualViewport?.addEventListener('scroll', syncSearchDock)
 // =========================================================
 renderThemeCards()
 applyTheme(false)
+loadSavedCustomFonts()
 syncTurnBtnIcon()
 renderLibrary()
 
@@ -10999,6 +11365,522 @@ function warmGemini() {
   if (now - lastGemWarm <= 45000) return
   lastGemWarm = now
   fetch('https://generativelanguage.googleapis.com/v1beta/models', { method: 'HEAD', mode: 'no-cors' }).catch(() => {})
+}
+
+// =========================================================
+// Tradução contextual offline (IndexedDB 'trads') + fila de modelos Gemini
+// =========================================================
+const GEM_MODELS_QUEUE = ['gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-2.0-flash-lite', 'gemini-2.0-flash']
+const gemModelCooldown = new Map()
+function availableGemModels() {
+  const now = Date.now()
+  const savedM = (() => { try { return localStorage.getItem('gemModel') || '' } catch { return '' } })()
+  const base = savedM && GEM_MODELS_QUEUE.includes(savedM)
+    ? [savedM, ...GEM_MODELS_QUEUE.filter(m => m !== savedM)]
+    : [...GEM_MODELS_QUEUE]
+  return base.filter(m => (gemModelCooldown.get(m) || 0) <= now)
+}
+function markGemModelCooldown(model, ms = 60000) {
+  gemModelCooldown.set(model, Date.now() + ms)
+}
+function normTradKey(s) {
+  return String(s || '').replace(/\s+/g, ' ').trim().toLowerCase().slice(0, 100)
+}
+function splitTextChunks(text, maxChars = 1800) {
+  const clean = String(text || '').replace(/\s+/g, ' ').trim()
+  if (!clean) return []
+  const sentences = clean.split(/(?<=[.!?])\s+/).map(s => s.trim()).filter(Boolean)
+  if (!sentences.length) return []
+  const chunks = []
+  let cur = []
+  let curLen = 0
+  for (const sent of sentences) {
+    const addLen = sent.length + (cur.length ? 1 : 0)
+    if (cur.length && curLen + addLen > maxChars) {
+      chunks.push({ idx: chunks.length, sentences: cur })
+      cur = [sent]
+      curLen = sent.length
+    } else {
+      cur.push(sent)
+      curLen += addLen
+    }
+  }
+  if (cur.length) chunks.push({ idx: chunks.length, sentences: cur })
+  return chunks
+}
+async function gemTranslateChunk(sentences, targetLangCode) {
+  const key = getGemKey()
+  if (!key || !Array.isArray(sentences) || !sentences.length) return null
+  const langLabel = TRAD_LANG_LABELS[targetLangCode] || 'português do Brasil'
+  const numbered = sentences.map((s, i) => `${i}: ${s}`).join('\n')
+  const prompt = `Traduza cada frase numerada para ${langLabel}. Retorne APENAS JSON estrito no formato {"s":[{"t":"tradução natural da frase","w":{"palavra_ou_expressao_em_minusculas":"tradução contextual curta"}}]}. Em "w", inclua todas as palavras de conteúdo e expressões idiomáticas daquela frase (evitando nomes próprios e números), traduzidas conforme o sentido exato na frase. Mantenha a mesma quantidade e ordem das frases.\n\n${numbered}`
+  const models = availableGemModels()
+  if (!models.length) return { quotaExhausted: true }
+  let saw429 = false
+  for (const model of models) {
+    const cfg = { temperature: 0, responseMimeType: 'application/json' }
+    if (model.includes('2.5')) cfg.thinkingConfig = { thinkingBudget: 0 }
+    try {
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: cfg }),
+      })
+      if (res.status === 429) {
+        saw429 = true
+        markGemModelCooldown(model, 60000)
+        continue
+      }
+      if (res.status === 503 || res.status === 404) continue
+      if (res.status === 400 || res.status === 403) return null
+      if (!res.ok) continue
+      const data = await res.json()
+      const raw = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('').trim() || ''
+      const jsonStr = raw.replace(/^```(?:json)?\s*|\s*```$/gi, '').trim()
+      const parsed = JSON.parse(jsonStr)
+      if (!Array.isArray(parsed?.s)) continue
+      try { localStorage.setItem('gemModel', model) } catch {}
+      return parsed
+    } catch {
+      continue
+    }
+  }
+  return saw429 ? { quotaExhausted: true } : null
+}
+async function mergeChunkIntoStore(bookId, lang, ci, chunkIdx, origSentences, parsed) {
+  if (!bookId || !Array.isArray(parsed?.s)) return
+  const key = chapTradKey(bookId, lang, ci)
+  const existing = (await getChapTrad(bookId, lang, ci)) || {
+    key, bookId, lang, ci, doneChunks: [], sentences: {}, words: {}, updatedAt: Date.now(),
+  }
+  if (!Array.isArray(existing.doneChunks)) existing.doneChunks = []
+  if (!existing.sentences || typeof existing.sentences !== 'object') existing.sentences = {}
+  if (!existing.words || typeof existing.words !== 'object') existing.words = {}
+  for (let i = 0; i < origSentences.length; i++) {
+    const item = parsed.s[i]
+    if (!item || typeof item !== 'object') continue
+    const sKey = normTradKey(origSentences[i])
+    const t = typeof item.t === 'string' ? item.t.trim() : ''
+    const w = {}
+    if (item.w && typeof item.w === 'object') {
+      for (const [k, v] of Object.entries(item.w)) {
+        const nk = String(k || '').trim().toLowerCase()
+        const nv = typeof v === 'string' ? v.trim() : ''
+        if (!nk || !nv) continue
+        w[nk] = nv
+        if (!existing.words[nk]) existing.words[nk] = nv
+      }
+    }
+    if (sKey) existing.sentences[sKey] = { t, w }
+  }
+  if (!existing.doneChunks.includes(chunkIdx)) existing.doneChunks.push(chunkIdx)
+  existing.updatedAt = Date.now()
+  await putChapTrad(existing)
+}
+async function saveSingleTradToChapStore(bookId, lang, ci, origText, sentence, translated) {
+  if (!bookId || !translated) return
+  const key = chapTradKey(bookId, lang, ci)
+  const existing = (await getChapTrad(bookId, lang, ci)) || {
+    key, bookId, lang, ci, doneChunks: [], sentences: {}, words: {}, updatedAt: Date.now(),
+  }
+  if (!Array.isArray(existing.doneChunks)) existing.doneChunks = []
+  if (!existing.sentences || typeof existing.sentences !== 'object') existing.sentences = {}
+  if (!existing.words || typeof existing.words !== 'object') existing.words = {}
+  const wCount = String(origText || '').trim().split(/\s+/).filter(Boolean).length
+  const sKey = normTradKey(sentence || origText)
+  if (wCount <= 3) {
+    const rawL = String(origText || '').trim().toLowerCase()
+    const cleanL = rawL.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '') || rawL
+    if (cleanL) existing.words[cleanL] = translated
+    if (sKey) {
+      if (!existing.sentences[sKey]) existing.sentences[sKey] = { t: '', w: {} }
+      if (!existing.sentences[sKey].w) existing.sentences[sKey].w = {}
+      if (cleanL) existing.sentences[sKey].w[cleanL] = translated
+    }
+  } else {
+    const pKey = normTradKey(origText || sentence)
+    if (pKey) {
+      const prev = existing.sentences[pKey] || { t: '', w: {} }
+      existing.sentences[pKey] = { t: translated, w: prev.w || {} }
+    }
+  }
+  existing.updatedAt = Date.now()
+  await putChapTrad(existing)
+}
+let _chapTradScope = ''
+function ensureChapTradScope(bookId, lang) {
+  const scope = `${bookId || ''}|${lang || ''}`
+  if (scope !== _chapTradScope) {
+    chapTradMem.clear()
+    _chapTradScope = scope
+  }
+}
+function lookupOfflineTrad(bookId, lang, ci, origText, sentence, isPhrase) {
+  if (!bookId) return null
+  ensureChapTradScope(bookId, lang)
+  const store = chapTradMem.get(chapTradKey(bookId, lang, ci))
+  if (!store) {
+    getChapTrad(bookId, lang, ci).catch(() => {})
+    return null
+  }
+  const rawLower = String(origText || '').trim().toLowerCase()
+  const wordLower = rawLower.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '') || rawLower
+  const sKey = normTradKey(sentence)
+  const pKey = normTradKey(origText)
+
+  if (!isPhrase) {
+    const directW = store.sentences?.[sKey]?.w
+    if (directW && (directW[wordLower] || directW[rawLower])) return directW[wordLower] || directW[rawLower]
+    for (const [k, entry] of Object.entries(store.sentences || {})) {
+      if (entry?.w && (k.includes(wordLower) || (sKey && k === sKey))) {
+        const hit = entry.w[wordLower] || entry.w[rawLower]
+        if (hit) return hit
+      }
+    }
+    return store.words?.[wordLower] || store.words?.[rawLower] || null
+  }
+
+  // Frase longa (> 3 palavras)
+  if (pKey && store.sentences?.[pKey]?.t) return store.sentences[pKey].t
+  if (sKey && store.sentences?.[sKey]?.t && (sKey === pKey || (pKey.length >= 20 && sKey.includes(pKey)))) {
+    return store.sentences[sKey].t
+  }
+  const parts = splitTextChunks(origText, 1800).flatMap(c => c.sentences)
+  if (parts.length) {
+    const found = parts.map(p => store.sentences?.[normTradKey(p)]?.t).filter(Boolean)
+    if (found.length === parts.length && found.length) return found.join(' ')
+  }
+  const matched = []
+  for (const [k, entry] of Object.entries(store.sentences || {})) {
+    if (entry?.t && k.length >= 16 && pKey.includes(k)) matched.push(entry.t)
+  }
+  if (matched.length) return matched.join(' ')
+  return store.words?.[wordLower] || store.words?.[rawLower] || null
+}
+let prefetchTimer = 0
+const prefetchInFlight = new Set()
+function schedulePrefetchChunk() {
+  clearTimeout(prefetchTimer)
+  prefetchTimer = setTimeout(() => { prefetchCurrentChunk().catch(() => {}) }, 700)
+}
+async function prefetchCurrentChunk() {
+  if (!book || !rec || !getGemKey() || navigator.onLine === false || prefs.trad?.tapEnabled === false) return
+  const bookId = rec.id
+  const lang = prefs.trad?.targetLang || 'pt-BR'
+  const ci = anchor?.chapterIndex ?? 0
+  ensureChapTradScope(bookId, lang)
+  const store = await getChapTrad(bookId, lang, ci)
+  let text = chapTextCache.get(ci)
+  if (!text) {
+    try {
+      await chapterContent(ci)
+      text = chapTextCache.get(ci)
+    } catch { return }
+  }
+  if (!text || !book || !rec || rec.id !== bookId) return
+  const chunks = splitTextChunks(text, 1800)
+  if (!chunks.length) return
+  const off = anchor?.charOffsetInChapter || 0
+  let acc = 0, targetIdx = 0
+  for (const ch of chunks) {
+    const chLen = ch.sentences.join(' ').length + 1
+    if (off < acc + chLen) { targetIdx = ch.idx; break }
+    acc += chLen
+    targetIdx = ch.idx
+  }
+  const doneSet = new Set(Array.isArray(store?.doneChunks) ? store.doneChunks : [])
+  const runOne = async idx => {
+    const ch = chunks[idx]
+    if (!ch || doneSet.has(idx)) return null
+    const lockKey = `${chapTradKey(bookId, lang, ci)}|${idx}`
+    if (prefetchInFlight.has(lockKey)) return null
+    prefetchInFlight.add(lockKey)
+    try {
+      const parsed = await gemTranslateChunk(ch.sentences, lang)
+      if (!parsed || parsed.quotaExhausted) return parsed
+      await mergeChunkIntoStore(bookId, lang, ci, idx, ch.sentences, parsed)
+      return parsed
+    } finally {
+      prefetchInFlight.delete(lockKey)
+    }
+  }
+  const res = await runOne(targetIdx)
+  if (!res?.quotaExhausted && targetIdx + 1 < chunks.length && !doneSet.has(targetIdx + 1)) {
+    if (book && rec && rec.id === bookId && navigator.onLine !== false) {
+      await runOne(targetIdx + 1)
+    }
+  }
+}
+
+// =========================================================
+// Camada 2: Tradução offline do livro inteiro (capítulo por capítulo)
+// =========================================================
+const offlineTradJobs = new Map() // bookId -> { cancel, bookId, lang }
+const offlineMetaCache = new Map() // `${bookId}|${lang}` -> meta
+const offlineMetaKey = (bookId, lang) => `${bookId}|${lang}|__meta`
+const offlineMetaCacheKey = (bookId, lang) => `${bookId}|${lang}`
+
+async function getOfflineTradMeta(bookId, lang) {
+  if (!bookId) return null
+  const cKey = offlineMetaCacheKey(bookId, lang)
+  if (offlineMetaCache.has(cKey)) return offlineMetaCache.get(cKey)
+  const meta = await dbTrads('readonly', s => s.get(offlineMetaKey(bookId, lang))).catch(() => null)
+  if (meta) offlineMetaCache.set(cKey, meta)
+  return meta || null
+}
+
+async function putOfflineTradMeta(meta) {
+  if (!meta?.bookId || !meta?.lang) return
+  meta.key = offlineMetaKey(meta.bookId, meta.lang)
+  meta.updatedAt = Date.now()
+  offlineMetaCache.set(offlineMetaCacheKey(meta.bookId, meta.lang), { ...meta })
+  return dbTrads('readwrite', s => s.put(meta)).catch(() => {})
+}
+
+function pauseOfflineBookTrad(bookId) {
+  const job = offlineTradJobs.get(bookId)
+  if (job) job.cancel = true
+}
+
+async function clearOfflineBookTrad(bookId, lang) {
+  if (!bookId) return
+  pauseOfflineBookTrad(bookId)
+  const useLang = lang || prefs.trad?.targetLang || 'pt-BR'
+  const prefix = `${bookId}|${useLang}|`
+  offlineMetaCache.delete(offlineMetaCacheKey(bookId, useLang))
+  for (const k of [...chapTradMem.keys()]) {
+    if (k.startsWith(prefix)) chapTradMem.delete(k)
+  }
+  const d = await dbp
+  await new Promise((ok, no) => {
+    const t = d.transaction('trads', 'readwrite')
+    const s = t.objectStore('trads')
+    const req = s.openCursor()
+    req.onsuccess = e => {
+      const cur = e.target.result
+      if (!cur) return
+      if (String(cur.key).startsWith(prefix)) cur.delete()
+      cur.continue()
+    }
+    t.oncomplete = () => ok()
+    t.onerror = t.onabort = () => no(t.error)
+  })
+  showToast('Traduções offline removidas')
+}
+
+async function extractSectionPlainText(sec) {
+  const url = await sec.load()
+  const blob = await (await fetch(url)).blob()
+  const raw = await blob.text()
+  const doc = new DOMParser().parseFromString(raw, blob.type.includes('xhtml') ? 'application/xhtml+xml' : 'text/html')
+  const body = doc.querySelector('body')
+  if (!body) return ''
+  body.querySelectorAll('script, link, style, iframe').forEach(n => n.remove())
+  return (body.textContent || '').replace(/\s+/g, ' ').trim()
+}
+
+async function sleepOfflineCancellable(ms, job) {
+  const end = Date.now() + ms
+  while (Date.now() < end) {
+    if (job.cancel || navigator.onLine === false) return
+    await new Promise(r => setTimeout(r, Math.min(120, Math.max(20, end - Date.now()))))
+  }
+}
+
+async function startOfflineBookTrad(b) {
+  if (!b?.id) return
+  if (!getGemKey()) {
+    openGeminiKeyModal()
+    return
+  }
+  if (navigator.onLine === false) {
+    showToast('Sem conexão para baixar traduções')
+    return
+  }
+  const ready = await ensureBookFileLocal(b)
+  if (!ready?.file) return
+  if (offlineTradJobs.has(b.id)) return
+
+  const lang = prefs.trad?.targetLang || 'pt-BR'
+  const job = { cancel: false, bookId: b.id, lang }
+  offlineTradJobs.set(b.id, job)
+
+  let tmpBook = null
+  let meta = null
+  try {
+    const useOpenBook = rec?.id === b.id && book
+    const srcBook = useOpenBook
+      ? book
+      : (tmpBook = await (await loadMakeBook())(new File([ready.file], 'livro.epub', { type: 'application/epub+zip' })))
+
+    const sections = srcBook?.sections || []
+    const chapters = []
+    let totalChunks = 0
+
+    for (let i = 0; i < sections.length; i++) {
+      if (job.cancel) break
+      const sec = sections[i]
+      if (!sec || sec.linear === 'no') continue
+      let txt = ''
+      try {
+        if (useOpenBook) {
+          txt = chapTextCache.get(i) || ''
+          if (!txt) {
+            await chapterContent(i)
+            txt = chapTextCache.get(i) || ''
+          }
+        } else {
+          txt = await extractSectionPlainText(sec)
+          try { sec.unload?.() } catch {}
+        }
+      } catch {}
+      const chunks = txt ? splitTextChunks(txt, 1800) : []
+      if (!chunks.length) continue
+      chapters.push({ ci: i, chunks })
+      totalChunks += chunks.length
+    }
+
+    const totalChapters = chapters.length
+    showToast('Preparando traduções offline…')
+
+    const doneSets = new Map()
+    let doneChunksCount = 0
+    let doneChapters = 0
+    for (const ch of chapters) {
+      const chapRec = await getChapTrad(b.id, lang, ch.ci)
+      const doneSet = new Set(Array.isArray(chapRec?.doneChunks) ? chapRec.doneChunks : [])
+      doneSets.set(ch.ci, doneSet)
+      let chDone = 0
+      for (const chunk of ch.chunks) {
+        if (doneSet.has(chunk.idx)) chDone++
+      }
+      doneChunksCount += chDone
+      if (chDone >= ch.chunks.length) doneChapters++
+    }
+
+    meta = {
+      key: offlineMetaKey(b.id, lang),
+      bookId: b.id,
+      lang,
+      totalChunks,
+      doneChunksCount,
+      doneChapters,
+      totalChapters,
+      status: 'running',
+      updatedAt: Date.now(),
+    }
+
+    if (job.cancel) {
+      meta.status = 'paused_user'
+      await putOfflineTradMeta(meta)
+      offlineTradJobs.delete(b.id)
+      showToast('Tradução offline pausada')
+      return
+    }
+
+    await putOfflineTradMeta(meta)
+
+    if (!totalChunks) {
+      meta.status = 'done'
+      await putOfflineTradMeta(meta)
+      offlineTradJobs.delete(b.id)
+      showToast('Traduções offline prontas', b.title)
+      return
+    }
+
+    let failStreak = 0
+    for (const ch of chapters) {
+      const doneSet = doneSets.get(ch.ci)
+      let chAlreadyComplete = ch.chunks.every(c => doneSet.has(c.idx))
+      for (const chunk of ch.chunks) {
+        if (job.cancel) {
+          meta.status = 'paused_user'
+          await putOfflineTradMeta(meta)
+          offlineTradJobs.delete(b.id)
+          showToast('Tradução offline pausada')
+          return
+        }
+        if (navigator.onLine === false) {
+          meta.status = 'paused_user'
+          await putOfflineTradMeta(meta)
+          offlineTradJobs.delete(b.id)
+          return
+        }
+        if (doneSet.has(chunk.idx)) continue
+
+        const parsed = await gemTranslateChunk(chunk.sentences, lang)
+        if (parsed?.quotaExhausted) {
+          meta.status = 'paused_quota'
+          await putOfflineTradMeta(meta)
+          offlineTradJobs.delete(b.id)
+          showToast('Limite da API atingido', `Pausado em ${meta.doneChapters}/${meta.totalChapters} cap. — retome depois`)
+          return
+        }
+        if (parsed) {
+          failStreak = 0
+          await mergeChunkIntoStore(b.id, lang, ch.ci, chunk.idx, chunk.sentences, parsed)
+          doneSet.add(chunk.idx)
+          meta.doneChunksCount++
+          if (!chAlreadyComplete && ch.chunks.every(c => doneSet.has(c.idx))) {
+            chAlreadyComplete = true
+            meta.doneChapters++
+          }
+          meta.status = 'running'
+          await putOfflineTradMeta(meta)
+        } else {
+          failStreak++
+          if (navigator.onLine === false) {
+            meta.status = 'paused_user'
+            await putOfflineTradMeta(meta)
+            offlineTradJobs.delete(b.id)
+            return
+          }
+          if (failStreak >= 3) {
+            meta.status = 'paused_user'
+            await putOfflineTradMeta(meta)
+            offlineTradJobs.delete(b.id)
+            showToast('Falha ao traduzir offline', 'Toque em Continuar para tentar novamente')
+            return
+          }
+        }
+
+        if (job.cancel) {
+          meta.status = 'paused_user'
+          await putOfflineTradMeta(meta)
+          offlineTradJobs.delete(b.id)
+          showToast('Tradução offline pausada')
+          return
+        }
+
+        if (meta.doneChunksCount < meta.totalChunks) {
+          await sleepOfflineCancellable(1100, job)
+        }
+      }
+    }
+
+    if (meta.doneChunksCount >= meta.totalChunks) {
+      meta.doneChapters = meta.totalChapters
+      meta.status = 'done'
+      await putOfflineTradMeta(meta)
+      offlineTradJobs.delete(b.id)
+      showToast('Traduções offline prontas', b.title)
+    } else {
+      meta.status = 'paused_user'
+      await putOfflineTradMeta(meta)
+      offlineTradJobs.delete(b.id)
+      showToast('Tradução offline pausada', 'Alguns trechos pendentes — retome depois')
+    }
+  } catch (err) {
+    console.warn('startOfflineBookTrad:', err)
+    if (meta) {
+      meta.status = 'paused_user'
+      await putOfflineTradMeta(meta)
+    }
+    showToast('Falha ao preparar traduções offline')
+  } finally {
+    offlineTradJobs.delete(b.id)
+    try { tmpBook?.destroy?.() } catch {}
+  }
 }
 let tradStateSeq = 0
 const activeTrads = new Map() // wrap -> state
@@ -11524,10 +12406,21 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
   const normQuick = cleanText.toLowerCase().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '') || cleanText.toLowerCase()
   const quickKey = `${targetLang}|q|${normQuick}`
   const cached = tradCache.get(cacheId)
+  const isPhraseLong = wordCount > 3
+  const chapIdx = anchor?.chapterIndex ?? 0
+  if (rec?.id) {
+    ensureChapTradScope(rec.id, targetLang)
+    if (!chapTradMem.has(chapTradKey(rec.id, targetLang, chapIdx))) {
+      await getChapTrad(rec.id, targetLang, chapIdx)
+    }
+  }
+  const offlineHit = rec?.id ? lookupOfflineTrad(rec.id, targetLang, chapIdx, cleanText, cleanSentence, isPhraseLong) : null
+  const isOffline = navigator.onLine === false
+  const hasInstantOffline = Boolean(offlineHit && (!isPhraseLong || isOffline || !getGemKey()))
 
   // BUG FIX CRÍTICO: Nunca exiba loading/shimmer antes de confirmar chave salva!
   let key = getGemKey()
-  if (!cached && !key) {
+  if (!cached && !hasInstantOffline && !key) {
     key = (await openGeminiKeyModal())?.trim() || ''
     if (!key) return
   }
@@ -11542,7 +12435,7 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
   if (!state) {
     if (!anchorRect) return
     state = { wrap: null, origFrag: null, origText: cleanText, trText: '', mode: 'popover', shownTranslated: false, anchorRect, wordCount, _cancelled: false, _seq: 0 }
-    if (!(cached || (wordCount <= 2 && tradCache.has(quickKey)))) {
+    if (!(cached || hasInstantOffline || (wordCount <= 2 && tradCache.has(quickKey)))) {
       activePopState = state
       positionTradPopover(anchorRect, '…', false, isPopPhrase)
     }
@@ -11562,6 +12455,15 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
     return
   }
 
+  if (hasInstantOffline) {
+    if (wordCount <= 5 && typeof speak === 'function') {
+      setTimeout(() => { try { speak(cleanText, bookLang()) } catch {} }, 0)
+    }
+    renderActiveTranslation(state, effectiveMode, offlineHit, false, isPopPhrase)
+    markWordsDirtyAndSync()
+    return
+  }
+
   if (wordCount <= 2 && tradCache.has(quickKey)) {
     updateStreamingTrad(state, effectiveMode, tradCache.get(quickKey))
   }
@@ -11571,13 +12473,10 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
     ? `Traduza <<<>>> para ${langLabel} no contexto (só a tradução, sem aspas):\n${markedSentence}`
     : `Traduza "${cleanText}" para ${langLabel} (só a tradução, sem aspas).`
 
-  const MODELS = ['gemini-2.5-flash-lite', 'gemini-3.5-flash-lite', 'gemini-flash-lite-latest']
-  const savedM = (() => { try { return localStorage.getItem('gemModel') || '' } catch { return '' } })()
-  const order = savedM && MODELS.includes(savedM) ? [savedM, ...MODELS.filter(m => m !== savedM)] : MODELS
+  const order = availableGemModels()
   const buildBody = model => {
     const cfg = { temperature: 0, maxOutputTokens: wordCount <= 2 ? 16 : (wordCount > 12 ? 160 : 96) }
     if (model.includes('2.5')) cfg.thinkingConfig = { thinkingBudget: 0 }
-    else if (model.includes('3.')) cfg.thinkingConfig = { thinkingLevel: 'minimal' }
     return JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: cfg })
   }
   const callModel = (model, stream = false) => fetch(
@@ -11586,6 +12485,14 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
   )
 
   try {
+    if (!order.length) {
+      if (offlineHit) {
+        renderActiveTranslation(state, effectiveMode, offlineHit, false, isPopPhrase)
+        return
+      }
+      renderActiveTranslation(state, 'popover', 'Limite atingido. Tente em instantes.', true, isPopPhrase)
+      return
+    }
     const firstReq = callModel(order[0], useStream)
     if (wordCount <= 5 && typeof speak === 'function') {
       setTimeout(() => { try { speak(cleanText, bookLang()) } catch {} }, 0)
@@ -11594,13 +12501,20 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
     for (let i = 0; i < order.length; i++) {
       const model = order[i]
       res = i === 0 ? await firstReq : await callModel(model, useStream)
-      if (res.status !== 404) {
-        try { localStorage.setItem('gemModel', model) } catch {}
-        break
+      if (res.status === 429) {
+        markGemModelCooldown(model, 60000)
+        continue
       }
+      if (res.status === 503 || res.status === 404) continue
+      try { localStorage.setItem('gemModel', model) } catch {}
+      break
     }
     if (state._cancelled || state._seq !== mySeq) return
     if (res.status === 429) {
+      if (offlineHit) {
+        renderActiveTranslation(state, effectiveMode, offlineHit, false, isPopPhrase)
+        return
+      }
       renderActiveTranslation(state, 'popover', 'Limite atingido. Tente em instantes.', true, isPopPhrase)
       return
     }
@@ -11611,6 +12525,10 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
       return
     }
     if (!res.ok) {
+      if (offlineHit) {
+        renderActiveTranslation(state, effectiveMode, offlineHit, false, isPopPhrase)
+        return
+      }
       renderActiveTranslation(state, 'popover', 'Não foi possível traduzir agora.', true, isPopPhrase)
       return
     }
@@ -11653,6 +12571,7 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
         return
       }
       saveTradCacheEntry(cacheId, cleaned)
+      if (rec?.id) saveSingleTradToChapStore(rec.id, targetLang, chapIdx, cleanText, cleanSentence, cleaned).catch(() => {})
       renderActiveTranslation(state, effectiveMode, cleaned, false, isPopPhrase)
       markWordsDirtyAndSync()
       return
@@ -11668,10 +12587,17 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
     }
     saveTradCacheEntry(cacheId, cleaned)
     if (wordCount <= 2) saveTradCacheEntry(quickKey, cleaned)
+    if (rec?.id) saveSingleTradToChapStore(rec.id, targetLang, chapIdx, cleanText, cleanSentence, cleaned).catch(() => {})
     renderActiveTranslation(state, effectiveMode, cleaned, false, isPopPhrase)
     markWordsDirtyAndSync()
   } catch {
-    if (!state._cancelled && state._seq === mySeq) renderActiveTranslation(state, 'popover', 'Sem internet para traduzir.', true, isPopPhrase)
+    if (!state._cancelled && state._seq === mySeq) {
+      if (offlineHit) {
+        renderActiveTranslation(state, effectiveMode, offlineHit, false, isPopPhrase)
+        return
+      }
+      renderActiveTranslation(state, 'popover', 'Sem internet para traduzir.', true, isPopPhrase)
+    }
   }
 }
 
