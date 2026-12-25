@@ -1872,7 +1872,7 @@ html[data-ui="dark"]{
 }
 #selCap .sel-cap-ico:active{background:rgba(128,128,128,.20)}
 
-/* Card/Balão compacto Readlang (sempre abaixo de #rTop/#rBot, menus, sheets e modais) */
+/* Card/Balão compacto Readlang (Liquid Glass do tema ativo; sempre abaixo de #rTop/#rBot, menus, sheets e modais) */
 #trad{
   position:fixed!important;
   z-index:28;
@@ -1880,13 +1880,14 @@ html[data-ui="dark"]{
   max-height:38vh;
   overflow:visible;
   padding:9px 14px;
-  border-radius:14px;
-  background-color:rgba(255,255,255,.97);
-  -webkit-backdrop-filter:blur(24px) saturate(180%);
-  backdrop-filter:blur(24px) saturate(180%);
-  border:1px solid rgba(0,0,0,.10);
-  box-shadow:0 10px 28px rgba(0,0,0,.16),0 2px 6px rgba(0,0,0,.07);
-  color:#1C1C1E;
+  border-radius:16px;
+  background-color:var(--lg-bg);
+  background-image:var(--glass-sheen);
+  -webkit-backdrop-filter:var(--lg-blur);
+  backdrop-filter:var(--lg-blur);
+  border:0;
+  box-shadow:var(--lg-shadow);
+  color:var(--fg);
   font-size:13.5px;
   line-height:1.35;
   text-align:center;
@@ -1896,10 +1897,11 @@ html[data-ui="dark"]{
   transition:opacity 180ms var(--ease-settle),transform 240ms var(--ease-fluid);
 }
 html[data-ui="dark"] #trad{
-  background-color:rgba(28,28,30,.96);
-  border-color:rgba(255,255,255,.15);
-  box-shadow:0 12px 32px rgba(0,0,0,.56),0 2px 6px rgba(0,0,0,.32);
-  color:#F5F5F7;
+  background-color:var(--lg-bg);
+  background-image:var(--glass-sheen);
+  border:0;
+  box-shadow:var(--lg-shadow);
+  color:var(--fg);
 }
 #trad[hidden]{display:none!important}
 #trad.is-below{transform-origin:top center}
@@ -1915,13 +1917,13 @@ html[data-ui="dark"] #trad{
   padding:0 2px;
 }
 #trad.is-phrase .trad-pop-txt{
-  color:#1C1C1E;
+  color:var(--fg);
   font-size:14px;
   line-height:1.38;
   text-align:left;
 }
 html[data-ui="dark"] #trad.is-phrase .trad-pop-txt{
-  color:#F5F5F7;
+  color:var(--fg);
 }
 #trad.rl-font-italic .trad-pop-txt{
   font-family:-apple-system,"SF Pro Text",system-ui,sans-serif;
@@ -1945,22 +1947,28 @@ html[data-ui="dark"] #trad.is-phrase .trad-pop-txt{
 #trad:not(.is-below) .trad-arrow{
   bottom:-5px;
   margin-left:-5px;
-  border-top:5px solid var(--rl-green);
+  border-top:5px solid var(--lg-bg);
 }
 #trad.is-below .trad-arrow{
   top:-5px;
   margin-left:-5px;
-  border-bottom:5px solid var(--rl-green);
+  border-bottom:5px solid var(--lg-bg);
+}
+html[data-ui="light"][data-theme="Relaxante"] #trad:not(.is-below) .trad-arrow{
+  border-top-color:rgba(243,230,207,0.78);
+}
+html[data-ui="light"][data-theme="Relaxante"] #trad.is-below .trad-arrow{
+  border-bottom-color:rgba(243,230,207,0.78);
 }
 #trad.is-error .trad-pop-txt{
   font-family:-apple-system,"SF Pro Text",system-ui,sans-serif;
   font-style:normal;
   font-size:13px;
-  color:var(--ui-fg);
+  color:var(--fg);
   opacity:.92;
 }
 #trad.is-error{
-  border-color:rgba(255,69,58,.48);
+  box-shadow:var(--lg-shadow),0 0 0 1px rgba(255,69,58,.48);
 }
 
 /* Modal z-index sempre acima de tudo (incluindo tradução e toasts) */
@@ -2912,7 +2920,7 @@ html[data-ui="dark"] #wbar{background:rgba(32,32,36,.74)!important;border-color:
       <span>Personalizar</span>
     </button>
   </div>
-  <button id="appVerBtn" class="opt-ver" type="button" aria-label="Versão do aplicativo">v24 · Biblioteca</button>
+  <button id="appVerBtn" class="opt-ver" type="button" aria-label="Versão do aplicativo">v25 · Biblioteca</button>
 </div>
 
 <!-- ==================== ÍNDICE (OPACO, 3 ABAS) ==================== -->
@@ -4078,6 +4086,49 @@ async function shareText(title, text) {
   }
 }
 
+async function shareBooks(books) {
+  const list = (books || []).filter(Boolean)
+  if (!list.length) return
+  const files = []
+  for (const b of list) {
+    let buf = b.file
+    if (!buf) {
+      try {
+        const full = await db('readonly', s => s.get(b.id))
+        buf = full?.file
+      } catch {}
+    }
+    if (!buf && typeof ensureBookFileLocal === 'function') {
+      try {
+        const ready = await ensureBookFileLocal(b)
+        buf = ready?.file || b.file
+      } catch {}
+    }
+    if (!buf) {
+      showToast('Baixe o livro primeiro')
+      continue
+    }
+    const safeName = (b.title || 'livro').replace(/[\\/:*?"<>|]+/g, '').trim() || 'livro'
+    files.push(new File([buf], `${safeName}.epub`, { type: 'application/epub+zip' }))
+  }
+  if (!files.length) return
+  try {
+    if (navigator.canShare?.({ files })) {
+      await navigator.share({
+        files,
+        title: files.length === 1 ? (list[0].title || 'EPUB') : `${files.length} livros`,
+      })
+      return
+    }
+  } catch (err) {
+    if (err?.name === 'AbortError') return
+  }
+  files.forEach((f, idx) => {
+    setTimeout(() => triggerDownload(f.name, f, 'application/epub+zip'), idx * 180)
+  })
+  showToast('EPUB pronto para compartilhar')
+}
+
 // =========================================================
 // Biblioteca nível Apple Books
 // =========================================================
@@ -4519,7 +4570,7 @@ function openBookPopover(b, anchor) {
 
   const shareBtn = el('button', {
     className: 'pop-shortcut', type: 'button',
-    onclick: () => { closePopovers(); shareText(b.title || 'Livro', b.author || '') },
+    onclick: () => { closePopovers(); shareBooks([b]) },
   })
   shareBtn.innerHTML = `${iconShare()}<span>Compartilhar</span>`
 
@@ -5035,8 +5086,7 @@ $('#libSelAddCol').onclick = async () => {
 $('#libSelShare').onclick = async () => {
   const picked = libBooksCache.filter(b => selectedIds.has(b.id))
   if (!picked.length) return
-  const text = picked.map(b => `${b.title || 'Sem título'}${b.author ? ' — ' + b.author : ''}`).join('\n')
-  await shareText(picked.length === 1 ? picked[0].title || 'Livro' : `${picked.length} livros`, text)
+  await shareBooks(picked)
 }
 $('#libSelDelete').onclick = async () => {
   if (!selectedIds.size) return
@@ -5401,7 +5451,7 @@ ${sp.justify ? '.c p:not([class*="chap" i]):not([class*="title" i]):not([class*=
   background:transparent!important;
   text-align:center!important;
   width:max-content!important;
-  max-width:min(230px,76vw)!important;
+  max-width:min(290px,86vw)!important;
   overflow-wrap:break-word!important;
   white-space:normal!important;
   pointer-events:none;
@@ -6100,6 +6150,7 @@ async function turnPage(d, tapY = H * 0.72) {
   if (prefs.turn === 'slide') {
     await runSlideAnim(d, 0, 1, 340)
     finishTurn(true)
+    warmGemini()
     return
   }
   // Folhear (2D curl)
@@ -6113,6 +6164,7 @@ async function turnPage(d, tapY = H * 0.72) {
     await runCurlAnim(nxtLayer, curLayer, { x: -W, y: curlCfg.cy }, { x: W, y: curlCfg.cy }, tapY, 360, () => commitAnchorFromLayer(nxtLayer), curlCfg)
     finishTurn(true)
   }
+  warmGemini()
 }
 
 // =========================================================
@@ -6424,9 +6476,7 @@ async function openBook(b) {
     await jumpToAnchor(startA)
     applyGuide()
     busy = false
-    if (getGemKey() && navigator.onLine !== false) {
-      fetch('https://generativelanguage.googleapis.com/v1beta/models', { method: 'HEAD', mode: 'no-cors' }).catch(() => {})
-    }
+    warmGemini()
   } catch (err) {
     console.error(err)
     if (isOfflineOrNetworkError(err)) {
@@ -6503,14 +6553,11 @@ function handleTap(x, y, totalMove = 0, duration = 0) {
   if (typeof lpDone !== 'undefined' && Date.now() - lpDone < 450) return
   if (openPopEl) { closePopovers(); return }
   if (optSheet.classList.contains('open')) { closeOptionsSheet(); return }
-  // 1) Se houver qualquer tradução ou cápsula de seleção aberta:
-  //    1º toque fora da própria palavra traduzida APENAS fecha (consome o evento)
-  if (hasActiveTrad() || hasSelCap()) {
-    const hitWrap = activeWrapAt(x, y)
-    if (hitWrap) { onActiveWrapTap(hitWrap); return }
-    hideTrad()
-    return
-  }
+  // 1) Se tocar em uma tradução aberta, fecha APENAS aquela tradução;
+  //    se houver cápsula de seleção aberta, fecha a cápsula. Não fecha outras traduções.
+  const hitWrap = activeWrapAt(x, y)
+  if (hitWrap) { onActiveWrapTap(hitWrap); return }
+  if (hasSelCap()) { hideSelCap(); return }
   // 2) Se há seleção nativa de texto ativa, não interfere com as alças do iOS
   if (hasNativeSelection()) return
   // 3) Links internos do EPUB
@@ -6681,13 +6728,9 @@ stage.addEventListener('pointercancel', endGesture)
 scrollBox.addEventListener('click', e => {
   if (Date.now() - lastVDragEnd < 350) return
   if (e.target.closest('button, a, #vscroll, #selCap, #trad')) return
-  if (hasActiveTrad() || hasSelCap()) {
-    const hitWrap = activeWrapAt(e.clientX, e.clientY)
-    e.stopPropagation()
-    if (hitWrap) onActiveWrapTap(hitWrap)
-    else hideTrad()
-    return
-  }
+  const hitWrap = activeWrapAt(e.clientX, e.clientY)
+  if (hitWrap) { e.stopPropagation(); onActiveWrapTap(hitWrap); return }
+  if (hasSelCap()) { e.stopPropagation(); hideSelCap(); return }
   if (e.composedPath().some(n => n.localName === 'a' && n.getAttribute?.('href'))) { hideTrad(); return }
   if (hasNativeSelection()) return
   if (prefs.trad?.tapEnabled) {
@@ -6956,8 +6999,10 @@ $('#menu').onclick = e => {
     type: 'button',
     onclick: () => {
       closePopovers(true)
-      const sel = window.getSelection?.()?.toString?.()?.trim() || ''
-      shareText(rec?.title || 'Livro', sel)
+      const selInfo = typeof getActiveSelectionRange === 'function' ? getActiveSelectionRange() : null
+      const sel = selInfo?.text || window.getSelection?.()?.toString?.()?.trim() || ''
+      if (sel) shareText(rec?.title || 'Livro', sel)
+      else if (rec) shareBooks([rec])
     },
   })
   shareBtn.innerHTML = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg><span>Compartilhar</span>`
@@ -7711,19 +7756,46 @@ selCap.append(selCapTrBtn, selCapCopyBtn, selCapCloseBtn)
 // Anexa dentro de #reader para que z-index (27–29) fique SEMPRE abaixo de #rTop/#rBot (32), menus, sheets e modais
 readerEl.append(marks, tradBox, selCap)
 
+const TRAD_CACHE_MAX = 2500
 const tradCache = new Map()
 try { for (const [k, v] of JSON.parse(localStorage.getItem('tradCache') || '[]')) tradCache.set(k, v) } catch {}
 function saveTradCacheEntry(k, v) {
+  if (tradCache.has(k)) tradCache.delete(k)
   tradCache.set(k, v)
-  if (tradCache.size > 400) tradCache.delete(tradCache.keys().next().value)
-  try { localStorage.setItem('tradCache', JSON.stringify([...tradCache.entries()])) } catch {}
+  while (tradCache.size > TRAD_CACHE_MAX) tradCache.delete(tradCache.keys().next().value)
+  try {
+    localStorage.setItem('tradCache', JSON.stringify([...tradCache.entries()]))
+  } catch {
+    const keep = [...tradCache.entries()].slice(Math.floor(tradCache.size / 2))
+    tradCache.clear()
+    for (const [ek, ev] of keep) tradCache.set(ek, ev)
+    try { localStorage.setItem('tradCache', JSON.stringify(keep)) } catch {}
+  }
 }
-let tradSeq = 0
-let activeTrad = null // { wrap, origFrag, origText, trText, mode, shownTranslated, isPhrase }
+let lastGemWarm = 0
+function warmGemini() {
+  if (!getGemKey() || navigator.onLine === false) return
+  const now = Date.now()
+  if (now - lastGemWarm <= 45000) return
+  lastGemWarm = now
+  fetch('https://generativelanguage.googleapis.com/v1beta/models', { method: 'HEAD', mode: 'no-cors' }).catch(() => {})
+}
+let tradStateSeq = 0
+const activeTrads = new Map() // wrap -> state
+let activePopState = null
 let pendingSel = null // { text, rect, block, startOff, endOff }
 
+tradBox.onclick = e => {
+  e.stopPropagation()
+  if (activePopState) removeTrad(activePopState)
+  else {
+    tradBox.hidden = true
+    tradBox.classList.remove('is-below', 'is-error', 'is-phrase')
+  }
+}
+
 function hasActiveTrad() {
-  return !!activeTrad || !tradBox.hidden
+  return activeTrads.size > 0 || !!activePopState || !tradBox.hidden
 }
 function hasSelCap() {
   return !selCap.hidden
@@ -7845,43 +7917,63 @@ $('#gemModalBackdrop').addEventListener('click', e => {
   if (e.target === $('#gemModalBackdrop')) closeGeminiKeyModal(null)
 })
 
-function hideTrad() {
-  tradSeq++
-  tradBox.hidden = true
-  tradBox.classList.remove('is-below', 'is-error', 'is-phrase')
-  marks.replaceChildren()
-  hideSelCap()
-  if (activeTrad?.wrap?.isConnected) {
-    const { wrap, origFrag } = activeTrad
+function removeTrad(target) {
+  if (!target) return
+  const isWrap = target instanceof Element
+  const state = isWrap ? activeTrads.get(target) : target
+  const wrap = isWrap ? target : state?.wrap
+  if (state) state._cancelled = true
+  if (wrap) activeTrads.delete(wrap)
+  if (wrap?.isConnected && state?.origFrag) {
     const parent = wrap.parentNode
-    if (parent && origFrag) {
-      wrap.replaceWith(origFrag)
+    if (parent) {
+      wrap.replaceWith(state.origFrag)
       try { parent.normalize() } catch {}
     }
   }
-  activeTrad = null
+  if (activePopState && (activePopState === state || (wrap && activePopState.wrap === wrap))) {
+    tradBox.hidden = true
+    tradBox.classList.remove('is-below', 'is-error', 'is-phrase')
+    activePopState = null
+  }
+}
+
+function hideTrad() {
+  tradBox.hidden = true
+  tradBox.classList.remove('is-below', 'is-error', 'is-phrase')
+  if (activePopState) {
+    activePopState._cancelled = true
+    activePopState = null
+  }
+  marks.replaceChildren()
+  hideSelCap()
+  for (const [wrap, state] of [...activeTrads.entries()]) {
+    if (state) state._cancelled = true
+    if (wrap?.isConnected && state?.origFrag) {
+      const parent = wrap.parentNode
+      if (parent) {
+        wrap.replaceWith(state.origFrag)
+        try { parent.normalize() } catch {}
+      }
+    }
+  }
+  activeTrads.clear()
 }
 
 function activeWrapAt(x, y) {
-  if (!activeTrad?.wrap?.isConnected) return null
+  if (!activeTrads.size) return null
   let n = document.elementFromPoint(x, y)
   while (n?.shadowRoot) {
     const m = n.shadowRoot.elementFromPoint(x, y)
     if (!m || m === n) break
     n = m
   }
-  return n?.closest?.('.rl-wrap') === activeTrad.wrap ? activeTrad.wrap : null
+  const wrap = n?.closest?.('.rl-wrap')
+  return wrap && activeTrads.has(wrap) ? wrap : null
 }
 
 function onActiveWrapTap(wrap) {
-  if (!activeTrad || activeTrad.wrap !== wrap) return
-  if (activeTrad.mode === 'replace' && activeTrad.trText) {
-    activeTrad.shownTranslated = !activeTrad.shownTranslated
-    wrap.textContent = activeTrad.shownTranslated ? activeTrad.trText : activeTrad.origText
-    wrap.classList.toggle('is-translated', activeTrad.shownTranslated)
-    return
-  }
-  hideTrad()
+  if (wrap && activeTrads.has(wrap)) removeTrad(wrap)
 }
 
 function wordAt(x, y) {
@@ -7892,6 +7984,7 @@ function wordAt(x, y) {
   if (!block || block.classList.contains('c') || !block.closest('.c')) return null
   const walk = document.createTreeWalker(block, NodeFilter.SHOW_TEXT), r = document.createRange()
   for (let t; (t = walk.nextNode());) {
+    if (t.parentElement?.closest?.('.rl-wrap')) continue
     for (const m of t.data.matchAll(/[\p{L}\p{N}’'-]+/gu)) {
       r.setStart(t, m.index)
       r.setEnd(t, m.index + m[0].length)
@@ -7919,8 +8012,22 @@ function mark(r) {
   ))
 }
 
-function extractSentence(blockText, target) {
-  const clean = (blockText || '').replace(/\s+/g, ' ').trim()
+function getCleanBlockText(block) {
+  if (!block) return ''
+  const walk = document.createTreeWalker(block, NodeFilter.SHOW_TEXT)
+  let out = ''
+  for (let t; (t = walk.nextNode());) {
+    if (t.parentElement?.closest?.('.rl-tr')) continue
+    out += t.data
+  }
+  return out
+}
+
+function extractSentence(blockOrText, target) {
+  const rawText = (blockOrText && typeof blockOrText === 'object' && blockOrText.nodeType === 1)
+    ? getCleanBlockText(blockOrText)
+    : (blockOrText || '')
+  const clean = rawText.replace(/\s+/g, ' ').trim()
   if (clean.length <= 220) return clean
   const idx = clean.indexOf(target)
   if (idx === -1) return clean.slice(0, 600)
@@ -7989,43 +8096,28 @@ function positionTradPopover(targetOrRect, text, isError = false, isPhrase = fal
   tradArrow.style.marginLeft = '-5px'
 }
 
-function renderActiveTranslation(state, mode, translation, isError = false, isPhrase = false) {
+function updateStreamingTrad(state, mode, translation) {
+  if (!state || state._cancelled) return
   const { wrap, origText } = state
-  if (isPhrase && !wrap?.isConnected) {
-    positionTradPopover(state.anchorRect, translation, isError, true)
+  const isPopMode = mode === 'popover' || !wrap?.isConnected
+  if (isPopMode) {
+    activePopState = state
+    positionTradPopover(wrap?.isConnected ? wrap : state.anchorRect, translation, false, (state.wordCount || 1) > 4)
     return
   }
-  if (!wrap?.isConnected) return
-  wrap.className = 'rl-wrap'
-  tradBox.hidden = true
-
-  if (isError) {
-    wrap.classList.add('rl-pop', 'rl-err')
-    wrap.textContent = origText
-    positionTradPopover(wrap, translation, true, isPhrase)
-    return
-  }
-
-  state.trText = translation
-  state.mode = mode
-  state.shownTranslated = true
-
-  if (isPhrase) {
-    wrap.classList.add('rl-pop')
-    wrap.textContent = origText
-    positionTradPopover(wrap, translation, false, true)
-    return
-  }
-
   if (mode === 'highlight' || mode === 'underline') {
     const isHl = mode === 'highlight'
-    wrap.classList.add(isHl ? 'rl-hl' : 'rl-ul')
-    const trEl = el('span', { className: 'rl-tr', textContent: translation })
-    const origEl = el('span', { className: 'rl-orig', textContent: origText })
-    wrap.replaceChildren(origEl, trEl)
-    // Reserva exatamente a altura real da tradução acima da linha e evita corte lateral
+    let trEl = wrap.querySelector('.rl-tr')
+    if (!trEl) {
+      wrap.className = `rl-wrap ${isHl ? 'rl-hl' : 'rl-ul'}`
+      trEl = el('span', { className: 'rl-tr', textContent: translation })
+      const origEl = el('span', { className: 'rl-orig', textContent: origText })
+      wrap.replaceChildren(origEl, trEl)
+    } else {
+      trEl.textContent = translation
+    }
     requestAnimationFrame(() => {
-      if (!trEl.isConnected || !wrap.isConnected) return
+      if (state._cancelled || !trEl.isConnected || !wrap.isConnected) return
       const gap = isHl ? 8 : 5
       const needed = Math.ceil(trEl.offsetHeight + gap)
       wrap.style.setProperty('padding-top', `${needed}px`, 'important')
@@ -8038,13 +8130,72 @@ function renderActiveTranslation(state, mode, translation, isError = false, isPh
       if (Math.abs(dx) > 1) trEl.style.setProperty('transform', `translateX(calc(-50% + ${dx.toFixed(1)}px))`, 'important')
     })
   } else if (mode === 'replace') {
+    wrap.className = 'rl-wrap rl-rep is-translated'
+    wrap.textContent = translation
+  }
+}
+
+function renderActiveTranslation(state, mode, translation, isError = false, isPhrase = false) {
+  if (!state || state._cancelled) return
+  const { wrap, origText } = state
+  if (!wrap?.isConnected) {
+    activePopState = state
+    positionTradPopover(state.anchorRect, translation, isError, isPhrase)
+    return
+  }
+  wrap.className = 'rl-wrap'
+
+  if (isError) {
+    wrap.classList.add('rl-pop', 'rl-err')
+    wrap.textContent = origText
+    activePopState = state
+    positionTradPopover(wrap, translation, true, isPhrase)
+    return
+  }
+
+  state.trText = translation
+  state.mode = mode
+  state.shownTranslated = true
+
+  if (mode === 'highlight' || mode === 'underline') {
+    const isHl = mode === 'highlight'
+    if (activePopState === state) {
+      tradBox.hidden = true
+      tradBox.classList.remove('is-below', 'is-error', 'is-phrase')
+      activePopState = null
+    }
+    wrap.classList.add(isHl ? 'rl-hl' : 'rl-ul')
+    const trEl = el('span', { className: 'rl-tr', textContent: translation })
+    const origEl = el('span', { className: 'rl-orig', textContent: origText })
+    wrap.replaceChildren(origEl, trEl)
+    // Reserva exatamente a altura real da tradução acima da linha e evita corte lateral
+    requestAnimationFrame(() => {
+      if (state._cancelled || !trEl.isConnected || !wrap.isConnected) return
+      const gap = isHl ? 8 : 5
+      const needed = Math.ceil(trEl.offsetHeight + gap)
+      wrap.style.setProperty('padding-top', `${needed}px`, 'important')
+      trEl.style.setProperty('bottom', `calc(100% - ${needed - gap}px)`, 'important')
+      const r = trEl.getBoundingClientRect()
+      const pad = 12
+      let dx = 0
+      if (r.left < pad) dx = pad - r.left
+      else if (r.right > window.innerWidth - pad) dx = (window.innerWidth - pad) - r.right
+      if (Math.abs(dx) > 1) trEl.style.setProperty('transform', `translateX(calc(-50% + ${dx.toFixed(1)}px))`, 'important')
+    })
+  } else if (mode === 'replace') {
+    if (activePopState === state) {
+      tradBox.hidden = true
+      tradBox.classList.remove('is-below', 'is-error', 'is-phrase')
+      activePopState = null
+    }
     wrap.classList.add('rl-rep', 'is-translated')
     wrap.textContent = translation
   } else {
-    // Balão (popover)
+    // Balão (popover) ou fallback entre múltiplos parágrafos
     wrap.classList.add('rl-pop')
     wrap.textContent = origText
-    positionTradPopover(wrap, translation, false, false)
+    activePopState = state
+    positionTradPopover(wrap, translation, false, isPhrase)
   }
 }
 
@@ -8054,23 +8205,46 @@ function wrapRangeForTrad(r, origText) {
   try {
     r.deleteContents()
     r.insertNode(wrap)
-    return { wrap, origFrag, origText, trText: '', mode: 'popover', shownTranslated: false }
+    return { wrap, origFrag, origText, trText: '', mode: 'popover', shownTranslated: false, _cancelled: false, _seq: 0 }
   } catch {
     return null
   }
 }
 
 function blockOffsetOf(block, node, offset) {
-  const pre = document.createRange()
-  pre.selectNodeContents(block)
-  pre.setEnd(node, offset)
-  return pre.toString().length
+  if (!block || !node) return 0
+  const endPt = document.createRange()
+  endPt.setStart(node, offset)
+  endPt.collapse(true)
+  const walk = document.createTreeWalker(block, NodeFilter.SHOW_TEXT)
+  const tPt = document.createRange()
+  let pos = 0
+  for (let t; (t = walk.nextNode());) {
+    if (t.parentElement?.closest?.('.rl-wrap')) continue
+    if (t === node) return pos + offset
+    tPt.setStart(t, 0)
+    tPt.collapse(true)
+    if (endPt.compareBoundaryPoints(Range.START_TO_START, tPt) <= 0) return pos
+    tPt.setStart(t, t.data.length)
+    tPt.collapse(true)
+    if (endPt.compareBoundaryPoints(Range.START_TO_START, tPt) < 0) {
+      try {
+        const r = document.createRange()
+        r.setStart(t, 0)
+        r.setEnd(node, offset)
+        return pos + r.toString().length
+      } catch {}
+    }
+    pos += t.data.length
+  }
+  return pos
 }
 
 function rangeFromBlockOffsets(block, start, end) {
   const walk = document.createTreeWalker(block, NodeFilter.SHOW_TEXT)
   let pos = 0, sNode = null, sOff = 0, eNode = null, eOff = 0
   for (let t; (t = walk.nextNode());) {
+    if (t.parentElement?.closest?.('.rl-wrap')) continue
     const len = t.data.length
     if (!sNode && pos + len >= start) { sNode = t; sOff = start - pos }
     if (pos + len >= end) { eNode = t; eOff = end - pos; break }
@@ -8095,19 +8269,23 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
   } else {
     lastWbarRects = anchorRect ? [anchorRect] : []
   }
-  hideTrad()
+  hideSelCap()
+  marks.replaceChildren()
 
   const useCtx = prefs.trad?.context !== false
   const targetLang = prefs.trad?.targetLang || 'pt-BR'
   const langLabel = TRAD_LANG_LABELS[targetLang] || 'português do Brasil'
-  const cleanSentence = sentence || extractSentence(block?.textContent || '', cleanText)
+  const cleanSentence = block ? extractSentence(block, cleanText) : extractSentence(sentence || '', cleanText)
   const wordCount = cleanText.split(/\s+/).filter(Boolean).length
   const prefStyle = prefs.trad?.style || 'highlight'
-  const isPhrase = forcePhraseCard || wordCount > 4
-  const effectiveMode = isPhrase ? 'popover' : prefStyle
+  const canInline = !!(block && startOff != null && endOff != null)
+  const effectiveMode = canInline ? prefStyle : 'popover'
+  const isPopPhrase = effectiveMode === 'popover' && wordCount > 4
+  const useStream = wordCount >= 3
 
   const cacheId = `${targetLang}|${useCtx ? 'ctx' : 'noctx'}|${cleanText}|${useCtx ? cleanSentence : ''}`
-  const quickKey = `${targetLang}|q|${cleanText.toLowerCase()}`
+  const normQuick = cleanText.toLowerCase().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '') || cleanText.toLowerCase()
+  const quickKey = `${targetLang}|q|${normQuick}`
   const cached = tradCache.get(cacheId)
 
   // BUG FIX CRÍTICO: Nunca exiba loading/shimmer antes de confirmar chave salva!
@@ -8118,7 +8296,7 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
   }
 
   let state = null
-  if (block && startOff != null && endOff != null) {
+  if (canInline) {
     const freshRange = rangeFromBlockOffsets(block, startOff, endOff)
     if (freshRange) state = wrapRangeForTrad(freshRange, cleanText)
     // trecho longo precisa quebrar de linha como o texto
@@ -8126,26 +8304,28 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
   }
   if (!state) {
     if (!anchorRect) return
-    state = { wrap: null, origFrag: null, origText: cleanText, trText: '', mode: 'popover', shownTranslated: false, anchorRect }
-    if (cached || (wordCount <= 2 && tradCache.has(quickKey))) {
-      // prévia imediata evita flash de '…'
-    } else {
-      positionTradPopover(anchorRect, '…', false, isPhrase)
+    state = { wrap: null, origFrag: null, origText: cleanText, trText: '', mode: 'popover', shownTranslated: false, anchorRect, wordCount, _cancelled: false, _seq: 0 }
+    if (!(cached || (wordCount <= 2 && tradCache.has(quickKey)))) {
+      activePopState = state
+      positionTradPopover(anchorRect, '…', false, isPopPhrase)
     }
+  } else {
+    state.wordCount = wordCount
+    activeTrads.set(state.wrap, state)
   }
-  activeTrad = state
-  const seq = ++tradSeq
+  state._seq = ++tradStateSeq
+  const mySeq = state._seq
 
   if (cached) {
     if (wordCount <= 5 && typeof speak === 'function') {
       setTimeout(() => { try { speak(cleanText, bookLang()) } catch {} }, 0)
     }
-    renderActiveTranslation(state, effectiveMode, cached, false, isPhrase)
+    renderActiveTranslation(state, effectiveMode, cached, false, isPopPhrase)
     return
   }
 
   if (wordCount <= 2 && tradCache.has(quickKey)) {
-    renderActiveTranslation(state, effectiveMode, tradCache.get(quickKey), false, isPhrase)
+    updateStreamingTrad(state, effectiveMode, tradCache.get(quickKey))
   }
 
   const markedSentence = markSnippetInSentence(cleanSentence, cleanText)
@@ -8157,7 +8337,7 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
   const savedM = (() => { try { return localStorage.getItem('gemModel') || '' } catch { return '' } })()
   const order = savedM && MODELS.includes(savedM) ? [savedM, ...MODELS.filter(m => m !== savedM)] : MODELS
   const buildBody = model => {
-    const cfg = { temperature: 0, maxOutputTokens: wordCount <= 2 ? 16 : 96 }
+    const cfg = { temperature: 0, maxOutputTokens: wordCount <= 2 ? 16 : (wordCount > 12 ? 160 : 96) }
     if (model.includes('2.5')) cfg.thinkingConfig = { thinkingBudget: 0 }
     else if (model.includes('3.')) cfg.thinkingConfig = { thinkingLevel: 'minimal' }
     return JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: cfg })
@@ -8168,36 +8348,36 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
   )
 
   try {
-    const firstReq = callModel(order[0], isPhrase)
+    const firstReq = callModel(order[0], useStream)
     if (wordCount <= 5 && typeof speak === 'function') {
       setTimeout(() => { try { speak(cleanText, bookLang()) } catch {} }, 0)
     }
     let res = null
     for (let i = 0; i < order.length; i++) {
       const model = order[i]
-      res = i === 0 ? await firstReq : await callModel(model, isPhrase)
+      res = i === 0 ? await firstReq : await callModel(model, useStream)
       if (res.status !== 404) {
         try { localStorage.setItem('gemModel', model) } catch {}
         break
       }
     }
-    if (seq !== tradSeq) return
+    if (state._cancelled || state._seq !== mySeq) return
     if (res.status === 429) {
-      renderActiveTranslation(state, 'popover', 'Limite atingido. Tente em instantes.', true, isPhrase)
+      renderActiveTranslation(state, 'popover', 'Limite atingido. Tente em instantes.', true, isPopPhrase)
       return
     }
     if (res.status === 400 || res.status === 403) {
       try { localStorage.removeItem('gemKey'); localStorage.removeItem('gemModel') } catch {}
       refreshTradKeyStatus()
-      renderActiveTranslation(state, 'popover', 'Chave recusada. Toque novamente para colar outra.', true, isPhrase)
+      renderActiveTranslation(state, 'popover', 'Chave recusada. Toque novamente para colar outra.', true, isPopPhrase)
       return
     }
     if (!res.ok) {
-      renderActiveTranslation(state, 'popover', 'Não foi possível traduzir agora.', true, isPhrase)
+      renderActiveTranslation(state, 'popover', 'Não foi possível traduzir agora.', true, isPopPhrase)
       return
     }
 
-    if (isPhrase && res.body) {
+    if (useStream && res.body) {
       const reader = res.body.getReader()
       const decoder = new TextDecoder()
       let buf = '', rawAcc = ''
@@ -8211,15 +8391,15 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
           const chunk = json?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || ''
           if (!chunk) return
           rawAcc += chunk
-          if (seq === tradSeq) {
+          if (!state._cancelled && state._seq === mySeq) {
             const acc = stripQuotes(rawAcc)
-            if (acc) renderActiveTranslation(state, effectiveMode, acc, false, true)
+            if (acc) updateStreamingTrad(state, effectiveMode, acc)
           }
         } catch {}
       }
       while (true) {
         const { done, value } = await reader.read()
-        if (seq !== tradSeq) { try { reader.cancel() } catch {}; return }
+        if (state._cancelled || state._seq !== mySeq) { try { reader.cancel() } catch {}; return }
         if (done) break
         buf += decoder.decode(value, { stream: true })
         const lines = buf.split('\n')
@@ -8228,29 +8408,30 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
       }
       buf += decoder.decode()
       if (buf.trim()) consumeLine(buf.trim())
-      if (seq !== tradSeq) return
+      if (state._cancelled || state._seq !== mySeq) return
       const cleaned = stripQuotes(rawAcc)
       if (!cleaned) {
-        renderActiveTranslation(state, 'popover', 'Não consegui traduzir.', true, true)
+        renderActiveTranslation(state, 'popover', 'Não consegui traduzir.', true, isPopPhrase)
         return
       }
       saveTradCacheEntry(cacheId, cleaned)
+      renderActiveTranslation(state, effectiveMode, cleaned, false, isPopPhrase)
       return
     }
 
     const data = await res.json()
-    if (seq !== tradSeq) return
+    if (state._cancelled || state._seq !== mySeq) return
     const raw = data?.candidates?.[0]?.content?.parts?.map(p => p.text).join('').trim() || ''
     const cleaned = raw.replace(/^["'“”«»]+|["'“”«»]+$/g, '').trim()
     if (!cleaned) {
-      renderActiveTranslation(state, 'popover', 'Não consegui traduzir.', true, isPhrase)
+      renderActiveTranslation(state, 'popover', 'Não consegui traduzir.', true, isPopPhrase)
       return
     }
     saveTradCacheEntry(cacheId, cleaned)
     if (wordCount <= 2) saveTradCacheEntry(quickKey, cleaned)
-    renderActiveTranslation(state, effectiveMode, cleaned, false, isPhrase)
+    renderActiveTranslation(state, effectiveMode, cleaned, false, isPopPhrase)
   } catch {
-    if (seq === tradSeq) renderActiveTranslation(state, 'popover', 'Sem internet para traduzir.', true, isPhrase)
+    if (!state._cancelled && state._seq === mySeq) renderActiveTranslation(state, 'popover', 'Sem internet para traduzir.', true, isPopPhrase)
   }
 }
 
@@ -8676,7 +8857,11 @@ document.addEventListener('selectionchange', () => {
     showSelCapForSelection(info)
   }, 250)
 })
-scrollBox.addEventListener('scroll', () => { if (hasActiveTrad() || hasSelCap()) hideTrad() }, { passive: true })
+scrollBox.addEventListener('scroll', () => {
+  if (activePopState) removeTrad(activePopState)
+  else if (!tradBox.hidden) { tradBox.hidden = true; tradBox.classList.remove('is-below', 'is-error', 'is-phrase') }
+  if (hasSelCap()) hideSelCap()
+}, { passive: true })
 
 // seleção azul acidental e deslize
 let swX = null, swY = 0
