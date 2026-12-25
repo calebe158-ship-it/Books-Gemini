@@ -4254,6 +4254,7 @@ html[data-ui="dark"] #wbar{background:rgba(32,32,36,.74)!important;border-color:
     <div id="searchGrid"></div>
   </div>
   <input id="file" type="file" accept=".epub,application/epub+zip" multiple hidden>
+  <input id="coverFile" type="file" accept="image/*" hidden>
 </main>
 
 <nav id="tabbar" class="glass" role="tablist" aria-label="Navegação principal">
@@ -4662,7 +4663,7 @@ html[data-ui="dark"] #wbar{background:rgba(32,32,36,.74)!important;border-color:
 <div id="gemModalBackdrop" role="dialog" aria-modal="true" aria-labelledby="gemModalTitle" hidden>
   <div id="gemModal">
     <h3 id="gemModalTitle">Chave do Gemini</h3>
-    <p id="gemModalMsg">Cole sua chave do Google AI Studio para ativar a tradução. Ela fica salva apenas neste aparelho.</p>
+    <p id="gemModalMsg">Cole sua chave do Google AI Studio para ativar a tradução. Ela fica salva neste aparelho e sincronizada na sua conta.</p>
     <div class="gem-input-wrap">
       <input id="gemKeyInput" type="text" inputmode="text" placeholder="AIza..." aria-label="Chave da API do Gemini" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">
       <button id="gemKeyPaste" type="button" aria-label="Colar chave da área de transferência">Colar</button>
@@ -4971,7 +4972,7 @@ async function sbFetch(path, opts = {}, canRetry = true) {
   const headers = sbAuthHeaders(cfg, session?.access_token || '', opts.headers || {})
   const { requireAuth, ...fetchOpts } = opts
   const res = await fetch(`${cfg.url}${path}`, { ...fetchOpts, headers })
-  if (res.status === 401 && canRetry && session?.refresh_token) {
+  if ((res.status === 401 || res.status === 403 || (res.status === 400 && path.startsWith('/storage/'))) && canRetry && session?.refresh_token) {
     const refreshed = await sbRefreshSession()
     if (refreshed) {
       return fetch(`${cfg.url}${path}`, {
@@ -5042,12 +5043,11 @@ async function sbSignOut() {
   sbAuthMsg = ''
   sbAuthMsgKind = ''
 }
-async function resizeCoverJpeg(cover) {
+async function resizeCoverJpeg(cover, maxW = 400, quality = 0.8) {
   if (!cover) return null
   try {
     const blob = cover instanceof Blob ? cover : new Blob([cover])
     const bmp = await createImageBitmap(blob)
-    const maxW = 400
     const scale = bmp.width > maxW ? maxW / bmp.width : 1
     const w = Math.max(1, Math.round(bmp.width * scale))
     const h = Math.max(1, Math.round(bmp.height * scale))
@@ -5056,13 +5056,13 @@ async function resizeCoverJpeg(cover) {
     const ctx = c.getContext('2d')
     ctx.drawImage(bmp, 0, 0, w, h)
     bmp.close?.()
-    return await new Promise(resolve => c.toBlob(b => resolve(b), 'image/jpeg', 0.8))
+    return await new Promise(resolve => c.toBlob(b => resolve(b), 'image/jpeg', quality))
   } catch {
     return null
   }
 }
 async function uploadBookAssets(uid, b) {
-  const out = { epubPath: b.epubPath || null, epubSize: b.epubSize || 0, coverPath: b.coverPath || null, skippedBig: false }
+  const out = { epubPath: b.epubPath || null, epubSize: b.epubSize || 0, coverPath: b.coverPath || null, oldCoverPath: null, skippedBig: false, uploadErr: null }
   if (!b.epubPath && b.file) {
     const buf = b.file instanceof Blob ? await b.file.arrayBuffer() : b.file
     if (buf.byteLength > SB_MAX_EPUB_BYTES) {
@@ -5077,19 +5077,26 @@ async function uploadBookAssets(uid, b) {
       if (res.ok) {
         out.epubPath = epubPath
         out.epubSize = buf.byteLength
+      } else {
+        out.uploadErr = await sbParseError(res)
       }
     }
   }
-  if (!b.coverPath && b.cover) {
-    const jpeg = await resizeCoverJpeg(b.cover)
+  if (b.cover && (b.coverDirty || !b.coverPath)) {
+    const jpeg = await resizeCoverJpeg(b.cover, 720, 0.86)
     if (jpeg) {
-      const coverPath = `${uid}/${b.id}.jpg`
+      const coverPath = `${uid}/${b.id}-${Date.now()}.jpg`
       const res = await sbFetch(`/storage/v1/object/library/${coverPath}`, {
         method: 'POST',
         headers: { 'Content-Type': 'image/jpeg', 'x-upsert': 'true' },
         body: jpeg,
       })
-      if (res.ok) out.coverPath = coverPath
+      if (res.ok) {
+        if (b.oldCoverPath && b.oldCoverPath !== coverPath) out.oldCoverPath = b.oldCoverPath
+        b.coverDirty = false
+        b.oldCoverPath = null
+        out.coverPath = coverPath
+      }
     }
   }
   return out
@@ -5117,23 +5124,43 @@ async function ensureBookFileLocal(b, silent = false) {
     return b
   }
   const path = b.epubPath || full?.epubPath
-  if (!path || !getSbCfg() || !getSbSession()) return null
+  if (!path) {
+    if (!silent) showToast('Livro sem arquivo na nuvem')
+    return null
+  }
+  if (!getSbCfg() || !getSbSession()) return null
   if (navigator.onLine === false) {
     if (!silent) showToast('Sem conexão para baixar o livro')
     return null
   }
   if (!silent) showToast('Baixando livro…')
   try {
-    const res = await sbFetch(`/storage/v1/object/authenticated/library/${path}`)
-    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    let res = await sbFetch(`/storage/v1/object/authenticated/library/${path}`)
+    if (!res.ok) {
+      const signRes = await sbFetch(`/storage/v1/object/sign/library/${path}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ expiresIn: 120 }),
+      })
+      if (signRes.ok) {
+        const signData = await signRes.json().catch(() => null)
+        const sUrl = signData?.signedURL || signData?.signedUrl || ''
+        const cfg = getSbCfg()
+        if (sUrl && cfg) {
+          res = await fetch(`${cfg.url}/storage/v1${sUrl.startsWith('/') ? '' : '/'}${sUrl}`)
+        }
+      }
+    }
+    if (!res.ok) throw new Error(`${res.status}: ${await sbParseError(res)}`)
     const buf = await res.arrayBuffer()
     const updated = { ...(full || b), file: buf, cloudOnly: false, epubSize: buf.byteLength || b.epubSize || 0 }
     await writeBook(updated, { fromSync: true })
     Object.assign(b, updated)
     if (typeof renderLibrary === 'function') renderLibrary(true)
     return b
-  } catch {
-    if (!silent) showToast('Falha ao baixar livro')
+  } catch (err) {
+    console.error('Falha download nuvem:', err)
+    if (!silent) showToast('Falha ao baixar', String(err?.message || 'Erro de rede').slice(0, 80))
     return null
   }
 }
@@ -5185,6 +5212,7 @@ async function syncNow(manual = false) {
   setSbStatus('Sincronizando…', '')
   let changed = false
   let skippedBigCount = 0
+  let uploadErrMsg = ''
   const uid = session.user.id
   try {
     // 1) Busca lista remota atual
@@ -5229,12 +5257,14 @@ async function syncNow(manual = false) {
       const rTs = rem ? Number(rem.updated_at || 0) : 0
       if (rem?.deleted_at && Number(rem.deleted_at) >= lTs) continue
       let needMeta = !rem || lTs > rTs || (rem.epub_path && !b.epubPath) || (rem.cover_path && !b.coverPath)
-      const needAsset = (b.file && !b.epubPath && !(rem?.epub_path)) || (b.cover && !b.coverPath && !(rem?.cover_path))
+      const needAsset = (b.file && !b.epubPath && !(rem?.epub_path)) || (b.cover && !b.coverPath && !(rem?.cover_path)) || (b.cover && b.coverDirty)
       if (needAsset) {
         const uploaded = await uploadBookAssets(uid, b)
         if (uploaded.skippedBig) skippedBigCount++
+        if (uploaded.uploadErr && !uploadErrMsg) uploadErrMsg = uploaded.uploadErr
         if (uploaded.epubPath && uploaded.epubPath !== b.epubPath) { b.epubPath = uploaded.epubPath; b.epubSize = uploaded.epubSize; needMeta = true }
         if (uploaded.coverPath && uploaded.coverPath !== b.coverPath) { b.coverPath = uploaded.coverPath; needMeta = true }
+        if (uploaded.oldCoverPath) storageDelPrefixes.push(uploaded.oldCoverPath)
         if (needMeta) await writeBook(b, { fromSync: true })
       } else if (rem) {
         if (!b.epubPath && rem.epub_path) { b.epubPath = rem.epub_path; b.epubSize = Number(rem.epub_size || 0) }
@@ -5304,6 +5334,7 @@ async function syncNow(manual = false) {
         changed = true
         if (nb.coverPath) coverQueue.push(nb)
       } else if (rTs > lTs) {
+        const coverChanged = Boolean(rem.cover_path && rem.cover_path !== loc.coverPath)
         const merged = {
           ...loc,
           title: rem.title || loc.title,
@@ -5323,6 +5354,11 @@ async function syncNow(manual = false) {
           epubSize: Number(rem.epub_size || loc.epubSize || 0),
           coverPath: rem.cover_path || loc.coverPath || null,
         }
+        if (coverChanged) {
+          merged.cover = null
+          if (typeof revokeCoverUrl === 'function') revokeCoverUrl(loc.id)
+          if (typeof heroColorCache !== 'undefined') heroColorCache.delete(loc.id)
+        }
         await writeBook(merged, { fromSync: true })
         changed = true
         if (!merged.cover && merged.coverPath) coverQueue.push(merged)
@@ -5334,13 +5370,13 @@ async function syncNow(manual = false) {
 
     sbCloudCount = [...remoteMap.values()].filter(r => !r.deleted_at).length + upserts.filter(u => !u.deleted_at && !remoteMap.has(u.id)).length
 
-    // 5) Sincroniza user_state (prefs + words; NUNCA gemKey nem gemModel)
+    // 5) Sincroniza user_state (prefs + gemKey com LWW independente + words; NUNCA gemModel)
     const stRes = await sbFetch(`/rest/v1/user_state?select=*&user_id=eq.${encodeURIComponent(uid)}`)
     if (stRes.ok) {
       const rows = await stRes.json()
       const remSt = Array.isArray(rows) && rows[0] ? rows[0] : null
       const localWordsRaw = (() => { try { return localStorage.getItem('words') || '[]' } catch { return '[]' } })()
-      const localWords = (() => { try { const a = JSON.parse(localWordsRaw); return Array.isArray(a) ? a : [] } catch { return [] } })()
+      let localWords = (() => { try { const a = JSON.parse(localWordsRaw); return Array.isArray(a) ? a : [] } catch { return [] } })()
       const localWordsSig = `${localWords.length}:${localWordsRaw.length}`
       if (sbLastWordsSig !== null && localWordsSig !== sbLastWordsSig) {
         try { localStorage.setItem('wordsUpdatedAt', String(Date.now())) } catch {}
@@ -5350,10 +5386,26 @@ async function syncNow(manual = false) {
       const localStTs = Math.max(pTs, wTs)
       const remStTs = Number(remSt?.updated_at || 0)
 
+      // LWW independente para gemKey (mudar tema num aparelho novo nunca apaga a chave do outro)
+      const localKey = getGemKey()
+      const localKeyTs = Number(localStorage.getItem('gemKeyUpdatedAt') || (localKey ? 1 : 0))
+      const remKey = typeof remSt?.prefs?.gemKey === 'string' ? remSt.prefs.gemKey : null
+      const remKeyTs = Number(remSt?.prefs?.gemKeyUpdatedAt || (remKey ? Number(remSt?.updated_at || 1) : 0))
+      if (remKey !== null && remKeyTs > localKeyTs) {
+        try {
+          if (remKey) localStorage.setItem('gemKey', remKey)
+          else localStorage.removeItem('gemKey')
+          localStorage.setItem('gemKeyUpdatedAt', String(remKeyTs))
+        } catch {}
+        if (typeof refreshTradKeyStatus === 'function') refreshTradKeyStatus()
+      }
+      const needPushKey = localKeyTs > remKeyTs
+
       if (remSt && remStTs > localStTs) {
         if (remSt.prefs && typeof remSt.prefs === 'object') {
           const safePrefs = { ...remSt.prefs }
           delete safePrefs.gemKey
+          delete safePrefs.gemKeyUpdatedAt
           delete safePrefs.gemModel
           Object.assign(prefs, safePrefs)
           savePrefs({ fromSync: true })
@@ -5370,6 +5422,7 @@ async function syncNow(manual = false) {
             if (!prev || Number(x.date || 0) > Number(prev.date || 0)) mergedMap.set(k, x)
           }
           const mergedWords = [...mergedMap.values()].sort((a, b) => Number(b.date || 0) - Number(a.date || 0)).slice(0, 500)
+          localWords = mergedWords
           const mwRaw = JSON.stringify(mergedWords)
           try {
             localStorage.setItem('words', mwRaw)
@@ -5377,10 +5430,13 @@ async function syncNow(manual = false) {
           } catch {}
           sbLastWordsSig = `${mergedWords.length}:${mwRaw.length}`
         }
-      } else if (!remSt || localStTs > remStTs) {
+      }
+      if (!remSt || localStTs > remStTs || needPushKey) {
         const cleanPrefs = JSON.parse(JSON.stringify(prefs))
-        delete cleanPrefs.gemKey
         delete cleanPrefs.gemModel
+        const curKey = getGemKey()
+        cleanPrefs.gemKey = curKey
+        cleanPrefs.gemKeyUpdatedAt = Number(localStorage.getItem('gemKeyUpdatedAt') || (curKey ? Date.now() : 0))
         const mergedMap = new Map()
         for (const x of [...(Array.isArray(remSt?.words) ? remSt.words : []), ...localWords]) {
           if (!x || !x.w) continue
@@ -5389,7 +5445,7 @@ async function syncNow(manual = false) {
           if (!prev || Number(x.date || 0) > Number(prev.date || 0)) mergedMap.set(k, x)
         }
         const mergedWords = [...mergedMap.values()].sort((a, b) => Number(b.date || 0) - Number(a.date || 0)).slice(0, 500)
-        const nowTs = Math.max(localStTs, Date.now())
+        const nowTs = Math.max(localStTs, remStTs, Date.now())
         await sbFetch('/rest/v1/user_state?on_conflict=user_id', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' },
@@ -5406,7 +5462,9 @@ async function syncNow(manual = false) {
     }
 
     sbLastSyncAt = Date.now()
-    if (skippedBigCount > 0) {
+    if (uploadErrMsg) {
+      setSbStatus('Sincronizado com aviso', 'warn', `Falha ao enviar EPUB: ${uploadErrMsg}`)
+    } else if (skippedBigCount > 0) {
       setSbStatus(`Sincronizado (${skippedBigCount} EPUB > 50 MB mantido só local)`, 'warn')
     } else {
       setSbStatus('Sincronizado agora', 'ok')
@@ -5466,7 +5524,7 @@ function renderAccountSheet() {
       ),
       ...(msgEl ? [msgEl] : []),
       saveBtn,
-      el('p', { className: 'acc-note', textContent: 'Veja SUPABASE_SETUP.md no repositório — grátis, 5 min. Sua chave do Gemini nunca é enviada para a nuvem.' }),
+      el('p', { className: 'acc-note', textContent: 'Veja SUPABASE_SETUP.md no repositório — grátis, 5 min. Sua chave da API do Gemini também é sincronizada na sua conta.' }),
     ]
     if (saved && !SUPABASE_CONFIG.url) {
       kids.push(el('button', {
@@ -5661,7 +5719,7 @@ function renderAccountSheet() {
         },
       }, el('span', { textContent: 'Sair da Conta' })),
     ),
-    el('p', { className: 'acc-note', textContent: 'Sua chave da API do Gemini fica salva apenas neste aparelho e nunca é enviada para a nuvem.' }),
+    el('p', { className: 'acc-note', textContent: 'Sua chave da API do Gemini também é sincronizada na sua conta (protegida por RLS).' }),
   ]
   body.replaceChildren(...kids)
 }
@@ -7196,8 +7254,31 @@ const bookIconMinusCircle = () => `<svg width="21" height="21" viewBox="0 0 24 2
 const bookIconListPlus = () => `<svg width="22" height="21" viewBox="0 0 24 24" fill="none" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M6.6 2a4.8 4.8 0 1 0 0 9.6 4.8 4.8 0 0 0 0-9.6Zm0 2a.75.75 0 0 1 .75.75V6h1.25a.75.75 0 0 1 0 1.5H7.35v1.25a.75.75 0 0 1-1.5 0V7.5H4.6a.75.75 0 0 1 0-1.5h1.25V4.75A.75.75 0 0 1 6.6 4Z"/><path d="M13.6 5.2h8.2M13.6 9.6h8.2M2.2 14.4h19.6M2.2 19h19.6" stroke="currentColor" stroke-width="1.85" stroke-linecap="round"/></svg>`
 const bookIconDoneCircle = () => `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.4"/><path d="m8.2 12.2 2.5 2.7 5.2-5.6"/></svg>`
 const bookIconRename = () => `<svg width="22" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.6 18.2 8 5.8l4.4 12.4M5.1 14.3h5.8M17.2 3.4v17.2M15.1 3.4h4.2M15.1 20.6h4.2"/></svg>`
+const bookIconCover = () => `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.8" cy="9.2" r="1.6"/><path d="m3.6 17 4.7-4.7a1.4 1.4 0 0 1 2 0l2.7 2.7 2.2-2.2a1.4 1.4 0 0 1 2 0l3.2 3.2"/></svg>`
 const bookIconCloudDownload = () => `<svg width="22" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.6 17.5H6.2a4.2 4.2 0 0 1-.4-8.38A5.8 5.8 0 0 1 17 7.6a4.4 4.4 0 0 1 1.2 8.64"/><path d="M12 11.2v9.6m0 0-3.1-3.1M12 20.8l3.1-3.1"/></svg>`
 const bookIconTrash = () => `<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.5 6.2h17M9 6.2V4.4A1.4 1.4 0 0 1 10.4 3h3.2A1.4 1.4 0 0 1 15 4.4v1.8M5.8 6.2l1 13.4a2 2 0 0 0 2 1.9h6.4a2 2 0 0 0 2-1.9l1-13.4M9.4 10v7.5M12 10v7.5M14.6 10v7.5"/></svg>`
+let coverTargetBook = null
+$('#coverFile').onchange = async e => {
+  const file = e.target.files?.[0]
+  const target = coverTargetBook
+  if (!file || !target) {
+    e.target.value = ''
+    coverTargetBook = null
+    return
+  }
+  const resizedBlob = (await resizeCoverJpeg(file, 720, 0.86)) || file
+  const oldCoverPath = target.coverPath || null
+  target.cover = resizedBlob
+  target.coverDirty = true
+  target.oldCoverPath = oldCoverPath
+  revokeCoverUrl(target.id)
+  heroColorCache.delete(target.id)
+  await saveBook(target)
+  showToast('Capa atualizada')
+  renderLibrary(true)
+  e.target.value = ''
+  coverTargetBook = null
+}
 
 function openBookPopover(b, anchor) {
   const pop = $('#bookPop')
@@ -7294,6 +7375,14 @@ function openBookPopover(b, anchor) {
         await saveBook(b)
         showToast('Título atualizado')
         renderLibrary()
+      },
+    }),
+    popItem('Alterar Capa...', {
+      icon: bookIconCover(),
+      onclick: () => {
+        closePopovers(true)
+        coverTargetBook = b
+        $('#coverFile').click()
       },
     }),
     el('div', { className: 'popover-sep' }),
@@ -9346,6 +9435,10 @@ async function jumpToHref(ci, id) {
 // =========================================================
 let closeReaderTimer = 0
 async function openBook(b) {
+  if (!b.file) {
+    const ready = await ensureBookFileLocal(b)
+    if (!ready?.file) return
+  }
   clearTimeout(closeReaderTimer)
   closeReaderTimer = 0
   rec = b
@@ -9373,17 +9466,6 @@ async function openBook(b) {
   writeBook(b).catch(() => {})
   scheduleSync()
   try {
-    if (!b.file) {
-      const ready = await ensureBookFileLocal(b)
-      if (!ready?.file) {
-        busy = false
-        closeReader()
-        return
-      }
-      b.opened = Math.max(Number(b.opened) || 0, openTs, Date.now())
-      b.updatedAt = b.opened
-      writeBook(b).catch(() => {})
-    }
     const makeBook = await loadMakeBook()
     book = await makeBook(new File([b.file], 'livro.epub', { type: 'application/epub+zip' }))
     chapCache = new Map()
@@ -11001,18 +11083,35 @@ $('#gemKeyToggle').onclick = () => {
 $('#gemKeyCancel').onclick = () => closeGeminiKeyModal(null)
 $('#gemKeySave').onclick = () => {
   const v = $('#gemKeyInput').value.trim()
+  const now = String(Date.now())
   if (!v) {
-    try { localStorage.removeItem('gemKey') } catch {}
+    try {
+      localStorage.removeItem('gemKey')
+      localStorage.setItem('gemKeyUpdatedAt', now)
+      localStorage.setItem('prefsUpdatedAt', now)
+    } catch {}
+    scheduleSync(500)
     showToast('Chave removida')
     closeGeminiKeyModal('')
     return
   }
-  try { localStorage.setItem('gemKey', v) } catch {}
+  try {
+    localStorage.setItem('gemKey', v)
+    localStorage.setItem('gemKeyUpdatedAt', now)
+    localStorage.setItem('prefsUpdatedAt', now)
+  } catch {}
+  scheduleSync(500)
   showToast('Chave do Gemini salva')
   closeGeminiKeyModal(v)
 }
 $('#gemKeyDelete').onclick = () => {
-  try { localStorage.removeItem('gemKey') } catch {}
+  const now = String(Date.now())
+  try {
+    localStorage.removeItem('gemKey')
+    localStorage.setItem('gemKeyUpdatedAt', now)
+    localStorage.setItem('prefsUpdatedAt', now)
+  } catch {}
+  scheduleSync(500)
   showToast('Chave apagada')
   closeGeminiKeyModal('')
 }
