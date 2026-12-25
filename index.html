@@ -26,9 +26,9 @@ A CSP no <head> usa nonce="biblioteca": mantenha o nonce no <script>.
   --ui-surface:rgba(0,0,0,.055);
   --ui-card:#F2F2F7;
   --ui-sheet-solid:#FAF9F6;
-  --glass-bg:rgba(255,255,255,0.46);
+  --glass-bg:rgba(255,255,255,0.38);
   --glass-bg-strong:rgba(255,255,255,0.64);
-  --glass-blur:blur(26px) saturate(215%) brightness(1.03);
+  --glass-blur:blur(26px) saturate(225%);
   --glass-shadow:0 12px 34px rgba(0,0,0,0.11),0 0 0 0.5px rgba(0,0,0,0.06),inset 0 1.5px 1px rgba(255,255,255,0.96),inset 0 -1.5px 2px rgba(255,255,255,0.50);
   --glass-sheen:linear-gradient(165deg,rgba(255,255,255,0.34) 0%,rgba(255,255,255,0.02) 45%,rgba(255,255,255,0.16) 100%);
   --glass-fg:#111111;
@@ -301,10 +301,11 @@ html[data-ui="dark"] .pop-shortcut:active,html[data-ui="dark"] .pop-shortcut.is-
   align-items:center;
   justify-content:space-between;
   gap:12px;
-  min-height:46px;
-  margin-bottom:10px;
+  min-height:44px;
+  margin-bottom:18px;
 }
-.lib-top-left,.lib-top-right{display:flex;align-items:center;gap:10px;min-height:46px}
+.lib-top-left{display:flex;align-items:center;gap:10px;min-height:44px;min-width:0;flex:1}
+.lib-top-right{display:flex;align-items:center;gap:10px;min-height:44px;flex:none}
 .lib-pill-btn{
   height:36px;
   padding:0 14px;
@@ -314,9 +315,13 @@ html[data-ui="dark"] .pop-shortcut:active,html[data-ui="dark"] .pop-shortcut.is-
   gap:6px;
 }
 .lib-title{
-  font:700 34px/1.1 "New York",Georgia,serif;
+  font:700 34px/1.08 "New York",Georgia,serif;
   letter-spacing:-.02em;
-  margin:8px 0 4px;
+  margin:0;
+  min-width:0;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  white-space:nowrap;
 }
 .lib-sub{
   font-size:14px;
@@ -409,11 +414,11 @@ html[data-ui="dark"] .list-sel-badge.on{background:#FFFFFF;border-color:#FFFFFF;
 .book-more{
   width:34px;height:28px;margin-right:-6px;border-radius:8px;
   display:inline-flex;align-items:center;justify-content:center;
-  color:var(--ui-muted);flex:none;
+  color:var(--ui-fg);opacity:.55;flex:none;
 }
 .book-more.is-touching{background:var(--ui-surface)}
 .list-row{
-  --cover-w:52px;--gap:14px;
+  --cover-w:54px;--gap:14px;
   position:relative;
   display:flex;align-items:center;gap:var(--gap);
   padding:12px 0;
@@ -435,29 +440,31 @@ html[data-ui="dark"] .list-row:active{background-color:rgba(255,255,255,0.14)}
 .list-row div.cover{padding:6px 5px 5px 7px;font-size:9px;line-height:1.15}
 .list-row div.cover small{display:none}
 .list-info{flex:1;min-width:0;text-align:left;display:flex;flex-direction:column;gap:2px}
-.list-info strong{display:block;font-size:16px;font-weight:600;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.list-info .list-author{display:block;font-size:13.5px;color:var(--ui-fg);opacity:.72;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.list-info .list-prog{display:block;font-size:12.5px;color:var(--ui-muted);margin:0;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.list-info strong{display:block;font-size:16.5px;font-weight:600;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.list-info .list-author{display:block;font-size:14.5px;color:var(--ui-fg);opacity:.52;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.list-info .list-prog{display:block;font-size:14px;color:var(--ui-muted);margin:2px 0 0;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .home-sec{margin-bottom:26px}
-.home-sec h2{font:700 20px/1.2 "New York",Georgia,serif;margin:0 0 12px}
+.home-sec h2{font:700 22px/1.2 "New York",Georgia,serif;margin:0 0 12px}
 .home-hero{
-  display:flex;align-items:center;gap:8px;padding:16px;border-radius:20px;
-  background:rgba(255,255,255,0.92);
-  box-shadow:0 4px 18px rgba(0,0,0,0.06),0 0 0 0.5px rgba(0,0,0,0.06);
+  display:flex;align-items:center;gap:8px;padding:12px 14px;border-radius:18px;
+  background:linear-gradient(135deg,rgba(60,54,48,0.88),rgba(34,34,38,0.92));
+  color:#FFFFFF;
+  box-shadow:0 4px 18px rgba(0,0,0,0.12),0 0 0 0.5px rgba(255,255,255,0.08);
   width:100%;text-align:left;
   touch-action:manipulation;-webkit-tap-highlight-color:transparent;
   transition:transform 240ms var(--ease-fluid),opacity 180ms var(--ease-settle);
 }
 html[data-ui="dark"] .home-hero{
-  background:rgba(38,38,40,0.85);
+  background:linear-gradient(135deg,rgba(60,54,48,0.88),rgba(34,34,38,0.92));
   box-shadow:0 4px 16px rgba(0,0,0,0.28),inset 0 1px 0 rgba(255,255,255,0.08);
 }
 .home-hero:active{transform:scale(0.96);transition-duration:90ms}
-.home-hero-open{flex:1;min-width:0;display:flex;align-items:center;gap:16px;padding:0;text-align:left;background:transparent;color:inherit;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-.home-hero .cover-wrap{width:84px;flex:none}
+.home-hero-open{flex:1;min-width:0;display:flex;align-items:center;gap:14px;padding:0;text-align:left;background:transparent;color:inherit;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.home-hero .cover-wrap{width:46px;flex:none;border-radius:4px}
 .home-hero-info{flex:1;min-width:0}
-.home-hero-info strong{display:block;font:700 19px/1.2 "New York",Georgia,serif;margin-bottom:4px}
-.home-hero-info span{display:block;font-size:13px;color:var(--ui-muted);margin-bottom:10px}
+.home-hero-info strong{display:block;font:600 16px/1.2 -apple-system,"SF Pro Text",sans-serif;color:#FFFFFF;margin-bottom:2px}
+.home-hero-info span{display:block;font-size:13.5px;color:rgba(255,255,255,0.72);margin-bottom:0}
+.home-hero .book-more{color:#FFFFFF;opacity:.9}
 .home-prog{height:4px;border-radius:999px;background:rgba(0,0,0,0.09);overflow:hidden}
 html[data-ui="dark"] .home-prog{background:rgba(255,255,255,0.16)}
 .home-prog i{display:block;height:100%;background:var(--ui-fg);border-radius:999px}
@@ -469,13 +476,13 @@ html[data-ui="dark"] .home-prog{background:rgba(255,255,255,0.16)}
 #tabbar{
   position:fixed;
   left:50%;
-  bottom:max(12px,env(safe-area-inset-bottom));
+  bottom:max(12px,calc(var(--sab) - 14px));
   transform:translate3d(-50%,0,0);
   display:grid;
-  grid-template-columns:repeat(3,minmax(86px,1fr));
+  grid-template-columns:repeat(3,minmax(94px,1fr));
   align-items:center;
   gap:0;
-  height:62px;
+  height:60px;
   padding:4px;
   border-radius:999px;
   z-index:40;
@@ -499,7 +506,7 @@ body.kb-open #tabbar{
 }
 .tab-lens{
   position:absolute;top:4px;left:4px;
-  width:calc((100% - 8px) / 3);height:54px;border-radius:999px;
+  width:calc((100% - 8px) / 3);height:52px;border-radius:999px;
   pointer-events:none;z-index:0;
   background:rgba(120,120,128,0.13);
   box-shadow:inset 0 1px 0.5px rgba(255,255,255,0.78),inset 0 -1px 0.5px rgba(255,255,255,0.34);
@@ -526,7 +533,7 @@ html[data-ui="dark"] #tabbar.is-dragging button.tab-item.is-under-lens{color:#FF
 #tabbar button.tab-item{
   position:relative;z-index:1;
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
-  min-width:86px;height:54px;padding:0 16px;border-radius:999px;
+  min-width:94px;height:52px;padding:0 16px;border-radius:999px;
   font-size:10.5px;font-weight:600;color:var(--glass-fg);opacity:.66;
   background:transparent!important;
   touch-action:none;
@@ -535,8 +542,10 @@ html[data-ui="dark"] #tabbar.is-dragging button.tab-item.is-under-lens{color:#FF
 }
 #tabbar.is-dragging button.tab-item{transition:opacity 120ms linear}
 #tabbar button.tab-item.active{opacity:1}
+#tabHome.active svg path{fill:currentColor}
 #tabLib.active svg{stroke-width:2.1}
 #tabLib.active svg rect,#tabLib.active svg path{fill:currentColor;fill-opacity:.88}
+#tabSearch.active svg{stroke-width:2.55}
 #tabbar button.tab-item.is-pressed{transform:scale(0.94);transition-duration:100ms}
 body.reading #tabbar{display:none!important}
 .lib-tab-panel{will-change:opacity,transform}
@@ -2510,7 +2519,15 @@ html[data-ui="dark"] .popover{background-color:var(--glass-bg)!important;backgro
 #readerPop .pop-item{padding:12px 14px;font-size:17px;font-weight:400;border-radius:16px}
 #readerPop .pop-item .ico-left{gap:14px}
 #readerPop .pop-item .ico-left>span:first-child{width:24px;justify-content:center;flex:none}
-#menu.is-morphed{opacity:0!important;transform:scale(0.90)!important;pointer-events:none!important}
+#menu.is-morphed,#libMenuBtn.is-morphed{opacity:0!important;transform:scale(0.90)!important;pointer-events:none!important}
+#bookPop,#libMenuPop{min-width:252px;border-radius:32px;padding:8px 10px}
+#bookPop .pop-item,#libMenuPop .pop-item{padding:13px 14px;font-size:17px;font-weight:450;border-radius:18px}
+#bookPop .pop-item .ico-left svg,#libMenuPop .pop-item .ico-left svg{width:20px;height:20px}
+#bookPop .pop-shortcut,#libMenuPop .pop-shortcut{font-size:13.5px;padding:10px 8px}
+#bookPop .pop-shortcut svg,#libMenuPop .pop-shortcut svg{width:22px;height:22px}
+#bookPop .popover-head,#libMenuPop .popover-head{font-size:13.5px;font-weight:500;padding:10px 14px 6px}
+#libSearchWrap{height:40px;background:rgba(118,118,128,0.12)!important;background-image:none!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html[data-ui="dark"] #libSearchWrap{background:rgba(255,255,255,0.12)!important}
 #turnPop,#appearPop{min-width:218px;border-radius:30px;padding:8px}
 #turnPop .pop-item,#appearPop .pop-item{padding:11px 14px}
 #turnPop,#appearPop{
@@ -2528,7 +2545,7 @@ html[data-ui="dark"] .popover{background-color:var(--glass-bg)!important;backgro
   box-shadow:var(--glass-shadow)!important;
 }
 /* Borda especular direcional (Fresnel) nas cascas principais de Liquid Glass */
-#options::before,.popover::before,#tabbar::before,.glass-circle::before,.lib-pill-btn::before,.opt-x::before,#toast::before,#appModal::before,#gemModal::before,#motionPanel::before,#libSelDock .sel-dock-item::before,#wbar::before,#returnBtn::before,#reader.is-scroll .rem-pill::before,#reader.is-scroll #scrubberInfo::before,#vpill::before,#scrubberBubble::before,#selCap::before,#libSearchWrap::before,.search-capsule::before{
+#options::before,.popover::before,#tabbar::before,.glass-circle::before,.lib-pill-btn::before,.opt-x::before,#toast::before,#appModal::before,#gemModal::before,#motionPanel::before,#libSelDock .sel-dock-item::before,#wbar::before,#returnBtn::before,#reader.is-scroll .rem-pill::before,#reader.is-scroll #scrubberInfo::before,#vpill::before,#scrubberBubble::before,#selCap::before,.search-capsule::before{
   content:"";position:absolute;inset:0;border-radius:inherit;
   padding:1px;pointer-events:none;z-index:2;
   background:var(--lg-rim);
@@ -2668,28 +2685,27 @@ html[data-ui="dark"] #wbar{background:rgba(32,32,36,.74)!important;border-color:
 <main id="lib">
   <div class="lib-top">
     <div class="lib-top-left">
-      <button id="collectionsBtn" class="glass-btn glass-circle" type="button" aria-label="Coleções">
-        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3.5 6.5h17M5.5 12h13M8 17.5h8"/></svg>
-      </button>
       <button id="libBackBtn" class="glass-btn glass-circle" type="button" aria-label="Voltar para Biblioteca" hidden>
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 18.5-6.5-6.5L15 5.5"/></svg>
       </button>
-      <button id="libSelAllBtn" class="glass-btn lib-pill-btn" type="button" hidden>Selecionar Tudo</button>
+      <h1 id="libTitle" class="lib-title">Biblioteca</h1>
     </div>
     <div class="lib-top-right">
       <button id="add" class="glass-btn glass-circle" type="button" aria-label="Adicionar livro">
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" aria-hidden="true"><path d="M12 4.5v15M4.5 12h15"/></svg>
       </button>
+      <button id="collectionsBtn" class="glass-btn glass-circle" type="button" aria-label="Coleções">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3.5 6.5h17M5.5 12h13M8 17.5h8"/></svg>
+      </button>
       <button id="libMenuBtn" class="glass-btn glass-circle" type="button" aria-label="Opções da Biblioteca">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="3.5" cy="12" r="2.35"/><circle cx="12" cy="12" r="2.35"/><circle cx="20.5" cy="12" r="2.35"/></svg>
       </button>
+      <button id="libSelAllBtn" class="glass-btn lib-pill-btn" type="button" hidden>Selecionar Tudo</button>
       <button id="libSelExitBtn" class="glass-btn glass-circle confirm" type="button" aria-label="Concluir seleção" hidden>
         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>
       </button>
     </div>
   </div>
-
-  <h1 id="libTitle" class="lib-title">Biblioteca</h1>
   <p id="libSub" class="lib-sub" hidden></p>
 
   <div id="homeView" class="lib-tab-panel" hidden>
@@ -2840,7 +2856,7 @@ html[data-ui="dark"] #wbar{background:rgba(32,32,36,.74)!important;border-color:
       <span>Personalizar</span>
     </button>
   </div>
-  <button id="appVerBtn" class="opt-ver" type="button" aria-label="Versão do aplicativo">v20 · Biblioteca</button>
+  <button id="appVerBtn" class="opt-ver" type="button" aria-label="Versão do aplicativo">v21 · Biblioteca</button>
 </div>
 
 <!-- ==================== ÍNDICE (OPACO, 3 ABAS) ==================== -->
@@ -3787,7 +3803,7 @@ function closePopovers(instant = false) {
   openPopAnchor = null
 }
 
-function positionPopover(pop, anchor, preferAbove = false, alignRight = true, alignCenter = false, overlayAnchor = false) {
+function positionPopover(pop, anchor, preferAbove = false, alignRight = true, alignCenter = false, overlayAnchor = false, overlayTop = false) {
   const ar = anchor.getBoundingClientRect()
   pop.style.top = '0px'
   pop.style.left = '0px'
@@ -3799,7 +3815,9 @@ function positionPopover(pop, anchor, preferAbove = false, alignRight = true, al
   let left = alignCenter ? (ar.left + ar.width / 2 - pw / 2) : (alignRight ? ar.right - pw : ar.left)
   left = clamp(left, 12, Math.max(12, vw - pw - 12))
   let top
-  if (overlayAnchor) {
+  if (overlayTop) {
+    top = ar.top
+  } else if (overlayAnchor) {
     top = ar.bottom - ph
   } else {
     top = preferAbove ? ar.top - ph - 8 : ar.bottom + 8
@@ -3829,10 +3847,10 @@ function openPopover(pop, anchor, opts = {}) {
   }
   closePopovers()
   const token = ++popOpenToken
-  positionPopover(pop, anchor, !!opts.above, opts.alignRight !== false, !!opts.alignCenter, !!opts.overlayAnchor)
+  positionPopover(pop, anchor, !!opts.above, opts.alignRight !== false, !!opts.alignCenter, !!opts.overlayAnchor, !!opts.overlayTop)
   openPopEl = pop
   openPopAnchor = anchor
-  if (opts.overlayAnchor && anchor) anchor.classList.add('is-morphed')
+  if ((opts.overlayAnchor || opts.overlayTop) && anchor) anchor.classList.add('is-morphed')
   if (anchor?.matches?.('#turnBtn, #appearBtn')) anchor.classList.add('is-open-trigger')
   requestAnimationFrame(() => {
     if (token !== popOpenToken) return
@@ -4176,13 +4194,11 @@ function renderHomeView(books) {
   const nodes = [emptyEl]
   const current = books[0]
   if (current) {
-    const pct = Math.round((current.fraction || 0) * 100)
     const openHeroBtn = el('button', { className: 'home-hero-open', type: 'button', onclick: () => openBook(current) },
       makeCoverNode(current),
       el('div', { className: 'home-hero-info' },
         el('strong', { textContent: current.title || 'Sem título' }),
         el('span', { textContent: `${current.author || 'EPUB'} · ${bookStatusText(current)}` }),
-        el('div', { className: 'home-prog' }, el('i', { style: `width:${clamp(pct, 0, 100)}%` })),
       ),
     )
     const moreHeroBtn = el('button', {
@@ -4194,7 +4210,7 @@ function renderHomeView(books) {
     })
     moreHeroBtn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>`
     const hero = el('div', { className: 'home-hero pressable' }, openHeroBtn, moreHeroBtn)
-    nodes.push(el('div', { className: 'home-sec' }, el('h2', { textContent: 'Lendo Agora' }), hero))
+    nodes.push(el('div', { className: 'home-sec' }, el('h2', { textContent: 'Continuar' }), hero))
   }
   const want = books.filter(b => b.wantToRead || (b.collections || []).includes('Quero Ler'))
   if (want.length) {
@@ -4729,7 +4745,7 @@ function openLibMenuPopover(anchor) {
     popItem('Baixar HTML + SW', { icon: iconDownload(), onclick: downloadHtmlAndSw }),
   )
   pop.replaceChildren(...items)
-  openPopover(pop, anchor, { alignRight: true })
+  openPopover(pop, anchor, { alignRight: true, overlayTop: true })
 }
 
 $('#collectionsBtn').onclick = () => openCollectionsSheet()
