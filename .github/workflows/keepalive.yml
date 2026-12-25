@@ -19,7 +19,9 @@ jobs:
             exit 0
           fi
           URL="${SUPABASE_URL%/}"
-          curl -sf "${URL}/rest/v1/user_state?select=user_id&limit=1" \
+          curl -sf -X POST "${URL}/rest/v1/rpc/keepalive" \
             -H "apikey: ${SUPABASE_ANON_KEY}" \
-            -H "Accept: application/json" > /dev/null
+            -H "Content-Type: application/json" \
+            -H "Accept: application/json" \
+            -d '{}' > /dev/null
           echo "Keep-alive enviado com sucesso."

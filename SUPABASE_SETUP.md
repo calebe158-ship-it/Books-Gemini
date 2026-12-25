@@ -122,6 +122,22 @@ create policy "library_storage_delete_own" on storage.objects
     bucket_id = 'library'
     and (storage.foldername(name))[1] = auth.uid()::text
   );
+
+grant select, insert, update, delete
+  on public.library_books, public.user_state to authenticated;
+
+-- Função leve de keep-alive (sem dar GRANT de tabelas para anon)
+create or replace function public.keepalive()
+returns boolean
+language sql
+security invoker
+set search_path = ''
+as $$
+  select true;
+$$;
+
+revoke all on function public.keepalive() from public;
+grant execute on function public.keepalive() to anon, authenticated;
 ```
 
 ---
