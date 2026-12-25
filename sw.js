@@ -1,4 +1,4 @@
-const CACHE = 'leitor-v37', CDN_CACHE = 'foliate-78914ae', CDN = 'https://cdn.jsdelivr.net/gh/johnfactotum/foliate-js@78914ae/'
+const CACHE = 'leitor-v38', CDN_CACHE = 'foliate-78914ae', CDN = 'https://cdn.jsdelivr.net/gh/johnfactotum/foliate-js@78914ae/'
 const CDN_ROOTS = ['view.js', 'epubcfi.js', 'progress.js', 'overlayer.js', 'text-walker.js', 'epub.js', 'vendor/zip.js'].map(f => CDN + f)
 const IMPORT_RE = /(?:from\s+|import\s*\(\s*|import\s+)['"](\.\.?\/[^'"]+\.js)['"]/g
 
