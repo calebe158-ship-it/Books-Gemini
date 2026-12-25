@@ -107,7 +107,7 @@ html[data-ui="dark"][data-theme="Silencioso"][data-app="light"]{
   --lg-bg:rgba(74,75,80,0.58);
 }
 html[data-ui="dark"][data-theme="Relaxante"]{
-  --lg-bg:rgba(52,44,38,0.58);
+  --lg-bg:rgba(72,62,52,0.58);
 }
 
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -610,9 +610,9 @@ body.reading #tabbar{display:none!important}
   z-index:2;
   transition:opacity 200ms cubic-bezier(0.32,0.72,0,1);
 }
-.page-chrome-top{top:calc(var(--sat) + 18px);font-size:14.5px;font-weight:500;line-height:18px;opacity:.46;color:var(--fg)}
-.page-chrome-bot{bottom:calc(var(--sab) + 16px);font-size:15px;font-weight:400;line-height:18px;opacity:.54;color:var(--fg);font-variant-numeric:tabular-nums}
-.page-host{position:absolute;top:calc(var(--sat) + 64px);bottom:calc(var(--sab) + 74px);left:0;right:0;overflow:hidden}
+.page-chrome-top{top:calc(var(--sat) + 8px);font-size:14.5px;font-weight:500;line-height:18px;opacity:.50;color:var(--fg)}
+.page-chrome-bot{bottom:calc(var(--sab) + 12px);font-size:16px;font-weight:500;line-height:18px;opacity:.54;color:var(--fg);font-variant-numeric:tabular-nums}
+.page-host{position:absolute;top:calc(var(--sat) + 46px);bottom:calc(var(--sab) + 52px);left:0;right:0;overflow:hidden}
 #reader.text-swap .page-host,#reader.text-swap #scroll{opacity:0}
 .page-host,#scroll{transition:opacity 140ms ease}
 
@@ -786,7 +786,7 @@ body:not(.reading) #dim{display:none}
 /* Controles flutuantes do leitor (ocultos em estado ocioso) */
 #rTop,#rBot{position:fixed;left:16px;right:16px;display:flex;align-items:center;gap:10px;z-index:32;pointer-events:none}
 #rTop{top:var(--sat);justify-content:space-between;opacity:0;visibility:hidden;transition:opacity 250ms var(--ease-settle),visibility 0s linear 250ms}
-#rBot{left:26px;right:26px;bottom:max(26px,calc(var(--sab) - 7px));justify-content:space-between;opacity:1}
+#rBot{left:20px;right:20px;bottom:max(20px,calc(var(--sab) - 10px));justify-content:space-between;opacity:1}
 #reader.show-ui #rTop{opacity:1;visibility:visible;transition:opacity 300ms var(--ease-fluid),visibility 0s linear 0s}
 #close,#bookmarkBtn,#menu{transition:transform var(--tap-out) var(--tap-ease-out),opacity 250ms var(--ease-settle),visibility 0s linear 250ms}
 #menu{width:48px;height:48px}
@@ -919,8 +919,8 @@ html[data-ui="dark"] #returnBtn{
 #reader.show-ui #returnBtn{transform:translate3d(0,0,0)}
 #scrubberWrap{
   position:relative;flex:1;min-width:0;height:auto;min-height:44px;
-  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;
-  padding:4px 12px 0;border-radius:0;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  padding:2px 10px 0;border-radius:0;
   background:none!important;box-shadow:none!important;
   -webkit-backdrop-filter:none!important;backdrop-filter:none!important;
   touch-action:none;
@@ -974,8 +974,8 @@ html[data-ui="dark"] #scrubberBubble .sb-arrow{border-top-color:rgba(48,48,54,0.
 #scrubberBubble .sb-pg{font-size:11.5px;font-weight:500;line-height:1.2;opacity:.70;font-variant-numeric:tabular-nums}
 #scrubberBubble.show{opacity:1}
 #scrubberInfo{
-  font-size:14.5px;
-  font-weight:400;
+  font-size:15px;
+  font-weight:500;
   line-height:17px;
   color:var(--fg);
   opacity:.56;
@@ -2469,7 +2469,7 @@ html[data-ui="dark"] .trad-lang-row:active{background-color:rgba(255,255,255,0.1
 #reader.is-scroll #scrollHeader,#reader.is-scroll #scrollFooter{color:transparent!important;background:none!important;pointer-events:none}
 #scrollHeader[hidden],#scrollFooter[hidden]{display:none!important}
 #returnBtn{
-  position:relative!important;flex:none;width:48px;height:48px;padding:0!important;border-radius:999px;
+  position:relative!important;left:0!important;bottom:0!important;top:auto!important;right:auto!important;flex:none;width:48px;height:48px;padding:0!important;border-radius:999px;
   isolation:isolate;
   display:grid;place-items:center;
   color:var(--fg)!important;
@@ -2503,7 +2503,7 @@ html[data-ui="dark"] .popover{background-color:var(--glass-bg)!important;backgro
   -webkit-backdrop-filter:var(--lg-blur)!important;
   backdrop-filter:var(--lg-blur)!important;
   box-shadow:var(--lg-shadow)!important;
-  min-width:248px;width:252px;
+  min-width:248px;width:262px;
   border-radius:34px;
   padding:10px 10px 12px;
   transform:scale(0.62);
@@ -2514,9 +2514,9 @@ html[data-ui="dark"] .popover{background-color:var(--glass-bg)!important;backgro
   transition:transform var(--menu-open) var(--ease-fluid),opacity 170ms ease-out,visibility 0s linear 0s;
 }
 #readerPop .pop-shortcuts{padding:6px 4px 8px;gap:6px}
-#readerPop .pop-shortcut{padding:8px 6px;gap:6px;font-size:13px;font-weight:500;white-space:nowrap}
+#readerPop .pop-shortcut{padding:10px 6px 8px;gap:6px;font-size:13.5px;font-weight:500;white-space:nowrap}
 #readerPop .popover-sep{margin:2px 14px 6px}
-#readerPop .pop-item{padding:12px 14px;font-size:17px;font-weight:400;border-radius:16px}
+#readerPop .pop-item{padding:13px 16px;font-size:17.5px;font-weight:400;border-radius:999px}
 #readerPop .pop-item .ico-left{gap:14px}
 #readerPop .pop-item .ico-left>span:first-child{width:24px;justify-content:center;flex:none}
 #menu.is-morphed,#libMenuBtn.is-morphed{opacity:0!important;transform:scale(0.90)!important;pointer-events:none!important}
@@ -2624,7 +2624,7 @@ html.ios-full #tabbar{translate:0 calc(var(--full) - 100dvh)}
 #xflap,#xshade{display:none!important}
 #foldShadow{position:absolute;top:0;left:0;width:56px;height:240vh;pointer-events:none;z-index:2;transform-origin:0 50%;will-change:transform,opacity}
 #foldBack{position:absolute;inset:0;pointer-events:none;z-index:4;overflow:hidden;transform-origin:0 0;background:var(--bg);will-change:transform,clip-path}
-#foldBackContent{position:absolute;top:calc(var(--sat) + 64px);bottom:calc(var(--sab) + 74px);left:0;right:0;opacity:.12;pointer-events:none;overflow:hidden}
+#foldBackContent{position:absolute;top:calc(var(--sat) + 46px);bottom:calc(var(--sab) + 52px);left:0;right:0;opacity:.12;pointer-events:none;overflow:hidden}
 #foldBackShade{position:absolute;inset:0;pointer-events:none}
 #foldShadow[hidden],#foldBack[hidden]{display:none!important}
 #wbar,#wbarHl{display:none!important}
@@ -2856,7 +2856,7 @@ html[data-ui="dark"] #wbar{background:rgba(32,32,36,.74)!important;border-color:
       <span>Personalizar</span>
     </button>
   </div>
-  <button id="appVerBtn" class="opt-ver" type="button" aria-label="Versão do aplicativo">v21 · Biblioteca</button>
+  <button id="appVerBtn" class="opt-ver" type="button" aria-label="Versão do aplicativo">v22 · Biblioteca</button>
 </div>
 
 <!-- ==================== ÍNDICE (OPACO, 3 ABAS) ==================== -->
@@ -3300,40 +3300,40 @@ const LOCAL_FONTS = [
 
 const THEMES = {
   Original: {
-    font: 'ui-serif, "New York", Georgia, serif', weight: 400, cardWeight: 400, headingWeight: 700, lh: 1.50,
-    margin: 34, ls: 0, ws: 0, forceDark: false,
+    font: 'ui-serif, "New York", Georgia, serif', weight: 400, cardWeight: 400, headingWeight: 700, lh: 1.40, scale: 0.94,
+    margin: 26, ls: 0, ws: 0, forceDark: false,
     light: { bg: '#FFFFFF', fg: '#111111', curl: '#FAF9F6', card: '#FFFFFF', cardFg: '#111111', labelFg: '#111111', btnBg: 'rgba(246,246,248,0.62)', btnFg: '#111111', btnBorder: 'rgba(0,0,0,0.08)' },
     dark:  { bg: '#000000', fg: '#F2F2F7', curl: '#1C1C1E', card: '#000000', cardFg: '#F2F2F7', labelFg: '#F2F2F7', btnBg: 'rgba(34,34,36,0.52)', btnFg: '#F2F2F7', btnBorder: 'rgba(255,255,255,0.16)' },
   },
   Silencioso: {
-    font: 'ui-serif, "New York", "Iowan Old Style", Georgia, serif', weight: 400, cardWeight: 400, headingWeight: 700, lh: 1.52,
-    margin: 34, ls: 0, ws: 0, forceDark: true,
-    light: { bg: '#4B4C4F', fg: '#D8D8DE', curl: '#3F4043', card: '#4E4F53', cardFg: '#D4D4DA', labelFg: '#CECED4', btnBg: 'rgba(68,69,73,0.68)', btnFg: '#DCDCE2', btnBorder: 'rgba(255,255,255,0.18)' },
-    dark:  { bg: '#000000', fg: '#9B9BA1', curl: '#161618', card: '#1C1C1E', cardFg: '#A8A8AE', labelFg: '#A8A8AE', btnBg: 'rgba(32,32,36,0.56)', btnFg: '#AEAEB2', btnBorder: 'rgba(255,255,255,0.14)' },
+    font: 'ui-serif, "New York", "Iowan Old Style", Georgia, serif', weight: 400, cardWeight: 400, headingWeight: 700, lh: 1.44,
+    margin: 26, ls: 0, ws: 0, forceDark: true,
+    light: { bg: '#4B4C4F', fg: '#E2E2E6', curl: '#3F4043', card: '#4E4F53', cardFg: '#D4D4DA', labelFg: '#CECED4', btnBg: 'rgba(68,69,73,0.68)', btnFg: '#FFFFFF', btnBorder: 'rgba(255,255,255,0.18)' },
+    dark:  { bg: '#000000', fg: '#9B9BA1', curl: '#161618', card: '#1C1C1E', cardFg: '#A8A8AE', labelFg: '#A8A8AE', btnBg: 'rgba(32,32,36,0.56)', btnFg: '#D8D8DE', btnBorder: 'rgba(255,255,255,0.14)' },
   },
   Papel: {
-    font: '"Charter", "Palatino", Georgia, serif', weight: 400, cardWeight: 400, headingWeight: 700, lh: 1.50,
-    margin: 34, ls: 0, ws: 0, forceDark: false,
+    font: '"Charter", "Palatino", Georgia, serif', weight: 400, cardWeight: 400, headingWeight: 700, lh: 1.45,
+    margin: 26, ls: 0, ws: 0, forceDark: false,
     light: { bg: '#F0EFEA', fg: '#1C1C1E', curl: '#F5F4F0', card: '#EEEDE9', cardFg: '#1C1C1E', labelFg: '#1C1C1E', btnBg: 'rgba(248,247,242,0.68)', btnFg: '#1C1C1E', btnBorder: 'rgba(0,0,0,0.08)' },
-    dark:  { bg: '#222224', fg: '#E8E8ED', curl: '#2C2C2F', card: '#262629', cardFg: '#E8E8ED', labelFg: '#E8E8ED', btnBg: 'rgba(38,38,42,0.56)', btnFg: '#E8E8ED', btnBorder: 'rgba(255,255,255,0.15)' },
+    dark:  { bg: '#1C1C1E', fg: '#E8E8ED', curl: '#2C2C2F', card: '#242426', cardFg: '#E8E8ED', labelFg: '#E8E8ED', btnBg: 'rgba(38,38,42,0.56)', btnFg: '#E8E8ED', btnBorder: 'rgba(255,255,255,0.15)' },
   },
   Negrito: {
-    font: '-apple-system, ui-sans-serif, "SF Pro Text", sans-serif', weight: 700, cardWeight: 700, headingWeight: 700, lh: 1.46,
-    margin: 34, ls: 0.005, ws: 0, forceDark: false,
+    font: '-apple-system, ui-sans-serif, "SF Pro Text", sans-serif', weight: 600, cardWeight: 700, headingWeight: 600, lh: 1.42,
+    margin: 26, ls: 0.005, ws: 0, forceDark: false,
     light: { bg: '#FFFFFF', fg: '#000000', curl: '#FAF9F6', card: '#FFFFFF', cardFg: '#000000', labelFg: '#000000', btnBg: 'rgba(246,246,248,0.62)', btnFg: '#000000', btnBorder: 'rgba(0,0,0,0.09)' },
     dark:  { bg: '#000000', fg: '#FFFFFF', curl: '#1C1C1E', card: '#000000', cardFg: '#FFFFFF', labelFg: '#FFFFFF', btnBg: 'rgba(34,34,36,0.52)', btnFg: '#FFFFFF', btnBorder: 'rgba(255,255,255,0.16)' },
   },
   Relaxante: {
-    font: '"Canela", "Iowan Old Style", Georgia, serif', weight: 400, cardWeight: 400, headingWeight: 700, lh: 1.58,
-    margin: 34, ls: 0, ws: 0, forceDark: false,
+    font: '"Canela", "Iowan Old Style", Georgia, serif', weight: 400, cardWeight: 400, headingWeight: 700, lh: 1.48,
+    margin: 26, ls: 0, ws: 0, forceDark: false,
     light: { bg: '#F3E6CF', fg: '#2D2318', curl: '#F6ECDA', card: '#EFE1C8', cardFg: '#2D2318', labelFg: '#2D2318', btnBg: 'rgba(250,242,226,0.68)', btnFg: '#141210', btnBorder: 'rgba(45,35,24,0.10)' },
-    dark:  { bg: '#342D28', fg: '#EFE4D4', curl: '#2C2622', card: '#38302A', cardFg: '#EFE4D4', labelFg: '#EFE4D4', btnBg: 'rgba(54,46,40,0.64)', btnFg: '#EFE4D4', btnBorder: 'rgba(237,226,210,0.18)' },
+    dark:  { bg: '#3F362C', fg: '#EFE4D4', curl: '#2C2622', card: '#433A30', cardFg: '#EFE4D4', labelFg: '#EFE4D4', btnBg: 'rgba(54,46,40,0.64)', btnFg: '#EFE4D4', btnBorder: 'rgba(237,226,210,0.18)' },
   },
   Foco: {
-    font: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif', weight: 400, cardWeight: 400, headingWeight: 600, lh: 1.66,
-    margin: 34, ls: 0, ws: 0.04, forceDark: false,
-    light: { bg: '#F8F6F0', fg: '#1F1E1C', curl: '#FAF8F3', card: '#F8F6F0', cardFg: '#1F1E1C', labelFg: '#1F1E1C', btnBg: 'rgba(250,248,243,0.68)', btnFg: '#1F1E1C', btnBorder: 'rgba(38,36,33,0.10)' },
-    dark:  { bg: '#1C1B19', fg: '#F2F0EA', curl: '#262522', card: '#201F1D', cardFg: '#F2F0EA', labelFg: '#F2F0EA', btnBg: 'rgba(34,33,30,0.56)', btnFg: '#F2F0EA', btnBorder: 'rgba(240,239,233,0.15)' },
+    font: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif', weight: 400, cardWeight: 400, headingWeight: 600, lh: 1.54,
+    margin: 26, ls: 0, ws: 0.02, forceDark: false,
+    light: { bg: '#FAF9F5', fg: '#1F1E1C', curl: '#FAF8F3', card: '#FAF9F5', cardFg: '#1F1E1C', labelFg: '#1F1E1C', btnBg: 'rgba(250,248,243,0.68)', btnFg: '#1F1E1C', btnBorder: 'rgba(38,36,33,0.10)' },
+    dark:  { bg: '#141310', fg: '#F2F0EA', curl: '#262522', card: '#1D1C18', cardFg: '#F2F0EA', labelFg: '#F2F0EA', btnBg: 'rgba(34,33,30,0.56)', btnFg: '#F2F0EA', btnBorder: 'rgba(240,239,233,0.15)' },
   },
 }
 
@@ -3369,7 +3369,7 @@ const TRAD_LANG_DISPLAY = Object.fromEntries(TRAD_LANGS.map(l => [l.code, l.labe
 const DEFAULT_PREFS = {
   theme: 'Relaxante',
   appearance: 'system', // light | dark | system | ambient
-  size: 20,
+  size: 18,
   turn: 'curl', // slide | curl | fade | scroll
   light: 1,
   view: 'grid', // grid | list
@@ -3395,7 +3395,7 @@ try {
     if (!['slide', 'curl', 'fade', 'scroll'].includes(prefs.turn)) prefs.turn = 'curl'
     if (!['light', 'dark', 'system', 'ambient'].includes(prefs.appearance)) prefs.appearance = 'system'
     prefs.light = clamp(Number(prefs.light) || 1, 0.28, 1)
-    prefs.size = clamp(Number(prefs.size) || 20, 17, 37)
+    prefs.size = clamp(Number(prefs.size) || 18, 15, 35)
     const st = saved.trad && typeof saved.trad === 'object' ? saved.trad : {}
     prefs.trad = {
       style: ['highlight', 'underline', 'replace', 'popover'].includes(st.style) ? st.style : 'highlight',
@@ -5214,6 +5214,7 @@ function buildChapterCss(isScrollMode = false) {
     : `.flow{width:${textW}px;height:${hostH}px;margin:0 ${marginX}px;column-width:${colWidth}px;column-gap:${colGap}px;column-fill:auto;--h:${hostH}px}`
   const imgMaxH = isScrollMode ? '72vh' : 'var(--h,78vh)'
   const colFontScale = !isScrollMode && useTwo && W < 520 ? Math.max(11, Math.round(prefs.size * 0.80)) : prefs.size
+  const finalFontSize = Math.round(colFontScale * (sp.base.scale || 1) * 10) / 10
   const rlTextColor = sp.dark ? '#3FD09B' : '#1FA270'
   const rlFontCss = '-apple-system,"SF Pro Text",system-ui,sans-serif'
   const rlFontStyle = prefs.trad?.typography === 'normal' ? 'normal' : 'italic'
@@ -5222,7 +5223,7 @@ function buildChapterCss(isScrollMode = false) {
     ? `.flow .c,.flow .c p:not(.rl-wrap *),.flow .c div:not(.rl-wrap *),.flow .c span:not(.rl-wrap):not(.rl-wrap *){font-family:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",sans-serif!important;font-weight:400!important}`
     : ''
   const boldRule = sp.name === 'Negrito'
-    ? `.flow .c,.flow .c p:not(.rl-wrap *),.flow .c div:not(.rl-wrap *),.flow .c span:not(.rl-wrap):not(.rl-wrap *){font-weight:700!important}`
+    ? `.flow .c,.flow .c p:not(.rl-wrap *),.flow .c div:not(.rl-wrap *),.flow .c span:not(.rl-wrap):not(.rl-wrap *){font-weight:600!important}`
     : ''
   return el('style', {
     textContent: `*,*::before,*::after{box-sizing:border-box}
@@ -5231,7 +5232,7 @@ ${flowRule}
 .c{
   margin:0!important;
   padding:0!important;
-  font-size:${colFontScale}px;
+  font-size:${finalFontSize}px;
   line-height:${sp.lh};
   font-family:${sp.font}!important;
   font-weight:${sp.weight}!important;
@@ -5248,7 +5249,7 @@ ${boldRule}
 :where(.c p){margin:0 0 .12em;text-indent:1.25em;text-align:${sp.justify ? 'justify' : 'left'}}
 :where(.c p:first-of-type,.c h1 + p,.c h2 + p,.c h3 + p,.c h4 + p){text-indent:0}
 ${sp.justify ? '.c p:not([class*="chap" i]):not([class*="title" i]):not([class*="head" i]):not(.ct):not(.cn){text-align:justify}' : ''}
-:where(.c h1,.c h2,.c h3,.c h4){text-align:center;text-indent:0;font-weight:${sp.headingWeight};line-height:1.28!important;margin:1.1em 0 1.25em}
+:where(.c h1,.c h2,.c h3,.c h4){text-align:center;text-indent:0;font-size:1.35em;font-weight:${sp.headingWeight};line-height:1.24!important;margin:0.45em 0 0.9em}
 .c a{text-decoration:none}
 .c img,.c svg{max-width:100%;max-height:${imgMaxH};object-fit:contain;break-inside:avoid}
 .c svg:has(image){width:100%;height:${imgMaxH}}
@@ -5442,7 +5443,7 @@ function calcLayoutDims() {
   const sat = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat')) || 0
   const sab = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sab')) || 0
   const tmpHostH = curLayer?._host?.clientHeight
-  hostH = tmpHostH && tmpHostH > 100 ? tmpHostH : Math.max(200, H - sat - sab - 138)
+  hostH = tmpHostH && tmpHostH > 100 ? tmpHostH : Math.max(200, H - sat - sab - 98)
   const useTwo = sp.cols === '2' || (sp.cols === 'auto' && W >= 720)
   const maxMeasure = useTwo ? 920 : 680
   const effBase = useTwo && W < 520 ? Math.min(sp.baseMargin, 16) : sp.baseMargin
@@ -6844,7 +6845,7 @@ $('#menu').onclick = e => {
   pop.replaceChildren(
     el('div', { className: 'pop-shortcuts' }, tradBtn, shareBtn),
     el('div', { className: 'popover-sep' }),
-    popItem('Índice', { icon: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/></svg>', onclick: openTocSheet }),
+    popItem('Índice', { icon: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2.5"/><path d="M9 3v7l2.5-1.8L14 10V3"/></svg>', onclick: openTocSheet }),
     popItem('Buscar no Livro', { icon: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>', onclick: openSearchSheet }),
     popItem('Temas e Ajustes', { icon: '<svg width="22" height="20" viewBox="0 0 26 24" fill="currentColor" aria-hidden="true"><text x="1" y="18" font-size="14.5" font-family="-apple-system,sans-serif" font-weight="500">A</text><text x="11" y="18" font-size="19" font-family="-apple-system,sans-serif" font-weight="500">A</text></svg>', onclick: openOptionsSheet }),
   )
@@ -6855,14 +6856,14 @@ let sizeDotsTimer = 0
 function showSizeDots() {
   const box = $('#sizeDots')
   if (!box) return
-  const activeIdx = clamp(Math.round((prefs.size - 17) / 2), 0, 10)
+  const activeIdx = clamp(Math.round((prefs.size - 15) / 2), 0, 10)
   box.replaceChildren(...Array.from({ length: 11 }, (_, i) => el('i', { className: i === activeIdx ? 'on' : '' })))
   box.classList.add('show')
   clearTimeout(sizeDotsTimer)
   sizeDotsTimer = setTimeout(() => box.classList.remove('show'), 1600)
 }
-$('#smaller').onclick = () => { prefs.size = Math.max(17, prefs.size - 2); showSizeDots(); applyTheme(true, true) }
-$('#bigger').onclick = () => { prefs.size = Math.min(37, prefs.size + 2); showSizeDots(); applyTheme(true, true) }
+$('#smaller').onclick = () => { prefs.size = Math.max(15, prefs.size - 2); showSizeDots(); applyTheme(true, true) }
+$('#bigger').onclick = () => { prefs.size = Math.min(35, prefs.size + 2); showSizeDots(); applyTheme(true, true) }
 $('#light').oninput = e => { prefs.light = clamp(parseFloat(e.target.value), 0.28, 1); applyTheme(false) }
 
 $('#turnBtn').onclick = e => {
