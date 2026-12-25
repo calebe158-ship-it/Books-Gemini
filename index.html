@@ -8,7 +8,7 @@ A CSP no <head> usa nonce="biblioteca": mantenha o nonce no <script>.
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'nonce-biblioteca' https://cdn.jsdelivr.net/gh/johnfactotum/foliate-js@78914ae/; style-src 'self' 'unsafe-inline' blob:; img-src 'self' blob: data:; font-src 'self' blob: data:; media-src blob:; frame-src blob:; connect-src 'self' blob: data: https://cdn.jsdelivr.net https://generativelanguage.googleapis.com; worker-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'nonce-biblioteca' https://cdn.jsdelivr.net/gh/johnfactotum/foliate-js@78914ae/; style-src 'self' 'unsafe-inline' blob:; img-src 'self' blob: data:; font-src 'self' blob: data:; media-src blob:; frame-src blob:; connect-src 'self' blob: data: https://cdn.jsdelivr.net https://generativelanguage.googleapis.com https://*.supabase.co; worker-src 'self'">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="preconnect" href="https://generativelanguage.googleapis.com" crossorigin>
@@ -1351,12 +1351,12 @@ html[data-ui="dark"] .opt-customize{background:rgba(255,255,255,0.14);color:#F5F
   transform:translate3d(0,0,0) scale(1);
   transition:transform 380ms var(--ease-fluid),opacity 260ms var(--ease-fluid),visibility 0s linear 0s;
 }
-#toc,#customize,#fontSheet,#searchSheet,#tradSheet,#tradLangSheet,#collectionsSheet{
+#toc,#customize,#fontSheet,#searchSheet,#tradSheet,#tradLangSheet,#collectionsSheet,#accountSheet{
   opacity:1;
   transform:translate3d(0,100%,0);
   transition:transform 300ms var(--ease-settle),visibility 0s linear 300ms;
 }
-#toc.open,#customize.open,#fontSheet.open,#searchSheet.open,#tradSheet.open,#tradLangSheet.open,#collectionsSheet.open{
+#toc.open,#customize.open,#fontSheet.open,#searchSheet.open,#tradSheet.open,#tradLangSheet.open,#collectionsSheet.open,#accountSheet.open{
   opacity:1;
   transform:translate3d(0,0,0);
   transition:transform 380ms var(--ease-fluid),visibility 0s linear 0s;
@@ -1426,7 +1426,7 @@ html[data-ui="dark"] #toc .toc-top{
 .seg{
   position:relative;
   display:grid;
-  grid-template-columns:repeat(3,1fr);
+  grid-template-columns:repeat(var(--count,3),1fr);
   padding:3px;
   border-radius:999px;
   background:var(--ui-surface);
@@ -1640,6 +1640,74 @@ html[data-ui="dark"] #collectionsSheet{
 #collectionsSheet .solid-hdr-mid strong{font-size:20px;font-weight:700}
 #collectionsSheet .solid-hdr-btn.confirm{background:#1C1C1E;color:#FFFFFF}
 html[data-ui="dark"] #collectionsSheet .solid-hdr-btn.confirm{background:#FFFFFF;color:#1C1C1E}
+/* Folha Conta e Sincronização (Liquid Glass, estilo iOS Settings) */
+#accountSheet{
+  z-index:138;top:calc(var(--sat) + 6px);bottom:0;left:0;right:0;
+  border-radius:34px 34px 0 0;
+  background-color:var(--ui-sheet-solid);
+  background-image:var(--glass-sheen);
+  -webkit-backdrop-filter:var(--glass-blur);
+  backdrop-filter:var(--glass-blur);
+  box-shadow:0 -10px 40px rgba(0,0,0,0.16),0 0 0 0.5px rgba(0,0,0,0.06),inset 0 1.5px 1px rgba(255,255,255,0.88);
+  color:var(--ui-fg);
+}
+html[data-ui="dark"] #accountSheet{
+  background-color:rgba(28,28,30,0.94);
+  box-shadow:0 -12px 44px rgba(0,0,0,0.52),0 0 0 0.5px rgba(255,255,255,0.14),inset 0 1.5px 1px rgba(255,255,255,0.22);
+}
+#accountSheet .solid-hdr{padding:16px 16px 10px}
+#accountSheet .solid-hdr-mid{text-align:left;padding-left:6px}
+#accountSheet .solid-hdr-mid strong{font-size:20px;font-weight:700}
+#accountClose{width:44px;height:44px;background-color:var(--glass-bg);-webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);box-shadow:var(--btn-shadow);color:var(--ui-fg)}
+#accountBody{padding:6px 16px max(28px,calc(var(--sab) + 20px));display:flex;flex-direction:column;gap:14px}
+.acc-card{border-radius:20px;background:var(--sheet-card-bg);overflow:hidden;border:0.5px solid var(--ui-divider)}
+.acc-field{display:flex;flex-direction:column;gap:4px;padding:12px 16px;border-bottom:0.5px solid var(--ui-divider)}
+.acc-field:last-child{border-bottom:0}
+.acc-field label{font-size:12.5px;font-weight:600;color:var(--ui-muted)}
+.acc-field input{
+  width:100%;border:0;background:transparent;color:var(--ui-fg);
+  font-size:16px;line-height:1.35;padding:2px 0;outline:none;
+  -webkit-user-select:text!important;user-select:text!important;
+  -webkit-touch-callout:default!important;
+}
+.acc-field input::placeholder{color:var(--ui-muted);opacity:.72}
+.acc-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 16px;border-bottom:0.5px solid var(--ui-divider);font-size:15.5px}
+.acc-row:last-child{border-bottom:0}
+.acc-row .acc-val{color:var(--ui-muted);font-size:14.5px;text-align:right;font-variant-numeric:tabular-nums}
+.acc-btn-primary{
+  width:100%;height:50px;border-radius:16px;font-size:16.5px;font-weight:600;
+  background:#111111;color:#FFFFFF;display:flex;align-items:center;justify-content:center;
+  transition:opacity 140ms ease,transform 140ms ease;
+}
+html[data-ui="dark"] .acc-btn-primary{background:#FFFFFF;color:#111111}
+.acc-btn-primary:active{transform:scale(0.985);opacity:.88}
+.acc-btn-primary:disabled{opacity:.48;pointer-events:none}
+.acc-btn-row{
+  width:100%;padding:14px 16px;text-align:left;font-size:16px;font-weight:500;
+  color:var(--ui-fg);border-bottom:0.5px solid var(--ui-divider);display:flex;align-items:center;justify-content:space-between;
+}
+.acc-btn-row:last-child{border-bottom:0}
+.acc-btn-row:active{background:rgba(120,120,128,0.14)}
+.acc-btn-row.danger{color:#FF453A;font-weight:600}
+.acc-btn-row:disabled{opacity:.45;pointer-events:none}
+.acc-link{align-self:center;font-size:14.5px;font-weight:500;color:var(--ui-fg);opacity:.72;padding:6px 12px}
+.acc-link:active{opacity:.42}
+.acc-note{font-size:13px;line-height:1.45;color:var(--ui-muted);padding:0 6px;margin:0}
+.acc-msg{font-size:13.5px;line-height:1.4;padding:10px 14px;border-radius:14px;background:rgba(120,120,128,0.12);color:var(--ui-fg);margin:0}
+.acc-msg.err{background:rgba(255,69,58,0.14);color:#D70015}
+html[data-ui="dark"] .acc-msg.err{color:#FF6961}
+.acc-msg.ok{background:rgba(52,199,89,0.16);color:#1B7F37}
+html[data-ui="dark"] .acc-msg.ok{color:#52E07A}
+.acc-pill{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;padding:4px 10px;border-radius:999px;background:rgba(120,120,128,0.14);color:var(--ui-fg)}
+.acc-pill.ok{background:rgba(52,199,89,0.16);color:#1B7F37}
+html[data-ui="dark"] .acc-pill.ok{color:#52E07A}
+.acc-pill.warn{background:rgba(255,149,0,0.16);color:#B25B00}
+html[data-ui="dark"] .acc-pill.warn{color:#FFB340}
+.acc-pill.err{background:rgba(255,69,58,0.16);color:#D70015}
+html[data-ui="dark"] .acc-pill.err{color:#FF6961}
+.acc-email{font-size:16.5px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cloud-ico{display:inline-flex;align-items:center;justify-content:center;color:var(--ui-muted);flex:none;opacity:.85}
+.meta-right{display:inline-flex;align-items:center;gap:4px;flex:none}
 .col-del-circle{width:24px;height:24px;border-radius:999px;background:#FF453A;color:#FFFFFF;display:inline-flex;align-items:center;justify-content:center;flex:none;margin-right:2px}
 .col-group{margin:6px 16px 16px;border-radius:20px;background:var(--sheet-card-bg);overflow:hidden}
 .col-row{
@@ -2920,7 +2988,7 @@ html[data-ui="dark"] #wbar{background:rgba(32,32,36,.74)!important;border-color:
       <span>Personalizar</span>
     </button>
   </div>
-  <button id="appVerBtn" class="opt-ver" type="button" aria-label="Versão do aplicativo">v25 · Biblioteca</button>
+  <button id="appVerBtn" class="opt-ver" type="button" aria-label="Versão do aplicativo">v26 · Biblioteca</button>
 </div>
 
 <!-- ==================== ÍNDICE (OPACO, 3 ABAS) ==================== -->
@@ -3241,6 +3309,17 @@ html[data-ui="dark"] #wbar{background:rgba(32,32,36,.74)!important;border-color:
   </div>
 </div>
 
+<!-- ==================== CONTA E SINCRONIZAÇÃO (SUPABASE) ==================== -->
+<div id="accountSheet" class="solid-sheet near-full" role="dialog" aria-label="Conta e Sincronização">
+  <div class="solid-hdr">
+    <div class="solid-hdr-mid"><strong>Conta e Sincronização</strong></div>
+    <button id="accountClose" class="solid-hdr-btn" type="button" aria-label="Fechar Conta e Sincronização">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.15" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>
+    </button>
+  </div>
+  <div id="accountBody" class="solid-body"></div>
+</div>
+
 <!-- ==================== OVERLAYS ==================== -->
 <div id="dim"></div>
 <div id="toast" class="glass" role="status" aria-live="polite"></div>
@@ -3331,17 +3410,886 @@ const db = async (mode, fn) => {
 // ArrayBuffer em vez de Blob: o Safari pode perder um Blob regravado no IndexedDB
 let pendBook, pendT
 const flushBook = () => { clearTimeout(pendT); if (pendBook) writeBook(pendBook); pendBook = null }
-const saveBook = b => {
-  if (!document.body.classList.contains('reading')) return writeBook(b)
+const saveBook = (b, opts = {}) => {
+  if (!opts.fromSync && b) {
+    b.updatedAt = Date.now()
+    scheduleSync()
+  }
+  if (!document.body.classList.contains('reading')) return writeBook(b, opts)
   clearTimeout(pendT); pendBook = b; pendT = setTimeout(flushBook, 2000)
   return Promise.resolve()
 }
-const writeBook = async b => {
+const writeBook = async (b, opts = {}) => {
   if (b.file instanceof Blob) b.file = await b.file.arrayBuffer()
+  if (!opts.fromSync && !b.updatedAt) b.updatedAt = Date.now()
   return db('readwrite', s => s.put(b))
 }
-const deleteBook = id => db('readwrite', s => s.delete(id))
+const deleteBook = async (id, opts = {}) => {
+  if (!opts.fromSync) {
+    try {
+      const full = await db('readonly', s => s.get(id))
+      const del = readDeletedBooks()
+      del[id] = { ts: Date.now(), epubPath: full?.epubPath || null, coverPath: full?.coverPath || null }
+      writeDeletedBooks(del)
+    } catch {}
+    scheduleSync()
+  }
+  return db('readwrite', s => s.delete(id))
+}
 const getAllBooks = () => db('readonly', s => s.getAll())
+
+// =========================================================
+// Login grátis + Sincronização automática (Supabase REST puro)
+// =========================================================
+// Cole aqui a URL e a Publishable/Anon Key do seu projeto Supabase (veja SUPABASE_SETUP.md)
+const SUPABASE_CONFIG = { url: '', anonKey: '' }
+const SB_MAX_EPUB_BYTES = 50 * 1024 * 1024
+
+let sbSyncTimer = 0
+let sbSyncBusy = false
+let sbLastSyncAt = 0
+let sbLastSyncErr = ''
+let sbStatusText = ''
+let sbStatusKind = '' // '' | 'ok' | 'warn' | 'err'
+let sbCloudCount = 0
+let sbLastWordsSig = null
+let sbAccountMode = 'login' // 'login' | 'signup'
+let sbShowCfgEditor = false
+let sbAuthMsg = ''
+let sbAuthMsgKind = ''
+let sbAuthBusy = false
+let sbDownloadAllBusy = false
+
+function readDeletedBooks() {
+  try {
+    const raw = JSON.parse(localStorage.getItem('deletedBooks') || '{}')
+    return raw && typeof raw === 'object' ? raw : {}
+  } catch { return {} }
+}
+function writeDeletedBooks(obj) {
+  try { localStorage.setItem('deletedBooks', JSON.stringify(obj)) } catch {}
+}
+function getSbCfg() {
+  const clean = u => String(u || '').trim().replace(/\/+$/, '')
+  if (SUPABASE_CONFIG.url && SUPABASE_CONFIG.anonKey) {
+    return { url: clean(SUPABASE_CONFIG.url), anonKey: String(SUPABASE_CONFIG.anonKey).trim(), fromCode: true }
+  }
+  try {
+    const saved = JSON.parse(localStorage.getItem('sbCfg') || 'null')
+    if (saved?.url && saved?.anonKey) {
+      return { url: clean(saved.url), anonKey: String(saved.anonKey).trim(), fromCode: false }
+    }
+  } catch {}
+  return null
+}
+function getSbSession() {
+  try {
+    const s = JSON.parse(localStorage.getItem('sbSession') || 'null')
+    return s?.access_token && s?.user?.id ? s : null
+  } catch { return null }
+}
+function setSbSession(s) {
+  try {
+    if (s) {
+      const normalized = {
+        access_token: s.access_token,
+        refresh_token: s.refresh_token || '',
+        expires_at: s.expires_at || (s.expires_in ? Math.floor(Date.now() / 1000) + Number(s.expires_in) : 0),
+        user: { id: s.user?.id || '', email: s.user?.email || '' },
+      }
+      localStorage.setItem('sbSession', JSON.stringify(normalized))
+      return normalized
+    }
+    localStorage.removeItem('sbSession')
+  } catch {}
+  return null
+}
+function sbStatusSummary() {
+  const cfg = getSbCfg()
+  const session = getSbSession()
+  if (!cfg) return 'Configurar'
+  if (!session) return 'Entrar'
+  if (sbSyncBusy) return 'Sincronizando…'
+  if (navigator.onLine === false) return 'Offline'
+  return session.user?.email || 'Conectado'
+}
+function formatHHMM(ts) {
+  if (!ts) return '—'
+  const d = new Date(ts)
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`
+}
+function setSbStatus(text, kind = '', errMsg = '') {
+  sbStatusText = text
+  sbStatusKind = kind
+  sbLastSyncErr = errMsg
+  if ($('#accountSheet')?.classList.contains('open')) renderAccountSheet()
+}
+function sbAuthHeaders(cfg, token, extra = {}) {
+  return {
+    apikey: cfg.anonKey,
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    ...extra,
+  }
+}
+async function sbParseError(res) {
+  try {
+    const j = await res.json()
+    return j?.error_description || j?.msg || j?.message || j?.error || `Erro HTTP ${res.status}`
+  } catch {
+    return `Erro HTTP ${res.status}`
+  }
+}
+async function sbRefreshSession() {
+  const cfg = getSbCfg()
+  const cur = getSbSession()
+  if (!cfg || !cur?.refresh_token) return null
+  try {
+    const res = await fetch(`${cfg.url}/auth/v1/token?grant_type=refresh_token`, {
+      method: 'POST',
+      headers: sbAuthHeaders(cfg, '', { 'Content-Type': 'application/json' }),
+      body: JSON.stringify({ refresh_token: cur.refresh_token }),
+    })
+    if (!res.ok) {
+      if (res.status === 400 || res.status === 401) setSbSession(null)
+      return null
+    }
+    const data = await res.json()
+    if (!data?.access_token) return null
+    return setSbSession(data)
+  } catch { return null }
+}
+async function sbValidSession() {
+  let s = getSbSession()
+  if (!s) return null
+  const nowSec = Math.floor(Date.now() / 1000)
+  if (s.expires_at && s.expires_at - nowSec < 60) {
+    const refreshed = await sbRefreshSession()
+    if (refreshed) s = refreshed
+  }
+  return s
+}
+async function sbFetch(path, opts = {}, canRetry = true) {
+  const cfg = getSbCfg()
+  if (!cfg) throw new Error('Supabase não configurado')
+  let session = await sbValidSession()
+  if (!session && opts.requireAuth !== false) throw new Error('Sessão expirada. Entre novamente.')
+  const headers = sbAuthHeaders(cfg, session?.access_token || '', opts.headers || {})
+  const { requireAuth, ...fetchOpts } = opts
+  const res = await fetch(`${cfg.url}${path}`, { ...fetchOpts, headers })
+  if (res.status === 401 && canRetry && session?.refresh_token) {
+    const refreshed = await sbRefreshSession()
+    if (refreshed) {
+      return fetch(`${cfg.url}${path}`, {
+        ...fetchOpts,
+        headers: sbAuthHeaders(cfg, refreshed.access_token, opts.headers || {}),
+      })
+    }
+  }
+  return res
+}
+async function sbSignUp(email, password) {
+  const cfg = getSbCfg()
+  if (!cfg) throw new Error('Configure o Supabase primeiro.')
+  const res = await fetch(`${cfg.url}/auth/v1/signup`, {
+    method: 'POST',
+    headers: sbAuthHeaders(cfg, '', { 'Content-Type': 'application/json' }),
+    body: JSON.stringify({ email, password }),
+  })
+  if (!res.ok) throw new Error(await sbParseError(res))
+  const data = await res.json()
+  if (data?.access_token && data?.user?.id) {
+    setSbSession(data)
+    return { confirmed: true }
+  }
+  return { confirmed: false }
+}
+async function sbSignIn(email, password) {
+  const cfg = getSbCfg()
+  if (!cfg) throw new Error('Configure o Supabase primeiro.')
+  const res = await fetch(`${cfg.url}/auth/v1/token?grant_type=password`, {
+    method: 'POST',
+    headers: sbAuthHeaders(cfg, '', { 'Content-Type': 'application/json' }),
+    body: JSON.stringify({ email, password }),
+  })
+  if (!res.ok) throw new Error(await sbParseError(res))
+  const data = await res.json()
+  if (!data?.access_token) throw new Error('Resposta inválida do servidor.')
+  setSbSession(data)
+  return data
+}
+async function sbRecover(email) {
+  const cfg = getSbCfg()
+  if (!cfg) throw new Error('Configure o Supabase primeiro.')
+  const res = await fetch(`${cfg.url}/auth/v1/recover`, {
+    method: 'POST',
+    headers: sbAuthHeaders(cfg, '', { 'Content-Type': 'application/json' }),
+    body: JSON.stringify({ email }),
+  })
+  if (!res.ok) throw new Error(await sbParseError(res))
+}
+async function sbSignOut() {
+  const cfg = getSbCfg()
+  const session = getSbSession()
+  if (cfg && session?.access_token) {
+    try {
+      await fetch(`${cfg.url}/auth/v1/logout`, {
+        method: 'POST',
+        headers: sbAuthHeaders(cfg, session.access_token),
+      })
+    } catch {}
+  }
+  setSbSession(null)
+  sbLastSyncAt = 0
+  sbCloudCount = 0
+  sbStatusText = ''
+  sbStatusKind = ''
+  sbLastSyncErr = ''
+  sbAuthMsg = ''
+  sbAuthMsgKind = ''
+}
+async function resizeCoverJpeg(cover) {
+  if (!cover) return null
+  try {
+    const blob = cover instanceof Blob ? cover : new Blob([cover])
+    const bmp = await createImageBitmap(blob)
+    const maxW = 400
+    const scale = bmp.width > maxW ? maxW / bmp.width : 1
+    const w = Math.max(1, Math.round(bmp.width * scale))
+    const h = Math.max(1, Math.round(bmp.height * scale))
+    const c = document.createElement('canvas')
+    c.width = w; c.height = h
+    const ctx = c.getContext('2d')
+    ctx.drawImage(bmp, 0, 0, w, h)
+    bmp.close?.()
+    return await new Promise(resolve => c.toBlob(b => resolve(b), 'image/jpeg', 0.8))
+  } catch {
+    return null
+  }
+}
+async function uploadBookAssets(uid, b) {
+  const out = { epubPath: b.epubPath || null, epubSize: b.epubSize || 0, coverPath: b.coverPath || null, skippedBig: false }
+  if (!b.epubPath && b.file) {
+    const buf = b.file instanceof Blob ? await b.file.arrayBuffer() : b.file
+    if (buf.byteLength > SB_MAX_EPUB_BYTES) {
+      out.skippedBig = true
+    } else {
+      const epubPath = `${uid}/${b.id}.epub`
+      const res = await sbFetch(`/storage/v1/object/library/${epubPath}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/epub+zip', 'x-upsert': 'true' },
+        body: buf,
+      })
+      if (res.ok) {
+        out.epubPath = epubPath
+        out.epubSize = buf.byteLength
+      }
+    }
+  }
+  if (!b.coverPath && b.cover) {
+    const jpeg = await resizeCoverJpeg(b.cover)
+    if (jpeg) {
+      const coverPath = `${uid}/${b.id}.jpg`
+      const res = await sbFetch(`/storage/v1/object/library/${coverPath}`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'image/jpeg', 'x-upsert': 'true' },
+        body: jpeg,
+      })
+      if (res.ok) out.coverPath = coverPath
+    }
+  }
+  return out
+}
+async function downloadCoverLocal(b) {
+  if (!b?.coverPath || b.cover || navigator.onLine === false) return false
+  try {
+    const res = await sbFetch(`/storage/v1/object/authenticated/library/${b.coverPath}`)
+    if (!res.ok) return false
+    const blob = await res.blob()
+    const full = await db('readonly', s => s.get(b.id))
+    if (!full) return false
+    full.cover = blob
+    await writeBook(full, { fromSync: true })
+    if (typeof revokeCoverUrl === 'function') revokeCoverUrl(b.id)
+    return true
+  } catch { return false }
+}
+async function ensureBookFileLocal(b, silent = false) {
+  if (!b) return null
+  if (b.file) return b
+  const full = await db('readonly', s => s.get(b.id)).catch(() => null)
+  if (full?.file) {
+    Object.assign(b, full)
+    return b
+  }
+  const path = b.epubPath || full?.epubPath
+  if (!path || !getSbCfg() || !getSbSession()) return null
+  if (navigator.onLine === false) {
+    if (!silent) showToast('Sem conexão para baixar o livro')
+    return null
+  }
+  if (!silent) showToast('Baixando livro…')
+  try {
+    const res = await sbFetch(`/storage/v1/object/authenticated/library/${path}`)
+    if (!res.ok) throw new Error(`HTTP ${res.status}`)
+    const buf = await res.arrayBuffer()
+    const updated = { ...(full || b), file: buf, cloudOnly: false, epubSize: buf.byteLength || b.epubSize || 0 }
+    await writeBook(updated, { fromSync: true })
+    Object.assign(b, updated)
+    if (typeof renderLibrary === 'function') renderLibrary(true)
+    return b
+  } catch {
+    if (!silent) showToast('Falha ao baixar livro')
+    return null
+  }
+}
+function serializeBookRemote(uid, b) {
+  return {
+    id: b.id,
+    user_id: uid,
+    title: b.title || '',
+    author: b.author || '',
+    fraction: Number(b.fraction) || 0,
+    anchor: b.anchor || null,
+    done: !!b.done,
+    done_at: b.doneAt || null,
+    want_to_read: !!b.wantToRead,
+    collections: Array.isArray(b.collections) ? b.collections : [],
+    bookmarks: Array.isArray(b.bookmarks) ? b.bookmarks : [],
+    highlights: Array.isArray(b.highlights) ? b.highlights : [],
+    book_order: typeof b.order === 'number' ? b.order : null,
+    opened: b.opened || null,
+    updated_at: b.updatedAt || b.opened || Date.now(),
+    deleted_at: null,
+    epub_path: b.epubPath || null,
+    epub_size: b.epubSize || (b.file ? (b.file.byteLength || b.file.size || 0) : 0),
+    cover_path: b.coverPath || null,
+  }
+}
+function markWordsDirtyAndSync() {
+  try { localStorage.setItem('wordsUpdatedAt', String(Date.now())) } catch {}
+  scheduleSync()
+}
+function scheduleSync(delayMs = 3000) {
+  if (!getSbCfg() || !getSbSession()) return
+  clearTimeout(sbSyncTimer)
+  sbSyncTimer = setTimeout(() => { syncNow().catch(() => {}) }, delayMs)
+}
+async function syncNow(manual = false) {
+  const cfg = getSbCfg()
+  const session = await sbValidSession()
+  if (!cfg || !session) {
+    if (manual) setSbStatus('Entre na sua conta para sincronizar', 'warn')
+    return
+  }
+  if (navigator.onLine === false) {
+    setSbStatus('Offline — alterações salvas localmente', 'warn')
+    return
+  }
+  if (sbSyncBusy) return
+  sbSyncBusy = true
+  setSbStatus('Sincronizando…', '')
+  let changed = false
+  let skippedBigCount = 0
+  const uid = session.user.id
+  try {
+    // 1) Busca lista remota atual
+    const remRes = await sbFetch(`/rest/v1/library_books?select=*&user_id=eq.${encodeURIComponent(uid)}`)
+    if (!remRes.ok) throw new Error(await sbParseError(remRes))
+    const remoteRows = await remRes.json()
+    const remoteMap = new Map((Array.isArray(remoteRows) ? remoteRows : []).map(r => [r.id, r]))
+
+    const localBooks = await getAllBooks()
+    const localMap = new Map(localBooks.map(b => [b.id, b]))
+    const deleted = readDeletedBooks()
+    const upserts = []
+    const storageDelPrefixes = []
+
+    // 2) Envia tombstones de exclusão
+    for (const [id, info] of Object.entries(deleted)) {
+      const ts = typeof info === 'number' ? info : (info?.ts || Date.now())
+      const rem = remoteMap.get(id)
+      const loc = localMap.get(id)
+      if (loc && (loc.updatedAt || 0) > ts) {
+        delete deleted[id]
+        continue
+      }
+      if (!rem || !rem.deleted_at || Number(rem.deleted_at) < ts) {
+        upserts.push({
+          id, user_id: uid, title: rem?.title || '', author: rem?.author || '',
+          fraction: 0, updated_at: ts, deleted_at: ts,
+          epub_path: null, cover_path: null,
+        })
+        const ep = info?.epubPath || rem?.epub_path
+        const cp = info?.coverPath || rem?.cover_path
+        if (ep) storageDelPrefixes.push(ep)
+        if (cp) storageDelPrefixes.push(cp)
+      }
+    }
+    writeDeletedBooks(deleted)
+
+    // 3) Envia livros locais novos/atualizados + assets (.epub e capa)
+    for (const b of localBooks) {
+      const rem = remoteMap.get(b.id)
+      const lTs = b.updatedAt || b.opened || 0
+      const rTs = rem ? Number(rem.updated_at || 0) : 0
+      if (rem?.deleted_at && Number(rem.deleted_at) >= lTs) continue
+      let needMeta = !rem || lTs > rTs || (rem.epub_path && !b.epubPath) || (rem.cover_path && !b.coverPath)
+      const needAsset = (b.file && !b.epubPath && !(rem?.epub_path)) || (b.cover && !b.coverPath && !(rem?.cover_path))
+      if (needAsset) {
+        const uploaded = await uploadBookAssets(uid, b)
+        if (uploaded.skippedBig) skippedBigCount++
+        if (uploaded.epubPath && uploaded.epubPath !== b.epubPath) { b.epubPath = uploaded.epubPath; b.epubSize = uploaded.epubSize; needMeta = true }
+        if (uploaded.coverPath && uploaded.coverPath !== b.coverPath) { b.coverPath = uploaded.coverPath; needMeta = true }
+        if (needMeta) await writeBook(b, { fromSync: true })
+      } else if (rem) {
+        if (!b.epubPath && rem.epub_path) { b.epubPath = rem.epub_path; b.epubSize = Number(rem.epub_size || 0) }
+        if (!b.coverPath && rem.cover_path) { b.coverPath = rem.cover_path }
+      }
+      if (needMeta) {
+        if (!b.updatedAt) b.updatedAt = lTs || Date.now()
+        upserts.push(serializeBookRemote(uid, b))
+      }
+    }
+
+    if (upserts.length) {
+      const upRes = await sbFetch('/rest/v1/library_books?on_conflict=user_id,id', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' },
+        body: JSON.stringify(upserts),
+      })
+      if (!upRes.ok) throw new Error(await sbParseError(upRes))
+    }
+    if (storageDelPrefixes.length) {
+      await sbFetch('/storage/v1/object/library', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ prefixes: [...new Set(storageDelPrefixes)] }),
+      }).catch(() => {})
+    }
+
+    // 4) Aplica mudanças remotas localmente (LWW + Soft Delete)
+    const coverQueue = []
+    for (const rem of remoteMap.values()) {
+      const loc = localMap.get(rem.id)
+      const rTs = Number(rem.updated_at || 0)
+      const lTs = loc ? (loc.updatedAt || loc.opened || 0) : 0
+      if (rem.deleted_at) {
+        const dTs = Number(rem.deleted_at)
+        if (loc && dTs >= lTs) {
+          await deleteBook(loc.id, { fromSync: true })
+          if (typeof revokeCoverUrl === 'function') revokeCoverUrl(loc.id)
+          changed = true
+        }
+        continue
+      }
+      if (!loc) {
+        const nb = {
+          id: rem.id,
+          title: rem.title || 'Sem título',
+          author: rem.author || '',
+          fraction: Number(rem.fraction) || 0,
+          anchor: rem.anchor || null,
+          done: !!rem.done,
+          doneAt: rem.done_at ? Number(rem.done_at) : undefined,
+          wantToRead: !!rem.want_to_read,
+          collections: Array.isArray(rem.collections) ? rem.collections : [],
+          bookmarks: Array.isArray(rem.bookmarks) ? rem.bookmarks : [],
+          highlights: Array.isArray(rem.highlights) ? rem.highlights : [],
+          order: typeof rem.book_order === 'number' ? rem.book_order : undefined,
+          opened: rem.opened ? Number(rem.opened) : rTs,
+          updatedAt: rTs,
+          epubPath: rem.epub_path || null,
+          epubSize: Number(rem.epub_size || 0),
+          coverPath: rem.cover_path || null,
+          file: null,
+          cover: null,
+          cloudOnly: true,
+        }
+        await writeBook(nb, { fromSync: true })
+        changed = true
+        if (nb.coverPath) coverQueue.push(nb)
+      } else if (rTs > lTs) {
+        const merged = {
+          ...loc,
+          title: rem.title || loc.title,
+          author: rem.author ?? loc.author,
+          fraction: Number(rem.fraction) || 0,
+          anchor: rem.anchor || loc.anchor || null,
+          done: !!rem.done,
+          doneAt: rem.done_at ? Number(rem.done_at) : undefined,
+          wantToRead: !!rem.want_to_read,
+          collections: Array.isArray(rem.collections) ? rem.collections : (loc.collections || []),
+          bookmarks: Array.isArray(rem.bookmarks) ? rem.bookmarks : (loc.bookmarks || []),
+          highlights: Array.isArray(rem.highlights) ? rem.highlights : (loc.highlights || []),
+          order: typeof rem.book_order === 'number' ? rem.book_order : loc.order,
+          opened: rem.opened ? Number(rem.opened) : loc.opened,
+          updatedAt: rTs,
+          epubPath: rem.epub_path || loc.epubPath || null,
+          epubSize: Number(rem.epub_size || loc.epubSize || 0),
+          coverPath: rem.cover_path || loc.coverPath || null,
+        }
+        await writeBook(merged, { fromSync: true })
+        changed = true
+        if (!merged.cover && merged.coverPath) coverQueue.push(merged)
+      } else if (!loc.cover && rem.cover_path) {
+        loc.coverPath = rem.cover_path
+        coverQueue.push(loc)
+      }
+    }
+
+    sbCloudCount = [...remoteMap.values()].filter(r => !r.deleted_at).length + upserts.filter(u => !u.deleted_at && !remoteMap.has(u.id)).length
+
+    // 5) Sincroniza user_state (prefs + words; NUNCA gemKey nem gemModel)
+    const stRes = await sbFetch(`/rest/v1/user_state?select=*&user_id=eq.${encodeURIComponent(uid)}`)
+    if (stRes.ok) {
+      const rows = await stRes.json()
+      const remSt = Array.isArray(rows) && rows[0] ? rows[0] : null
+      const localWordsRaw = (() => { try { return localStorage.getItem('words') || '[]' } catch { return '[]' } })()
+      const localWords = (() => { try { const a = JSON.parse(localWordsRaw); return Array.isArray(a) ? a : [] } catch { return [] } })()
+      const localWordsSig = `${localWords.length}:${localWordsRaw.length}`
+      if (sbLastWordsSig !== null && localWordsSig !== sbLastWordsSig) {
+        try { localStorage.setItem('wordsUpdatedAt', String(Date.now())) } catch {}
+      }
+      const pTs = Number(localStorage.getItem('prefsUpdatedAt') || 0)
+      const wTs = Number(localStorage.getItem('wordsUpdatedAt') || 0)
+      const localStTs = Math.max(pTs, wTs)
+      const remStTs = Number(remSt?.updated_at || 0)
+
+      if (remSt && remStTs > localStTs) {
+        if (remSt.prefs && typeof remSt.prefs === 'object') {
+          const safePrefs = { ...remSt.prefs }
+          delete safePrefs.gemKey
+          delete safePrefs.gemModel
+          Object.assign(prefs, safePrefs)
+          savePrefs({ fromSync: true })
+          try { localStorage.setItem('prefsUpdatedAt', String(remStTs)) } catch {}
+          if (typeof applyTheme === 'function' && !document.body.classList.contains('reading')) applyTheme(false)
+          changed = true
+        }
+        if (Array.isArray(remSt.words)) {
+          const mergedMap = new Map()
+          for (const x of [...localWords, ...remSt.words]) {
+            if (!x || !x.w) continue
+            const k = `${x.w}|${x.s || ''}`
+            const prev = mergedMap.get(k)
+            if (!prev || Number(x.date || 0) > Number(prev.date || 0)) mergedMap.set(k, x)
+          }
+          const mergedWords = [...mergedMap.values()].sort((a, b) => Number(b.date || 0) - Number(a.date || 0)).slice(0, 500)
+          const mwRaw = JSON.stringify(mergedWords)
+          try {
+            localStorage.setItem('words', mwRaw)
+            localStorage.setItem('wordsUpdatedAt', String(remStTs))
+          } catch {}
+          sbLastWordsSig = `${mergedWords.length}:${mwRaw.length}`
+        }
+      } else if (!remSt || localStTs > remStTs) {
+        const cleanPrefs = JSON.parse(JSON.stringify(prefs))
+        delete cleanPrefs.gemKey
+        delete cleanPrefs.gemModel
+        const mergedMap = new Map()
+        for (const x of [...(Array.isArray(remSt?.words) ? remSt.words : []), ...localWords]) {
+          if (!x || !x.w) continue
+          const k = `${x.w}|${x.s || ''}`
+          const prev = mergedMap.get(k)
+          if (!prev || Number(x.date || 0) > Number(prev.date || 0)) mergedMap.set(k, x)
+        }
+        const mergedWords = [...mergedMap.values()].sort((a, b) => Number(b.date || 0) - Number(a.date || 0)).slice(0, 500)
+        const nowTs = Math.max(localStTs, Date.now())
+        await sbFetch('/rest/v1/user_state?on_conflict=user_id', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' },
+          body: JSON.stringify({ user_id: uid, prefs: cleanPrefs, words: mergedWords, updated_at: nowTs }),
+        })
+        try {
+          const mwRaw = JSON.stringify(mergedWords)
+          localStorage.setItem('words', mwRaw)
+          localStorage.setItem('prefsUpdatedAt', String(nowTs))
+          localStorage.setItem('wordsUpdatedAt', String(nowTs))
+          sbLastWordsSig = `${mergedWords.length}:${mwRaw.length}`
+        } catch {}
+      }
+    }
+
+    sbLastSyncAt = Date.now()
+    if (skippedBigCount > 0) {
+      setSbStatus(`Sincronizado (${skippedBigCount} EPUB > 50 MB mantido só local)`, 'warn')
+    } else {
+      setSbStatus('Sincronizado agora', 'ok')
+    }
+    if (changed && typeof renderLibrary === 'function') renderLibrary(true)
+
+    // Baixa capas ausentes em segundo plano
+    if (coverQueue.length) {
+      Promise.allSettled(coverQueue.map(b => downloadCoverLocal(b))).then(results => {
+        if (results.some(r => r.status === 'fulfilled' && r.value) && typeof renderLibrary === 'function') {
+          renderLibrary(true)
+        }
+      })
+    }
+  } catch (err) {
+    setSbStatus('Falha ao sincronizar', 'err', err?.message || 'Erro de rede')
+  } finally {
+    sbSyncBusy = false
+  }
+}
+
+function renderAccountSheet() {
+  const body = $('#accountBody')
+  if (!body) return
+  const cfg = getSbCfg()
+  const session = getSbSession()
+
+  const buildCfgCard = (showCancel = false) => {
+    const saved = (() => { try { return JSON.parse(localStorage.getItem('sbCfg') || 'null') } catch { return null } })()
+    const urlInp = el('input', { id: 'sbUrlInp', type: 'url', placeholder: 'https://xxxx.supabase.co', value: saved?.url || SUPABASE_CONFIG.url || '', autocomplete: 'off', autocorrect: 'off', autocapitalize: 'off', spellcheck: false })
+    const keyInp = el('input', { id: 'sbKeyInp', type: 'text', placeholder: 'sb_publishable_... ou eyJ...', value: saved?.anonKey || SUPABASE_CONFIG.anonKey || '', autocomplete: 'off', autocorrect: 'off', autocapitalize: 'off', spellcheck: false })
+    const msgEl = sbAuthMsg ? el('p', { className: `acc-msg ${sbAuthMsgKind}`, textContent: sbAuthMsg }) : null
+    const saveBtn = el('button', {
+      type: 'button',
+      className: 'acc-btn-primary',
+      textContent: 'Salvar Configuração',
+      onclick: () => {
+        const u = urlInp.value.trim().replace(/\/+$/, '')
+        const k = keyInp.value.trim()
+        if (!u || !/^https:\/\//i.test(u) || !k) {
+          sbAuthMsg = 'Informe uma URL https:// válida e a Publishable / Anon Key.'
+          sbAuthMsgKind = 'err'
+          renderAccountSheet()
+          return
+        }
+        try { localStorage.setItem('sbCfg', JSON.stringify({ url: u, anonKey: k })) } catch {}
+        sbShowCfgEditor = false
+        sbAuthMsg = 'Servidor salvo. Agora entre ou crie sua conta.'
+        sbAuthMsgKind = 'ok'
+        renderAccountSheet()
+      },
+    })
+    const kids = [
+      el('div', { className: 'acc-card' },
+        el('div', { className: 'acc-field' }, el('label', { textContent: 'URL do Projeto' }), urlInp),
+        el('div', { className: 'acc-field' }, el('label', { textContent: 'Publishable / Anon Key' }), keyInp),
+      ),
+      ...(msgEl ? [msgEl] : []),
+      saveBtn,
+      el('p', { className: 'acc-note', textContent: 'Veja SUPABASE_SETUP.md no repositório — grátis, 5 min. Sua chave do Gemini nunca é enviada para a nuvem.' }),
+    ]
+    if (saved && !SUPABASE_CONFIG.url) {
+      kids.push(el('button', {
+        type: 'button',
+        className: 'acc-link',
+        textContent: 'Limpar servidor salvo',
+        onclick: () => {
+          try { localStorage.removeItem('sbCfg') } catch {}
+          sbShowCfgEditor = false
+          sbAuthMsg = ''
+          renderAccountSheet()
+        },
+      }))
+    }
+    if (showCancel) {
+      kids.push(el('button', {
+        type: 'button',
+        className: 'acc-link',
+        textContent: 'Voltar',
+        onclick: () => { sbShowCfgEditor = false; sbAuthMsg = ''; renderAccountSheet() },
+      }))
+    }
+    return kids
+  }
+
+  if (!cfg) {
+    body.replaceChildren(...buildCfgCard(false))
+    return
+  }
+  if (sbShowCfgEditor) {
+    body.replaceChildren(...buildCfgCard(true))
+    return
+  }
+
+  if (!session) {
+    const segIdx = sbAccountMode === 'signup' ? 1 : 0
+    const seg = el('div', { className: 'seg', role: 'tablist', style: `--count:2;--index:${segIdx}` },
+      el('div', { className: 'seg-thumb' }),
+      el('button', { type: 'button', role: 'tab', textContent: 'Entrar', onclick: () => { sbAccountMode = 'login'; sbAuthMsg = ''; renderAccountSheet() } }),
+      el('button', { type: 'button', role: 'tab', textContent: 'Criar Conta', onclick: () => { sbAccountMode = 'signup'; sbAuthMsg = ''; renderAccountSheet() } }),
+    )
+    const emailInp = el('input', { id: 'sbEmailInp', type: 'email', placeholder: 'seu@email.com', autocomplete: 'email', autocorrect: 'off', autocapitalize: 'off', spellcheck: false })
+    const passInp = el('input', { id: 'sbPassInp', type: 'password', placeholder: 'Mínimo 6 caracteres', autocomplete: sbAccountMode === 'signup' ? 'new-password' : 'current-password' })
+    const submitBtn = el('button', {
+      type: 'button',
+      className: 'acc-btn-primary',
+      disabled: sbAuthBusy,
+      textContent: sbAuthBusy ? 'Aguarde…' : (sbAccountMode === 'signup' ? 'Criar Conta' : 'Entrar'),
+      onclick: async () => {
+        const email = emailInp.value.trim()
+        const pass = passInp.value
+        if (!email || pass.length < 6) {
+          sbAuthMsg = 'Informe um e-mail válido e senha com ao menos 6 caracteres.'
+          sbAuthMsgKind = 'err'
+          renderAccountSheet()
+          return
+        }
+        sbAuthBusy = true; sbAuthMsg = ''; renderAccountSheet()
+        try {
+          if (sbAccountMode === 'signup') {
+            const r = await sbSignUp(email, pass)
+            if (r.confirmed) {
+              sbAuthMsg = ''
+              await syncNow(true)
+            } else {
+              sbAuthMsg = 'Verifique seu e-mail para confirmar a conta.'
+              sbAuthMsgKind = 'ok'
+            }
+          } else {
+            await sbSignIn(email, pass)
+            sbAuthMsg = ''
+            await syncNow(true)
+          }
+        } catch (err) {
+          sbAuthMsg = err?.message || 'Não foi possível autenticar.'
+          sbAuthMsgKind = 'err'
+        } finally {
+          sbAuthBusy = false
+          renderAccountSheet()
+        }
+      },
+    })
+    const kids = [
+      el('div', { className: 'seg-wrap', style: 'padding:0' }, seg),
+      el('div', { className: 'acc-card' },
+        el('div', { className: 'acc-field' }, el('label', { textContent: 'E-mail' }), emailInp),
+        el('div', { className: 'acc-field' }, el('label', { textContent: 'Senha' }), passInp),
+      ),
+      ...(sbAuthMsg ? [el('p', { className: `acc-msg ${sbAuthMsgKind}`, textContent: sbAuthMsg })] : []),
+      submitBtn,
+      ...(sbAccountMode === 'login' ? [el('button', {
+        type: 'button',
+        className: 'acc-link',
+        textContent: 'Esqueci minha senha',
+        onclick: async () => {
+          const email = emailInp.value.trim()
+          if (!email) {
+            sbAuthMsg = 'Digite seu e-mail acima primeiro.'
+            sbAuthMsgKind = 'err'
+            renderAccountSheet()
+            return
+          }
+          try {
+            await sbRecover(email)
+            sbAuthMsg = 'Enviamos um link de recuperação para seu e-mail.'
+            sbAuthMsgKind = 'ok'
+          } catch (err) {
+            sbAuthMsg = err?.message || 'Não foi possível enviar o e-mail.'
+            sbAuthMsgKind = 'err'
+          }
+          renderAccountSheet()
+        },
+      })] : []),
+      el('p', { className: 'acc-note', textContent: 'Seus livros, capas, progresso, marcadores, destaques, coleções e palavras salvas ficam sincronizados automaticamente entre seus aparelhos.' }),
+    ]
+    if (!cfg.fromCode) {
+      kids.push(el('button', {
+        type: 'button',
+        className: 'acc-link',
+        textContent: 'Configurar Servidor',
+        onclick: () => { sbShowCfgEditor = true; sbAuthMsg = ''; renderAccountSheet() },
+      }))
+    }
+    body.replaceChildren(...kids)
+    return
+  }
+
+  // Logado
+  const localCount = libBooksCache.length
+  const statusLabel = sbSyncBusy
+    ? 'Sincronizando…'
+    : (navigator.onLine === false ? 'Offline — alterações salvas localmente' : (sbStatusText || 'Conectado'))
+  const pillCls = sbSyncBusy ? '' : (navigator.onLine === false ? 'warn' : (sbStatusKind || 'ok'))
+  const kids = [
+    el('div', { className: 'acc-card' },
+      el('div', { className: 'acc-row' },
+        el('div', { style: 'min-width:0;flex:1' },
+          el('div', { className: 'acc-email', textContent: session.user?.email || 'Conta conectada' }),
+        ),
+        el('span', { className: `acc-pill ${pillCls}`, textContent: statusLabel }),
+      ),
+      el('div', { className: 'acc-row' }, el('span', { textContent: 'Última sincronização' }), el('span', { className: 'acc-val', textContent: formatHHMM(sbLastSyncAt) })),
+      el('div', { className: 'acc-row' }, el('span', { textContent: 'Livros neste aparelho' }), el('span', { className: 'acc-val', textContent: String(localCount) })),
+      el('div', { className: 'acc-row' }, el('span', { textContent: 'Livros na nuvem' }), el('span', { className: 'acc-val', textContent: String(sbCloudCount) })),
+    ),
+    ...(sbLastSyncErr ? [el('p', { className: 'acc-msg err', textContent: sbLastSyncErr })] : []),
+    el('div', { className: 'acc-card' },
+      el('button', {
+        type: 'button',
+        className: 'acc-btn-row',
+        disabled: sbSyncBusy,
+        onclick: () => syncNow(true),
+      }, el('span', { textContent: sbSyncBusy ? 'Sincronizando…' : 'Sincronizar Agora' })),
+      el('button', {
+        type: 'button',
+        className: 'acc-btn-row',
+        disabled: sbDownloadAllBusy || navigator.onLine === false,
+        onclick: async () => {
+          sbDownloadAllBusy = true; renderAccountSheet()
+          try {
+            const all = await getAllBooks()
+            const pending = all.filter(b => b.cloudOnly || !b.file)
+            if (!pending.length) { showToast('Todos os livros já estão offline'); return }
+            let ok = 0
+            for (const b of pending) { if (await ensureBookFileLocal(b, true)) ok++ }
+            showToast(`${ok} ${ok === 1 ? 'livro baixado' : 'livros baixados'} offline`)
+            renderLibrary(true)
+          } finally {
+            sbDownloadAllBusy = false; renderAccountSheet()
+          }
+        },
+      }, el('span', { textContent: sbDownloadAllBusy ? 'Baixando livros…' : 'Baixar todos os livros offline' })),
+      ...(!cfg.fromCode ? [el('button', {
+        type: 'button',
+        className: 'acc-btn-row',
+        onclick: () => { sbShowCfgEditor = true; sbAuthMsg = ''; renderAccountSheet() },
+      }, el('span', { textContent: 'Configurar Servidor' }))] : []),
+      el('button', {
+        type: 'button',
+        className: 'acc-btn-row danger',
+        onclick: async () => {
+          const ok = await openModalConfirm({
+            title: 'Sair da Conta?',
+            msg: 'Seus livros locais continuam salvos neste aparelho.',
+            okLabel: 'Sair',
+            danger: true,
+          })
+          if (!ok) return
+          await sbSignOut()
+          showToast('Desconectado da nuvem')
+          renderAccountSheet()
+        },
+      }, el('span', { textContent: 'Sair da Conta' })),
+    ),
+    el('p', { className: 'acc-note', textContent: 'Sua chave da API do Gemini fica salva apenas neste aparelho e nunca é enviada para a nuvem.' }),
+  ]
+  body.replaceChildren(...kids)
+}
+function openAccountSheet() {
+  sbShowCfgEditor = false
+  sbAuthMsg = ''
+  renderAccountSheet()
+  openSolid('#accountSheet')
+}
+$('#accountClose')?.addEventListener('click', () => closeSolid('#accountSheet'))
+
+// Triggers automáticos de sincronização
+requestAnimationFrame(() => setTimeout(() => {
+  if (getSbCfg() && getSbSession() && navigator.onLine !== false) syncNow().catch(() => {})
+}, 1500))
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible' && getSbCfg() && getSbSession() && navigator.onLine !== false && Date.now() - sbLastSyncAt > 15000) {
+    syncNow().catch(() => {})
+  }
+})
+window.addEventListener('online', () => {
+  if (getSbCfg() && getSbSession()) syncNow().catch(() => {})
+})
 
 // =========================================================
 // Temas, fontes locais e preferências
@@ -3470,7 +4418,15 @@ try {
     }
   }
 } catch {}
-const savePrefs = () => { try { localStorage.setItem('prefs', JSON.stringify(prefs)) } catch {} }
+const savePrefs = (opts = {}) => {
+  try {
+    localStorage.setItem('prefs', JSON.stringify(prefs))
+    if (!opts.fromSync) {
+      localStorage.setItem('prefsUpdatedAt', String(Date.now()))
+      scheduleSync()
+    }
+  } catch {}
+}
 
 const sysDarkMQ = window.matchMedia?.('(prefers-color-scheme: dark)')
 let ambientIsDark = null
@@ -3531,6 +4487,7 @@ const isScrolling = () => prefs.turn === 'scroll'
 // SVG helpers (ícones limpos, zero dependência externa)
 // =========================================================
 const iconCheck = () => `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>`
+const iconCloudDownload = () => `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 12v8m0 0-3-3m3 3 3-3"/><path d="M20.4 15.9A5 5 0 0 0 18 7h-1.3A8 8 0 1 0 4 15.2"/></svg>`
 const iconShare = () => `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>`
 const iconWant = () => `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"/></svg>`
 const iconFolder = () => `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>`
@@ -3961,6 +4918,7 @@ function closeOptionsSheet() {
 sheetBackdrop.onclick = () => {
   closeOptionsSheet()
   closeSolid('#collectionsSheet')
+  closeSolid('#accountSheet')
 }
 $('#optClose').onclick = closeOptionsSheet
 
@@ -3999,8 +4957,8 @@ function openSolid(sel) {
   if (typeof hideTrad === 'function') hideTrad()
   closePopovers(true)
   hideToast()
-  if (sel === '#toc' || sel === '#searchSheet' || sel === '#customize' || sel === '#tradSheet') closeOptionsSheet()
-  if (sel === '#toc' || sel === '#searchSheet' || sel === '#customize' || sel === '#tradSheet' || sel === '#collectionsSheet') sheetBackdrop.classList.add('open')
+  if (sel === '#toc' || sel === '#searchSheet' || sel === '#customize' || sel === '#tradSheet' || sel === '#accountSheet') closeOptionsSheet()
+  if (sel === '#toc' || sel === '#searchSheet' || sel === '#customize' || sel === '#tradSheet' || sel === '#collectionsSheet' || sel === '#accountSheet') sheetBackdrop.classList.add('open')
   const el = $(sel)
   if (!el) return
   requestAnimationFrame(() => el.classList.add('open'))
@@ -4009,7 +4967,7 @@ function closeSolid(sel) {
   closePopovers(true)
   const el = $(sel)
   if (el) el.classList.remove('open')
-  const anySheetOpen = ['#options', '#collectionsSheet', '#toc', '#searchSheet', '#customize', '#tradSheet'].some(s => $(s)?.classList.contains('open'))
+  const anySheetOpen = ['#options', '#collectionsSheet', '#accountSheet', '#toc', '#searchSheet', '#customize', '#tradSheet'].some(s => $(s)?.classList.contains('open'))
   if (!anySheetOpen) sheetBackdrop.classList.remove('open')
   if (sel === '#searchSheet' && typeof syncSearchDock === 'function') syncSearchDock()
 }
@@ -4242,7 +5200,9 @@ function renderBookCard(b) {
     onclick: e => { e.stopPropagation(); openBookPopover(b, e.currentTarget) },
   })
   moreBtn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg>`
-  const meta = el('div', { className: 'book-meta' }, el('span', { textContent: bookStatusText(b) }), moreBtn)
+  const cloudNode = b.cloudOnly ? (() => { const s = el('span', { className: 'cloud-ico', ariaLabel: 'Disponível na nuvem' }); s.innerHTML = iconCloudDownload(); return s })() : null
+  const metaRight = cloudNode ? el('span', { className: 'meta-right' }, cloudNode, moreBtn) : moreBtn
+  const meta = el('div', { className: 'book-meta' }, el('span', { textContent: bookStatusText(b) }), metaRight)
   card.append(coverBtn, meta)
   return card
 }
@@ -4273,7 +5233,8 @@ function renderBookRow(b, showAuthor = true) {
     onclick: e => { e.stopPropagation(); openBookPopover(b, e.currentTarget) },
   })
   moreBtn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2.2"/><circle cx="12" cy="12" r="2.2"/><circle cx="19" cy="12" r="2.2"/></svg>`
-  row.append(btn, moreBtn)
+  const cloudNode = b.cloudOnly ? (() => { const s = el('span', { className: 'cloud-ico', ariaLabel: 'Disponível na nuvem' }); s.innerHTML = iconCloudDownload(); return s })() : null
+  row.append(btn, ...(cloudNode ? [cloudNode] : []), moreBtn)
   if (selecting) {
     const badge = el('span', {
       className: 'sel-badge list-sel-badge' + (selectedIds.has(b.id) ? ' on' : ''),
@@ -4892,6 +5853,7 @@ function openLibMenuPopover(anchor) {
     )
   }
   items.push(
+    popItem('Conta e Sincronização', { sub: sbStatusSummary(), onclick: () => { closePopovers(true); openAccountSheet() } }),
     popItem('Palavras salvas', { onclick: () => { closePopovers(true); openWords() } }),
     el('div', { className: 'popover-sep' }),
     el('div', { className: 'popover-head', textContent: 'Exportar App' }),
@@ -6455,6 +7417,14 @@ async function openBook(b) {
   readerEl.classList.add('opening')
   $('#remPill').textContent = 'Abrindo…'
   try {
+    if (!b.file) {
+      const ready = await ensureBookFileLocal(b)
+      if (!ready?.file) {
+        busy = false
+        closeReader()
+        return
+      }
+    }
     const makeBook = await loadMakeBook()
     book = await makeBook(new File([b.file], 'livro.epub', { type: 'application/epub+zip' }))
     chapCache = new Map()
@@ -6745,7 +7715,7 @@ scrollBox.addEventListener('click', e => {
 let wheelAcc = 0, wheelLock = false, wheelIdle = 0
 addEventListener('wheel', e => {
   if (readerEl.classList.contains('hidden-view') || isScrolling() || openPopEl || optSheet.classList.contains('open')) return
-  if ($('#toc').classList.contains('open') || $('#customize').classList.contains('open') || $('#fontSheet').classList.contains('open') || $('#tradLangSheet').classList.contains('open') || $('#tradSheet').classList.contains('open') || $('#searchSheet').classList.contains('open') || $('#collectionsSheet').classList.contains('open') || !$('#modalBackdrop').hidden) return
+  if ($('#toc').classList.contains('open') || $('#customize').classList.contains('open') || $('#fontSheet').classList.contains('open') || $('#tradLangSheet').classList.contains('open') || $('#tradSheet').classList.contains('open') || $('#searchSheet').classList.contains('open') || $('#collectionsSheet').classList.contains('open') || $('#accountSheet').classList.contains('open') || !$('#modalBackdrop').hidden) return
   clearTimeout(wheelIdle)
   wheelIdle = setTimeout(() => { wheelAcc = 0; wheelLock = false }, 220)
   wheelAcc += Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY
@@ -6761,6 +7731,7 @@ addEventListener('keydown', e => {
     else if ($('#tradLangSheet').classList.contains('open')) closeTradLangSheet()
     else if ($('#fontSheet').classList.contains('open')) closeSolid('#fontSheet')
     else if ($('#collectionsSheet').classList.contains('open')) closeSolid('#collectionsSheet')
+    else if ($('#accountSheet').classList.contains('open')) closeSolid('#accountSheet')
     else if (optSheet.classList.contains('open')) closeOptionsSheet()
     else if ($('#tradSheet').classList.contains('open')) closeTradSheet(false)
     else if ($('#customize').classList.contains('open')) closeSolid('#customize')
@@ -8321,6 +9292,7 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
       setTimeout(() => { try { speak(cleanText, bookLang()) } catch {} }, 0)
     }
     renderActiveTranslation(state, effectiveMode, cached, false, isPopPhrase)
+    markWordsDirtyAndSync()
     return
   }
 
@@ -8416,6 +9388,7 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
       }
       saveTradCacheEntry(cacheId, cleaned)
       renderActiveTranslation(state, effectiveMode, cleaned, false, isPopPhrase)
+      markWordsDirtyAndSync()
       return
     }
 
@@ -8430,6 +9403,7 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
     saveTradCacheEntry(cacheId, cleaned)
     if (wordCount <= 2) saveTradCacheEntry(quickKey, cleaned)
     renderActiveTranslation(state, effectiveMode, cleaned, false, isPopPhrase)
+    markWordsDirtyAndSync()
   } catch {
     if (!state._cancelled && state._seq === mySeq) renderActiveTranslation(state, 'popover', 'Sem internet para traduzir.', true, isPopPhrase)
   }
