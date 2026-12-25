@@ -11,6 +11,8 @@ A CSP no <head> usa nonce="biblioteca": mantenha o nonce no <script>.
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'nonce-biblioteca' https://cdn.jsdelivr.net/gh/johnfactotum/foliate-js@78914ae/; style-src 'self' 'unsafe-inline' blob:; img-src 'self' blob: data:; font-src 'self' blob: data:; media-src blob:; frame-src blob:; connect-src 'self' blob: data: https://cdn.jsdelivr.net https://generativelanguage.googleapis.com https://*.supabase.co; worker-src 'self'">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" id="metaThemeColor" content="#FFFFFF">
+<meta name="color-scheme" id="metaColorScheme" content="light dark">
 <link rel="preconnect" href="https://generativelanguage.googleapis.com" crossorigin>
 <link rel="apple-touch-icon" href="icon.png?v=becf7d88">
 <link rel="icon" href="icon.png?v=becf7d88">
@@ -67,6 +69,8 @@ A CSP no <head> usa nonce="biblioteca": mantenha o nonce no <script>.
   --btn-shadow:0 4px 16px rgba(0,0,0,0.08),0 1px 3px rgba(0,0,0,0.05),0 0 0 0.5px rgba(0,0,0,0.10),inset 0 1.5px 1px rgba(255,255,255,0.96),inset 0 -1.5px 1.5px rgba(255,255,255,0.54);
   --btn-bloom:radial-gradient(125% 125% at var(--tx,50%) var(--ty,50%),rgba(255,255,255,0.95) 0%,rgba(255,255,255,0.68) 54%,rgba(255,255,255,0.32) 100%);
 }
+html[data-ui="light"]{color-scheme:light}
+html[data-ui="dark"]{color-scheme:dark}
 html[data-ui="light"][data-theme="Relaxante"]{
   --lg-bg:rgba(255,248,234,0.36);
   --lg-blur:blur(22px) saturate(145%) brightness(1.04);
@@ -3066,7 +3070,7 @@ html[data-ui="dark"] .modal-actions button.primary{background:#FFFFFF;color:#1C1
   .col-row:hover,.font-row:hover{background:var(--ui-surface)}
 }
 #options:not(.open),.solid-sheet:not(.open){visibility:hidden;box-shadow:none;pointer-events:none}
-html:has(body.reading),body.reading{background:var(--bg)!important;transition:background-color 180ms cubic-bezier(0.32,0.72,0,1)}
+html:has(body.reading),body.reading{background:var(--chrome-bg,var(--bg))!important;transition:background-color 180ms cubic-bezier(0.32,0.72,0,1)}
 #guide{z-index:35}#guide[hidden]{display:none!important}
 #light{height:5px;border-radius:999px;-webkit-appearance:none;appearance:none;background:linear-gradient(to right,var(--slider-fill) var(--pct,100%),var(--slider-track) var(--pct,100%));transition:height 160ms var(--ease-fluid)}
 #light:active,#light.is-dragging{height:3.8px}
@@ -4384,7 +4388,7 @@ html[data-ui="dark"] #wbar{background:rgba(32,32,36,.74)!important;border-color:
       <span>Personalizar</span>
     </button>
   </div>
-  <button id="appVerBtn" class="opt-ver" type="button" aria-label="Versão do aplicativo">v28 · Biblioteca</button>
+  <button id="appVerBtn" class="opt-ver" type="button" aria-label="Versão do aplicativo">v29 · Biblioteca</button>
 </div>
 
 <!-- ==================== ÍNDICE (OPACO, 3 ABAS) ==================== -->
@@ -4730,9 +4734,8 @@ async function loadMakeBook() {
   return _makeBookFn
 }
 function isOfflineOrNetworkError(err) {
-  if (navigator.onLine === false) return true
   const msg = String(err?.message || err || '')
-  return err instanceof TypeError || /failed to fetch|network|dynamically imported module|load failed|offline|err_internet|err_name_not_resolved/i.test(msg)
+  return /failed to fetch|network|dynamically imported module|importing a module script failed|load failed|offline|err_internet|err_name_not_resolved/i.test(msg) || (err instanceof TypeError && navigator.onLine === false)
 }
 const OFFLINE_OPEN_MSG = 'Sem conexão para carregar o leitor. Conecte-se à internet uma vez e tente novamente.'
 
@@ -5899,7 +5902,7 @@ function initAmbientSensor() {
 }
 initAmbientSensor()
 sysDarkMQ?.addEventListener?.('change', () => {
-  if (prefs.appearance === 'system' || prefs.appearance === 'ambient') applyTheme(false)
+  if (prefs.appearance === 'system' || prefs.appearance === 'ambient') applyTheme(!!(book && curLayer), false)
 })
 
 function resolveAppearanceDark() {
@@ -9453,6 +9456,8 @@ async function openBook(b) {
   $('#lib').hidden = true
   $('#tabbar').hidden = true
   document.body.classList.add('reading')
+  sheetBackdrop.classList.remove('open')
+  syncNativeChrome()
   readerEl.classList.remove('hidden-view', 'show-ui')
   readerEl.classList.remove('closing')
   readerEl.classList.remove('opening')
@@ -9495,7 +9500,8 @@ async function openBook(b) {
     if (isOfflineOrNetworkError(err)) {
       await openModalConfirm({ title: 'Sem conexão', msg: OFFLINE_OPEN_MSG, okLabel: 'OK', danger: false, hideCancel: true })
     } else {
-      await openModalConfirm({ title: 'Erro ao abrir livro', msg: 'Não consegui abrir este EPUB. Verifique se ele não possui DRM.', okLabel: 'OK', danger: false, hideCancel: true })
+      const detail = String(err?.message || err || '').trim().slice(0, 120)
+      await openModalConfirm({ title: 'Erro ao abrir livro', msg: `Não consegui abrir este EPUB. Verifique se ele não possui DRM.${detail ? `\n\n(${detail})` : ''}`, okLabel: 'OK', danger: false, hideCancel: true })
     }
     closeReader()
   }
@@ -9529,6 +9535,7 @@ function closeReader() {
     readerEl.classList.remove('closing', 'opening', 'show-ui', 'is-scroll', 'is-vdragging')
     readerEl.classList.add('hidden-view')
     document.body.classList.remove('reading')
+    syncNativeChrome()
     $('#lib').hidden = false
     $('#tabbar').hidden = false
   }
@@ -9538,6 +9545,7 @@ function closeReader() {
   if (savedRec) savedRec.opened = Math.max(Number(savedRec.opened) || 0, Date.now())
   if (!readerEl.classList.contains('hidden-view')) {
     document.body.classList.remove('reading')
+    syncNativeChrome()
     $('#lib').hidden = false
     $('#tabbar').hidden = false
     if (savedRec) saveBook(savedRec).then(() => renderLibrary(true))
@@ -9905,6 +9913,27 @@ function syncOptionsDark() {
   if (badge) badge.textContent = TRAD_STYLE_LABELS[prefs.trad?.style] || 'Destaque'
 }
 
+function syncNativeChrome() {
+  const reading = document.body.classList.contains('reading')
+  const sp = activeThemeSpec()
+  const appDark = resolveAppearanceDark()
+  const uiDark = reading ? sp.dark : appDark
+  const root = document.documentElement
+  root.dataset.ui = uiDark ? 'dark' : 'light'
+  let effectiveBg
+  if (!reading) {
+    effectiveBg = appDark ? '#000000' : '#FFFFFF'
+    root.style.removeProperty('--chrome-bg')
+  } else {
+    const dimOp = clamp(1 - prefs.light, 0, 0.72)
+    const [r, g, b] = hexToRgb(sp.pal.bg).split(',').map(v => Math.round(Number(v) * (1 - dimOp)))
+    effectiveBg = `rgb(${r},${g},${b})`
+    root.style.setProperty('--chrome-bg', effectiveBg)
+  }
+  $('#metaThemeColor')?.setAttribute('content', effectiveBg)
+  $('#metaColorScheme')?.setAttribute('content', uiDark ? 'dark' : 'light')
+}
+
 function applyTheme(redraw = true, swapFade = false, fromSync = false) {
   const sp = activeThemeSpec()
   const root = document.documentElement
@@ -9942,6 +9971,7 @@ function applyTheme(redraw = true, swapFade = false, fromSync = false) {
       jumpToAnchor(savedA)
     }
   }
+  syncNativeChrome()
 }
 
 function renderThemeCards() {
@@ -10903,6 +10933,7 @@ scrollBox.addEventListener('click', e => {
   followLink(a, +path.find(n => n.dataset?.i !== undefined)?.dataset.i)
 })
 navigator.serviceWorker?.register('sw.js').catch(console.error)
+setTimeout(() => { if (navigator.onLine !== false) loadMakeBook().catch(() => {}) }, 2000)
 var lastScroll, idleFill
 scrollBox.addEventListener('scroll', () => { lastScroll = Date.now(); clearTimeout(idleFill); idleFill = setTimeout(fillScroll, 450) }, { passive: true })
 
