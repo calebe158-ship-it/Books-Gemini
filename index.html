@@ -1230,7 +1230,7 @@ html[data-ui="dark"] #tabbar{
 html[data-ui="dark"] #tabbar::before{
   background:linear-gradient(180deg,rgba(255,255,255,0.20) 0%,rgba(255,255,255,0.04) 50%,rgba(255,255,255,0.14) 100%);
 }
-body.kb-open #tabbar,body.search-active #tabbar{
+body.kb-open #tabbar{
   transform:translate3d(-50%,120%,0);
   opacity:0;
   pointer-events:none;
@@ -1584,38 +1584,8 @@ body:not(.reading) #dim{display:none}
 #reader.is-vdragging #rBot{opacity:1!important}
 #reader.is-vdragging #scrubberWrap{opacity:1!important;visibility:visible!important;transform:translate3d(0,0,0) scale(1)!important}
 #reader.is-vdragging #menu,#reader.is-vdragging #returnBtn{opacity:0!important;pointer-events:none!important;transition:opacity 160ms var(--ease-settle)}
-#reader.is-scroll .rem-pill{
-  position:relative;isolation:isolate;
-  flex:0 1 auto;
-  height:29px;line-height:29px;padding:0 13px;
-  font-size:16.5px;font-weight:500;letter-spacing:-0.015em;
-  max-width:calc(100vw - 165px);
-  border-radius:999px;
-  text-overflow:clip;overflow:hidden;
-  -webkit-mask-image:none;
-  mask-image:none;
-  background-color:rgba(255,252,245,0.72)!important;
-  background-image:linear-gradient(180deg,rgba(255,255,255,0.52) 0%,rgba(255,255,255,0.10) 50%,rgba(255,255,255,0.22) 100%)!important;
-  -webkit-backdrop-filter:blur(22px) saturate(140%)!important;backdrop-filter:blur(22px) saturate(140%)!important;
-  border:0!important;
-  box-shadow:0 2px 10px rgba(0,0,0,0.06),0 0 0 0.65px rgba(49,34,18,0.20),inset 0 1px 1px rgba(255,255,255,0.95),inset 0 -1px 0.8px rgba(255,255,255,0.65)!important;
-  color:color-mix(in srgb,var(--fg) 56%,transparent);opacity:1;
-  transform:translateZ(0);
-}
-#reader.is-scroll .rem-pill::after{
-  content:"";position:absolute;top:1px;right:1px;bottom:1px;width:24px;
-  border-radius:0 999px 999px 0;pointer-events:none;z-index:1;
-  background:linear-gradient(to right,transparent,color-mix(in srgb,var(--bg) 28%,rgba(255,252,245,0.92)));
-}
-html[data-ui="dark"] #reader.is-scroll .rem-pill{
-  background-color:var(--lg-bg)!important;
-  background-image:var(--glass-sheen)!important;
-  box-shadow:var(--btn-shadow)!important;
-  color:color-mix(in srgb,var(--fg) 62%,transparent);
-}
-html[data-ui="dark"] #reader.is-scroll .rem-pill::after{
-  background:linear-gradient(to right,transparent,rgba(44,44,48,0.90));
-}
+#reader.is-scroll .rem-pill{position:relative;isolation:isolate;flex:0 1 auto;display:inline-flex;align-items:center;justify-content:center;height:29px;line-height:1;padding:0 13px;font-size:15.5px;font-weight:500;letter-spacing:-0.015em;max-width:calc(100vw - 156px);border-radius:999px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;-webkit-mask-image:none;mask-image:none;background-color:rgba(255,249,238,0.82)!important;background-image:none!important;-webkit-backdrop-filter:blur(16px) saturate(125%)!important;backdrop-filter:blur(16px) saturate(125%)!important;border:0!important;box-shadow:0 2px 10px rgba(0,0,0,0.06),0 0 0 0.5px rgba(49,34,18,0.16),inset 0 1px 0.8px rgba(255,255,255,0.85),inset 0 -1px 0.8px rgba(255,255,255,0.52)!important;color:color-mix(in srgb,var(--fg) 72%,transparent);opacity:1;transform:none}
+html[data-ui="dark"] #reader.is-scroll .rem-pill{background-color:rgba(44,44,48,0.72)!important;box-shadow:0 2px 10px rgba(0,0,0,0.34),0 0 0 0.5px rgba(255,255,255,0.16),inset 0 1px 0.8px rgba(255,255,255,0.18)!important;color:color-mix(in srgb,var(--fg) 78%,transparent)}
 #bmNotice{
   position:fixed;
   top:calc(var(--sat) + 8px);
@@ -3294,7 +3264,7 @@ html[data-ui="light"][data-theme="Relaxante"] #trad.is-below .trad-arrow{
   position:fixed;
   inset:0;
   z-index:900!important;
-  background:rgba(0,0,0,.22);
+  background:rgba(0,0,0,0.34);
   display:flex;
   align-items:center;
   justify-content:center;
@@ -3304,7 +3274,7 @@ html[data-ui="light"][data-theme="Relaxante"] #trad.is-below .trad-arrow{
   will-change:opacity;
   transition:opacity 220ms var(--ease-settle);
 }
-html[data-ui="dark"] #gemModalBackdrop{background:rgba(0,0,0,.46)}
+html[data-ui="dark"] #gemModalBackdrop{background:rgba(0,0,0,0.58)}
 #gemModalBackdrop.open{opacity:1;pointer-events:auto}
 #gemModal{
   position:relative;isolation:isolate;
@@ -3312,10 +3282,10 @@ html[data-ui="dark"] #gemModalBackdrop{background:rgba(0,0,0,.46)}
   max-width:332px;
   border-radius:30px;
   padding:22px 18px 16px;
-  background-color:var(--glass-bg-strong)!important;
+  background-color:rgba(252,250,247,0.92)!important;
   background-image:var(--glass-sheen)!important;
-  -webkit-backdrop-filter:var(--glass-blur)!important;
-  backdrop-filter:var(--glass-blur)!important;
+  -webkit-backdrop-filter:blur(34px) saturate(180%)!important;
+  backdrop-filter:blur(34px) saturate(180%)!important;
   color:var(--ui-fg);
   box-shadow:var(--glass-shadow)!important;
   will-change:transform,opacity;
@@ -3323,6 +3293,7 @@ html[data-ui="dark"] #gemModalBackdrop{background:rgba(0,0,0,.46)}
   transform:scale(0.94);
   transition:transform 220ms var(--ease-settle),opacity 170ms ease-out;
 }
+html[data-ui="dark"] #gemModal{background-color:rgba(32,32,36,0.93)!important}
 #gemModalBackdrop.open #gemModal{
   opacity:1;
   transform:scale(1);
@@ -3334,12 +3305,13 @@ html[data-ui="dark"] #gemModalBackdrop{background:rgba(0,0,0,.46)}
   position:relative;
   display:flex;
   align-items:center;
-  background:var(--ui-surface);
+  background:rgba(120,120,128,0.12);
   border-radius:14px;
   margin-bottom:14px;
   border:1px solid transparent;
   transition:border-color 150ms ease;
 }
+html[data-ui="dark"] .gem-input-wrap{background:rgba(255,255,255,0.12)}
 .gem-input-wrap:focus-within{border-color:var(--rl-green)}
 #gemKeyInput{
   flex:1;
@@ -4094,7 +4066,7 @@ html[data-ui="dark"] #turnPop .pop-item,html[data-ui="dark"] #appearPop .pop-ite
   box-shadow:var(--glass-shadow)!important;
 }
 /* Borda especular direcional (Fresnel) nas cascas principais de Liquid Glass */
-#options::before,.popover::before,#tabbar::before,.glass-circle::before,.lib-pill-btn::before,.opt-x::before,#toast::before,#appModal::before,#gemModal::before,#motionPanel::before,#libSelDock .sel-dock-item::before,#wbar::before,#returnBtn::before,#reader.is-scroll .rem-pill::before,#selCap::before,.search-capsule::before{
+#options::before,.popover::before,#tabbar::before,.glass-circle::before,.lib-pill-btn::before,.opt-x::before,#toast::before,#appModal::before,#gemModal::before,#motionPanel::before,#libSelDock .sel-dock-item::before,#wbar::before,#returnBtn::before,#selCap::before,.search-capsule::before{
   content:"";position:absolute;inset:0;border-radius:inherit;
   padding:1px;pointer-events:none;z-index:2;
   background:var(--lg-rim);
@@ -7755,8 +7727,14 @@ function setActiveTab(indexOrName, opts = {}) {
   const prev = libTab
   const next = TAB_KEYS[idx]
   const changed = prev !== next
+  const resetToLibRoot = next === 'lib' && !changed && libFilter !== 'all'
   hideToast()
   libTab = next
+  if (resetToLibRoot) {
+    libFilter = 'all'
+    setColLargeExpanded(false)
+    window.scrollTo(0, 0)
+  }
   tabBtnEls.forEach((btn, i) => {
     btn.classList.toggle('active', i === idx)
     btn.setAttribute('aria-selected', String(i === idx))
@@ -7765,7 +7743,9 @@ function setActiveTab(indexOrName, opts = {}) {
   tabbarEl.style.setProperty('--lens-x', `${(idx * lensW).toFixed(2)}px`)
   applyTabProximity(idx * lensW, false)
   renderLibrary(false)
-  if (changed) {
+  if (resetToLibRoot) {
+    playLibPushIn()
+  } else if (changed) {
     fadeTabView(next === 'home' ? $('#homeView') : next === 'search' ? $('#searchView') : $('#libView'))
   }
   if (!changed && opts.focusSearch && next === 'search') {
@@ -7849,9 +7829,29 @@ libSearchInputEl.addEventListener('focus', () => {
   setSearchActive(true)
   syncKbOpen()
 })
+let searchKeepOpen = false
+let searchKeepOpenTimer = 0
+function markSearchKeepOpen() {
+  searchKeepOpen = true
+  clearTimeout(searchKeepOpenTimer)
+  searchKeepOpenTimer = setTimeout(() => { searchKeepOpen = false }, 300)
+}
+$('#libSearchWrap').addEventListener('pointerdown', markSearchKeepOpen)
+$('#searchGrid').addEventListener('pointerdown', markSearchKeepOpen)
 libSearchInputEl.addEventListener('blur', () => {
   searchFocused = false
-  setTimeout(syncKbOpen, 120)
+  setTimeout(() => {
+    syncKbOpen()
+    if (libTab === 'search' && searchActive && document.activeElement !== libSearchInputEl && !searchKeepOpen) {
+      if (!libSearchInputEl.value.trim()) closeLibSearch()
+    }
+  }, 100)
+})
+$('#lib').addEventListener('click', e => {
+  if (libTab !== 'search' || !searchActive) return
+  if (e.target.closest('#libSearchRow, .book-card, .list-row, button')) return
+  if (!libSearchInputEl.value.trim()) closeLibSearch()
+  else libSearchInputEl.blur()
 })
 libSearchInputEl.addEventListener('keydown', e => {
   if (e.key === 'Escape') { e.preventDefault(); closeLibSearch() }
