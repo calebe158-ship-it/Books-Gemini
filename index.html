@@ -217,7 +217,10 @@ html[data-ui="dark"] .seg-thumb{
   border-radius:26px;
   padding:6px;
   isolation:isolate;
-  overflow:hidden;
+  max-height:calc(100dvh - 104px);
+  overflow-x:hidden;
+  overflow-y:auto;
+  -webkit-overflow-scrolling:touch;
   transform-origin:bottom right;
   opacity:0;
   visibility:hidden;
@@ -2988,7 +2991,7 @@ html[data-ui="dark"] #wbar{background:rgba(32,32,36,.74)!important;border-color:
       <span>Personalizar</span>
     </button>
   </div>
-  <button id="appVerBtn" class="opt-ver" type="button" aria-label="Versão do aplicativo">v26 · Biblioteca</button>
+  <button id="appVerBtn" class="opt-ver" type="button" aria-label="Versão do aplicativo">v27 · Biblioteca</button>
 </div>
 
 <!-- ==================== ÍNDICE (OPACO, 3 ABAS) ==================== -->
@@ -3963,7 +3966,7 @@ async function syncNow(manual = false) {
           Object.assign(prefs, safePrefs)
           savePrefs({ fromSync: true })
           try { localStorage.setItem('prefsUpdatedAt', String(remStTs)) } catch {}
-          if (typeof applyTheme === 'function' && !document.body.classList.contains('reading')) applyTheme(false)
+          if (typeof applyTheme === 'function' && !document.body.classList.contains('reading')) applyTheme(false, false, true)
           changed = true
         }
         if (Array.isArray(remSt.words)) {
@@ -5372,7 +5375,7 @@ function libBooksSignature(books) {
   return books.map(b => [
     b.id, b.title || '', JSON.stringify(b.author || ''),
     Math.round((b.fraction || 0) * 1000), b.done ? 1 : 0, b.wantToRead ? 1 : 0,
-    (b.collections || []).join('\x1f'), b.opened || 0,
+    (b.collections || []).join('\x1f'), b.opened || 0, b.cloudOnly ? 1 : 0, b.cover ? (b.cover.size || 1) : 0,
   ].join('\x1e')).join('\x1d')
 }
 function renderLibPanelDom(books, booksSig, isSel, selKey) {
@@ -7331,8 +7334,7 @@ function scrubVScroll(clientY) {
     el('small', { className: 'vp-pg', textContent: `Página ${targetPage}` }),
   )
   vpill.classList.add('show')
-  const tr = vthumb.getBoundingClientRect()
-  const thumbCy = tr.top + tr.height / 2
+  const thumbCy = vr.top + ty + thumbH / 2
   const pillH = vpill.getBoundingClientRect().height || 56
   const py = clamp(thumbCy - pillH / 2, 64, window.innerHeight - pillH - 24)
   vpill.style.top = `${py.toFixed(1)}px`
@@ -7850,7 +7852,7 @@ function syncOptionsDark() {
   if (badge) badge.textContent = TRAD_STYLE_LABELS[prefs.trad?.style] || 'Destaque'
 }
 
-function applyTheme(redraw = true, swapFade = false) {
+function applyTheme(redraw = true, swapFade = false, fromSync = false) {
   const sp = activeThemeSpec()
   const root = document.documentElement
   root.dataset.ui = sp.dark ? 'dark' : 'light'
@@ -7870,7 +7872,7 @@ function applyTheme(redraw = true, swapFade = false) {
   $('#dim').style.opacity = String(clamp(1 - prefs.light, 0, 0.72))
   $('#light').value = String(prefs.light)
   syncOptionsDark()
-  savePrefs()
+  savePrefs({ fromSync })
   if (redraw && book && curLayer) {
     const savedA = anchor
     if (swapFade) {
@@ -9957,7 +9959,7 @@ addEventListener('pointerdown', e => {
   lpT = setTimeout(() => {
     const w = wordAt(lpDown.x, lpDown.y)
     if (!w) return
-    hideTrad(); gesture = null; lpA = lpB = w; mark(rangeOf(w, w))
+    hideSelCap(); gesture = null; lpA = lpB = w; mark(rangeOf(w, w))
   }, 280)
 }, true)
 addEventListener('pointermove', e => {
@@ -9975,7 +9977,7 @@ for (const type of ['pointerup', 'pointercancel']) addEventListener(type, e => {
   if (type !== 'pointerup') return
   const block = a.block === b.block ? a.block : null
   runGeminiTranslation({
-    text, block, sentence: extractSentence(a.block.textContent, text),
+    text, block, sentence: extractSentence(a.block, text),
     startOff: block ? blockOffsetOf(block, range.startContainer, range.startOffset) : null,
     endOff: block ? blockOffsetOf(block, range.endContainer, range.endOffset) : null,
     anchorRect: range.getBoundingClientRect(), forcePhraseCard: /\s/.test(text),
@@ -10050,7 +10052,7 @@ function openWords() {
       el('p', { textContent: x.s }), el('small', { textContent: x.book }),
       el('div', {},
         el('button', { type: 'button', textContent: '🔊 Ouvir', onclick: () => speak(x.w, x.lang) }),
-        el('button', { type: 'button', textContent: 'Apagar', onclick: () => { writeWords(list.filter((_, k) => k !== i)); openWords() } }))))
+        el('button', { type: 'button', textContent: 'Apagar', onclick: () => { writeWords(list.filter((_, k) => k !== i)); markWordsDirtyAndSync(); openWords() } }))))
       : [el('p', { textContent: 'Traduza uma palavra no livro e toque em Salvar.' })]))
   wsheet.hidden = false
 }
