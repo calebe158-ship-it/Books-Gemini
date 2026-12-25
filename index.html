@@ -6372,6 +6372,92 @@ function closeSolid(sel) {
   if (sel === '#searchSheet' && typeof syncSearchDock === 'function') syncSearchDock()
 }
 
+function bindSheetSwipeClose(sheetSel, onClose) {
+  const sheet = $(sheetSel)
+  if (!sheet) return
+  let drag = null
+  const finish = e => {
+    if (!drag) return
+    const { locked, dy, vy } = drag
+    drag = null
+    if (locked) {
+      sheet.style.transition = ''
+      sheet.style.transform = ''
+      if (e && e.type === 'touchend' && (dy > 88 || (dy > 32 && vy > 0.42))) {
+        onClose()
+      }
+    }
+  }
+  sheet.addEventListener('touchstart', e => {
+    if (!sheet.classList.contains('open') || e.touches.length !== 1) return
+    const target = e.target
+    if (!target || !target.closest) return
+    if (target.closest('input, textarea, select, .ios-slider-wrap, [data-no-swipe]')) return
+    const inTop = Boolean(target.closest('.solid-hdr, .toc-top, .cust-top-zone, .trad-top-zone'))
+    const bodyEl = target.closest('.solid-body')
+    if (!inTop && !bodyEl) return
+    if (!inTop && bodyEl && bodyEl.scrollTop > 1) return
+    const t = e.touches[0]
+    const now = e.timeStamp || performance.now()
+    drag = {
+      x0: t.clientX,
+      y0: t.clientY,
+      lastY: t.clientY,
+      lastT: now,
+      dy: 0,
+      vy: 0,
+      locked: false,
+      inTop,
+      bodyEl,
+    }
+  }, { passive: true })
+  sheet.addEventListener('touchmove', e => {
+    if (!drag) return
+    if (e.touches.length !== 1) {
+      finish(null)
+      return
+    }
+    const t = e.touches[0]
+    const dx = t.clientX - drag.x0
+    const dy = t.clientY - drag.y0
+    if (!drag.locked) {
+      if (!drag.inTop && drag.bodyEl && drag.bodyEl.scrollTop > 1) {
+        drag = null
+        return
+      }
+      if (dy < -6 || Math.abs(dx) > 12 && Math.abs(dx) >= dy) {
+        drag = null
+        return
+      }
+      if (dy > 8 && dy > Math.abs(dx) * 1.25) {
+        drag.locked = true
+        sheet.style.transition = 'none'
+      } else {
+        return
+      }
+    }
+    e.preventDefault()
+    const now = e.timeStamp || performance.now()
+    const dt = Math.max(1, now - drag.lastT)
+    drag.vy = (t.clientY - drag.lastY) / dt
+    drag.lastY = t.clientY
+    drag.lastT = now
+    drag.dy = Math.max(0, dy)
+    sheet.style.transform = `translate3d(0,${drag.dy.toFixed(1)}px,0)`
+  }, { passive: false })
+  sheet.addEventListener('touchend', finish, { passive: true })
+  sheet.addEventListener('touchcancel', finish, { passive: true })
+}
+
+bindSheetSwipeClose('#accountSheet', () => closeSolid('#accountSheet'))
+bindSheetSwipeClose('#collectionsSheet', () => { colEditing = false; colRevealedKey = null; closeSolid('#collectionsSheet') })
+bindSheetSwipeClose('#toc', () => closeSolid('#toc'))
+bindSheetSwipeClose('#customize', () => closeSolid('#customize'))
+bindSheetSwipeClose('#fontSheet', () => closeSolid('#fontSheet'))
+bindSheetSwipeClose('#searchSheet', () => $('#searchClose')?.click())
+bindSheetSwipeClose('#tradSheet', () => $('#tradClose')?.click())
+bindSheetSwipeClose('#tradLangSheet', () => $('#tradLangClose')?.click())
+
 // =========================================================
 // Exportação limpa do código-fonte (NUNCA outerHTML, sem livros)
 // =========================================================
@@ -10373,33 +10459,6 @@ $('#tocPageLbl').onclick = e => {
   )
   openPopover(pop, e.currentTarget, { alignCenter: true })
 }
-
-;(() => {
-  const topEl = $('#toc .toc-top')
-  const tocEl = $('#toc')
-  let drag = null
-  topEl.addEventListener('pointerdown', e => {
-    if (e.target.closest('button')) return
-    drag = { y0: e.clientY, dy: 0 }
-    tocEl.style.transition = 'none'
-    try { topEl.setPointerCapture(e.pointerId) } catch {}
-  })
-  topEl.addEventListener('pointermove', e => {
-    if (!drag) return
-    drag.dy = Math.max(0, e.clientY - drag.y0)
-    tocEl.style.transform = `translate3d(0,${drag.dy}px,0)`
-  })
-  const endDrag = () => {
-    if (!drag) return
-    const dy = drag.dy
-    drag = null
-    tocEl.style.transition = ''
-    tocEl.style.transform = ''
-    if (dy > 90) closeSolid('#toc')
-  }
-  topEl.addEventListener('pointerup', endDrag)
-  topEl.addEventListener('pointercancel', endDrag)
-})()
 
 function openTocSheet() {
   const info = currentPageInfo(anchor)
