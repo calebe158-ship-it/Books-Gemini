@@ -34,7 +34,7 @@ self.addEventListener('install', e => e.waitUntil((async () => {
   const appCache = await caches.open(CACHE)
   await Promise.allSettled([
     appCache.add(new Request('./', { cache: 'reload' })),
-    appCache.add(new Request('icon.png?v=9cf24465', { cache: 'reload' })),
+    appCache.add(new Request('icon.png?v=28eb98fa', { cache: 'reload' })),
   ])
   const cdnCache = await caches.open(CDN_CACHE)
   await precacheCdn(cdnCache)
