@@ -3011,24 +3011,24 @@ html[data-ui="dark"] .search-clear{background:rgba(255,255,255,0.18);color:#F5F5
 /* Modal Liquid Glass customizado (substitui prompt/confirm nativos) */
 #modalBackdrop{
   position:fixed;inset:0;z-index:880;
-  background:rgba(0,0,0,0.14);
+  background:rgba(0,0,0,0.34);
   display:flex;align-items:center;justify-content:center;
   padding:20px;
   opacity:0;visibility:hidden;pointer-events:none;
   will-change:opacity;
   transition:opacity 220ms var(--ease-settle),visibility 0s linear 220ms;
 }
-html[data-ui="dark"] #modalBackdrop{background:rgba(0,0,0,0.42)}
+html[data-ui="dark"] #modalBackdrop{background:rgba(0,0,0,0.58)}
 #modalBackdrop.open{opacity:1;visibility:visible;pointer-events:auto;transition:opacity 220ms var(--ease-fluid),visibility 0s linear 0s}
 #appModal{
   position:relative;isolation:isolate;
   width:100%;max-width:324px;
   border-radius:30px;
   padding:22px 18px 16px;
-  background-color:var(--glass-bg-strong)!important;
+  background-color:rgba(252,250,247,0.92)!important;
   background-image:var(--glass-sheen)!important;
-  -webkit-backdrop-filter:var(--glass-blur)!important;
-  backdrop-filter:var(--glass-blur)!important;
+  -webkit-backdrop-filter:blur(34px) saturate(180%)!important;
+  backdrop-filter:blur(34px) saturate(180%)!important;
   border:0!important;
   box-shadow:var(--glass-shadow)!important;
   will-change:transform,opacity;
@@ -3037,7 +3037,7 @@ html[data-ui="dark"] #modalBackdrop{background:rgba(0,0,0,0.42)}
   transition:transform 220ms var(--ease-settle),opacity 170ms ease-out;
 }
 html[data-ui="dark"] #appModal{
-  background-color:var(--glass-bg-strong)!important;
+  background-color:rgba(32,32,36,0.93)!important;
   background-image:var(--glass-sheen)!important;
   box-shadow:var(--glass-shadow)!important;
 }
@@ -3268,7 +3268,13 @@ html[data-ui="light"][data-theme="Relaxante"] #trad.is-below .trad-arrow{
   opacity:.92;
 }
 #trad.is-error{
+  background-color:rgba(255,251,244,0.94)!important;
+  -webkit-backdrop-filter:blur(28px) saturate(160%)!important;
+  backdrop-filter:blur(28px) saturate(160%)!important;
   box-shadow:var(--lg-shadow),0 0 0 1px rgba(255,69,58,.48);
+}
+html[data-ui="dark"] #trad.is-error{
+  background-color:rgba(36,36,40,0.94)!important;
 }
 
 /* Modal z-index sempre acima de tudo (incluindo tradução e toasts) */
@@ -5340,9 +5346,22 @@ async function syncNow(manual = false) {
       }
       if (!rem || !rem.deleted_at || Number(rem.deleted_at) < ts) {
         upserts.push({
-          id, user_id: uid, title: rem?.title || '', author: rem?.author || '',
-          fraction: 0, updated_at: ts, deleted_at: ts,
-          epub_path: null, cover_path: null,
+          ...serializeBookRemote(uid, { id, title: rem?.title || '', author: rem?.author || '', updatedAt: ts }),
+          fraction: 0,
+          anchor: null,
+          done: false,
+          done_at: null,
+          want_to_read: false,
+          collections: [],
+          bookmarks: [],
+          highlights: [],
+          book_order: null,
+          opened: null,
+          updated_at: ts,
+          deleted_at: ts,
+          epub_path: null,
+          epub_size: 0,
+          cover_path: null,
         })
         const ep = info?.epubPath || rem?.epub_path
         const cp = info?.coverPath || rem?.cover_path
@@ -5410,6 +5429,9 @@ async function syncNow(manual = false) {
         continue
       }
       if (!loc) {
+        const delInfo = deleted[rem.id]
+        const delTs = typeof delInfo === 'number' ? delInfo : Number(delInfo?.ts || 0)
+        if (delTs >= rTs) continue
         const nb = {
           id: rem.id,
           title: rem.title || 'Sem título',
@@ -5470,7 +5492,8 @@ async function syncNow(manual = false) {
       }
     }
 
-    sbCloudCount = [...remoteMap.values()].filter(r => !r.deleted_at).length + upserts.filter(u => !u.deleted_at && !remoteMap.has(u.id)).length
+    const deletedIdsNow = new Set(upserts.filter(u => u.deleted_at).map(u => u.id))
+    sbCloudCount = [...remoteMap.values()].filter(r => !r.deleted_at && !deletedIdsNow.has(r.id)).length + upserts.filter(u => !u.deleted_at && !remoteMap.has(u.id)).length
 
     // 5) Sincroniza user_state (prefs + gemKey com LWW independente + words; NUNCA gemModel)
     const stRes = await sbFetch(`/rest/v1/user_state?select=*&user_id=eq.${encodeURIComponent(uid)}`)
@@ -5535,6 +5558,10 @@ async function syncNow(manual = false) {
           delete safePrefs.gemKeyUpdatedAt
           delete safePrefs.gemModel
           Object.assign(prefs, safePrefs)
+          if (prefs.trad && !prefs.trad.manualLang) {
+            prefs.trad.targetLang = detectSystemTradLang()
+            prefs.trad.manualLang = false
+          }
           if (!Array.isArray(prefs.customFonts)) prefs.customFonts = []
           savePrefs({ fromSync: true })
           try { localStorage.setItem('prefsUpdatedAt', String(remStTs)) } catch {}
@@ -5969,12 +5996,29 @@ const THEMES = {
   },
 }
 
+function detectSystemTradLang() {
+  const raw = String(navigator.languages?.[0] || navigator.language || 'pt-BR').trim().toLowerCase().replace(/_/g, '-')
+  if (raw === 'pt-pt' || raw.startsWith('pt-pt-')) return 'pt-PT'
+  if (raw === 'pt' || raw.startsWith('pt-')) return 'pt-BR'
+  if (raw === 'es-es' || raw.startsWith('es-es-')) return 'es-ES'
+  if (raw === 'es' || raw.startsWith('es-')) return 'es-419'
+  if (raw === 'en' || raw.startsWith('en-')) return 'en'
+  if (raw === 'de' || raw.startsWith('de-')) return 'de'
+  if (raw === 'fr' || raw.startsWith('fr-')) return 'fr'
+  if (raw === 'it' || raw.startsWith('it-')) return 'it'
+  if (raw === 'ja' || raw.startsWith('ja-')) return 'ja'
+  if (raw === 'ko' || raw.startsWith('ko-')) return 'ko'
+  if (raw === 'zh' || raw.startsWith('zh-')) return 'zh-CN'
+  return 'pt-BR'
+}
+
 const DEFAULT_TRAD_PREFS = {
   style: 'highlight',   // highlight | underline | replace | popover
   typography: 'italic', // italic | normal
   context: true,        // true = Com Contexto | false = Sem Contexto
   tapEnabled: true,     // Tradução por Toque
-  targetLang: 'pt-BR',  // pt-BR | pt-PT | en | es | de | fr | it | ja | ko | zh-CN
+  targetLang: detectSystemTradLang(), // pt-BR | pt-PT | en | es-419 | es-ES | de | fr | it | ja | ko | zh-CN
+  manualLang: false,
 }
 const TRAD_STYLE_LABELS = {
   highlight: 'Destaque',
@@ -6033,12 +6077,15 @@ try {
     prefs.light = clamp(Number(prefs.light) || 1, 0.28, 1)
     prefs.size = clamp(Number(prefs.size) || 18, 15, 35)
     const st = saved.trad && typeof saved.trad === 'object' ? saved.trad : {}
+    const isManualLang = st.manualLang === true
+    const savedLang = st.targetLang === 'es' ? 'es-419' : (TRAD_LANG_LABELS[st.targetLang] ? st.targetLang : detectSystemTradLang())
     prefs.trad = {
       style: ['highlight', 'underline', 'replace', 'popover'].includes(st.style) ? st.style : 'highlight',
       typography: ['italic', 'normal'].includes(st.typography) ? st.typography : 'italic',
       context: typeof st.context === 'boolean' ? st.context : true,
       tapEnabled: typeof st.tapEnabled === 'boolean' ? st.tapEnabled : true,
-      targetLang: st.targetLang === 'es' ? 'es-419' : (TRAD_LANG_LABELS[st.targetLang] ? st.targetLang : 'pt-BR'),
+      targetLang: isManualLang ? savedLang : detectSystemTradLang(),
+      manualLang: isManualLang,
     }
   }
 } catch {}
@@ -11372,10 +11419,23 @@ function warmGemini() {
 // =========================================================
 const GEM_MODELS_QUEUE = ['gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-2.0-flash-lite', 'gemini-2.0-flash']
 const gemModelCooldown = new Map()
+let userTradActiveCount = 0
+let lastUserTradAt = 0
+function clearSavedGemModelIf(model) {
+  try {
+    const cur = localStorage.getItem('gemModel') || ''
+    if (!model || cur === model || !GEM_MODELS_QUEUE.includes(cur)) localStorage.removeItem('gemModel')
+  } catch {}
+}
 function availableGemModels() {
   const now = Date.now()
-  const savedM = (() => { try { return localStorage.getItem('gemModel') || '' } catch { return '' } })()
-  const base = savedM && GEM_MODELS_QUEUE.includes(savedM)
+  let savedM = ''
+  try { savedM = (localStorage.getItem('gemModel') || '').trim() } catch {}
+  if (savedM && !GEM_MODELS_QUEUE.includes(savedM)) {
+    try { localStorage.removeItem('gemModel') } catch {}
+    savedM = ''
+  }
+  const base = savedM
     ? [savedM, ...GEM_MODELS_QUEUE.filter(m => m !== savedM)]
     : [...GEM_MODELS_QUEUE]
   return base.filter(m => (gemModelCooldown.get(m) || 0) <= now)
@@ -11408,9 +11468,10 @@ function splitTextChunks(text, maxChars = 1800) {
   if (cur.length) chunks.push({ idx: chunks.length, sentences: cur })
   return chunks
 }
-async function gemTranslateChunk(sentences, targetLangCode) {
+async function gemTranslateChunk(sentences, targetLangCode, opts = {}) {
   const key = getGemKey()
-  if (!key || !Array.isArray(sentences) || !sentences.length) return null
+  const signal = opts?.signal
+  if (!key || !Array.isArray(sentences) || !sentences.length || signal?.aborted) return null
   const langLabel = TRAD_LANG_LABELS[targetLangCode] || 'português do Brasil'
   const numbered = sentences.map((s, i) => `${i}: ${s}`).join('\n')
   const prompt = `Traduza cada frase numerada para ${langLabel}. Retorne APENAS JSON estrito no formato {"s":[{"t":"tradução natural da frase","w":{"palavra_ou_expressao_em_minusculas":"tradução contextual curta"}}]}. Em "w", inclua todas as palavras de conteúdo e expressões idiomáticas daquela frase (evitando nomes próprios e números), traduzidas conforme o sentido exato na frase. Mantenha a mesma quantidade e ordem das frases.\n\n${numbered}`
@@ -11418,30 +11479,45 @@ async function gemTranslateChunk(sentences, targetLangCode) {
   if (!models.length) return { quotaExhausted: true }
   let saw429 = false
   for (const model of models) {
+    if (signal?.aborted) return null
     const cfg = { temperature: 0, responseMimeType: 'application/json' }
     if (model.includes('2.5')) cfg.thinkingConfig = { thinkingBudget: 0 }
     try {
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+      const fetchOpts = {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
         body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: cfg }),
-      })
+      }
+      if (signal) fetchOpts.signal = signal
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, fetchOpts)
+      if (signal?.aborted) return null
       if (res.status === 429) {
         saw429 = true
         markGemModelCooldown(model, 60000)
         continue
       }
-      if (res.status === 503 || res.status === 404) continue
-      if (res.status === 400 || res.status === 403) return null
+      if (res.status === 401 || res.status === 403) return null
+      if (res.status === 400 || res.status === 404) {
+        clearSavedGemModelIf(model)
+        if (res.status === 400) {
+          try {
+            const ej = await res.json()
+            if (/api[_ ]?key/i.test(String(ej?.error?.message || ej?.error?.status || ''))) return null
+          } catch {}
+        }
+        continue
+      }
       if (!res.ok) continue
       const data = await res.json()
+      if (signal?.aborted) return null
       const raw = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('').trim() || ''
       const jsonStr = raw.replace(/^```(?:json)?\s*|\s*```$/gi, '').trim()
       const parsed = JSON.parse(jsonStr)
       if (!Array.isArray(parsed?.s)) continue
       try { localStorage.setItem('gemModel', model) } catch {}
       return parsed
-    } catch {
+    } catch (err) {
+      if (err?.name === 'AbortError' || signal?.aborted) return null
       continue
     }
   }
@@ -11557,14 +11633,22 @@ function lookupOfflineTrad(bookId, lang, ci, origText, sentence, isPhrase) {
   if (matched.length) return matched.join(' ')
   return store.words?.[wordLower] || store.words?.[rawLower] || null
 }
+let tradSessionActive = false
+let prefetchAbortCtrl = null
 let prefetchTimer = 0
 const prefetchInFlight = new Set()
-function schedulePrefetchChunk() {
+function schedulePrefetchChunk(delayMs = 2500) {
   clearTimeout(prefetchTimer)
-  prefetchTimer = setTimeout(() => { prefetchCurrentChunk().catch(() => {}) }, 700)
+  if (!tradSessionActive) return
+  prefetchTimer = setTimeout(() => { prefetchCurrentChunk().catch(() => {}) }, delayMs)
 }
 async function prefetchCurrentChunk() {
+  if (!tradSessionActive) return
   if (!book || !rec || !getGemKey() || navigator.onLine === false || prefs.trad?.tapEnabled === false) return
+  if (userTradActiveCount > 0 || Date.now() - lastUserTradAt < 2500) {
+    schedulePrefetchChunk(2500)
+    return
+  }
   const bookId = rec.id
   const lang = prefs.trad?.targetLang || 'pt-BR'
   const ci = anchor?.chapterIndex ?? 0
@@ -11577,7 +11661,7 @@ async function prefetchCurrentChunk() {
       text = chapTextCache.get(ci)
     } catch { return }
   }
-  if (!text || !book || !rec || rec.id !== bookId) return
+  if (!text || !book || !rec || rec.id !== bookId || !tradSessionActive) return
   const chunks = splitTextChunks(text, 1800)
   if (!chunks.length) return
   const off = anchor?.charOffsetInChapter || 0
@@ -11589,26 +11673,37 @@ async function prefetchCurrentChunk() {
     targetIdx = ch.idx
   }
   const doneSet = new Set(Array.isArray(store?.doneChunks) ? store.doneChunks : [])
-  const runOne = async idx => {
-    const ch = chunks[idx]
-    if (!ch || doneSet.has(idx)) return null
-    const lockKey = `${chapTradKey(bookId, lang, ci)}|${idx}`
-    if (prefetchInFlight.has(lockKey)) return null
-    prefetchInFlight.add(lockKey)
-    try {
-      const parsed = await gemTranslateChunk(ch.sentences, lang)
-      if (!parsed || parsed.quotaExhausted) return parsed
-      await mergeChunkIntoStore(bookId, lang, ci, idx, ch.sentences, parsed)
-      return parsed
-    } finally {
-      prefetchInFlight.delete(lockKey)
-    }
+  if (prefetchAbortCtrl) {
+    try { prefetchAbortCtrl.abort() } catch {}
+    prefetchAbortCtrl = null
   }
-  const res = await runOne(targetIdx)
-  if (!res?.quotaExhausted && targetIdx + 1 < chunks.length && !doneSet.has(targetIdx + 1)) {
-    if (book && rec && rec.id === bookId && navigator.onLine !== false) {
-      await runOne(targetIdx + 1)
+  const ctrl = new AbortController()
+  prefetchAbortCtrl = ctrl
+  try {
+    const runOne = async idx => {
+      if (ctrl.signal.aborted || userTradActiveCount > 0) return null
+      const ch = chunks[idx]
+      if (!ch || doneSet.has(idx)) return null
+      const lockKey = `${chapTradKey(bookId, lang, ci)}|${idx}`
+      if (prefetchInFlight.has(lockKey)) return null
+      prefetchInFlight.add(lockKey)
+      try {
+        const parsed = await gemTranslateChunk(ch.sentences, lang, { signal: ctrl.signal })
+        if (ctrl.signal.aborted || !parsed || parsed.quotaExhausted) return parsed
+        await mergeChunkIntoStore(bookId, lang, ci, idx, ch.sentences, parsed)
+        return parsed
+      } finally {
+        prefetchInFlight.delete(lockKey)
+      }
     }
+    const res = await runOne(targetIdx)
+    if (!ctrl.signal.aborted && !res?.quotaExhausted && userTradActiveCount === 0 && targetIdx + 1 < chunks.length && !doneSet.has(targetIdx + 1)) {
+      if (book && rec && rec.id === bookId && navigator.onLine !== false) {
+        await runOne(targetIdx + 1)
+      }
+    }
+  } finally {
+    if (prefetchAbortCtrl === ctrl) prefetchAbortCtrl = null
   }
 }
 
@@ -12475,64 +12570,117 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
 
   const order = availableGemModels()
   const buildBody = model => {
-    const cfg = { temperature: 0, maxOutputTokens: wordCount <= 2 ? 16 : (wordCount > 12 ? 160 : 96) }
+    const cfg = { temperature: 0, maxOutputTokens: wordCount <= 2 ? 32 : (wordCount > 12 ? 180 : 96) }
     if (model.includes('2.5')) cfg.thinkingConfig = { thinkingBudget: 0 }
     return JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: cfg })
   }
   const callModel = (model, stream = false) => fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/${model}:${stream ? 'streamGenerateContent?alt=sse' : 'generateContent'}`,
-    { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: buildBody(model), keepalive: true }
+    { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: buildBody(model) }
   )
 
+  // Prioridade absoluta ao toque do usuário: ativa sessão e aborta prefetch em andamento
+  tradSessionActive = true
+  clearTimeout(prefetchTimer)
+  if (prefetchAbortCtrl) {
+    try { prefetchAbortCtrl.abort() } catch {}
+    prefetchAbortCtrl = null
+  }
+  lastUserTradAt = Date.now()
+  userTradActiveCount++
+
   try {
+    if (navigator.onLine === false) {
+      if (offlineHit) {
+        renderActiveTranslation(state, effectiveMode, offlineHit, false, isPopPhrase)
+        return
+      }
+      renderActiveTranslation(state, 'popover', 'Sem conexão para traduzir.', true, isPopPhrase)
+      return
+    }
     if (!order.length) {
       if (offlineHit) {
         renderActiveTranslation(state, effectiveMode, offlineHit, false, isPopPhrase)
         return
       }
-      renderActiveTranslation(state, 'popover', 'Limite atingido. Tente em instantes.', true, isPopPhrase)
+      renderActiveTranslation(state, 'popover', 'Limite da API atingido. Tente em alguns segundos.', true, isPopPhrase)
       return
     }
-    const firstReq = callModel(order[0], useStream)
     if (wordCount <= 5 && typeof speak === 'function') {
       setTimeout(() => { try { speak(cleanText, bookLang()) } catch {} }, 0)
     }
-    let res = null
+
+    let okRes = null
+    let lastStatus = 0
+    let lastDetail = ''
+    let saw429 = false
+    let sawAuth = false
+    let sawNetErr = false
+
     for (let i = 0; i < order.length; i++) {
+      if (state._cancelled || state._seq !== mySeq) return
       const model = order[i]
-      res = i === 0 ? await firstReq : await callModel(model, useStream)
-      if (res.status === 429) {
+      let r = null
+      try {
+        r = await callModel(model, useStream)
+      } catch (err) {
+        sawNetErr = true
+        lastDetail = String(err?.message || '').trim().slice(0, 64)
+        if (navigator.onLine === false) break
+        continue
+      }
+      if (r.ok) {
+        try { localStorage.setItem('gemModel', model) } catch {}
+        okRes = r
+        break
+      }
+      let errMsg = ''
+      try {
+        const ej = await r.json()
+        errMsg = String(ej?.error?.message || ej?.error?.status || '').trim()
+      } catch {}
+      lastStatus = r.status
+      lastDetail = errMsg.slice(0, 64)
+      if (r.status === 401 || r.status === 403 || (r.status === 400 && /api[_ ]?key/i.test(errMsg))) {
+        sawAuth = true
+        clearSavedGemModelIf(model)
+        break
+      }
+      if (r.status === 429) {
+        saw429 = true
         markGemModelCooldown(model, 60000)
         continue
       }
-      if (res.status === 503 || res.status === 404) continue
-      try { localStorage.setItem('gemModel', model) } catch {}
-      break
+      if (r.status === 400 || r.status === 404) {
+        clearSavedGemModelIf(model)
+        continue
+      }
+      if (r.status === 503 || r.status >= 500) continue
     }
+
     if (state._cancelled || state._seq !== mySeq) return
-    if (res.status === 429) {
+
+    if (!okRes) {
       if (offlineHit) {
         renderActiveTranslation(state, effectiveMode, offlineHit, false, isPopPhrase)
         return
       }
-      renderActiveTranslation(state, 'popover', 'Limite atingido. Tente em instantes.', true, isPopPhrase)
-      return
-    }
-    if (res.status === 400 || res.status === 403) {
-      try { localStorage.removeItem('gemKey'); localStorage.removeItem('gemModel') } catch {}
-      refreshTradKeyStatus()
-      renderActiveTranslation(state, 'popover', 'Chave recusada. Toque novamente para colar outra.', true, isPopPhrase)
-      return
-    }
-    if (!res.ok) {
-      if (offlineHit) {
-        renderActiveTranslation(state, effectiveMode, offlineHit, false, isPopPhrase)
-        return
+      let msg
+      if (sawAuth || lastStatus === 401 || lastStatus === 403) {
+        msg = 'Chave do Gemini inválida ou sem permissão.'
+      } else if (saw429 || lastStatus === 429) {
+        msg = 'Limite da API atingido. Tente em alguns segundos.'
+      } else if (navigator.onLine === false || (sawNetErr && !lastStatus)) {
+        msg = 'Sem conexão para traduzir.'
+      } else {
+        const info = lastStatus ? (lastDetail ? `${lastStatus} · ${lastDetail}` : `HTTP ${lastStatus}`) : (lastDetail || 'tente novamente')
+        msg = `Erro na tradução (${info}).`
       }
-      renderActiveTranslation(state, 'popover', 'Não foi possível traduzir agora.', true, isPopPhrase)
+      renderActiveTranslation(state, 'popover', msg, true, isPopPhrase)
       return
     }
 
+    const res = okRes
     if (useStream && res.body) {
       const reader = res.body.getReader()
       const decoder = new TextDecoder()
@@ -12567,7 +12715,7 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
       if (state._cancelled || state._seq !== mySeq) return
       const cleaned = stripQuotes(rawAcc)
       if (!cleaned) {
-        renderActiveTranslation(state, 'popover', 'Não consegui traduzir.', true, isPopPhrase)
+        renderActiveTranslation(state, 'popover', 'Erro na tradução (resposta vazia).', true, isPopPhrase)
         return
       }
       saveTradCacheEntry(cacheId, cleaned)
@@ -12582,7 +12730,7 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
     const raw = data?.candidates?.[0]?.content?.parts?.map(p => p.text).join('').trim() || ''
     const cleaned = raw.replace(/^["'“”«»]+|["'“”«»]+$/g, '').trim()
     if (!cleaned) {
-      renderActiveTranslation(state, 'popover', 'Não consegui traduzir.', true, isPopPhrase)
+      renderActiveTranslation(state, 'popover', 'Erro na tradução (resposta vazia).', true, isPopPhrase)
       return
     }
     saveTradCacheEntry(cacheId, cleaned)
@@ -12590,18 +12738,34 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
     if (rec?.id) saveSingleTradToChapStore(rec.id, targetLang, chapIdx, cleanText, cleanSentence, cleaned).catch(() => {})
     renderActiveTranslation(state, effectiveMode, cleaned, false, isPopPhrase)
     markWordsDirtyAndSync()
-  } catch {
+  } catch (err) {
     if (!state._cancelled && state._seq === mySeq) {
       if (offlineHit) {
         renderActiveTranslation(state, effectiveMode, offlineHit, false, isPopPhrase)
         return
       }
-      renderActiveTranslation(state, 'popover', 'Sem internet para traduzir.', true, isPopPhrase)
+      const isNet = navigator.onLine === false || /failed to fetch|network|load failed/i.test(String(err?.message || ''))
+      const msg = isNet
+        ? 'Sem conexão para traduzir.'
+        : `Erro na tradução (${String(err?.message || 'falha inesperada').slice(0, 64)}).`
+      renderActiveTranslation(state, 'popover', msg, true, isPopPhrase)
+    }
+  } finally {
+    userTradActiveCount = Math.max(0, userTradActiveCount - 1)
+    lastUserTradAt = Date.now()
+    if (userTradActiveCount === 0 && tradSessionActive && book && rec) {
+      schedulePrefetchChunk(2500)
     }
   }
 }
 
 async function translate(a, b) {
+  tradSessionActive = true
+  clearTimeout(prefetchTimer)
+  if (prefetchAbortCtrl) {
+    try { prefetchAbortCtrl.abort() } catch {}
+    prefetchAbortCtrl = null
+  }
   if (!a || !b) return
   const initialRange = rangeOf(a, b)
   const text = initialRange.toString().trim()
@@ -12757,8 +12921,11 @@ function renderTradLangSheet() {
       className: 'trad-lang-row' + (selected ? ' on' : ''),
       onclick: () => {
         const changed = (draftTrad?.targetLang || prefs.trad?.targetLang) !== lang.code
-        if (draftTrad) draftTrad.targetLang = lang.code
-        prefs.trad = { ...DEFAULT_TRAD_PREFS, ...(prefs.trad || {}), targetLang: lang.code }
+        if (draftTrad) {
+          draftTrad.targetLang = lang.code
+          draftTrad.manualLang = true
+        }
+        prefs.trad = { ...DEFAULT_TRAD_PREFS, ...(prefs.trad || {}), targetLang: lang.code, manualLang: true }
         savePrefs()
         if (changed) tradCache.clear()
         $('#tradLangVal').textContent = lang.label
@@ -12795,7 +12962,7 @@ function openTradSheet() {
 function closeTradSheet(commit = false) {
   if (commit && draftTrad) {
     const langChanged = prefs.trad?.targetLang !== draftTrad.targetLang
-    prefs.trad = { ...draftTrad }
+    prefs.trad = { ...draftTrad, manualLang: true }
     if (langChanged) tradCache.clear()
     savePrefs()
     syncTradBadge()
@@ -13200,16 +13367,70 @@ resetStageStyles = () => { oldReset(); xflap.hidden = xshade.hidden = true }
 // palavras salvas e pronúncia
 const readWords = () => { try { return JSON.parse(localStorage.getItem('words')) || [] } catch { return [] } }
 const writeWords = list => { try { localStorage.setItem('words', JSON.stringify(list)) } catch { showToast('Sem espaço para salvar') } }
-function speak(text, lang) {
+const NOVELTY_VOICE_RE = /\b(zarvox|trinoids|whisper|bells|bubbles|cellos|albert|bad news|bahh|boing|good news|hysterical|jester|organ|superstar|wobble)\b/i
+let cachedSpeechVoices = []
+function loadSpeechVoices() {
+  if (typeof speechSynthesis === 'undefined') return []
+  try { cachedSpeechVoices = speechSynthesis.getVoices() || [] } catch { cachedSpeechVoices = [] }
+  return cachedSpeechVoices
+}
+if (typeof speechSynthesis !== 'undefined') {
+  loadSpeechVoices()
+  try { speechSynthesis.onvoiceschanged = loadSpeechVoices } catch {}
+}
+function pickBestVoice(langCode) {
+  if (typeof speechSynthesis === 'undefined') return null
+  let voices = cachedSpeechVoices.length ? cachedSpeechVoices : loadSpeechVoices()
+  if (!voices.length) {
+    try { voices = speechSynthesis.getVoices() || [] } catch { voices = [] }
+  }
+  if (!voices.length) return null
+  const rawLang = String(langCode || '').trim()
+  const target = (rawLang || 'en-US').toLowerCase().replace(/_/g, '-')
+  const prefix = target.split('-')[0] || 'en'
+  const matches = voices.filter(v => {
+    const vl = String(v?.lang || '').toLowerCase().replace(/_/g, '-')
+    return vl === target || vl.startsWith(prefix + '-') || vl === prefix
+  })
+  if (!matches.length) return null
+  const clean = matches.filter(v => !NOVELTY_VOICE_RE.test(String(v?.name || '')))
+  const pool = clean.length ? clean : matches
+  const scoreVoice = v => {
+    const name = String(v?.name || '').toLowerCase()
+    const vl = String(v?.lang || '').toLowerCase().replace(/_/g, '-')
+    let s = 0
+    if (name.includes('premium')) s += 4
+    if (name.includes('enhanced') || name.includes('aprimorada')) s += 3
+    if (name.includes('siri') || name.includes('neural')) s += 2
+    if (v?.localService) s += 1
+    if (vl === target) s += 0.5
+    return s
+  }
+  let best = pool[0], bestScore = scoreVoice(pool[0])
+  for (let i = 1; i < pool.length; i++) {
+    const sc = scoreVoice(pool[i])
+    if (sc > bestScore) { best = pool[i]; bestScore = sc }
+  }
+  return best || null
+}
+function speakWord(text, langCode, slow = false) {
+  if (!text || typeof speechSynthesis === 'undefined') return
   speechSynthesis.cancel()
-  const u = new SpeechSynthesisUtterance(text)
-  u.lang = lang || 'en-US'; u.rate = 0.9
+  const u = new SpeechSynthesisUtterance(String(text))
+  const voice = pickBestVoice(langCode)
+  if (voice) u.voice = voice
+  u.lang = u.voice?.lang || langCode || 'en-US'
+  u.rate = slow ? 0.65 : 0.96
+  u.pitch = 1
   speechSynthesis.speak(u)
+}
+function speak(text, lang, slow = false) {
+  return speakWord(text, lang, slow)
 }
 let lastSentence = '', current = null
 const bookLang = () => [].concat(book?.metadata?.language)[0] || 'en-US'
 const wbar = el('div', { id: 'wbar', className: 'glass', hidden: true },
-  el('button', { type: 'button', textContent: '🔊 Ouvir', onclick: () => current && speak(current.w, current.lang) }),
+  el('button', { type: 'button', textContent: '🔊 Ouvir', onclick: () => current && speakWord(current.w, current.lang, false) }),
   el('button', { type: 'button', id: 'wsave', textContent: '☆ Salvar', onclick: () => {
     if (!current) return
     writeWords([current, ...readWords().filter(x => x.w !== current.w || x.s !== current.s)])
@@ -13241,7 +13462,8 @@ function openWords() {
       el('b', { textContent: x.w }), el('span', { textContent: x.t }),
       el('p', { textContent: x.s }), el('small', { textContent: x.book }),
       el('div', {},
-        el('button', { type: 'button', textContent: '🔊 Ouvir', onclick: () => speak(x.w, x.lang) }),
+        el('button', { type: 'button', textContent: '🔊 Ouvir', onclick: () => speakWord(x.w, x.lang, false) }),
+        el('button', { type: 'button', textContent: 'Lento', ariaLabel: 'Ouvir devagar (0.65x)', onclick: () => speakWord(x.w, x.lang, true) }),
         el('button', { type: 'button', textContent: 'Apagar', onclick: () => { writeWords(list.filter((_, k) => k !== i)); markWordsDirtyAndSync(); openWords() } }))))
       : [el('p', { textContent: 'Traduza uma palavra no livro e toque em Salvar.' })]))
   wsheet.hidden = false
