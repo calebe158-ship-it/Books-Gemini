@@ -3792,25 +3792,29 @@ html[data-ui="dark"] .gem-input-wrap{background:rgba(255,255,255,0.12)}
   position:relative;
   display:inline-block;
   vertical-align:baseline;
-  line-height:1.05;
+  line-height:1.15;
   margin:0 1px;
 }
 .tp-tr{
   position:absolute;
   left:50%;
-  bottom:calc(100% + 2px);
+  bottom:calc(100% + 4px);
   transform:translateX(-50%);
   display:block;
-  font-size:0.58em;
-  line-height:1.02;
+  font-size:clamp(12px,0.72em,14px);
+  line-height:1.18;
+  font-weight:500;
   letter-spacing:-0.01em;
-  padding:0 2.5px;
-  border-radius:3px;
-  background:var(--sheet-card-bg);
-  text-shadow:0 0 3px var(--sheet-card-bg),0 0 5px var(--sheet-card-bg);
+  padding:2px 8px;
+  border-radius:999px;
+  background:color-mix(in srgb,var(--sheet-card-bg) 95%,#FFFFFF);
+  box-shadow:0 2px 8px rgba(0,0,0,0.10),0 0 0 0.75px rgba(38,180,128,0.28);
   color:var(--rl-text);
   white-space:nowrap;
   pointer-events:none;
+}
+html[data-ui="dark"] .tp-tr{
+  background:color-mix(in srgb,var(--sheet-card-bg) 92%,#2C2C2E);
 }
 .trad-preview-card.is-italic .tp-tr,
 .trad-preview-card.is-italic .tp-pop-bubble{
@@ -3826,36 +3830,25 @@ html[data-ui="dark"] .gem-input-wrap{background:rgba(255,255,255,0.12)}
 }
 .tp-orig{
   display:inline-block;
-  line-height:1.05;
+  line-height:1.15;
 }
 /* Preview: Destaque */
 .tp-word.is-hl .tp-orig{
   position:relative;
   background:var(--rl-green);
   color:#FFFFFF;
-  border-radius:4px;
-  padding:0.5px 4px;
-  line-height:1.05;
-}
-.tp-word.is-hl .tp-orig::before{
-  content:"";
-  position:absolute;
-  top:-3px;
-  left:50%;
-  transform:translateX(-50%);
-  border-left:3.5px solid transparent;
-  border-right:3.5px solid transparent;
-  border-bottom:3.5px solid var(--rl-green);
+  border-radius:5.5px;
+  padding:1px 6px;
+  line-height:1.15;
 }
 /* Preview: Sublinhado */
 .tp-word.is-ul .tp-orig{
   color:var(--rl-text);
   padding:0 2px;
+  border-bottom:1.5px solid var(--rl-underline);
 }
 .tp-word.is-ul .tp-tr{
-  bottom:calc(100% + 1px);
-  border-bottom:1.5px solid var(--rl-underline);
-  padding:0 2.5px 0.5px;
+  bottom:calc(100% + 4px);
 }
 /* Preview: Substituir */
 .tp-rep-btn{
@@ -9976,7 +9969,7 @@ ${sp.justify ? '.c p:not([class*="chap" i]):not([class*="title" i]):not([class*=
   display:inline-block!important;
   position:relative!important;
   vertical-align:baseline!important;
-  line-height:1.05!important;
+  line-height:1.15!important;
   padding-top:0!important;
   margin:0 1px!important;
   text-indent:0!important;
@@ -9984,33 +9977,33 @@ ${sp.justify ? '.c p:not([class*="chap" i]):not([class*="title" i]):not([class*=
 .rl-orig{
   display:inline-block!important;
   text-indent:0!important;
-  line-height:1.05!important;
+  line-height:1.15!important;
 }
 .rl-tr{
   position:absolute!important;
   left:50%!important;
   top:auto!important;
-  bottom:calc(100% + 2px)!important;
+  bottom:calc(100% + 4px)!important;
   z-index:6!important;
   transform:translateX(-50%)!important;
   display:block!important;
   text-indent:0!important;
   font-family:${rlFontCss}!important;
   font-style:${rlFontStyle}!important;
-  font-weight:${rlFontWeight}!important;
-  font-size:0.58em!important;
-  line-height:1.02!important;
-  padding:0 2.5px!important;
-  border-radius:3px!important;
+  font-weight:500!important;
+  font-size:clamp(12px,0.72em,14px)!important;
+  line-height:1.18!important;
+  padding:2px 8px!important;
+  border-radius:999px!important;
   letter-spacing:-0.01em!important;
   word-spacing:0!important;
   color:${rlTextColor}!important;
-  background:${sp.pal.bg}!important;
-  box-shadow:none!important;
-  text-shadow:0 0 3px ${sp.pal.bg},0 0 5px ${sp.pal.bg}!important;
+  background:${sp.dark ? `color-mix(in srgb,var(--bg,${sp.pal.bg}) 92%,#2C2C2E)` : `color-mix(in srgb,var(--bg,${sp.pal.bg}) 95%,#FFFFFF)`}!important;
+  box-shadow:0 2px 8px rgba(0,0,0,0.10),0 0 0 0.75px rgba(38,180,128,0.28)!important;
+  text-shadow:none!important;
   text-align:center!important;
   width:max-content!important;
-  max-width:175px!important;
+  max-width:190px!important;
   overflow:hidden!important;
   text-overflow:ellipsis!important;
   white-space:nowrap!important;
@@ -10019,53 +10012,33 @@ ${sp.justify ? '.c p:not([class*="chap" i]):not([class*="title" i]):not([class*=
 /* Destaque (Highlight) */
 .rl-wrap.rl-hl .rl-tr{
   top:auto!important;
-  bottom:calc(100% + 2px)!important;
+  bottom:calc(100% + 4px)!important;
 }
 .rl-wrap.rl-hl .rl-orig{
   position:relative!important;
   display:inline-block!important;
   background:#26B480!important;
   color:#FFFFFF!important;
-  border-radius:4px!important;
-  padding:0.5px 4px!important;
-  margin:-0.5px 0!important;
-  line-height:1.05!important;
-}
-.rl-wrap.rl-hl .rl-orig::before{
-  content:"";
-  position:absolute;
-  top:-3px;
-  left:50%;
-  transform:translateX(-50%);
-  width:0;
-  height:0;
-  border-left:3.5px solid transparent;
-  border-right:3.5px solid transparent;
-  border-bottom:3.5px solid #26B480;
-  pointer-events:none;
+  border-radius:5.5px!important;
+  padding:1px 6px!important;
+  margin:-1px 0!important;
+  line-height:1.15!important;
 }
 /* Sublinhado (Underline) */
 .rl-wrap.rl-ul .rl-tr{
   top:auto!important;
-  bottom:calc(100% + 1px)!important;
-  border-bottom:1.5px solid rgba(38,180,128,.45)!important;
-  padding:0 2.5px 0.5px!important;
+  bottom:calc(100% + 4px)!important;
 }
 .rl-wrap.rl-ul .rl-orig{
   color:${rlTextColor}!important;
   padding:0 2px!important;
-  line-height:1.05!important;
+  line-height:1.15!important;
+  border-bottom:1.5px solid rgba(38,180,128,.55)!important;
 }
 /* Primeira linha da página: exibe tradução abaixo da palavra para não cortar no topo */
 .rl-wrap.rl-below .rl-tr{
-  top:calc(100% + 2px)!important;
+  top:calc(100% + 4px)!important;
   bottom:auto!important;
-}
-.rl-wrap.rl-hl.rl-below .rl-orig::before{
-  top:auto;
-  bottom:-3px;
-  border-bottom:0;
-  border-top:3.5px solid #26B480;
 }
 /* Substituir (Replace) */
 .rl-wrap.rl-rep{
@@ -14716,7 +14689,7 @@ if (tradVoiceTestBtnEl) {
     }
     const useSlow = (draftTrad?.speechRate || prefs.trad?.speechRate) === 'slow'
     const phrase = hasBook ? (samples[base] || samples.en) : samples.en
-    if (typeof speakWord === 'function') speakWord(phrase, lang, useSlow)
+    if (typeof speakWord === 'function') speakWord(phrase, lang, { slow: useSlow, isTest: true })
   }
 }
 $('#tradCtxInfoBtn').onclick = () => {
@@ -15098,18 +15071,24 @@ if (typeof speechSynthesis !== 'undefined') {
   loadSpeechVoices()
   try { speechSynthesis.onvoiceschanged = loadSpeechVoices } catch {}
 }
-function currentBookLang() {
-  const raw = [].concat(book?.metadata?.language).find(v => typeof v === 'string' && v.trim()) || ''
-  const norm = raw.trim().replace(/_/g, '-')
-  if (!norm) return 'en-US'
-  const low = norm.toLowerCase()
-  const baseMap = { es: 'es-ES', en: 'en-US', de: 'de-DE', fr: 'fr-FR', it: 'it-IT', pt: 'pt-BR' }
-  if (baseMap[low]) return baseMap[low]
-  if (norm.includes('-')) {
-    const [l, r] = norm.split('-')
+const FULL_BCP47_MAP = {
+  en: 'en-US', pt: 'pt-BR', de: 'de-DE', es: 'es-ES',
+  fr: 'fr-FR', it: 'it-IT', ja: 'ja-JP', ko: 'ko-KR', zh: 'zh-CN',
+}
+function toFullBcp47(langCode) {
+  const raw = String(langCode || '').trim().replace(/_/g, '-')
+  if (!raw) return 'en-US'
+  const low = raw.toLowerCase()
+  if (FULL_BCP47_MAP[low]) return FULL_BCP47_MAP[low]
+  if (raw.includes('-')) {
+    const [l, r] = raw.split('-')
     return `${l.toLowerCase()}-${r.toUpperCase()}`
   }
-  return baseMap[low.slice(0, 2)] || norm
+  return FULL_BCP47_MAP[low.slice(0, 2)] || 'en-US'
+}
+function currentBookLang() {
+  const raw = [].concat(book?.metadata?.language).find(v => typeof v === 'string' && v.trim()) || ''
+  return toFullBcp47(raw)
 }
 function pickBestVoice(langCode) {
   if (typeof speechSynthesis === 'undefined') return null
@@ -15167,56 +15146,113 @@ function refreshTradVoiceInfo() {
 }
 refreshTradVoiceInfo()
 let speakSeq = 0
-let speakDelayTimer = 0
+let speakWatchdogTimer = 0
 let _activeUtterance = null
-function speakWord(text, langCode, slow) {
-  if (!('speechSynthesis' in window) || !text) {
+const _utteranceRefs = []
+let _iosAudioCtx = null
+function unlockIosAudio() {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext
+    if (!AC) return
+    if (!_iosAudioCtx) _iosAudioCtx = new AC()
+    if (_iosAudioCtx.state === 'suspended') _iosAudioCtx.resume().catch(() => {})
+    const buf = _iosAudioCtx.createBuffer(1, 1, 22050)
+    const src = _iosAudioCtx.createBufferSource()
+    src.buffer = buf
+    src.connect(_iosAudioCtx.destination)
+    src.start(0)
+  } catch {}
+}
+function speakWord(text, langCode, optsOrSlow) {
+  const cleanText = String(text || '').trim()
+  if (!('speechSynthesis' in window) || !cleanText) {
     showToast('Voz indisponível neste aparelho')
     return
   }
-  const useSlow = typeof slow === 'boolean' ? slow : (prefs.trad?.speechRate === 'slow')
-  const resolvedLang = (langCode && String(langCode).trim()) || currentBookLang()
+  const opts = (optsOrSlow && typeof optsOrSlow === 'object') ? optsOrSlow : { slow: optsOrSlow }
+  const useSlow = typeof opts.slow === 'boolean' ? opts.slow : (prefs.trad?.speechRate === 'slow')
+  const isTest = !!opts.isTest
+  const fullLang = toFullBcp47((langCode && String(langCode).trim()) || currentBookLang())
   const rate = clamp(useSlow ? SPEECH_RATE_SLOW : SPEECH_RATE_NORMAL, 0.5, 1.5)
   const mySeq = ++speakSeq
-  clearTimeout(speakDelayTimer)
+  clearTimeout(speakWatchdogTimer)
+  unlockIosAudio()
   const synth = window.speechSynthesis
   if (synth.paused) {
     try { synth.resume() } catch {}
   }
+  if (synth.speaking || synth.pending) {
+    try { synth.cancel() } catch {}
+  }
 
   const launch = useCustomVoice => {
     if (mySeq !== speakSeq) return
-    const u = new SpeechSynthesisUtterance(String(text))
-    const voice = useCustomVoice ? pickBestVoice(resolvedLang) : null
-    if (voice) u.voice = voice
-    u.lang = voice ? voice.lang : resolvedLang
+    clearTimeout(speakWatchdogTimer)
+    const u = new SpeechSynthesisUtterance(cleanText)
+    const voice = useCustomVoice ? pickBestVoice(fullLang) : null
+    u.voice = voice || null
+    u.lang = voice ? toFullBcp47(voice.lang) : fullLang
     u.volume = 1
     u.pitch = 1
     u.rate = rate
     _activeUtterance = u
+    _utteranceRefs.push(u)
+    if (_utteranceRefs.length > 4) _utteranceRefs.shift()
+
+    let started = false
+    u.onstart = () => {
+      started = true
+      clearTimeout(speakWatchdogTimer)
+      if (isTest && mySeq === speakSeq) {
+        const info = $('#tradVoiceInfo')
+        if (info) info.textContent = 'Falando…'
+      }
+    }
     u.onend = () => {
+      clearTimeout(speakWatchdogTimer)
       if (_activeUtterance === u) _activeUtterance = null
+      if (isTest && mySeq === speakSeq) refreshTradVoiceInfo()
     }
     u.onerror = ev => {
+      clearTimeout(speakWatchdogTimer)
       if (_activeUtterance === u) _activeUtterance = null
       const err = String(ev?.error || '')
-      if (useCustomVoice && voice && err !== 'canceled' && err !== 'interrupted' && mySeq === speakSeq) {
+      if (err === 'canceled' || err === 'interrupted') return
+      if (useCustomVoice && voice && mySeq === speakSeq) {
         launch(false)
+      } else if (isTest && mySeq === speakSeq) {
+        const info = $('#tradVoiceInfo')
+        if (info) info.textContent = 'Sem áudio — verifique o Modo Silencioso do iPhone'
       }
     }
     try {
       synth.speak(u)
     } catch {
-      if (useCustomVoice && voice) launch(false)
+      if (useCustomVoice && voice) { launch(false); return }
+      if (isTest && mySeq === speakSeq) {
+        const info = $('#tradVoiceInfo')
+        if (info) info.textContent = 'Sem áudio — verifique o Modo Silencioso do iPhone'
+      }
+      return
+    }
+    if (useCustomVoice && voice) {
+      speakWatchdogTimer = setTimeout(() => {
+        if (!started && mySeq === speakSeq && _activeUtterance === u) {
+          try { synth.cancel() } catch {}
+          launch(false)
+        }
+      }, 450)
+    } else if (isTest) {
+      speakWatchdogTimer = setTimeout(() => {
+        if (!started && mySeq === speakSeq && _activeUtterance === u) {
+          const info = $('#tradVoiceInfo')
+          if (info) info.textContent = 'Sem áudio — verifique o Modo Silencioso do iPhone'
+        }
+      }, 700)
     }
   }
 
-  if (synth.speaking || synth.pending) {
-    try { synth.cancel() } catch {}
-    speakDelayTimer = setTimeout(() => launch(true), 45)
-  } else {
-    launch(true)
-  }
+  launch(true)
 }
 function speak(text, lang, slow) {
   return speakWord(text, lang, slow)
