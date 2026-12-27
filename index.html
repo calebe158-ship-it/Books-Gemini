@@ -4269,6 +4269,17 @@ html[data-ui="dark"] .trad-lang-row:active{background-color:rgba(255,255,255,0.1
 html[data-ui="dark"] #returnBtn:active::after,html[data-ui="dark"] #returnBtn.is-pressed::after{opacity:var(--tap-glow-dark)}
 html[data-ui="dark"] #returnBtn.is-pressed.is-held::after{opacity:var(--tap-glow-dark-hold)}
 .popover{background-color:var(--pop-bg)!important;background-image:var(--pop-sheen)!important;-webkit-backdrop-filter:var(--pop-blur)!important;backdrop-filter:var(--pop-blur)!important;border:0!important;box-shadow:var(--pop-shadow)!important;isolation:isolate}
+.popover.lg-popover{contain:layout style}
+.popover.lg-popover > .lg-content{position:relative;width:var(--pop-full-w,100%);flex:none}
+.popover.lg-popover.is-lg-morphing{
+  min-width:0!important;max-width:none!important;max-height:none!important;
+  overflow:hidden!important;
+  display:flex!important;flex-direction:column!important;
+  transition:none!important;
+  transform:translate3d(0,0,0)!important;
+}
+.popover.lg-popover.is-lg-morphing.lg-align-right{align-items:flex-end}
+.popover.lg-popover.is-lg-morphing.lg-align-bottom{justify-content:flex-end}
 html[data-ui="dark"] .popover{background-color:var(--pop-bg)!important;background-image:var(--pop-sheen)!important;-webkit-backdrop-filter:var(--pop-blur)!important;backdrop-filter:var(--pop-blur)!important;border:0!important;box-shadow:var(--pop-shadow)!important}
 #readerPop{
   background-color:var(--pop-bg)!important;
@@ -5033,7 +5044,7 @@ html[data-ui="dark"] #tradClose,html[data-ui="dark"] #tradLangClose,html[data-ui
       <span>Personalizar</span>
     </button>
   </div>
-  <button id="appVerBtn" class="opt-ver" type="button" aria-label="Versão do aplicativo">v56</button>
+  <button id="appVerBtn" class="opt-ver" type="button" aria-label="Versão do aplicativo">v57</button>
 </div>
 
 <!-- ==================== ÍNDICE (OPACO, 3 ABAS) ==================== -->
@@ -5376,8 +5387,8 @@ html[data-ui="dark"] #tradClose,html[data-ui="dark"] #tradLangClose,html[data-ui
   <div class="mp-row"><div class="mp-lbl"><span>Brilho no toque</span><span id="mpValGlow">0.62</span></div><input id="mpGlow" class="ios-slider" type="range" min="0.20" max="1.00" step="0.05" value="0.62"></div>
   <div class="mp-row"><div class="mp-lbl"><span>Menu abrir (ms)</span><span id="mpValMenuOpen">660ms</span></div><input id="mpMenuOpen" class="ios-slider" type="range" min="200" max="800" step="10" value="660"></div>
   <div class="mp-row"><div class="mp-lbl"><span>Menu fechar (ms)</span><span id="mpValMenuClose">520ms</span></div><input id="mpMenuClose" class="ios-slider" type="range" min="180" max="700" step="10" value="520"></div>
-  <div class="mp-row"><div class="mp-lbl"><span>Menu spring (s)</span><span id="mpValPopDur">0.28s</span></div><input id="mpPopDur" class="ios-slider" type="range" min="0.18" max="0.80" step="0.02" value="0.28"></div>
-  <div class="mp-row"><div class="mp-lbl"><span>Menu bounce</span><span id="mpValPopBounce">0.12</span></div><input id="mpPopBounce" class="ios-slider" type="range" min="0.00" max="0.50" step="0.01" value="0.12"></div>
+  <div class="mp-row"><div class="mp-lbl"><span>Menu spring (s)</span><span id="mpValPopDur">0.30s</span></div><input id="mpPopDur" class="ios-slider" type="range" min="0.18" max="0.80" step="0.02" value="0.30"></div>
+  <div class="mp-row"><div class="mp-lbl"><span>Menu bounce</span><span id="mpValPopBounce">0.14</span></div><input id="mpPopBounce" class="ios-slider" type="range" min="0.00" max="0.50" step="0.01" value="0.14"></div>
   <div class="mp-row"><div class="mp-lbl"><span>Painel (ms)</span><span id="mpValSheet">640ms</span></div><input id="mpSheet" class="ios-slider" type="range" min="260" max="850" step="10" value="640"></div>
   <div class="mp-actions">
     <button id="mpReset" type="button">Redefinir</button>
@@ -6461,7 +6472,7 @@ function applyStaticI18n() {
   setTxt('#libSelAddCol span', 'add_to')
   setTxt('#options .opt-title', 'themes_settings')
   setTxt('#customizeBtn span', 'customize')
-  const appVer = $('#appVerBtn'); if (appVer) appVer.textContent = 'v56'
+  const appVer = $('#appVerBtn'); if (appVer) appVer.textContent = 'v57'
   setAttr('#toc', 'aria-label', 'toc')
   setTxt('#tocTitle', 'book_word')
   const tocTabs = $$('#tocSeg button')
@@ -8578,7 +8589,7 @@ const prefersReducedMotion = () => !!window.matchMedia?.('(prefers-reduced-motio
 const popAnims = new WeakMap()
 const popAnimTokens = new WeakMap()
 const popAnchorMap = new WeakMap()
-const POP_SPRING_CFG = { duration: 0.28, closeDuration: 0.19, bounce: 0.12 }
+const POP_SPRING_CFG = { duration: 0.30, closeDuration: 0.21, bounce: 0.14 }
 
 function ensureLgContent(pop) {
   if (!pop || !pop.classList.contains('lg-popover')) return null
@@ -8609,35 +8620,52 @@ function restorePopAnchor(btn) {
   btn.classList.remove('is-morphed', 'is-open-trigger')
 }
 
+function clearLgMorphInline(pop, keepPos = false) {
+  if (!pop) return
+  pop.classList.remove('is-lg-morphing', 'lg-align-right', 'lg-align-bottom')
+  pop.style.width = ''
+  pop.style.height = ''
+  pop.style.borderRadius = ''
+  pop.style.transform = ''
+  pop.style.removeProperty('--pop-full-w')
+  if (!keepPos) {
+    pop.style.left = ''
+    pop.style.top = ''
+  }
+}
+
 function applyLgPopFrame(pop, st, p, now = performance.now()) {
-  const minSx = st.minSx ?? 0.24
-  const minSy = st.minSy ?? 0.24
-  const sx = Math.max(0.10, minSx + (1 - minSx) * p)
-  const sy = Math.max(0.06, minSy + (1 - minSy) * p)
-  const shellOp = st.target === 1
-    ? clamp(p / 0.22, 0, 1)
-    : clamp(Math.pow(clamp(p, 0, 1), 1.3) / 0.65, 0, 1)
-  pop.style.transform = `translate3d(0,0,0) scale(${sx.toFixed(4)},${sy.toFixed(4)})`
+  const w = Math.max(28, st.startW + (st.endW - st.startW) * p)
+  const h = Math.max(28, st.startH + (st.endH - st.startH) * p)
+  const l = st.startLeft + (st.endLeft - st.startLeft) * p
+  const tp = st.startTop + (st.endTop - st.startTop) * p
+  const r = clamp(st.startR + (st.endR - st.startR) * clamp(p, 0, 1), 16, 48)
+  const shellOp = clamp(p / 0.18, 0, 1)
+  pop.style.left = `${l.toFixed(2)}px`
+  pop.style.top = `${tp.toFixed(2)}px`
+  pop.style.width = `${w.toFixed(2)}px`
+  pop.style.height = `${h.toFixed(2)}px`
+  pop.style.borderRadius = `${r.toFixed(2)}px`
+  pop.style.transform = 'translate3d(0,0,0)'
   pop.style.opacity = shellOp.toFixed(4)
   const content = st.content || ensureLgContent(pop)
   if (content) {
     let cOp, cY
     if (st.target === 0) {
       const elapsed = Math.max(0, now - (st.startT || now))
-      cOp = clamp(1 - elapsed / 70, 0, 1)
+      cOp = clamp(1 - elapsed / 65, 0, 1)
       cY = (1 - cOp) * -3
     } else {
-      cOp = clamp((p - 0.14) / 0.52, 0, 1)
-      cY = (1 - clamp(p, 0, 1)) * -5
+      cOp = clamp((p - 0.15) / 0.50, 0, 1)
+      cY = (1 - clamp(p, 0, 1)) * -6
     }
     content.style.opacity = cOp.toFixed(4)
     content.style.transform = `translate3d(0,${cY.toFixed(2)}px,0)`
   }
   if (st.hidAnchor && st.anchor) {
-    const aOp = st.target === 0 ? clamp(1 - p / 0.55, 0, 1) : clamp(1 - p / 0.34, 0, 1)
-    const aSc = 1 - 0.12 * clamp(p, 0, 1)
+    const aOp = p <= 0.18 ? clamp(1 - p / 0.18, 0, 1) : 0
     st.anchor.style.opacity = aOp.toFixed(4)
-    st.anchor.style.transform = `scale(${aSc.toFixed(4)})`
+    st.anchor.style.transform = ''
   }
 }
 
@@ -8659,9 +8687,9 @@ function stepLgPopSpring(pop, st, now) {
   st.lastT = now
   const opening = st.target === 1
   const dur = opening
-    ? clamp(Number(POP_SPRING_CFG.duration) || 0.28, 0.16, 1.0)
-    : clamp(Number(POP_SPRING_CFG.closeDuration) || 0.19, 0.12, 0.5)
-  const bounce = opening ? clamp(Number(POP_SPRING_CFG.bounce ?? 0.12), 0, 0.65) : 0
+    ? clamp(Number(POP_SPRING_CFG.duration) || 0.30, 0.16, 1.0)
+    : clamp(Number(POP_SPRING_CFG.closeDuration) || 0.21, 0.12, 0.5)
+  const bounce = opening ? clamp(Number(POP_SPRING_CFG.bounce ?? 0.14), 0, 0.65) : 0
   const zeta = clamp(1 - bounce, 0.12, 1.0)
   const omega = (2 * Math.PI) / dur
   const k = omega * omega
@@ -8685,7 +8713,9 @@ function stepLgPopSpring(pop, st, now) {
   st.value = st.target
   st.velocity = 0
   if (st.target === 1) {
-    pop.style.transform = ''
+    clearLgMorphInline(pop, true)
+    pop.style.left = `${st.endLeft}px`
+    pop.style.top = `${st.endTop}px`
     pop.style.opacity = '1'
     if (st.content) {
       st.content.style.opacity = ''
@@ -8699,10 +8729,10 @@ function stepLgPopSpring(pop, st, now) {
     popAnims.delete(pop)
   } else {
     delete pop.dataset.lgClosing
+    clearLgMorphInline(pop, false)
     pop.style.visibility = 'hidden'
     pop.style.opacity = '0'
     pop.style.pointerEvents = 'none'
-    pop.style.transform = ''
     if (st.content) {
       st.content.style.opacity = ''
       st.content.style.transform = ''
@@ -8718,15 +8748,33 @@ function driveLgPopSpring(pop, target, anchor, hidAnchor) {
   let st = popAnims.get(pop)
   const content = ensureLgContent(pop)
   const now = performance.now()
-  const ar = anchor?.getBoundingClientRect?.()
-  const popW = pop.offsetWidth || 240
-  const popH = pop.offsetHeight || 180
-  const minSx = clamp((ar?.width || 44) / Math.max(1, popW), 0.14, 0.30)
-  const minSy = clamp((ar?.height || 44) / Math.max(1, popH), 0.08, 0.30)
   if (!st || typeof st.value !== 'number') {
     cancelLgPopAnims(pop, false)
+    clearLgMorphInline(pop, true)
+    const endLeft = parseFloat(pop.style.left) || 0
+    const endTop = parseFloat(pop.style.top) || 0
+    const endW = pop.offsetWidth || 250
+    const endH = pop.offsetHeight || 180
+    const cs = getComputedStyle(pop)
+    const endR = parseFloat(cs.borderTopLeftRadius) || 34
+    const padX = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0)
+    const fullContentW = Math.max(120, endW - padX)
+    const ar = anchor?.getBoundingClientRect?.()
+    const startW = Math.max(32, Math.round(ar?.width || 44))
+    const startH = Math.max(32, Math.round(ar?.height || 44))
+    const startLeft = ar ? ar.left : endLeft + (endW - startW)
+    const startTop = ar ? ar.top : endTop
+    const startR = Math.min(startW, startH) / 2
+    const alignRight = (startLeft + startW / 2) >= (endLeft + endW / 2)
+    const alignBottom = (startTop + startH / 2) >= (endTop + endH / 2)
     const startVal = target === 1 ? 0 : 1
-    st = { value: startVal, velocity: 0, target, anchor, hidAnchor, content, minSx, minSy, raf: 0, lastT: now, startT: now }
+    st = {
+      value: startVal, velocity: 0, target, anchor, hidAnchor, content,
+      startLeft, startTop, startW, startH, startR,
+      endLeft, endTop, endW, endH, endR, fullContentW,
+      alignRight, alignBottom,
+      raf: 0, lastT: now, startT: now,
+    }
     popAnims.set(pop, st)
   } else {
     // Interrompível no meio do voo: preserva posição (st.value) e velocidade (st.velocity) atuais!
@@ -8734,11 +8782,13 @@ function driveLgPopSpring(pop, target, anchor, hidAnchor) {
     st.content = content
     if (anchor) st.anchor = anchor
     if (hidAnchor !== undefined) st.hidAnchor = hidAnchor
-    if (!st.minSx) st.minSx = minSx
-    if (!st.minSy) st.minSy = minSy
     st.lastT = now
     st.startT = now
   }
+  pop.style.setProperty('--pop-full-w', `${st.fullContentW.toFixed(1)}px`)
+  pop.classList.add('is-lg-morphing')
+  pop.classList.toggle('lg-align-right', !!st.alignRight)
+  pop.classList.toggle('lg-align-bottom', !!st.alignBottom)
   if (target === 1) {
     delete pop.dataset.lgClosing
     pop.style.visibility = 'visible'
@@ -8751,7 +8801,7 @@ function driveLgPopSpring(pop, target, anchor, hidAnchor) {
     // Libera o botão âncora imediatamente para permitir reverter no meio do fechamento
     if (st.hidAnchor && st.anchor) st.anchor.style.pointerEvents = ''
   }
-  applyLgPopFrame(pop, st, st.value)
+  applyLgPopFrame(pop, st, st.value, now)
   if (!st.raf) {
     st.raf = requestAnimationFrame(t => stepLgPopSpring(pop, st, t))
   }
@@ -8763,10 +8813,10 @@ function morphOutReaderPop(rPop, durationMs = 230) {
   popAnimTokens.set(rPop, tok)
   const meta = popAnchorMap.get(rPop)
   cancelLgPopAnims(rPop, true)
+  clearLgMorphInline(rPop, true)
   if (meta?.hidAnchor && meta.anchor) restorePopAnchor(meta.anchor)
   popAnchorMap.delete(rPop)
   delete rPop.dataset.lgClosing
-  rPop.style.transform = ''
   rPop.classList.add('is-morphing-out')
   return setTimeout(() => {
     if (popAnimTokens.get(rPop) !== tok) return
@@ -8797,13 +8847,13 @@ function closePopovers(instant = false) {
       const hidAnchor = Boolean(meta?.hidAnchor || st?.hidAnchor)
       if (instant || reduced || !isOpen) {
         cancelLgPopAnims(p, true)
+        clearLgMorphInline(p, false)
         if (anchorBtn) restorePopAnchor(anchorBtn)
         popAnchorMap.delete(p)
         delete p.dataset.lgClosing
         p.style.visibility = 'hidden'
         p.style.opacity = '0'
         p.style.pointerEvents = 'none'
-        p.style.transform = ''
         const content = ensureLgContent(p)
         if (content) { content.style.opacity = ''; content.style.transform = '' }
         p.classList.remove('open', 'sub-open', 'is-morphing-out')
@@ -8912,7 +8962,7 @@ function openPopover(pop, anchor, opts = {}) {
     popAnimTokens.set(pop, tok)
     if (!reversingSame) {
       cancelLgPopAnims(pop, true)
-      pop.style.transform = ''
+      clearLgMorphInline(pop, false)
       positionPopover(pop, anchor, !!opts.above, opts.alignRight !== false, !!opts.alignCenter, !!opts.overlayAnchor, !!opts.overlayTop, opts.gap ?? 8, opts.sidePad ?? 12, opts.topOffset ?? 0, opts.centerOffset ?? 0, opts.rightOffset ?? 0, opts.bottomOffset ?? 0)
     }
     delete pop.dataset.lgClosing
@@ -16969,10 +17019,10 @@ $('#rBot').firstElementChild.append($('#returnBtn'))
 
 // Painel escondido de ajuste fino das animações (5 toques no número da versão v20)
 ;(() => {
-  const DEF = { scale: 1.15, inMs: 130, outMs: 380, spring: 1.18, glow: 0.62, menuOpen: 280, menuClose: 190, popDur: 0.28, popBounce: 0.12, sheetMs: 640 }
+  const DEF = { scale: 1.15, inMs: 130, outMs: 380, spring: 1.18, glow: 0.62, menuOpen: 300, menuClose: 210, popDur: 0.30, popBounce: 0.14, sheetMs: 640 }
   let cfg = { ...DEF }
   try {
-    const saved = JSON.parse(localStorage.getItem('motionTuningV4') || 'null')
+    const saved = JSON.parse(localStorage.getItem('motionTuningV5') || 'null')
     if (saved && typeof saved === 'object') cfg = { ...DEF, ...saved }
   } catch {}
   const apply = () => {
@@ -16990,8 +17040,8 @@ $('#rBot').firstElementChild.append($('#returnBtn'))
     rs.setProperty('--menu-open', `${cfg.menuOpen}ms`)
     rs.setProperty('--menu-close', `${cfg.menuClose}ms`)
     rs.setProperty('--sheet-open', `${cfg.sheetMs}ms`)
-    POP_SPRING_CFG.duration = clamp(Number(cfg.popDur ?? 0.28), 0.16, 1.0)
-    POP_SPRING_CFG.bounce = clamp(Number(cfg.popBounce ?? 0.12), 0, 0.65)
+    POP_SPRING_CFG.duration = clamp(Number(cfg.popDur ?? 0.30), 0.16, 1.0)
+    POP_SPRING_CFG.bounce = clamp(Number(cfg.popBounce ?? 0.14), 0, 0.65)
     const pairs = [
       ['#mpScale', '#mpValScale', cfg.scale, v => Number(v).toFixed(2)],
       ['#mpIn', '#mpValIn', cfg.inMs, v => `${v}ms`],
@@ -17013,7 +17063,7 @@ $('#rBot').firstElementChild.append($('#returnBtn'))
       }
       if (lbl) lbl.textContent = fmt(val)
     }
-    try { localStorage.setItem('motionTuningV4', JSON.stringify(cfg)) } catch {}
+    try { localStorage.setItem('motionTuningV5', JSON.stringify(cfg)) } catch {}
   }
   const panel = $('#motionPanel'), bd = $('#motionPanelBackdrop')
   const openPanel = () => {
