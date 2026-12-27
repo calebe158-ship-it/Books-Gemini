@@ -10064,9 +10064,12 @@ function buildChapterCss(isScrollMode = false) {
   const sp = activeThemeSpec()
   const { useTwo, colGap, colWidth, flowWidth } = getColMetrics()
   const clipRight = Math.max(0, W - marginX - flowWidth)
+  const trBleed = useTwo ? Math.min(6, Math.max(0, marginX - 6)) : Math.min(18, Math.max(0, marginX - 10))
+  const clipLeft = Math.max(0, marginX - trBleed)
+  const clipRightSafe = Math.max(0, clipRight - trBleed)
   const hostRule = isScrollMode
     ? `:host{display:block!important;position:relative!important;color:${sp.pal.fg};width:100%;height:auto!important;max-height:none!important;overflow:visible!important;transform:none!important;clip-path:none!important}`
-    : `:host{display:block;color:${sp.pal.fg};clip-path:inset(-4px ${clipRight}px -4px ${marginX}px);-webkit-clip-path:inset(-4px ${clipRight}px -4px ${marginX}px)}`
+    : `:host{display:block;color:${sp.pal.fg};clip-path:inset(-4px ${clipRightSafe}px -4px ${clipLeft}px);-webkit-clip-path:inset(-4px ${clipRightSafe}px -4px ${clipLeft}px)}`
   const flowRule = isScrollMode
     ? `.flow{position:relative!important;display:block!important;width:${textW}px;height:auto!important;max-height:none!important;margin:0 auto!important;padding:0 0 28px!important;border:0!important;column-count:auto!important;column-width:auto!important;column-gap:0!important;transform:none!important;clip-path:none!important;overflow:visible!important}`
     : `.flow{width:${flowWidth}px!important;height:${hostH}px!important;margin:0 ${marginX}px!important;padding:0!important;border:0!important;column-width:${colWidth}px!important;column-gap:${colGap}px!important;column-fill:auto!important;--h:${hostH}px}`
@@ -10226,9 +10229,28 @@ ${sp.justify ? '.c p:not([class*="chap" i]):not([class*="title" i]):not([class*=
   border-right:4px solid transparent;
   border-bottom:5px solid #26B480;
 }
+/* Tradução multilinha completa para frases em Destaque / Sublinhado */
+.rl-wrap.rl-multi .rl-tr{
+  white-space:normal!important;
+  text-overflow:clip!important;
+  overflow:visible!important;
+  max-width:${Math.max(180, flowWidth - 8)}px!important;
+  width:max-content!important;
+  text-align:center!important;
+  line-height:1.22!important;
+}
+.rl-wrap.rl-multi.rl-tight{
+  padding-top:0!important;
+}
+.rl-wrap.rl-multi.rl-tight .rl-tr{
+  background:${sp.pal.bg}!important;
+  padding:2px 5px!important;
+  border-radius:5px!important;
+}
 /* Substituir (Replace) */
 .rl-wrap.rl-rep{
   display:inline!important;
+  white-space:normal!important;
   text-indent:0!important;
   padding:0 6px!important;
   margin:0 1px!important;
@@ -14104,6 +14126,41 @@ function guardInlineTradColumn(wrap) {
   const wr = wrap.getBoundingClientRect()
   if (wr.left >= hr.right - 4 || wr.right <= hr.left + 4) {
     wrap.classList.add('rl-tight')
+    wrap.style.removeProperty('padding-top')
+  }
+}
+
+function clampInlineTradX(wrap, trEl) {
+  if (!wrap?.isConnected || !trEl?.isConnected) return
+  trEl.style.removeProperty('transform')
+  const r = trEl.getBoundingClientRect()
+  const hostEl = wrap.getRootNode()?.host
+  let minLeft = 10
+  let maxRight = window.innerWidth - 10
+  if (hostEl && !isScrolling()) {
+    const hr = hostEl.getBoundingClientRect()
+    const { useTwo, flowWidth } = getColMetrics()
+    const clipRight = Math.max(0, W - marginX - flowWidth)
+    const trBleed = useTwo ? Math.min(6, Math.max(0, marginX - 6)) : Math.min(18, Math.max(0, marginX - 10))
+    const clipLeft = Math.max(0, marginX - trBleed)
+    const clipRightSafe = Math.max(0, clipRight - trBleed)
+    minLeft = Math.max(10, hr.left + clipLeft + 2)
+    maxRight = Math.min(window.innerWidth - 10, hr.right - clipRightSafe - 2)
+  }
+  let dx = 0
+  if (r.left < minLeft) dx = minLeft - r.left
+  else if (r.right > maxRight) dx = maxRight - r.right
+  if (Math.abs(dx) > 0.5) trEl.style.setProperty('transform', `translateX(calc(-50% + ${dx.toFixed(1)}px))`, 'important')
+}
+
+function syncMultiTradPadding(wrap, trEl, isMulti) {
+  if (!wrap?.isConnected || !trEl?.isConnected) return
+  wrap.classList.toggle('rl-multi', isMulti)
+  if (isMulti && !wrap.classList.contains('rl-tight')) {
+    const trH = Math.ceil(trEl.getBoundingClientRect().height)
+    if (trH > 0) wrap.style.setProperty('padding-top', `${Math.max(20, trH + 7)}px`, 'important')
+  } else {
+    wrap.style.removeProperty('padding-top')
   }
 }
 
@@ -14118,25 +14175,24 @@ function updateStreamingTrad(state, mode, translation, isPhrase = false) {
   }
   if (mode === 'highlight' || mode === 'underline') {
     const isHl = mode === 'highlight'
+    const isMulti = (state.wordCount || 1) > 2 || String(translation || '').length > 26
     let trEl = wrap.querySelector('.rl-tr')
     if (!trEl) {
-      wrap.className = `rl-wrap ${isHl ? 'rl-hl' : 'rl-ul'}`
+      wrap.className = `rl-wrap ${isHl ? 'rl-hl' : 'rl-ul'}${isMulti ? ' rl-multi' : ''}`
       trEl = el('span', { className: 'rl-tr', textContent: translation })
       const origEl = el('span', { className: 'rl-orig', textContent: origText })
       wrap.replaceChildren(origEl, trEl)
+      syncMultiTradPadding(wrap, trEl, isMulti)
       guardInlineTradColumn(wrap)
     } else {
       trEl.textContent = translation
+      syncMultiTradPadding(wrap, trEl, isMulti)
     }
     requestAnimationFrame(() => {
       if (state._cancelled || !trEl.isConnected || !wrap.isConnected) return
+      syncMultiTradPadding(wrap, trEl, isMulti)
       guardInlineTradColumn(wrap)
-      const r = trEl.getBoundingClientRect()
-      const pad = 12
-      let dx = 0
-      if (r.left < pad) dx = pad - r.left
-      else if (r.right > window.innerWidth - pad) dx = (window.innerWidth - pad) - r.right
-      if (Math.abs(dx) > 1) trEl.style.setProperty('transform', `translateX(calc(-50% + ${dx.toFixed(1)}px))`, 'important')
+      clampInlineTradX(wrap, trEl)
       resolveInlineTradCollisions(wrap.getRootNode(), wrap)
     })
   } else if (mode === 'replace') {
@@ -14158,6 +14214,7 @@ function renderActiveTranslation(state, mode, translation, isError = false, isPh
     return
   }
   wrap.className = 'rl-wrap'
+  wrap.style.removeProperty('padding-top')
 
   if (isError) {
     wrap.classList.add('rl-pop', 'rl-err')
@@ -14173,26 +14230,25 @@ function renderActiveTranslation(state, mode, translation, isError = false, isPh
 
   if (mode === 'highlight' || mode === 'underline') {
     const isHl = mode === 'highlight'
+    const isMulti = (state.wordCount || 1) > 2 || String(translation || '').length > 26
     if (activePopState === state) {
       tradBox.hidden = true
       tradBox.classList.remove('is-below', 'is-error', 'is-phrase', 'is-shown')
       activePopState = null
     }
     wrap.classList.add(isHl ? 'rl-hl' : 'rl-ul')
+    if (isMulti) wrap.classList.add('rl-multi')
     const trEl = el('span', { className: 'rl-tr', textContent: translation })
     const origEl = el('span', { className: 'rl-orig', textContent: origText })
     wrap.replaceChildren(origEl, trEl)
+    syncMultiTradPadding(wrap, trEl, isMulti)
     guardInlineTradColumn(wrap)
     // Evita pulo de coluna na última linha, corte lateral e resolve colisões vizinhas
     requestAnimationFrame(() => {
       if (state._cancelled || !trEl.isConnected || !wrap.isConnected) return
+      syncMultiTradPadding(wrap, trEl, isMulti)
       guardInlineTradColumn(wrap)
-      const r = trEl.getBoundingClientRect()
-      const pad = 12
-      let dx = 0
-      if (r.left < pad) dx = pad - r.left
-      else if (r.right > window.innerWidth - pad) dx = (window.innerWidth - pad) - r.right
-      if (Math.abs(dx) > 1) trEl.style.setProperty('transform', `translateX(calc(-50% + ${dx.toFixed(1)}px))`, 'important')
+      clampInlineTradX(wrap, trEl)
       resolveInlineTradCollisions(wrap.getRootNode(), wrap)
     })
   } else if (mode === 'replace') {
@@ -14305,11 +14361,11 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
   const prefStyle = prefs.trad?.style || 'highlight'
   const canInline = !!(block && startOff != null && endOff != null)
   const isLongSelection = wordCount > 3 || cleanText.length > 32 || (forcePhraseCard && wordCount > 2)
-  const resolveRenderMode = tr => (isLongSelection || String(tr || '').length > 36 || prefStyle === 'popover' || !canInline) ? 'popover' : prefStyle
+  const resolveRenderMode = () => (prefStyle === 'popover' || !canInline) ? 'popover' : prefStyle
   const isPhraseFor = tr => isLongSelection || String(tr || '').length > 36
   const useStream = wordCount >= 3
 
-  const cacheId = `${targetLang}|${useCtx ? 'ctx' : 'noctx'}|${cleanText}|${useCtx ? cleanSentence : ''}`
+  const cacheId = `v2|${targetLang}|${useCtx ? 'ctx' : 'noctx'}|${cleanText}|${useCtx ? cleanSentence : ''}`
   const normQuick = cleanText.toLowerCase().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '') || cleanText.toLowerCase()
   const quickKey = `${targetLang}|q|${normQuick}`
   const cached = tradCache.get(cacheId)
@@ -14369,24 +14425,26 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
   }
 
   const markedSentence = markSnippetInSentence(cleanSentence, cleanText)
+  const strictPrompt = `Traduza "${cleanText}" para ${langLabel} (apenas a tradução, sem aspas).`
   const prompt = useCtx
-    ? `Traduza <<<>>> para ${langLabel} no contexto (só a tradução, sem aspas):\n${markedSentence}`
-    : `Traduza "${cleanText}" para ${langLabel} (só a tradução, sem aspas).`
+    ? `Contexto: ${markedSentence}\nTraduza para ${langLabel} SOMENTE o trecho exato entre <<< e >>>, usando o restante apenas como referência de sentido. NÃO traduza o resto da frase. Responda apenas com a tradução do trecho marcado, sem aspas nem explicações.`
+    : strictPrompt
+  const isContextLeak = tr => useCtx && wordCount <= 3 && tr.length > Math.max(48, cleanText.length * 4) && tr.split(/\s+/).filter(Boolean).length > wordCount * 3 + 4
 
   const activeList = await getActiveGemModels(key)
   if (state._cancelled || state._seq !== mySeq) return
   const order = availableGemModels(activeList)
-  const buildBody = (model, useThinking = true) => {
+  const buildBody = (model, useThinking = true, customPrompt = prompt) => {
     const cfg = { temperature: 0, maxOutputTokens: wordCount <= 2 ? 40 : Math.min(1024, Math.max(180, wordCount * 6)) }
     if (useThinking && model.includes('2.5')) cfg.thinkingConfig = { thinkingBudget: 0 }
-    return JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: cfg })
+    return JSON.stringify({ contents: [{ parts: [{ text: customPrompt }] }], generationConfig: cfg })
   }
-  const callModel = (model, stream = false, useThinking = true) => {
+  const callModel = (model, stream = false, useThinking = true, customPrompt = prompt) => {
     const ctrl = new AbortController()
     const timer = setTimeout(() => ctrl.abort(), 8000)
     return fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/${model}:${stream ? 'streamGenerateContent?alt=sse' : 'generateContent'}`,
-      { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: buildBody(model, useThinking), signal: ctrl.signal }
+      { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: buildBody(model, useThinking, customPrompt), signal: ctrl.signal }
     ).finally(() => clearTimeout(timer))
   }
 
@@ -14419,6 +14477,7 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
     }
 
     let okRes = null
+    let okModel = ''
     let lastStatus = 0
     let lastDetail = ''
     let firstErrStatus = 0
@@ -14470,6 +14529,7 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
       if (r.ok) {
         try { localStorage.setItem('gemModel', model) } catch {}
         okRes = r
+        okModel = model
         break
       }
       let errMsg = ''
@@ -14531,6 +14591,20 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
       return
     }
 
+    const retryStrictIfLeaked = async textVal => {
+      if (!isContextLeak(textVal)) return { text: textVal, leaked: false }
+      try {
+        const rr = await callModel(okModel || order[0], false, true, strictPrompt)
+        if (rr.ok) {
+          const rj = await rr.json()
+          const rRaw = rj?.candidates?.[0]?.content?.parts?.map(p => p.text).join('').trim() || ''
+          const rClean = rRaw.replace(/^["'“”«»]+|["'“”«»]+$/g, '').trim()
+          if (rClean && !isContextLeak(rClean)) return { text: rClean, leaked: false }
+        }
+      } catch {}
+      return { text: textVal, leaked: true }
+    }
+
     const res = okRes
     if (useStream && res.body) {
       const reader = res.body.getReader()
@@ -14548,7 +14622,7 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
           rawAcc += chunk
           if (!state._cancelled && state._seq === mySeq) {
             const acc = stripQuotes(rawAcc)
-            if (acc) updateStreamingTrad(state, resolveRenderMode(acc), acc, isPhraseFor(acc))
+            if (acc && !isContextLeak(acc)) updateStreamingTrad(state, resolveRenderMode(acc), acc, isPhraseFor(acc))
           }
         } catch {}
       }
@@ -14569,9 +14643,13 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
         renderActiveTranslation(state, 'popover', 'Erro na tradução (resposta vazia).', true, isLongSelection)
         return
       }
-      saveTradCacheEntry(cacheId, cleaned)
-      if (rec?.id) saveSingleTradToChapStore(rec.id, targetLang, chapIdx, cleanText, cleanSentence, cleaned).catch(() => {})
-      renderActiveTranslation(state, resolveRenderMode(cleaned), cleaned, false, isPhraseFor(cleaned))
+      const checked = await retryStrictIfLeaked(cleaned)
+      if (state._cancelled || state._seq !== mySeq) return
+      if (!checked.leaked) {
+        saveTradCacheEntry(cacheId, checked.text)
+        if (rec?.id) saveSingleTradToChapStore(rec.id, targetLang, chapIdx, cleanText, cleanSentence, checked.text).catch(() => {})
+      }
+      renderActiveTranslation(state, resolveRenderMode(checked.text), checked.text, false, isPhraseFor(checked.text))
       markWordsDirtyAndSync()
       return
     }
@@ -14584,10 +14662,14 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
       renderActiveTranslation(state, 'popover', 'Erro na tradução (resposta vazia).', true, isLongSelection)
       return
     }
-    saveTradCacheEntry(cacheId, cleaned)
-    if (wordCount <= 2) saveTradCacheEntry(quickKey, cleaned)
-    if (rec?.id) saveSingleTradToChapStore(rec.id, targetLang, chapIdx, cleanText, cleanSentence, cleaned).catch(() => {})
-    renderActiveTranslation(state, resolveRenderMode(cleaned), cleaned, false, isPhraseFor(cleaned))
+    const checked = await retryStrictIfLeaked(cleaned)
+    if (state._cancelled || state._seq !== mySeq) return
+    if (!checked.leaked) {
+      saveTradCacheEntry(cacheId, checked.text)
+      if (wordCount <= 2) saveTradCacheEntry(quickKey, checked.text)
+      if (rec?.id) saveSingleTradToChapStore(rec.id, targetLang, chapIdx, cleanText, cleanSentence, checked.text).catch(() => {})
+    }
+    renderActiveTranslation(state, resolveRenderMode(checked.text), checked.text, false, isPhraseFor(checked.text))
     markWordsDirtyAndSync()
   } catch (err) {
     if (!state._cancelled && state._seq === mySeq) {
@@ -14610,6 +14692,45 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
   }
 }
 
+function extractCleanBlockSelection(block, range) {
+  if (!block || !range) return null
+  const overlaps = [...block.querySelectorAll('.rl-wrap')].filter(w => {
+    if (!w.isConnected) return false
+    try { return range.intersectsNode(w) } catch { return false }
+  })
+  if (!overlaps.length) {
+    const text = range.toString().trim()
+    if (!text) return null
+    return {
+      text,
+      startOff: blockOffsetOf(block, range.startContainer, range.startOffset),
+      endOff: blockOffsetOf(block, range.endContainer, range.endOffset),
+    }
+  }
+  const cleanTextFromFrag = frag => {
+    frag.querySelectorAll('.rl-tr').forEach(n => n.remove())
+    return frag.textContent || ''
+  }
+  let beforeLen = 0
+  try {
+    const pre = document.createRange()
+    pre.selectNodeContents(block)
+    pre.setEnd(range.startContainer, range.startOffset)
+    beforeLen = cleanTextFromFrag(pre.cloneContents()).length
+  } catch {}
+  const selCleanRaw = cleanTextFromFrag(range.cloneContents())
+  const text = selCleanRaw.trim()
+  for (const w of overlaps) removeTrad(w)
+  if (!text) return null
+  const full = block.textContent || ''
+  const leadTrim = selCleanRaw.length - selCleanRaw.trimStart().length
+  const approxStart = Math.max(0, beforeLen + leadTrim)
+  let startOff = full.indexOf(text, Math.max(0, approxStart - 4))
+  if (startOff === -1) startOff = full.indexOf(text)
+  if (startOff === -1) return { text, startOff: null, endOff: null }
+  return { text, startOff, endOff: startOff + text.length }
+}
+
 async function translate(a, b) {
   tradSessionActive = true
   clearTimeout(prefetchTimer)
@@ -14619,12 +14740,13 @@ async function translate(a, b) {
   }
   if (!a || !b) return
   const initialRange = rangeOf(a, b)
-  const text = initialRange.toString().trim()
-  if (!text) return
-  const block = a.block
-  const startOff = blockOffsetOf(block, initialRange.startContainer, initialRange.startOffset)
-  const endOff = blockOffsetOf(block, initialRange.endContainer, initialRange.endOffset)
   const rect = initialRange.getBoundingClientRect()
+  const block = a.block
+  const cleanSel = block ? extractCleanBlockSelection(block, initialRange) : null
+  const text = cleanSel ? cleanSel.text : initialRange.toString().trim()
+  if (!text) return
+  const startOff = cleanSel ? cleanSel.startOff : null
+  const endOff = cleanSel ? cleanSel.endOff : null
   await runGeminiTranslation({
     text,
     sentence: extractSentence(block?.textContent || '', text),
@@ -15018,6 +15140,7 @@ function showSelCapForSelection(info) {
     text,
     rect,
     block: block && !block.classList.contains('c') ? block : null,
+    range: range.cloneRange(),
     startOff,
     endOff,
     sentence: extractSentence(block?.textContent || containerEl.closest('.c')?.textContent || '', text),
@@ -15044,12 +15167,17 @@ selCapTrBtn.onclick = e => {
   if (!pendingSel) return
   const snap = { ...pendingSel }
   clearNativeSelection()
+  const cleanSel = snap.block && snap.range ? extractCleanBlockSelection(snap.block, snap.range) : null
+  const text = cleanSel ? cleanSel.text : snap.text
+  const startOff = cleanSel ? cleanSel.startOff : snap.startOff
+  const endOff = cleanSel ? cleanSel.endOff : snap.endOff
+  const sentence = snap.block ? extractSentence(snap.block.textContent || '', text) : snap.sentence
   runGeminiTranslation({
-    text: snap.text,
-    sentence: snap.sentence,
+    text,
+    sentence,
     block: snap.block,
-    startOff: snap.startOff,
-    endOff: snap.endOff,
+    startOff,
+    endOff,
     anchorRect: snap.rect,
     forcePhraseCard: true,
   })
@@ -15221,15 +15349,18 @@ for (const type of ['pointerup', 'pointercancel']) addEventListener(type, e => {
   clearTimeout(lpT); lpDown = null
   if (!lpA) return
   e.stopPropagation()
-  const a = lpA, b = lpB, range = rangeOf(a, b), text = range.toString().trim()
+  const a = lpA, b = lpB, range = rangeOf(a, b), rect = range.getBoundingClientRect()
   lpA = lpB = null; lpDone = Date.now(); marks.replaceChildren()
   if (type !== 'pointerup') return
   const block = a.block === b.block ? a.block : null
+  const cleanSel = block ? extractCleanBlockSelection(block, range) : null
+  const text = cleanSel ? cleanSel.text : range.toString().trim()
+  if (!text) return
   runGeminiTranslation({
-    text, block, sentence: extractSentence(a.block, text),
-    startOff: block ? blockOffsetOf(block, range.startContainer, range.startOffset) : null,
-    endOff: block ? blockOffsetOf(block, range.endContainer, range.endOffset) : null,
-    anchorRect: range.getBoundingClientRect(), forcePhraseCard: /\s/.test(text),
+    text, block, sentence: extractSentence(block || a.block, text),
+    startOff: cleanSel ? cleanSel.startOff : null,
+    endOff: cleanSel ? cleanSel.endOff : null,
+    anchorRect: rect, forcePhraseCard: /\s/.test(text),
   })
 }, true)
 addEventListener('click', e => { if (Date.now() - lpDone < 450) { e.stopPropagation(); e.preventDefault() } }, true)
