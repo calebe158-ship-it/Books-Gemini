@@ -3552,6 +3552,8 @@ html[data-ui="dark"]{
   transform:translate3d(0,0,0) scale(1);
 }
 #trad.is-phrase{
+  max-width:min(340px,calc(100vw - 24px));
+  max-height:44vh;
   border-radius:22px;
   padding:11px 16px;
 }
@@ -3575,6 +3577,7 @@ html[data-ui="dark"] #trad{
   padding:0 2px;
 }
 #trad.is-phrase .trad-pop-txt{
+  max-height:calc(44vh - 24px);
   color:var(--fg);
   font-size:14px;
   line-height:1.38;
@@ -3790,7 +3793,7 @@ html[data-ui="dark"] .gem-input-wrap{background:rgba(255,255,255,0.12)}
   margin:0 1px;
 }
 .tp-word.is-hl,.tp-word.is-ul{
-  padding-top:1.28em;
+  padding-top:1.38em;
 }
 .tp-tr{
   position:absolute;
@@ -3799,7 +3802,7 @@ html[data-ui="dark"] .gem-input-wrap{background:rgba(255,255,255,0.12)}
   bottom:auto;
   transform:translateX(-50%);
   display:block;
-  font-size:0.78em;
+  font-size:0.83em;
   line-height:1.15;
   padding:0 2px;
   background:transparent;
@@ -3830,9 +3833,10 @@ html[data-ui="dark"] .gem-input-wrap{background:rgba(255,255,255,0.12)}
   position:relative;
   background:var(--rl-green);
   color:#FFFFFF;
-  border-radius:5px;
-  padding:1.5px 6px;
-  line-height:1.18;
+  border-radius:6px;
+  padding:2.5px 7px 3.5px;
+  margin:-2.5px 0 -3.5px;
+  line-height:1.24;
 }
 .tp-word.is-hl .tp-orig::before{
   content:"";
@@ -3840,9 +3844,9 @@ html[data-ui="dark"] .gem-input-wrap{background:rgba(255,255,255,0.12)}
   top:-4.5px;
   left:50%;
   transform:translateX(-50%);
-  border-left:4.5px solid transparent;
-  border-right:4.5px solid transparent;
-  border-bottom:4.5px solid var(--rl-green);
+  border-left:5px solid transparent;
+  border-right:5px solid transparent;
+  border-bottom:6px solid var(--rl-green);
 }
 /* Preview: Sublinhado */
 .tp-word.is-ul .tp-orig{
@@ -10132,7 +10136,7 @@ ${sp.justify ? '.c p:not([class*="chap" i]):not([class*="title" i]):not([class*=
   position:relative!important;
   vertical-align:baseline!important;
   line-height:1.18!important;
-  padding-top:1.28em!important;
+  padding-top:1.38em!important;
   margin:0 1px!important;
   text-indent:0!important;
 }
@@ -10153,7 +10157,7 @@ ${sp.justify ? '.c p:not([class*="chap" i]):not([class*="title" i]):not([class*=
   font-family:${rlFontCss}!important;
   font-style:${rlFontStyle}!important;
   font-weight:${rlFontWeight}!important;
-  font-size:0.78em!important;
+  font-size:0.83em!important;
   line-height:1.15!important;
   padding:0 2px!important;
   border-radius:0!important;
@@ -10166,7 +10170,7 @@ ${sp.justify ? '.c p:not([class*="chap" i]):not([class*="title" i]):not([class*=
   text-shadow:none!important;
   text-align:center!important;
   width:max-content!important;
-  max-width:190px!important;
+  max-width:min(260px,78vw)!important;
   overflow:hidden!important;
   text-overflow:ellipsis!important;
   white-space:nowrap!important;
@@ -10178,10 +10182,10 @@ ${sp.justify ? '.c p:not([class*="chap" i]):not([class*="title" i]):not([class*=
   display:inline-block!important;
   background:#26B480!important;
   color:#FFFFFF!important;
-  border-radius:5px!important;
-  padding:1.5px 6px!important;
-  margin:-1.5px 0!important;
-  line-height:1.18!important;
+  border-radius:6px!important;
+  padding:2.5px 7px 3.5px!important;
+  margin:-2.5px 0 -3.5px!important;
+  line-height:1.24!important;
 }
 .rl-wrap.rl-hl .rl-orig::before{
   content:"";
@@ -10191,9 +10195,9 @@ ${sp.justify ? '.c p:not([class*="chap" i]):not([class*="title" i]):not([class*=
   transform:translateX(-50%);
   width:0;
   height:0;
-  border-left:4.5px solid transparent;
-  border-right:4.5px solid transparent;
-  border-bottom:4.5px solid #26B480;
+  border-left:5px solid transparent;
+  border-right:5px solid transparent;
+  border-bottom:6px solid #26B480;
   pointer-events:none;
 }
 /* Sublinhado (Underline) */
@@ -10217,10 +10221,10 @@ ${sp.justify ? '.c p:not([class*="chap" i]):not([class*="title" i]):not([class*=
   border-radius:3px!important;
 }
 .rl-wrap.rl-hl.rl-tight .rl-orig::before{
-  top:-3px;
-  border-left:3.5px solid transparent;
-  border-right:3.5px solid transparent;
-  border-bottom:3.5px solid #26B480;
+  top:-3.5px;
+  border-left:4px solid transparent;
+  border-right:4px solid transparent;
+  border-bottom:5px solid #26B480;
 }
 /* Substituir (Replace) */
 .rl-wrap.rl-rep{
@@ -10243,6 +10247,7 @@ ${sp.justify ? '.c p:not([class*="chap" i]):not([class*="title" i]):not([class*=
 /* Balão (Popover) */
 .rl-wrap.rl-pop{
   display:inline!important;
+  white-space:normal!important;
   text-indent:0!important;
   background:#26B480!important;
   color:#FFFFFF!important;
@@ -10260,6 +10265,7 @@ ${sp.justify ? '.c p:not([class*="chap" i]):not([class*="title" i]):not([class*=
 }
 .rl-wrap.rl-loading{
   display:inline!important;
+  white-space:normal!important;
   text-indent:0!important;
   background:#26B480!important;
   color:#FFFFFF!important;
@@ -14101,13 +14107,13 @@ function guardInlineTradColumn(wrap) {
   }
 }
 
-function updateStreamingTrad(state, mode, translation) {
+function updateStreamingTrad(state, mode, translation, isPhrase = false) {
   if (!state || state._cancelled) return
   const { wrap, origText } = state
   const isPopMode = mode === 'popover' || !wrap?.isConnected
   if (isPopMode) {
     activePopState = state
-    positionTradPopover(wrap?.isConnected ? wrap : state.anchorRect, translation, false, (state.wordCount || 1) > 4)
+    positionTradPopover(wrap?.isConnected ? wrap : state.anchorRect, translation, false, isPhrase)
     return
   }
   if (mode === 'highlight' || mode === 'underline') {
@@ -14298,9 +14304,9 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
   }
   const prefStyle = prefs.trad?.style || 'highlight'
   const canInline = !!(block && startOff != null && endOff != null)
-  const effectiveMode = canInline ? prefStyle : 'popover'
-  const resolveRenderMode = tr => (wordCount <= 3 && String(tr || '').length > 40) ? 'popover' : effectiveMode
-  const isPopPhrase = effectiveMode === 'popover' && wordCount > 4
+  const isLongSelection = wordCount > 3 || cleanText.length > 32 || (forcePhraseCard && wordCount > 2)
+  const resolveRenderMode = tr => (isLongSelection || String(tr || '').length > 36 || prefStyle === 'popover' || !canInline) ? 'popover' : prefStyle
+  const isPhraseFor = tr => isLongSelection || String(tr || '').length > 36
   const useStream = wordCount >= 3
 
   const cacheId = `${targetLang}|${useCtx ? 'ctx' : 'noctx'}|${cleanText}|${useCtx ? cleanSentence : ''}`
@@ -14330,15 +14336,13 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
   if (canInline) {
     const freshRange = rangeFromBlockOffsets(block, startOff, endOff)
     if (freshRange) state = wrapRangeForTrad(freshRange, cleanText)
-    // trecho longo precisa quebrar de linha como o texto
-    if (wordCount > 1 && state?.wrap) Object.assign(state.wrap.style, { display: 'inline', whiteSpace: 'normal', boxDecorationBreak: 'clone', webkitBoxDecorationBreak: 'clone' })
   }
   if (!state) {
     if (!anchorRect) return
     state = { wrap: null, origFrag: null, origText: cleanText, trText: '', mode: 'popover', shownTranslated: false, anchorRect, wordCount, _cancelled: false, _seq: 0 }
     if (!(cached || hasInstantOffline || (wordCount <= 2 && tradCache.has(quickKey)))) {
       activePopState = state
-      positionTradPopover(anchorRect, '…', false, isPopPhrase)
+      positionTradPopover(anchorRect, '…', false, isLongSelection)
     }
   } else {
     state.wordCount = wordCount
@@ -14348,20 +14352,20 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
   const mySeq = state._seq
 
   if (cached) {
-    renderActiveTranslation(state, resolveRenderMode(cached), cached, false, isPopPhrase)
+    renderActiveTranslation(state, resolveRenderMode(cached), cached, false, isPhraseFor(cached))
     markWordsDirtyAndSync()
     return
   }
 
   if (hasInstantOffline) {
-    renderActiveTranslation(state, resolveRenderMode(offlineHit), offlineHit, false, isPopPhrase)
+    renderActiveTranslation(state, resolveRenderMode(offlineHit), offlineHit, false, isPhraseFor(offlineHit))
     markWordsDirtyAndSync()
     return
   }
 
   if (wordCount <= 2 && tradCache.has(quickKey)) {
     const qVal = tradCache.get(quickKey)
-    updateStreamingTrad(state, resolveRenderMode(qVal), qVal)
+    updateStreamingTrad(state, resolveRenderMode(qVal), qVal, isPhraseFor(qVal))
   }
 
   const markedSentence = markSnippetInSentence(cleanSentence, cleanText)
@@ -14373,7 +14377,7 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
   if (state._cancelled || state._seq !== mySeq) return
   const order = availableGemModels(activeList)
   const buildBody = (model, useThinking = true) => {
-    const cfg = { temperature: 0, maxOutputTokens: wordCount <= 2 ? 32 : (wordCount > 12 ? 180 : 96) }
+    const cfg = { temperature: 0, maxOutputTokens: wordCount <= 2 ? 40 : Math.min(1024, Math.max(180, wordCount * 6)) }
     if (useThinking && model.includes('2.5')) cfg.thinkingConfig = { thinkingBudget: 0 }
     return JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: cfg })
   }
@@ -14399,18 +14403,18 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
   try {
     if (navigator.onLine === false) {
       if (offlineHit) {
-        renderActiveTranslation(state, resolveRenderMode(offlineHit), offlineHit, false, isPopPhrase)
+        renderActiveTranslation(state, resolveRenderMode(offlineHit), offlineHit, false, isPhraseFor(offlineHit))
         return
       }
-      renderActiveTranslation(state, 'popover', 'Sem conexão para traduzir.', true, isPopPhrase)
+      renderActiveTranslation(state, 'popover', 'Sem conexão para traduzir.', true, isLongSelection)
       return
     }
     if (!order.length) {
       if (offlineHit) {
-        renderActiveTranslation(state, resolveRenderMode(offlineHit), offlineHit, false, isPopPhrase)
+        renderActiveTranslation(state, resolveRenderMode(offlineHit), offlineHit, false, isPhraseFor(offlineHit))
         return
       }
-      renderActiveTranslation(state, 'popover', 'Limite da API atingido. Tente em alguns segundos.', true, isPopPhrase)
+      renderActiveTranslation(state, 'popover', 'Limite da API atingido. Tente em alguns segundos.', true, isLongSelection)
       return
     }
 
@@ -14505,7 +14509,7 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
 
     if (!okRes) {
       if (offlineHit) {
-        renderActiveTranslation(state, resolveRenderMode(offlineHit), offlineHit, false, isPopPhrase)
+        renderActiveTranslation(state, resolveRenderMode(offlineHit), offlineHit, false, isPhraseFor(offlineHit))
         return
       }
       const errStatus = firstErrStatus || lastStatus
@@ -14523,7 +14527,7 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
         const info = errStatus ? (errDetail ? `${errStatus} · ${errDetail}` : `HTTP ${errStatus}`) : (errDetail || 'tente novamente')
         msg = `Erro na tradução (${info}).`
       }
-      renderActiveTranslation(state, 'popover', msg, true, isPopPhrase)
+      renderActiveTranslation(state, 'popover', msg, true, isLongSelection)
       return
     }
 
@@ -14544,7 +14548,7 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
           rawAcc += chunk
           if (!state._cancelled && state._seq === mySeq) {
             const acc = stripQuotes(rawAcc)
-            if (acc) updateStreamingTrad(state, resolveRenderMode(acc), acc)
+            if (acc) updateStreamingTrad(state, resolveRenderMode(acc), acc, isPhraseFor(acc))
           }
         } catch {}
       }
@@ -14562,12 +14566,12 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
       if (state._cancelled || state._seq !== mySeq) return
       const cleaned = stripQuotes(rawAcc)
       if (!cleaned) {
-        renderActiveTranslation(state, 'popover', 'Erro na tradução (resposta vazia).', true, isPopPhrase)
+        renderActiveTranslation(state, 'popover', 'Erro na tradução (resposta vazia).', true, isLongSelection)
         return
       }
       saveTradCacheEntry(cacheId, cleaned)
       if (rec?.id) saveSingleTradToChapStore(rec.id, targetLang, chapIdx, cleanText, cleanSentence, cleaned).catch(() => {})
-      renderActiveTranslation(state, resolveRenderMode(cleaned), cleaned, false, isPopPhrase)
+      renderActiveTranslation(state, resolveRenderMode(cleaned), cleaned, false, isPhraseFor(cleaned))
       markWordsDirtyAndSync()
       return
     }
@@ -14577,25 +14581,25 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
     const raw = data?.candidates?.[0]?.content?.parts?.map(p => p.text).join('').trim() || ''
     const cleaned = raw.replace(/^["'“”«»]+|["'“”«»]+$/g, '').trim()
     if (!cleaned) {
-      renderActiveTranslation(state, 'popover', 'Erro na tradução (resposta vazia).', true, isPopPhrase)
+      renderActiveTranslation(state, 'popover', 'Erro na tradução (resposta vazia).', true, isLongSelection)
       return
     }
     saveTradCacheEntry(cacheId, cleaned)
     if (wordCount <= 2) saveTradCacheEntry(quickKey, cleaned)
     if (rec?.id) saveSingleTradToChapStore(rec.id, targetLang, chapIdx, cleanText, cleanSentence, cleaned).catch(() => {})
-    renderActiveTranslation(state, resolveRenderMode(cleaned), cleaned, false, isPopPhrase)
+    renderActiveTranslation(state, resolveRenderMode(cleaned), cleaned, false, isPhraseFor(cleaned))
     markWordsDirtyAndSync()
   } catch (err) {
     if (!state._cancelled && state._seq === mySeq) {
       if (offlineHit) {
-        renderActiveTranslation(state, resolveRenderMode(offlineHit), offlineHit, false, isPopPhrase)
+        renderActiveTranslation(state, resolveRenderMode(offlineHit), offlineHit, false, isPhraseFor(offlineHit))
         return
       }
       const isNet = navigator.onLine === false || /failed to fetch|network|load failed/i.test(String(err?.message || ''))
       const msg = isNet
         ? 'Sem conexão para traduzir.'
         : `Erro na tradução (${String(err?.message || 'falha inesperada').slice(0, 64)}).`
-      renderActiveTranslation(state, 'popover', msg, true, isPopPhrase)
+      renderActiveTranslation(state, 'popover', msg, true, isLongSelection)
     }
   } finally {
     userTradActiveCount = Math.max(0, userTradActiveCount - 1)
