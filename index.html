@@ -4230,8 +4230,14 @@ html[data-ui="dark"] #returnBtn.is-pressed.is-held::after{opacity:var(--tap-glow
 .popover{background-color:var(--pop-bg)!important;background-image:var(--pop-sheen)!important;-webkit-backdrop-filter:var(--pop-blur)!important;backdrop-filter:var(--pop-blur)!important;border:0!important;box-shadow:var(--pop-shadow)!important;isolation:isolate}
 html[data-ui="dark"] .popover{background-color:var(--pop-bg)!important;background-image:var(--pop-sheen)!important;-webkit-backdrop-filter:var(--pop-blur)!important;backdrop-filter:var(--pop-blur)!important;border:0!important;box-shadow:var(--pop-shadow)!important}
 #readerPop{
+  background-color:var(--pop-bg)!important;
+  background-image:var(--pop-sheen)!important;
+  -webkit-backdrop-filter:var(--pop-blur)!important;
+  backdrop-filter:var(--pop-blur)!important;
+  box-shadow:var(--pop-shadow)!important;
   min-width:250px;width:250px;
   border-radius:32px;
+  padding:10px 8px 12px;
 }
 #readerPop .pop-shortcuts{padding:4px 2px 10px;gap:0}
 #readerPop .pop-shortcut{padding:6px 4px;gap:10px;font-size:14px;font-weight:500;line-height:16px;letter-spacing:-0.01em;border-radius:18px;color:var(--glass-fg);white-space:nowrap}
@@ -4254,6 +4260,19 @@ html[data-ui="dark"] #readerPop .pop-item:active{background-color:rgba(255,255,2
 #bookPop{
   width:251px;min-width:251px;max-width:calc(100vw - 24px);
   border-radius:34px;
+  padding:10px 8px 11px;
+  background-color:var(--pop-bg)!important;
+  background-image:var(--pop-sheen)!important;
+  -webkit-backdrop-filter:var(--pop-blur)!important;
+  backdrop-filter:var(--pop-blur)!important;
+  box-shadow:var(--pop-shadow)!important;
+}
+html[data-ui="dark"] #bookPop{
+  background-color:var(--pop-bg)!important;
+  background-image:var(--pop-sheen)!important;
+  -webkit-backdrop-filter:var(--pop-blur)!important;
+  backdrop-filter:var(--pop-blur)!important;
+  box-shadow:var(--pop-shadow)!important;
 }
 #bookPop .pop-shortcuts{padding:8px 4px 10px;gap:2px}
 #bookPop .pop-shortcut{font-size:13.5px;font-weight:500;padding:4px 6px 6px;gap:9px;color:#000000;border-radius:16px}
@@ -4273,7 +4292,30 @@ html[data-ui="dark"] #bookPop .pop-item.danger{color:#FF453A}
 #libMenuPop{
   width:250px;min-width:250px;max-width:calc(100vw - 24px);
   border-radius:34px;
+  padding:10px 8px;
+  overflow-x:hidden;
+  overflow-y:auto;
   max-height:calc(100dvh - max(24px, var(--sat)) - 16px);
+  overscroll-behavior:contain;
+  -webkit-overflow-scrolling:touch;
+  scrollbar-width:thin;
+  scrollbar-color:rgba(128,128,128,0.38) transparent;
+  background-color:var(--pop-bg)!important;
+  background-image:var(--pop-sheen)!important;
+  -webkit-backdrop-filter:var(--pop-blur)!important;
+  backdrop-filter:var(--pop-blur)!important;
+  box-shadow:var(--pop-shadow)!important;
+}
+#libMenuPop::-webkit-scrollbar{width:5px}
+#libMenuPop::-webkit-scrollbar-thumb{background:rgba(128,128,128,0.38);border-radius:999px}
+#libMenuPop::-webkit-scrollbar-track{background:transparent;margin:18px 0}
+#libMenuPop::before{display:none}
+html[data-ui="dark"] #libMenuPop{
+  background-color:var(--pop-bg)!important;
+  background-image:var(--pop-sheen)!important;
+  -webkit-backdrop-filter:var(--pop-blur)!important;
+  backdrop-filter:var(--pop-blur)!important;
+  box-shadow:var(--pop-shadow)!important;
 }
 #libMenuPop .lm-main{
   width:100%;
@@ -4345,7 +4387,20 @@ html[data-ui="dark"] #libMenuPop .pop-item .pop-lbl-stack small{color:rgba(235,2
 #libMenuPop .pop-shortcut{font-size:13.5px;padding:10px 8px}
 #libMenuPop .pop-shortcut svg{width:22px;height:22px}
 #turnPop,#appearPop{
-  width:250px;min-width:250px;border-radius:34px;
+  width:250px;min-width:250px;border-radius:34px;padding:10px 12px;
+  background-color:var(--pop-bg)!important;
+  background-image:var(--pop-sheen)!important;
+  -webkit-backdrop-filter:var(--pop-blur)!important;
+  backdrop-filter:var(--pop-blur)!important;
+  border:0!important;
+  box-shadow:var(--pop-shadow)!important;
+}
+html[data-ui="dark"] #turnPop,html[data-ui="dark"] #appearPop{
+  background-color:var(--pop-bg)!important;
+  background-image:var(--pop-sheen)!important;
+  -webkit-backdrop-filter:var(--pop-blur)!important;
+  backdrop-filter:var(--pop-blur)!important;
+  box-shadow:var(--pop-shadow)!important;
 }
 #turnPop .pop-item,#appearPop .pop-item{
   padding:12px 10px;font-size:18px;font-weight:400;letter-spacing:-0.015em;
@@ -4368,20 +4423,17 @@ html[data-ui="dark"] #turnPop .pop-item,html[data-ui="dark"] #appearPop .pop-ite
   backdrop-filter:var(--pop-blur)!important;
   box-shadow:var(--pop-shadow)!important;
 }
-/* 3 camadas isoladas para popovers Liquid Glass iOS 26 (WebKit Bug #142662 / #158807) */
+/* Popovers Liquid Glass WAAPI (sem clip-path para preservar backdrop-filter e box-shadow no WebKit) */
 .popover.lg-popover,
 html[data-ui="dark"] .popover.lg-popover{
-  background:none!important;
-  background-color:transparent!important;
-  background-image:none!important;
-  -webkit-backdrop-filter:none!important;
-  backdrop-filter:none!important;
+  background-color:var(--pop-bg)!important;
+  background-image:var(--pop-sheen)!important;
+  -webkit-backdrop-filter:var(--pop-blur)!important;
+  backdrop-filter:var(--pop-blur)!important;
   border:0!important;
-  box-shadow:none!important;
-  padding:0!important;
-  overflow:visible!important;
+  box-shadow:var(--pop-shadow)!important;
   transform:translate3d(0,0,0);
-  will-change:clip-path,transform;
+  will-change:transform,opacity;
   backface-visibility:hidden;
   -webkit-backface-visibility:hidden;
   transition:none!important;
@@ -4389,7 +4441,6 @@ html[data-ui="dark"] .popover.lg-popover{
   visibility:hidden;
   pointer-events:none;
 }
-.popover.lg-popover::before{display:none!important}
 .popover.lg-popover.open{
   opacity:1;
   visibility:visible;
@@ -4404,49 +4455,10 @@ html[data-ui="dark"] .popover.lg-popover{
   transform:translate3d(-14px,12px,0) scale(1.06)!important;
   transition:transform 220ms cubic-bezier(0.22,1,0.36,1),opacity 170ms ease-out!important;
 }
-.lg-popover>.lg-glass{
-  position:absolute;
-  inset:0;
-  border-radius:inherit;
-  pointer-events:none;
-  z-index:0;
-  background-color:var(--pop-bg);
-  background-image:var(--pop-sheen);
-  -webkit-backdrop-filter:var(--pop-blur);
-  backdrop-filter:var(--pop-blur);
-  box-shadow:var(--pop-shadow);
-}
-.lg-popover>.lg-glass::before{
-  content:"";position:absolute;inset:0;border-radius:inherit;
-  padding:1px;pointer-events:none;z-index:2;
-  background:var(--lg-rim);
-  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
-  -webkit-mask-composite:xor;
-  mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
-  mask-composite:exclude;
-}
-#libMenuPop>.lg-glass::before{display:none}
 .lg-popover>.lg-content{
   position:relative;
   z-index:1;
-  max-height:inherit;
-  overflow-x:hidden;
-  overflow-y:auto;
-  -webkit-overflow-scrolling:touch;
-  border-radius:inherit;
 }
-#readerPop>.lg-content{padding:10px 8px 12px}
-#bookPop>.lg-content{padding:10px 8px 11px}
-#libMenuPop>.lg-content{
-  padding:10px 8px;
-  overscroll-behavior:contain;
-  scrollbar-width:thin;
-  scrollbar-color:rgba(128,128,128,0.38) transparent;
-}
-#libMenuPop>.lg-content::-webkit-scrollbar{width:5px}
-#libMenuPop>.lg-content::-webkit-scrollbar-thumb{background:rgba(128,128,128,0.38);border-radius:999px}
-#libMenuPop>.lg-content::-webkit-scrollbar-track{background:transparent;margin:18px 0}
-#turnPop>.lg-content,#appearPop>.lg-content{padding:10px 12px}
 
 /* Borda especular direcional (Fresnel) nas cascas principais de Liquid Glass */
 #options::before,.popover::before,#tabbar::before,.glass-circle::before,.lib-pill-btn::before,.opt-x::before,#toast::before,#appModal::before,#gemModal::before,#motionPanel::before,#libSelDock .sel-dock-item::before,#wbar::before,#returnBtn::before,#selCap::before,.search-capsule::before{
@@ -7112,35 +7124,34 @@ let popOpenToken = 0
 let popMorphTimer = 0
 let optOpenToken = 0
 
-const SPRING_OPEN_RAW = 'linear(0, 0.012, 0.045 2.6%, 0.165 5.8%, 0.562 12.6%, 0.848 18.2%, 0.996 23.4%, 1.045 27.6%, 1.049 31.4%, 1.031 37%, 1.008 44.5%, 0.998 54%, 1.001 69%, 1)'
-const SUPPORTS_LINEAR_EASING = (() => {
-  try { return typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && CSS.supports('animation-timing-function', SPRING_OPEN_RAW) } catch { return false }
+const SPRING_OPEN = (() => {
+  try {
+    return typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && CSS.supports('animation-timing-function', 'linear(0, 1)')
+      ? 'linear(0, 0.015, 0.058 3%, 0.21 7%, 0.62 15%, 0.89 22%, 1.005 29%, 1.022 36%, 1.015 46%, 1.003 60%, 1)'
+      : 'cubic-bezier(0.20, 1.06, 0.28, 1)'
+  } catch {
+    return 'cubic-bezier(0.20, 1.06, 0.28, 1)'
+  }
 })()
-const SPRING_OPEN = SUPPORTS_LINEAR_EASING ? SPRING_OPEN_RAW : 'cubic-bezier(0.20, 1.09, 0.28, 1)'
 const prefersReducedMotion = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
 const popAnims = new WeakMap()
 const popAnimTokens = new WeakMap()
 const popAnchorMap = new WeakMap()
 
-function ensureLgLayers(pop) {
+function ensureLgContent(pop) {
   if (!pop || !pop.classList.contains('lg-popover')) return null
-  let glass = pop.querySelector(':scope > .lg-glass')
   let content = pop.querySelector(':scope > .lg-content')
-  if (!glass) {
-    glass = el('div', { className: 'lg-glass', ariaHidden: 'true' })
-    pop.prepend(glass)
-  }
   if (!content) {
     content = el('div', { className: 'lg-content' })
     pop.append(content)
   }
-  return { glass, content }
+  return content
 }
 
 function setPopContent(pop, ...nodes) {
   if (!pop) return
   if (pop.classList.contains('lg-popover')) {
-    const { content } = ensureLgLayers(pop)
+    const content = ensureLgContent(pop)
     content.replaceChildren(...nodes)
   } else {
     pop.replaceChildren(...nodes)
@@ -7160,27 +7171,6 @@ function cancelLgPopAnims(pop, restoreAnchor = false) {
   popAnims.delete(pop)
 }
 
-function computeClosedClip(pop, anchor) {
-  const pw = pop.offsetWidth || 240
-  const ph = pop.offsetHeight || 180
-  const finalR = parseFloat(getComputedStyle(pop).borderRadius) || 32
-  const openClip = `inset(0px 0px 0px 0px round ${finalR}px)`
-  if (!anchor || !anchor.isConnected) {
-    const cy = (ph / 2).toFixed(1), cx = (pw / 2).toFixed(1)
-    return { closedClip: `inset(${cy}px ${cx}px ${cy}px ${cx}px round 22px)`, openClip }
-  }
-  const ar = anchor.getBoundingClientRect()
-  const prLeft = parseFloat(pop.style.left) || 0
-  const prTop = parseFloat(pop.style.top) || 0
-  const t = clamp(ar.top - prTop, 0, ph)
-  const l = clamp(ar.left - prLeft, 0, pw)
-  const r = clamp((prLeft + pw) - ar.right, 0, pw)
-  const b = clamp((prTop + ph) - ar.bottom, 0, ph)
-  const btnR = Math.round(Math.min(ar.width || 44, ar.height || 44) / 2)
-  const closedClip = `inset(${t.toFixed(1)}px ${r.toFixed(1)}px ${b.toFixed(1)}px ${l.toFixed(1)}px round ${btnR}px)`
-  return { closedClip, openClip }
-}
-
 function morphOutReaderPop(rPop, durationMs = 230) {
   if (!rPop) return
   const tok = (popAnimTokens.get(rPop) || 0) + 1
@@ -7192,7 +7182,6 @@ function morphOutReaderPop(rPop, durationMs = 230) {
     meta.anchor.style.opacity = ''
   }
   popAnchorMap.delete(rPop)
-  rPop.style.clipPath = ''
   rPop.classList.add('is-morphing-out')
   return setTimeout(() => {
     if (popAnimTokens.get(rPop) !== tok) return
@@ -7227,33 +7216,31 @@ function closePopovers(instant = false) {
         p.style.visibility = 'hidden'
         p.style.opacity = '0'
         p.style.pointerEvents = 'none'
-        p.style.clipPath = ''
         p.classList.remove('open', 'sub-open', 'is-morphing-out')
       } else {
-        const { closedClip, openClip } = computeClosedClip(p, meta?.anchor)
         cancelLgPopAnims(p, false)
         p.style.pointerEvents = 'none'
-        const { content } = ensureLgLayers(p)
+        const content = ensureLgContent(p)
         const contentAnim = content.animate(
           [
             { opacity: 1, transform: 'translate3d(0,0,0)' },
-            { opacity: 0, transform: 'translate3d(0,-4px,0)' },
+            { opacity: 0, transform: 'translate3d(0,-3px,0)' },
           ],
-          { duration: 100, delay: 0, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' },
+          { duration: 85, delay: 0, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' },
         )
         const shellAnim = p.animate(
           [
-            { clipPath: openClip, transform: 'translate3d(0,0,0) scale(1)' },
-            { clipPath: closedClip, transform: 'translate3d(0,0,0) scale(0.97)' },
+            { offset: 0, opacity: 1, transform: 'translate3d(0,0,0) scale(1)' },
+            { offset: 0.62, opacity: 1, transform: 'translate3d(0,0,0) scale(0.44)' },
+            { offset: 1, opacity: 0, transform: 'translate3d(0,0,0) scale(0.22)' },
           ],
-          { duration: 300, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'forwards' },
+          { duration: 235, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'forwards' },
         )
         shellAnim.onfinish = () => {
           if (popAnimTokens.get(p) !== tok) return
           p.style.visibility = 'hidden'
           p.style.opacity = '0'
           p.style.pointerEvents = 'none'
-          p.style.clipPath = ''
           p.classList.remove('open', 'sub-open', 'is-morphing-out')
           try { shellAnim.cancel() } catch {}
           try { contentAnim.cancel() } catch {}
@@ -7270,7 +7257,7 @@ function closePopovers(instant = false) {
               { opacity: 0, transform: 'scale(0.88)' },
               { opacity: 1, transform: 'scale(1)' },
             ],
-            { duration: 180, delay: 110, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'both' },
+            { duration: 165, delay: 95, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'both' },
           )
           btnAnim.onfinish = () => {
             try { btnAnim.cancel() } catch {}
@@ -7372,7 +7359,6 @@ function openPopover(pop, anchor, opts = {}) {
     cancelLgPopAnims(pop, true)
     pop.classList.remove('is-morphing-out')
     positionPopover(pop, anchor, !!opts.above, opts.alignRight !== false, !!opts.alignCenter, !!opts.overlayAnchor, !!opts.overlayTop, opts.gap ?? 8, opts.sidePad ?? 12, opts.topOffset ?? 0, opts.centerOffset ?? 0, opts.rightOffset ?? 0, opts.bottomOffset ?? 0)
-    const { closedClip, openClip } = computeClosedClip(pop, anchor)
     const hidAnchor = Boolean((opts.overlayAnchor || opts.overlayTop) && anchor)
     openPopEl = pop
     openPopAnchor = anchor
@@ -7381,7 +7367,6 @@ function openPopover(pop, anchor, opts = {}) {
     pop.style.visibility = 'visible'
     pop.style.opacity = '1'
     pop.style.pointerEvents = 'auto'
-    pop.style.clipPath = ''
     pop.classList.add('open')
     if (prefersReducedMotion() || !pop.animate) {
       if (hidAnchor) {
@@ -7390,13 +7375,14 @@ function openPopover(pop, anchor, opts = {}) {
       }
       return
     }
-    const { content } = ensureLgLayers(pop)
+    const content = ensureLgContent(pop)
     const shellAnim = pop.animate(
       [
-        { clipPath: closedClip, transform: 'translate3d(0,-4px,0) scale(0.96)' },
-        { clipPath: openClip, transform: 'translate3d(0,0,0) scale(1)' },
+        { offset: 0, opacity: 0, transform: 'translate3d(0,0,0) scale(0.26)' },
+        { offset: 0.22, opacity: 1 },
+        { offset: 1, opacity: 1, transform: 'translate3d(0,0,0) scale(1)' },
       ],
-      { duration: 420, easing: SPRING_OPEN, fill: 'none' },
+      { duration: 360, easing: SPRING_OPEN, fill: 'none' },
     )
     let btnAnim = null
     if (hidAnchor) {
@@ -7406,15 +7392,15 @@ function openPopover(pop, anchor, opts = {}) {
           { opacity: 1, transform: 'scale(1)' },
           { opacity: 0, transform: 'scale(0.86)' },
         ],
-        { duration: 140, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' },
+        { duration: 120, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' },
       )
     }
     const contentAnim = content.animate(
       [
-        { opacity: 0, transform: 'translate3d(0,-6px,0)' },
+        { opacity: 0, transform: 'translate3d(0,-5px,0)' },
         { opacity: 1, transform: 'translate3d(0,0,0)' },
       ],
-      { duration: 220, delay: 90, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'both' },
+      { duration: 190, delay: 70, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'both' },
     )
     contentAnim.onfinish = () => {
       if (popAnimTokens.get(pop) !== tok) return
