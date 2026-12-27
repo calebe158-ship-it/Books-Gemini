@@ -1,4 +1,4 @@
-const CACHE = 'leitor-v45', CDN_CACHE = 'foliate-78914ae', CDN = 'https://cdn.jsdelivr.net/gh/johnfactotum/foliate-js@78914ae/'
+const CACHE = 'leitor-v46', CDN_CACHE = 'foliate-78914ae', CDN = 'https://cdn.jsdelivr.net/gh/johnfactotum/foliate-js@78914ae/'
 const CDN_ROOTS = ['view.js', 'epubcfi.js', 'progress.js', 'overlayer.js', 'text-walker.js', 'epub.js', 'vendor/zip.js'].map(f => CDN + f)
 const IMPORT_RE = /(?:from\s+|import\s*\(\s*|import\s+)['"](\.\.?\/[^'"]+\.js)['"]/g
 
@@ -34,7 +34,7 @@ self.addEventListener('install', e => e.waitUntil((async () => {
   const appCache = await caches.open(CACHE)
   await Promise.allSettled([
     appCache.add(new Request('./', { cache: 'reload' })),
-    appCache.add(new Request('icon.png?v=81deb2f7', { cache: 'reload' })),
+    appCache.add(new Request('icon.png?v=9cf24465', { cache: 'reload' })),
   ])
   const cdnCache = await caches.open(CDN_CACHE)
   await precacheCdn(cdnCache)
