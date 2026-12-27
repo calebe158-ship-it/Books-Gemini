@@ -5008,7 +5008,7 @@ html[data-ui="dark"] #tradClose,html[data-ui="dark"] #tradLangClose,html[data-ui
       <span>Personalizar</span>
     </button>
   </div>
-  <button id="appVerBtn" class="opt-ver" type="button" aria-label="Versão do aplicativo">v51</button>
+  <button id="appVerBtn" class="opt-ver" type="button" aria-label="Versão do aplicativo">v52</button>
 </div>
 
 <!-- ==================== ÍNDICE (OPACO, 3 ABAS) ==================== -->
@@ -6436,7 +6436,7 @@ function applyStaticI18n() {
   setTxt('#libSelAddCol span', 'add_to')
   setTxt('#options .opt-title', 'themes_settings')
   setTxt('#customizeBtn span', 'customize')
-  const appVer = $('#appVerBtn'); if (appVer) appVer.textContent = 'v51'
+  const appVer = $('#appVerBtn'); if (appVer) appVer.textContent = 'v52'
   setAttr('#toc', 'aria-label', 'toc')
   setTxt('#tocTitle', 'book_word')
   const tocTabs = $$('#tocSeg button')
@@ -8868,13 +8868,94 @@ document.addEventListener('click', e => {
 })
 
 // =========================================================
-// Folha Temas e Ajustes + morph de #readerPop + rubber-band/swipe-down 1:1
+// Folha Temas e Ajustes + morph de #readerPop + spring 1:1 com momento
 // =========================================================
 const optSheet = $('#options')
 const sheetBackdrop = $('#sheetBackdrop')
 let optMorphPopTimer = 0
 let optReturnTimer = 0
 const rubberBand = (d, lim = 68) => (d * lim) / (d + lim)
+const appleProject = (vPxPerSec, decel = 0.996) => (vPxPerSec / 1000) * decel / (1 - decel)
+const optClosedY = () => Math.max(260, (optSheet.offsetHeight || 396) + 28)
+
+const optSpring = {
+  active: false, openTarget: false, raf: 0, lastT: 0,
+  x: 0, vx: 0, tx: 0,
+  y: 0, vy: 0, ty: 0,
+  sx: 1, vsx: 0, tsx: 1,
+  sy: 1, vsy: 0, tsy: 1,
+  dur: 0.38, bounce: 0.08,
+}
+
+function stepSpring1D(val, vel, target, k, c, h) {
+  const acc = -k * (val - target) - c * vel
+  const nv = vel + acc * h
+  return [val + nv * h, nv]
+}
+
+function stopOptSpring() {
+  if (optSpring.raf) {
+    cancelAnimationFrame(optSpring.raf)
+    optSpring.raf = 0
+  }
+}
+
+function applyOptSpringFrame() {
+  const closedY = optClosedY()
+  const prog = clamp(1 - optSpring.y / closedY, 0, 1)
+  optSheet.style.transform = `translate3d(${optSpring.x.toFixed(2)}px,${optSpring.y.toFixed(2)}px,0) scale(${optSpring.sx.toFixed(4)},${optSpring.sy.toFixed(4)})`
+  if (optSpring.openTarget) {
+    optSheet.style.opacity = String(clamp(0.18 + prog * 1.15, 0, 1).toFixed(4))
+  } else {
+    optSheet.style.opacity = String(clamp(prog * 1.15, 0, 1).toFixed(4))
+    sheetBackdrop.style.opacity = String(clamp(prog, 0, 1).toFixed(3))
+  }
+}
+
+function runOptSpring(now) {
+  if (!optSpring.active) return
+  const dt = Math.min(0.032, Math.max(0.001, (now - optSpring.lastT) / 1000))
+  optSpring.lastT = now
+  const zeta = clamp(1 - optSpring.bounce, 0.12, 1.0)
+  const omega = (2 * Math.PI) / Math.max(0.16, optSpring.dur)
+  const k = omega * omega
+  const c = 2 * zeta * omega
+  const sub = 4
+  const h = dt / sub
+  for (let i = 0; i < sub; i++) {
+    ;[optSpring.x, optSpring.vx] = stepSpring1D(optSpring.x, optSpring.vx, optSpring.tx, k, c, h)
+    ;[optSpring.y, optSpring.vy] = stepSpring1D(optSpring.y, optSpring.vy, optSpring.ty, k, c, h)
+    ;[optSpring.sx, optSpring.vsx] = stepSpring1D(optSpring.sx, optSpring.vsx, optSpring.tsx, k, c, h)
+    ;[optSpring.sy, optSpring.vsy] = stepSpring1D(optSpring.sy, optSpring.vsy, optSpring.tsy, k, c, h)
+  }
+  applyOptSpringFrame()
+  const closeEnough = optSpring.openTarget
+    ? (Math.abs(optSpring.x - optSpring.tx) < 0.5 && Math.abs(optSpring.y - optSpring.ty) < 0.5
+      && Math.abs(optSpring.sx - optSpring.tsx) < 0.003 && Math.abs(optSpring.sy - optSpring.tsy) < 0.003
+      && Math.abs(optSpring.vy) < 12 && Math.abs(optSpring.vx) < 12)
+    : (optSpring.y >= optSpring.ty - 8 && optSpring.vy >= -20)
+  if (!closeEnough) {
+    optSpring.raf = requestAnimationFrame(runOptSpring)
+    return
+  }
+  optSpring.raf = 0
+  optSpring.active = false
+  optSpring.x = optSpring.tx; optSpring.vx = 0
+  optSpring.y = optSpring.ty; optSpring.vy = 0
+  optSpring.sx = optSpring.tsx; optSpring.vsx = 0
+  optSpring.sy = optSpring.tsy; optSpring.vsy = 0
+  optSheet.style.transition = ''
+  optSheet.style.transform = ''
+  optSheet.style.opacity = ''
+  optSheet.style.visibility = ''
+  optSheet.style.pointerEvents = ''
+  sheetBackdrop.style.transition = ''
+  sheetBackdrop.style.opacity = ''
+  if (!optSpring.openTarget) {
+    optSheet.classList.remove('open', 'is-dragging', 'morph-from-pop')
+    sheetBackdrop.classList.remove('open')
+  }
+}
 
 function openOptionsSheet() {
   if (typeof hideTrad === 'function') hideTrad()
@@ -8898,41 +8979,75 @@ function openOptionsSheet() {
   renderThemeCards()
   syncOptionsDark()
   optSheet.classList.remove('is-dragging', 'morph-from-pop')
-  optSheet.style.transition = ''
-  optSheet.style.transform = ''
+  const token = ++optOpenToken
+  readerEl.classList.add('sheet-open')
   sheetBackdrop.style.transition = ''
   sheetBackdrop.style.opacity = ''
-  if (morphingFromPop && popRect && popRect.width > 10 && popRect.height > 10) {
-    const vw = window.innerWidth, vh = window.innerHeight
-    const shW = Math.min(460, vw - 20)
-    const shH = optSheet.offsetHeight || 396
-    const shLeft = (vw - shW) / 2
-    const shBottom = Math.max(10, vh - shH - 10)
-    const shCx = shLeft + shW / 2
-    const shCy = shBottom + shH / 2
-    const popCx = popRect.left + popRect.width / 2
-    const popCy = popRect.top + popRect.height / 2
-    const mx = clamp(popCx - shCx, -140, 140)
-    const my = clamp(popCy - shCy, -120, 120)
-    const msx = clamp(popRect.width / Math.max(1, shW), 0.36, 0.85)
-    const msy = clamp(popRect.height / Math.max(1, shH), 0.36, 0.85)
-    optSheet.style.setProperty('--opt-mx', `${mx.toFixed(1)}px`)
-    optSheet.style.setProperty('--opt-my', `${my.toFixed(1)}px`)
-    optSheet.style.setProperty('--opt-msx', msx.toFixed(3))
-    optSheet.style.setProperty('--opt-msy', msy.toFixed(3))
-    optSheet.classList.add('morph-from-pop')
-    void optSheet.offsetWidth
+  sheetBackdrop.classList.add('open')
+  optSheet.classList.add('open')
+
+  if (prefersReducedMotion()) {
+    stopOptSpring()
+    optSpring.active = false
+    optSpring.openTarget = true
+    optSheet.style.transition = ''
+    optSheet.style.transform = ''
+    optSheet.style.opacity = ''
+    optSheet.style.visibility = ''
+    optSheet.style.pointerEvents = ''
+    return
   }
-  const token = ++optOpenToken
-  requestAnimationFrame(() => {
+
+  const wasInFlight = optSpring.active
+  stopOptSpring()
+  optSheet.style.transition = 'none'
+  optSheet.style.visibility = 'visible'
+  optSheet.style.pointerEvents = 'auto'
+
+  if (!wasInFlight) {
+    if (morphingFromPop && popRect && popRect.width > 10 && popRect.height > 10) {
+      const vw = window.innerWidth, vh = window.innerHeight
+      const shW = Math.min(460, vw - 20)
+      const shH = optSheet.offsetHeight || 396
+      const shLeft = (vw - shW) / 2
+      const shBottom = Math.max(10, vh - shH - 10)
+      const shCx = shLeft + shW / 2
+      const shCy = shBottom + shH / 2
+      const popCx = popRect.left + popRect.width / 2
+      const popCy = popRect.top + popRect.height / 2
+      optSpring.x = clamp(popCx - shCx, -140, 140)
+      optSpring.y = clamp(popCy - shCy, -120, 120)
+      optSpring.sx = clamp(popRect.width / Math.max(1, shW), 0.36, 0.85)
+      optSpring.sy = clamp(popRect.height / Math.max(1, shH), 0.36, 0.85)
+      optSpring.dur = 0.42
+      optSpring.bounce = 0.12
+    } else {
+      optSpring.x = 0
+      optSpring.y = optClosedY()
+      optSpring.sx = 0.96
+      optSpring.sy = 0.96
+      optSpring.dur = 0.38
+      optSpring.bounce = 0.08
+    }
+    optSpring.vx = optSpring.vy = optSpring.vsx = optSpring.vsy = 0
+  } else {
+    // Reversão no meio do fechamento: preserva posição e velocidade atuais!
+    optSpring.dur = 0.36
+    optSpring.bounce = 0.10
+  }
+  optSpring.openTarget = true
+  optSpring.tx = 0; optSpring.ty = 0; optSpring.tsx = 1; optSpring.tsy = 1
+  optSpring.active = true
+  optSpring.lastT = performance.now()
+  applyOptSpringFrame()
+  optSpring.raf = requestAnimationFrame(t => {
     if (token !== optOpenToken) return
-    optSheet.classList.remove('morph-from-pop')
-    readerEl.classList.add('sheet-open')
-    sheetBackdrop.classList.add('open')
-    optSheet.classList.add('open')
+    runOptSpring(t)
   })
 }
-function closeOptionsSheet() {
+
+function closeOptionsSheet(initVyPxPerSec = 0) {
+  const vy = typeof initVyPxPerSec === 'number' && Number.isFinite(initVyPxPerSec) ? initVyPxPerSec : 0
   optOpenToken++
   clearTimeout(optMorphPopTimer)
   clearTimeout(optReturnTimer)
@@ -8940,68 +9055,133 @@ function closeOptionsSheet() {
   if (rPop) rPop.classList.remove('is-morphing-out')
   closePopovers(true)
   readerEl.classList.remove('sheet-open')
-  optSheet.classList.remove('open', 'is-dragging', 'morph-from-pop')
-  optSheet.style.transition = ''
-  optSheet.style.transform = ''
-  sheetBackdrop.style.transition = ''
-  sheetBackdrop.style.opacity = ''
-  sheetBackdrop.classList.remove('open')
+  optSheet.classList.remove('is-dragging', 'morph-from-pop')
+
+  const isVisible = optSheet.classList.contains('open') || optSpring.active
+  if (!isVisible || prefersReducedMotion()) {
+    stopOptSpring()
+    optSpring.active = false
+    optSpring.openTarget = false
+    optSheet.classList.remove('open')
+    optSheet.style.transition = ''
+    optSheet.style.transform = ''
+    optSheet.style.opacity = ''
+    optSheet.style.visibility = ''
+    optSheet.style.pointerEvents = ''
+    sheetBackdrop.style.transition = ''
+    sheetBackdrop.style.opacity = ''
+    sheetBackdrop.classList.remove('open')
+    return
+  }
+
+  const wasInFlight = optSpring.active
+  stopOptSpring()
+  if (!wasInFlight) {
+    optSpring.x = 0; optSpring.vx = 0
+    optSpring.y = 0; optSpring.vy = vy
+    optSpring.sx = 1; optSpring.vsx = 0
+    optSpring.sy = 1; optSpring.vsy = 0
+  } else if (vy !== 0) {
+    optSpring.vy = vy
+  }
+  optSpring.openTarget = false
+  optSpring.tx = 0
+  optSpring.ty = optClosedY()
+  optSpring.tsx = 0.96
+  optSpring.tsy = 0.96
+  optSpring.dur = 0.30
+  optSpring.bounce = 0
+  optSpring.active = true
+  optSpring.lastT = performance.now()
+  optSheet.style.transition = 'none'
+  optSheet.style.visibility = 'visible'
+  optSheet.style.pointerEvents = 'auto'
+  sheetBackdrop.style.transition = 'none'
+  applyOptSpringFrame()
+  optSpring.raf = requestAnimationFrame(runOptSpring)
 }
+let optDrag = null
+let optDragEndedAt = 0
 sheetBackdrop.onclick = () => {
+  if (Date.now() - optDragEndedAt < 300) return
   closeOptionsSheet()
   closeSolid('#collectionsSheet')
   closeSolid('#accountSheet')
 }
-$('#optClose').onclick = closeOptionsSheet
-
-let optDrag = null
+$('#optClose').onclick = () => closeOptionsSheet()
 optSheet.addEventListener('pointerdown', e => {
-  if (!optSheet.classList.contains('open') || e.target.closest('button, input, .ios-slider-wrap')) return
+  if ((!optSheet.classList.contains('open') && !optSpring.active) || e.target.closest('button, input, .ios-slider-wrap')) return
   clearTimeout(optReturnTimer)
-  optDrag = { id: e.pointerId, y0: e.clientY, lastY: e.clientY, lastT: e.timeStamp, dy: 0, vy: 0 }
-  optSheet.classList.add('is-dragging')
+  const baseY = optSpring.active ? optSpring.y : 0
+  stopOptSpring()
+  optSpring.active = false
+  optSpring.openTarget = true
+  optSheet.classList.add('open', 'is-dragging')
+  sheetBackdrop.classList.add('open')
+  optDrag = {
+    id: e.pointerId,
+    y0: e.clientY,
+    baseY,
+    dy: baseY,
+    hist: [{ y: e.clientY, t: e.timeStamp || performance.now() }],
+  }
   optSheet.style.transition = 'none'
+  optSheet.style.visibility = 'visible'
+  optSheet.style.pointerEvents = 'auto'
+  optSheet.style.opacity = ''
   sheetBackdrop.style.transition = 'none'
   try { optSheet.setPointerCapture(e.pointerId) } catch {}
 })
 optSheet.addEventListener('pointermove', e => {
   if (!optDrag || e.pointerId !== optDrag.id) return
-  const dt = Math.max(1, e.timeStamp - optDrag.lastT)
-  optDrag.vy = (e.clientY - optDrag.lastY) / dt
-  optDrag.lastY = e.clientY
-  optDrag.lastT = e.timeStamp
-  const raw = e.clientY - optDrag.y0
+  const now = e.timeStamp || performance.now()
+  optDrag.hist.push({ y: e.clientY, t: now })
+  while (optDrag.hist.length > 5 && now - optDrag.hist[0].t > 100) optDrag.hist.shift()
+  const raw = optDrag.baseY + (e.clientY - optDrag.y0)
+  const closedY = optClosedY()
   if (raw < 0) {
     optDrag.dy = -rubberBand(-raw, 66)
     const stretch = 1 + Math.min(0.018, (-optDrag.dy) / 2600)
-    optSheet.style.transform = `translate3d(0,${optDrag.dy.toFixed(1)}px,0) scaleY(${stretch.toFixed(4)})`
-    sheetBackdrop.style.opacity = ''
+    optSheet.style.transform = `translate3d(0,${optDrag.dy.toFixed(1)}px,0) scale(1,${stretch.toFixed(4)})`
+    sheetBackdrop.style.opacity = '1'
   } else {
     optDrag.dy = raw
     optSheet.style.transform = `translate3d(0,${optDrag.dy.toFixed(1)}px,0)`
-    const bdOp = clamp(1 - raw / 360, 0.25, 1)
-    sheetBackdrop.style.opacity = bdOp.toFixed(3)
+    sheetBackdrop.style.opacity = clamp(1 - raw / closedY, 0, 1).toFixed(3)
   }
 })
 const endOptDrag = e => {
   if (!optDrag || (e.pointerId !== undefined && e.pointerId !== optDrag.id)) return
-  const { dy, vy } = optDrag
+  const { dy, hist } = optDrag
   optDrag = null
+  optDragEndedAt = Date.now()
   optSheet.classList.remove('is-dragging')
-  sheetBackdrop.style.transition = ''
-  sheetBackdrop.style.opacity = ''
-  if (dy > 82 || (dy > 26 && vy > 0.42)) {
-    optSheet.style.transition = ''
-    closeOptionsSheet()
+  let vyPxPerSec = 0
+  if (hist.length >= 2) {
+    const first = hist[0], last = hist[hist.length - 1]
+    const dt = (last.t - first.t) / 1000
+    if (dt > 0.004 && dt < 0.25) vyPxPerSec = clamp((last.y - first.y) / dt, -4000, 4000)
+  }
+  const closedY = optClosedY()
+  const projectedY = dy + appleProject(vyPxPerSec, 0.996)
+  // Inicializa o spring a partir da posição exata do dedo para handoff contínuo
+  optSpring.x = 0; optSpring.vx = 0
+  optSpring.y = dy; optSpring.vy = vyPxPerSec
+  optSpring.sx = 1; optSpring.vsx = 0
+  optSpring.sy = dy < 0 ? 1 + Math.min(0.018, (-dy) / 2600) : 1; optSpring.vsy = 0
+  optSpring.active = true
+  if (projectedY > closedY * 0.42) {
+    closeOptionsSheet(Math.max(0, vyPxPerSec))
   } else {
-    optSheet.style.transition = 'transform 540ms cubic-bezier(0.18,1.06,0.28,1)'
-    optSheet.style.transform = 'translate3d(0,0,0) scale(1)'
-    optReturnTimer = setTimeout(() => {
-      if (!optDrag && optSheet.classList.contains('open')) {
-        optSheet.style.transition = ''
-        optSheet.style.transform = ''
-      }
-    }, 560)
+    optSpring.openTarget = true
+    optSpring.tx = 0; optSpring.ty = 0; optSpring.tsx = 1; optSpring.tsy = 1
+    optSpring.dur = 0.34
+    optSpring.bounce = Math.abs(vyPxPerSec) > 350 ? 0.16 : 0.08
+    optSpring.lastT = performance.now()
+    sheetBackdrop.style.transition = ''
+    sheetBackdrop.style.opacity = ''
+    optSheet.style.transition = 'none'
+    optSpring.raf = requestAnimationFrame(runOptSpring)
   }
 }
 optSheet.addEventListener('pointerup', endOptDrag)
