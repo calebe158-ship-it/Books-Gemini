@@ -1238,7 +1238,7 @@ html[data-ui="dark"] .home-prog{background:rgba(255,255,255,0.16)}
   position:fixed;
   left:50%;
   bottom:max(21px,calc(var(--sab) - 13px));
-  transform:translate3d(-50%,0,0);
+  transform:translate3d(calc(-50% + var(--bar-ox,0px)),0,0);
   display:grid;
   grid-template-columns:repeat(3,1fr);
   align-items:center;
@@ -1252,24 +1252,27 @@ html[data-ui="dark"] .home-prog{background:rgba(255,255,255,0.16)}
   overflow:visible;
   touch-action:none;
   max-width:calc(100vw - 40px);
-  background-color:rgba(255,255,255,0.34)!important;
-  background-image:linear-gradient(180deg,rgba(255,255,255,0.32) 0%,rgba(255,255,255,0.10) 50%,rgba(255,255,255,0.22) 100%)!important;
-  -webkit-backdrop-filter:blur(18px) saturate(190%) brightness(1.06)!important;
-  backdrop-filter:blur(18px) saturate(190%) brightness(1.06)!important;
+  background-color:rgba(246,246,249,0.58)!important;
+  background-image:linear-gradient(180deg,rgba(255,255,255,0.44) 0%,rgba(255,255,255,0.14) 50%,rgba(255,255,255,0.28) 100%)!important;
+  -webkit-backdrop-filter:blur(22px) saturate(175%) brightness(1.03)!important;
+  backdrop-filter:blur(22px) saturate(175%) brightness(1.03)!important;
   border:0!important;
-  box-shadow:0 8px 28px rgba(0,0,0,0.10),0 1px 4px rgba(0,0,0,0.06),0 0 0 0.5px rgba(0,0,0,0.14),inset 0 1.5px 1px rgba(255,255,255,0.96),inset 0 -1px 1.5px rgba(255,255,255,0.74)!important;
+  box-shadow:0 10px 30px rgba(0,0,0,0.11),0 1px 4px rgba(0,0,0,0.06),0 0 0 0.5px rgba(0,0,0,0.10),inset 0 1.5px 1px rgba(255,255,255,0.96),inset 0 -1px 1.5px rgba(255,255,255,0.70)!important;
   will-change:transform,opacity;
-  transition:transform 300ms var(--ease-settle),opacity 220ms var(--ease-settle);
+  transition:transform 460ms cubic-bezier(0.20,1.12,0.30,1),opacity 220ms var(--ease-settle);
+}
+#tabbar.is-dragging{
+  transition:transform 60ms linear,opacity 220ms var(--ease-settle);
 }
 html[data-ui="dark"] #tabbar{
-  background-color:rgba(18,18,20,0.52)!important;
-  background-image:linear-gradient(180deg,rgba(255,255,255,0.06) 0%,rgba(255,255,255,0.01) 50%,rgba(255,255,255,0.04) 100%)!important;
-  -webkit-backdrop-filter:blur(22px) saturate(175%) brightness(0.82)!important;
-  backdrop-filter:blur(22px) saturate(175%) brightness(0.82)!important;
-  box-shadow:0 12px 32px rgba(0,0,0,0.56),0 0 0 0.5px rgba(255,255,255,0.10),inset 0 0.75px 0.5px rgba(255,255,255,0.18),inset 0 -0.75px 0.5px rgba(255,255,255,0.10)!important;
+  background-color:rgba(36,36,40,0.56)!important;
+  background-image:linear-gradient(180deg,rgba(255,255,255,0.11) 0%,rgba(255,255,255,0.02) 48%,rgba(255,255,255,0.07) 100%)!important;
+  -webkit-backdrop-filter:blur(24px) saturate(190%) brightness(0.96)!important;
+  backdrop-filter:blur(24px) saturate(190%) brightness(0.96)!important;
+  box-shadow:0 14px 36px rgba(0,0,0,0.58),0 0 0 0.75px rgba(255,255,255,0.18),inset 0 1px 0.75px rgba(255,255,255,0.28),inset 0 -0.75px 0.75px rgba(255,255,255,0.11)!important;
 }
 html[data-ui="dark"] #tabbar::before{
-  background:linear-gradient(180deg,rgba(255,255,255,0.20) 0%,rgba(255,255,255,0.04) 50%,rgba(255,255,255,0.14) 100%);
+  background:linear-gradient(160deg,rgba(255,255,255,0.30) 0%,rgba(255,255,255,0.06) 46%,rgba(255,255,255,0.22) 100%);
 }
 body.kb-open #tabbar{
   transform:translate3d(-50%,120%,0);
@@ -1280,25 +1283,26 @@ body.kb-open #tabbar{
   position:absolute;top:4px;left:4px;
   width:calc((100% - 8px) / 3);height:55px;border-radius:999px;
   pointer-events:none;z-index:0;
-  background:rgba(118,118,128,0.18);
-  box-shadow:none;
-  transform:translate3d(var(--lens-x,0px),0,0) scale(1);
-  will-change:transform;
-  transition:transform 340ms var(--ease-fluid),background-color 160ms ease,box-shadow 160ms ease;
+  background:rgba(120,120,128,0.15);
+  box-shadow:inset 0 0.75px 0.5px rgba(255,255,255,0.52),inset 0 -0.5px 0.5px rgba(0,0,0,0.04);
+  transform:translate3d(var(--lens-x,0px),0,0) scale(var(--lens-sx,1),var(--lens-sy,1));
+  will-change:transform,background-color,box-shadow;
+  transition:transform 560ms cubic-bezier(0.20,1.10,0.28,1),background 260ms var(--ease-settle),box-shadow 300ms var(--ease-settle);
 }
 html[data-ui="dark"] .tab-lens{
-  background:rgba(255,255,255,0.10);
-  box-shadow:none;
+  background:rgba(255,255,255,0.16);
+  box-shadow:inset 0 0.75px 0.75px rgba(255,255,255,0.22),inset 0 -0.5px 0.5px rgba(0,0,0,0.18);
 }
 #tabbar.is-dragging .tab-lens{
   z-index:2;
-  background:radial-gradient(120% 110% at 50% 12%,rgba(255,255,255,0.34) 0%,rgba(255,255,255,0.05) 56%,rgba(255,255,255,0.20) 100%);
-  box-shadow:0 10px 26px rgba(0,0,0,0.16),0 0 0 0.5px rgba(255,255,255,0.52),inset 0 1.5px 1.5px rgba(255,255,255,0.96),inset 0 -1.5px 2px rgba(255,255,255,0.44),inset 2px 0 4px rgba(255,155,110,0.20),inset -2px 0 4px rgba(100,190,255,0.24);
-  transform:translate3d(var(--lens-x,0px),0,0) scale(1.14,1.28);
-  transition:background-color 110ms ease,box-shadow 110ms ease;
+  background:radial-gradient(130% 120% at 50% 8%,rgba(255,255,255,0.52) 0%,rgba(255,255,255,0.14) 55%,rgba(255,255,255,0.26) 100%);
+  box-shadow:0 10px 26px rgba(0,0,0,0.13),0 2px 6px rgba(0,0,0,0.06),0 0 0 0.75px rgba(255,255,255,0.78),inset 0 1.5px 1.5px rgba(255,255,255,0.98),inset 0 -1.5px 2px rgba(255,255,255,0.54),inset 0 0 8px rgba(210,232,255,0.10);
+  transform:translate3d(var(--lens-x,0px),0,0) scale(calc(1.13 * var(--lens-sx,1)),calc(1.24 * var(--lens-sy,1)));
+  transition:transform 55ms cubic-bezier(0.22,1,0.36,1),background 140ms ease,box-shadow 160ms ease;
 }
 html[data-ui="dark"] #tabbar.is-dragging .tab-lens{
-  box-shadow:0 12px 28px rgba(0,0,0,0.44),0 0 0 0.5px rgba(255,255,255,0.28),inset 0 1.5px 1.5px rgba(255,255,255,0.74),inset 0 -1.5px 2px rgba(255,255,255,0.24),inset 2px 0 4px rgba(255,155,110,0.18),inset -2px 0 4px rgba(100,190,255,0.22);
+  background:radial-gradient(130% 120% at 50% 8%,rgba(255,255,255,0.22) 0%,rgba(255,255,255,0.05) 58%,rgba(255,255,255,0.12) 100%);
+  box-shadow:0 12px 30px rgba(0,0,0,0.48),0 0 0 0.75px rgba(255,255,255,0.34),inset 0 1.5px 1.5px rgba(225,240,255,0.62),inset 0 -1.5px 2px rgba(255,255,255,0.18),inset 0 0 8px rgba(190,220,255,0.10);
 }
 #tabbar.is-dragging button.tab-item.is-under-lens{opacity:1;color:#000000}
 html[data-ui="dark"] #tabbar.is-dragging button.tab-item.is-under-lens{color:#FFFFFF}
@@ -1306,23 +1310,23 @@ html[data-ui="dark"] #tabbar.is-dragging button.tab-item.is-under-lens{color:#FF
   position:relative;z-index:1;
   display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
   min-width:0;height:55px;padding:3px 10px 1px;border-radius:999px;
-  font-size:10.5px;font-weight:500;line-height:1.1;color:#000000;opacity:1;
+  font-size:10.5px;font-weight:500;line-height:1.1;color:rgba(0,0,0,0.82);opacity:1;
   background:transparent!important;
   touch-action:none;
   -webkit-tap-highlight-color:transparent;
-  transition:opacity 180ms var(--ease-settle),transform 240ms var(--ease-fluid);
+  transition:opacity 240ms var(--ease-settle),color 260ms ease,transform 460ms cubic-bezier(0.20,1.14,0.30,1);
 }
-html[data-ui="dark"] #tabbar button.tab-item{color:rgba(255,255,255,0.88);opacity:1}
+html[data-ui="dark"] #tabbar button.tab-item{color:rgba(255,255,255,0.78);opacity:1}
 html[data-ui="dark"] #tabbar button.tab-item.active{color:#FFFFFF}
-#tabbar.is-dragging button.tab-item{transition:opacity 120ms linear}
-#tabbar button.tab-item.active{opacity:1;font-weight:600}
+#tabbar.is-dragging button.tab-item{transition:opacity 120ms linear,color 120ms linear,transform 70ms linear}
+#tabbar button.tab-item.active{color:#000000;opacity:1;font-weight:600}
 #tabSearch.active svg circle{stroke-width:2.5}
 #tabSearch.active svg path{stroke-width:2.85}
-#tabbar button.tab-item.is-pressed{transform:scale(0.94);transition-duration:100ms}
+#tabbar:not(.is-dragging) button.tab-item.is-pressed{transform:scale(0.94);transition-duration:110ms}
 body.reading #tabbar{display:none!important}
 .lib-tab-panel{will-change:opacity,transform}
-@keyframes tabViewFade{from{opacity:0;transform:translate3d(0,6px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
-.tab-fade{animation:tabViewFade 260ms var(--ease-fluid) both}
+@keyframes tabViewFade{from{opacity:0;transform:translate3d(0,5px,0)}to{opacity:1;transform:translate3d(0,0,0)}}
+.tab-fade{animation:tabViewFade 460ms cubic-bezier(0.22,1,0.36,1) both}
 @keyframes libPushIn{from{opacity:.55;transform:translate3d(20px,0,0)}to{opacity:1;transform:translate3d(0,0,0)}}
 .lib-push-in{animation:libPushIn 280ms var(--ease-fluid)}
 
@@ -8274,12 +8278,18 @@ const tabLensEl = $('#tabLens')
 const tabBtnEls = [$('#tabHome'), $('#tabLib'), $('#tabSearch')]
 let tabDrag = null
 let tabLensRaf = 0
+let tabHoldTimer = 0
 
 function tabLensMetrics() {
   const trackW = Math.max(0, tabbarEl.clientWidth - 8)
   const lensW = trackW / 3
   const maxX = Math.max(0, trackW - lensW)
   return { trackW, lensW, maxX }
+}
+function resetTabElastic() {
+  tabbarEl.style.setProperty('--bar-ox', '0px')
+  tabbarEl.style.setProperty('--lens-sx', '1')
+  tabbarEl.style.setProperty('--lens-sy', '1')
 }
 function applyTabProximity(lensX, active) {
   const { lensW } = tabLensMetrics()
@@ -8291,9 +8301,10 @@ function applyTabProximity(lensX, active) {
       return
     }
     const btnCx = i * lensW + lensW / 2
-    const prox = Math.max(0, 1 - Math.abs(lensCx - btnCx) / lensW)
-    btn.classList.toggle('is-under-lens', prox > 0.5)
-    btn.style.transform = `scale(${(1 + 0.16 * prox).toFixed(3)})`
+    const t = clamp(1 - Math.abs(lensCx - btnCx) / (lensW * 0.92), 0, 1)
+    const prox = t * t * (3 - 2 * t)
+    btn.classList.toggle('is-under-lens', prox > 0.48)
+    btn.style.transform = `translate3d(0,${(-1.2 * prox).toFixed(2)}px,0) scale(${(1 + 0.17 * prox).toFixed(3)})`
   })
 }
 function syncTabLens(withProximity = false) {
@@ -8302,6 +8313,7 @@ function syncTabLens(withProximity = false) {
   const { lensW } = tabLensMetrics()
   const x = idx * lensW
   tabbarEl.style.setProperty('--lens-x', `${x.toFixed(2)}px`)
+  resetTabElastic()
   if (!withProximity) applyTabProximity(x, false)
 }
 function fadeTabView(target) {
@@ -8330,6 +8342,7 @@ function setActiveTab(indexOrName, opts = {}) {
     btn.setAttribute('aria-selected', String(i === idx))
   })
   const { lensW } = tabLensMetrics()
+  resetTabElastic()
   tabbarEl.style.setProperty('--lens-x', `${(idx * lensW).toFixed(2)}px`)
   applyTabProximity(idx * lensW, false)
   renderLibrary(false)
@@ -8343,31 +8356,77 @@ function setActiveTab(indexOrName, opts = {}) {
   }
 }
 
+function enterTabLensDrag(d) {
+  if (!d || d.dragging) return
+  d.dragging = true
+  tabbarEl.classList.add('is-dragging')
+  tabbarEl.style.setProperty('--lens-x', `${d.curX.toFixed(2)}px`)
+  applyTabProximity(d.curX, true)
+}
+function tickTabLensDrag() {
+  tabLensRaf = 0
+  if (!tabDrag || !tabDrag.dragging) return
+  const d = tabDrag
+  const { maxX } = tabLensMetrics()
+  const raw = d.targetRawX
+  let targetX = raw
+  let edgeOver = 0
+  if (raw < 0) {
+    edgeOver = raw
+    targetX = -(10 * (-raw)) / (-raw + 28)
+  } else if (raw > maxX) {
+    edgeOver = raw - maxX
+    targetX = maxX + (10 * edgeOver) / (edgeOver + 28)
+  }
+  const prevX = d.curX
+  d.curX += (targetX - d.curX) * 0.42
+  const vel = d.curX - prevX
+  const velStretch = Math.min(0.055, Math.abs(vel) * 0.0045)
+  const edgeStretch = Math.min(0.06, Math.abs(edgeOver) / 260)
+  const sx = 1 + velStretch + edgeStretch
+  const sy = 1 - (velStretch * 0.45 + edgeStretch * 0.40)
+  const barOx = edgeOver === 0 ? 0 : Math.sign(edgeOver) * Math.min(3.5, Math.abs(edgeOver) * 0.07)
+  tabbarEl.style.setProperty('--lens-x', `${d.curX.toFixed(2)}px`)
+  tabbarEl.style.setProperty('--lens-sx', sx.toFixed(4))
+  tabbarEl.style.setProperty('--lens-sy', sy.toFixed(4))
+  tabbarEl.style.setProperty('--bar-ox', `${barOx.toFixed(2)}px`)
+  applyTabProximity(clamp(d.curX, 0, maxX), true)
+  if (Math.abs(targetX - d.curX) > 0.25) {
+    tabLensRaf = requestAnimationFrame(tickTabLensDrag)
+  }
+}
+
 tabbarEl.addEventListener('pointerdown', e => {
   if (e.button !== undefined && e.button !== 0) return
   const rect = tabbarEl.getBoundingClientRect()
   const { lensW, maxX } = tabLensMetrics()
-  const x = clamp(e.clientX - rect.left - 4 - lensW / 2, 0, maxX)
-  tabDrag = { id: e.pointerId, startX: e.clientX, x, moved: false }
-  tabbarEl.classList.add('is-dragging')
+  const rawX = e.clientX - rect.left - 4 - lensW / 2
+  const tapIdx = lensW > 0 ? clamp(Math.floor((e.clientX - rect.left - 4) / lensW), 0, 2) : Math.max(0, TAB_KEYS.indexOf(libTab))
+  const activeIdx = Math.max(0, TAB_KEYS.indexOf(libTab))
+  const curX = activeIdx * lensW
+  tabDrag = { id: e.pointerId, startX: e.clientX, targetRawX: rawX, curX: clamp(rawX, 0, maxX), tapIdx, moved: false, dragging: false }
   try { tabbarEl.setPointerCapture(e.pointerId) } catch {}
-  tabbarEl.style.setProperty('--lens-x', `${x.toFixed(2)}px`)
-  applyTabProximity(x, true)
+  clearTimeout(tabHoldTimer)
+  tabHoldTimer = setTimeout(() => {
+    if (tabDrag && tabDrag.id === e.pointerId) {
+      tabDrag.curX = clamp(tabDrag.targetRawX, 0, maxX)
+      enterTabLensDrag(tabDrag)
+    }
+  }, 130)
 })
 tabbarEl.addEventListener('pointermove', e => {
   if (!tabDrag || e.pointerId !== tabDrag.id) return
   const rect = tabbarEl.getBoundingClientRect()
-  const { lensW, maxX } = tabLensMetrics()
-  const x = clamp(e.clientX - rect.left - 4 - lensW / 2, 0, maxX)
-  if (Math.abs(e.clientX - tabDrag.startX) > 6) tabDrag.moved = true
-  tabDrag.x = x
-  if (!tabLensRaf) {
-    tabLensRaf = requestAnimationFrame(() => {
-      tabLensRaf = 0
-      if (!tabDrag) return
-      tabbarEl.style.setProperty('--lens-x', `${tabDrag.x.toFixed(2)}px`)
-      applyTabProximity(tabDrag.x, true)
-    })
+  const { lensW } = tabLensMetrics()
+  const rawX = e.clientX - rect.left - 4 - lensW / 2
+  tabDrag.targetRawX = rawX
+  if (Math.abs(e.clientX - tabDrag.startX) > 6) {
+    tabDrag.moved = true
+    clearTimeout(tabHoldTimer)
+    if (!tabDrag.dragging) enterTabLensDrag(tabDrag)
+  }
+  if (tabDrag.dragging && !tabLensRaf) {
+    tabLensRaf = requestAnimationFrame(tickTabLensDrag)
   }
 })
 let lastTabPointerUp = 0
@@ -8376,11 +8435,15 @@ const endTabDrag = e => {
   const d = tabDrag
   tabDrag = null
   lastTabPointerUp = Date.now()
+  clearTimeout(tabHoldTimer)
   if (tabLensRaf) { cancelAnimationFrame(tabLensRaf); tabLensRaf = 0 }
   try { tabbarEl.releasePointerCapture(d.id) } catch {}
   tabbarEl.classList.remove('is-dragging')
-  const { lensW } = tabLensMetrics()
-  const targetIdx = lensW > 0 ? clamp(Math.round(d.x / lensW), 0, 2) : Math.max(0, TAB_KEYS.indexOf(libTab))
+  resetTabElastic()
+  const { lensW, maxX } = tabLensMetrics()
+  const targetIdx = d.dragging
+    ? (lensW > 0 ? clamp(Math.round(clamp(d.curX, 0, maxX) / lensW), 0, 2) : Math.max(0, TAB_KEYS.indexOf(libTab)))
+    : d.tapIdx
   setActiveTab(targetIdx, { focusSearch: targetIdx === 2 && !d.moved })
 }
 tabbarEl.addEventListener('pointerup', endTabDrag)
