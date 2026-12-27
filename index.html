@@ -3780,29 +3780,28 @@ html[data-ui="dark"] .gem-input-wrap{background:rgba(255,255,255,0.12)}
   position:relative;
   display:inline-block;
   vertical-align:baseline;
-  line-height:1.15;
+  line-height:1.18;
   margin:0 1px;
+}
+.tp-word.is-hl,.tp-word.is-ul{
+  padding-top:1.28em;
 }
 .tp-tr{
   position:absolute;
   left:50%;
-  bottom:calc(100% + 4px);
+  top:0;
+  bottom:auto;
   transform:translateX(-50%);
   display:block;
-  font-size:clamp(12px,0.72em,14px);
-  line-height:1.18;
-  font-weight:500;
-  letter-spacing:-0.01em;
-  padding:2px 8px;
-  border-radius:999px;
-  background:color-mix(in srgb,var(--sheet-card-bg) 95%,#FFFFFF);
-  box-shadow:0 2px 8px rgba(0,0,0,0.10),0 0 0 0.75px rgba(38,180,128,0.28);
+  font-size:0.78em;
+  line-height:1.15;
+  padding:0 2px;
+  background:transparent;
+  box-shadow:none;
+  border:0;
   color:var(--rl-text);
   white-space:nowrap;
   pointer-events:none;
-}
-html[data-ui="dark"] .tp-tr{
-  background:color-mix(in srgb,var(--sheet-card-bg) 92%,#2C2C2E);
 }
 .trad-preview-card.is-italic .tp-tr,
 .trad-preview-card.is-italic .tp-pop-bubble{
@@ -3818,25 +3817,32 @@ html[data-ui="dark"] .tp-tr{
 }
 .tp-orig{
   display:inline-block;
-  line-height:1.15;
+  line-height:1.18;
 }
 /* Preview: Destaque */
 .tp-word.is-hl .tp-orig{
   position:relative;
   background:var(--rl-green);
   color:#FFFFFF;
-  border-radius:5.5px;
-  padding:1px 6px;
-  line-height:1.15;
+  border-radius:5px;
+  padding:1.5px 6px;
+  line-height:1.18;
+}
+.tp-word.is-hl .tp-orig::before{
+  content:"";
+  position:absolute;
+  top:-4.5px;
+  left:50%;
+  transform:translateX(-50%);
+  border-left:4.5px solid transparent;
+  border-right:4.5px solid transparent;
+  border-bottom:4.5px solid var(--rl-green);
 }
 /* Preview: Sublinhado */
 .tp-word.is-ul .tp-orig{
   color:var(--rl-text);
-  padding:0 2px;
-  border-bottom:1.5px solid var(--rl-underline);
-}
-.tp-word.is-ul .tp-tr{
-  bottom:calc(100% + 4px);
+  padding:0 1px 1px;
+  border-bottom:3px solid var(--rl-underline);
 }
 /* Preview: Substituir */
 .tp-rep-btn{
@@ -10125,37 +10131,38 @@ ${sp.justify ? '.c p:not([class*="chap" i]):not([class*="title" i]):not([class*=
   display:inline-block!important;
   position:relative!important;
   vertical-align:baseline!important;
-  line-height:1.15!important;
-  padding-top:0!important;
+  line-height:1.18!important;
+  padding-top:1.28em!important;
   margin:0 1px!important;
   text-indent:0!important;
 }
 .rl-orig{
   display:inline-block!important;
   text-indent:0!important;
-  line-height:1.15!important;
+  line-height:1.18!important;
 }
 .rl-tr{
   position:absolute!important;
   left:50%!important;
-  top:auto!important;
-  bottom:calc(100% + 4px)!important;
+  top:0!important;
+  bottom:auto!important;
   z-index:6!important;
   transform:translateX(-50%)!important;
   display:block!important;
   text-indent:0!important;
   font-family:${rlFontCss}!important;
   font-style:${rlFontStyle}!important;
-  font-weight:500!important;
-  font-size:clamp(12px,0.72em,14px)!important;
-  line-height:1.18!important;
-  padding:2px 8px!important;
-  border-radius:999px!important;
-  letter-spacing:-0.01em!important;
+  font-weight:${rlFontWeight}!important;
+  font-size:0.78em!important;
+  line-height:1.15!important;
+  padding:0 2px!important;
+  border-radius:0!important;
+  border:0!important;
+  letter-spacing:0!important;
   word-spacing:0!important;
   color:${rlTextColor}!important;
-  background:${sp.dark ? `color-mix(in srgb,var(--bg,${sp.pal.bg}) 92%,#2C2C2E)` : `color-mix(in srgb,var(--bg,${sp.pal.bg}) 95%,#FFFFFF)`}!important;
-  box-shadow:0 2px 8px rgba(0,0,0,0.10),0 0 0 0.75px rgba(38,180,128,0.28)!important;
+  background:transparent!important;
+  box-shadow:none!important;
   text-shadow:none!important;
   text-align:center!important;
   width:max-content!important;
@@ -10166,35 +10173,54 @@ ${sp.justify ? '.c p:not([class*="chap" i]):not([class*="title" i]):not([class*=
   pointer-events:none;
 }
 /* Destaque (Highlight) */
-.rl-wrap.rl-hl .rl-tr{
-  top:auto!important;
-  bottom:calc(100% + 4px)!important;
-}
 .rl-wrap.rl-hl .rl-orig{
   position:relative!important;
   display:inline-block!important;
   background:#26B480!important;
   color:#FFFFFF!important;
-  border-radius:5.5px!important;
-  padding:1px 6px!important;
-  margin:-1px 0!important;
-  line-height:1.15!important;
+  border-radius:5px!important;
+  padding:1.5px 6px!important;
+  margin:-1.5px 0!important;
+  line-height:1.18!important;
+}
+.rl-wrap.rl-hl .rl-orig::before{
+  content:"";
+  position:absolute;
+  top:-4.5px;
+  left:50%;
+  transform:translateX(-50%);
+  width:0;
+  height:0;
+  border-left:4.5px solid transparent;
+  border-right:4.5px solid transparent;
+  border-bottom:4.5px solid #26B480;
+  pointer-events:none;
 }
 /* Sublinhado (Underline) */
-.rl-wrap.rl-ul .rl-tr{
-  top:auto!important;
-  bottom:calc(100% + 4px)!important;
-}
 .rl-wrap.rl-ul .rl-orig{
   color:${rlTextColor}!important;
-  padding:0 2px!important;
-  line-height:1.15!important;
-  border-bottom:1.5px solid rgba(38,180,128,.55)!important;
+  border-bottom:3px solid rgba(38,180,128,.45)!important;
+  padding:0 1px 1px!important;
+  line-height:1.18!important;
 }
-/* Primeira linha da página: exibe tradução abaixo da palavra para não cortar no topo */
-.rl-wrap.rl-below .rl-tr{
-  top:calc(100% + 4px)!important;
-  bottom:auto!important;
+/* Guarda anti-pulo: última linha da coluna paginada não empurra a palavra para a página seguinte */
+.rl-wrap.rl-tight{
+  padding-top:0!important;
+}
+.rl-wrap.rl-tight .rl-tr{
+  top:auto!important;
+  bottom:calc(100% + 2px)!important;
+  font-size:0.68em!important;
+  line-height:1.1!important;
+  background:${sp.pal.bg}!important;
+  padding:0 3px!important;
+  border-radius:3px!important;
+}
+.rl-wrap.rl-hl.rl-tight .rl-orig::before{
+  top:-3px;
+  border-left:3.5px solid transparent;
+  border-right:3.5px solid transparent;
+  border-bottom:3.5px solid #26B480;
 }
 /* Substituir (Replace) */
 .rl-wrap.rl-rep{
@@ -14049,6 +14075,18 @@ function resolveInlineTradCollisions(root, activeWrap) {
   }
 }
 
+function guardInlineTradColumn(wrap) {
+  if (!wrap || !wrap.isConnected || isScrolling()) return
+  const hostEl = wrap.getRootNode()?.host
+  if (!hostEl) return
+  wrap.classList.remove('rl-tight')
+  const hr = hostEl.getBoundingClientRect()
+  const wr = wrap.getBoundingClientRect()
+  if (wr.left >= hr.right - 4 || wr.right <= hr.left + 4) {
+    wrap.classList.add('rl-tight')
+  }
+}
+
 function updateStreamingTrad(state, mode, translation) {
   if (!state || state._cancelled) return
   const { wrap, origText } = state
@@ -14066,17 +14104,13 @@ function updateStreamingTrad(state, mode, translation) {
       trEl = el('span', { className: 'rl-tr', textContent: translation })
       const origEl = el('span', { className: 'rl-orig', textContent: origText })
       wrap.replaceChildren(origEl, trEl)
+      guardInlineTradColumn(wrap)
     } else {
       trEl.textContent = translation
     }
     requestAnimationFrame(() => {
       if (state._cancelled || !trEl.isConnected || !wrap.isConnected) return
-      const hostEl = wrap.getRootNode()?.host
-      if (hostEl) {
-        const wr = wrap.getBoundingClientRect()
-        const hr = hostEl.getBoundingClientRect()
-        wrap.classList.toggle('rl-below', (wr.top - hr.top) < 18)
-      }
+      guardInlineTradColumn(wrap)
       const r = trEl.getBoundingClientRect()
       const pad = 12
       let dx = 0
@@ -14128,15 +14162,11 @@ function renderActiveTranslation(state, mode, translation, isError = false, isPh
     const trEl = el('span', { className: 'rl-tr', textContent: translation })
     const origEl = el('span', { className: 'rl-orig', textContent: origText })
     wrap.replaceChildren(origEl, trEl)
-    // Evita corte no topo da primeira linha, corte lateral e resolve colisões vizinhas
+    guardInlineTradColumn(wrap)
+    // Evita pulo de coluna na última linha, corte lateral e resolve colisões vizinhas
     requestAnimationFrame(() => {
       if (state._cancelled || !trEl.isConnected || !wrap.isConnected) return
-      const hostEl = wrap.getRootNode()?.host
-      if (hostEl) {
-        const wr = wrap.getBoundingClientRect()
-        const hr = hostEl.getBoundingClientRect()
-        wrap.classList.toggle('rl-below', (wr.top - hr.top) < 18)
-      }
+      guardInlineTradColumn(wrap)
       const r = trEl.getBoundingClientRect()
       const pad = 12
       let dx = 0
