@@ -267,10 +267,10 @@ html[data-ui="dark"] .seg-thumb{
   transform-origin:bottom right;
   opacity:0;
   visibility:hidden;
-  transform:scale(0.42);
+  transform:scale(var(--pop-sx,0.22),var(--pop-sy,0.16));
   pointer-events:none;
   will-change:transform,opacity;
-  transition:transform var(--menu-close) var(--menu-ease-close),opacity 165ms cubic-bezier(0.23,1,0.32,1) 45ms,visibility 0s linear 240ms;
+  transition:transform 255ms cubic-bezier(0.32,0.72,0,1),opacity 95ms ease-out 155ms,visibility 0s linear 255ms;
 }
 .popover.instant-hide{transition:none!important;opacity:0!important;visibility:hidden!important;pointer-events:none!important}
 .popover.open{
@@ -278,11 +278,12 @@ html[data-ui="dark"] .seg-thumb{
   visibility:visible;
   transform:scale(1);
   pointer-events:auto;
-  transition:transform var(--menu-open) var(--menu-ease-open),opacity 150ms cubic-bezier(0.23,1,0.32,1) 0ms,visibility 0s linear 0s;
+  transition:transform 390ms cubic-bezier(0.20,1.12,0.28,1),opacity 110ms ease-out 0ms,visibility 0s linear 0s;
+  transition:transform 390ms linear(0, 0.012, 0.048 2.4%, 0.185 5.4%, 0.562 11.2%, 0.865 17.6%, 1.012 23.4%, 1.054 28.6%, 1.048 34.2%, 1.024 41.5%, 1.005 50.2%, 0.997 60.5%, 0.999 75%, 1),opacity 110ms ease-out 0ms,visibility 0s linear 0s;
 }
 .popover .pop-shortcuts,.popover .popover-sep,.popover .popover-head{
   opacity:0;
-  transition:opacity 105ms cubic-bezier(0.23,1,0.32,1);
+  transition:opacity 115ms ease-out 0ms;
 }
 .popover.open .pop-shortcuts,.popover.open .popover-sep,.popover.open .popover-head{
   opacity:1;
@@ -323,7 +324,7 @@ html[data-ui="dark"] .popover-sep{background:rgba(255,255,255,0.10)}
   touch-action:manipulation;
   -webkit-tap-highlight-color:transparent;
   opacity:0;
-  transition:background-color 160ms cubic-bezier(0.32,0.72,0,1),opacity 105ms cubic-bezier(0.23,1,0.32,1);
+  transition:background-color 160ms cubic-bezier(0.32,0.72,0,1),opacity 115ms ease-out 0ms;
 }
 .popover.open .pop-item{
   opacity:1;
@@ -368,6 +369,12 @@ html[data-ui="dark"] .pop-shortcut:active,html[data-ui="dark"] .pop-shortcut.is-
   max-width:960px;
   margin:0 auto;
   overflow-x:clip;
+  transform-origin:center top;
+  transition:transform 420ms cubic-bezier(0.32,0.72,0,1),border-radius 420ms cubic-bezier(0.32,0.72,0,1);
+}
+body:not(.reading).col-sheet-open #lib{
+  transform:scale(0.96);
+  border-radius:18px;
 }
 #libView{padding-top:29px}
 .lib-top{
@@ -2387,6 +2394,7 @@ html[data-ui="dark"] .opt-customize{background:rgba(255,255,255,0.14);color:#F5F
   color:var(--ui-fg);
   display:flex;
   flex-direction:column;
+  contain:layout style paint;
   opacity:0;
   visibility:hidden;
   pointer-events:none;
@@ -2402,25 +2410,43 @@ html[data-ui="dark"] .opt-customize{background:rgba(255,255,255,0.14);color:#F5F
   transform:translate3d(0,0,0) scale(1);
   transition:transform 560ms cubic-bezier(0.22,1.02,0.32,1),opacity 340ms var(--ease-fluid),visibility 0s linear 0s;
 }
-#toc,#customize,#fontSheet,#tradSheet,#tradLangSheet,#collectionsSheet,#accountSheet{
+#toc,#customize,#fontSheet,#tradSheet,#tradLangSheet,#collectionsSheet,#accountSheet,#searchSheet{
   opacity:1;
+  will-change:transform;
   transform:translate3d(0,100%,0);
-  transition:transform 360ms cubic-bezier(0.32,0.72,0,1),opacity 220ms cubic-bezier(0.23,1,0.32,1),visibility 0s linear 360ms;
+  transition:transform 400ms cubic-bezier(0.32,0.72,0,1),visibility 0s linear 400ms;
 }
-#toc.open,#customize.open,#fontSheet.open,#tradSheet.open,#tradLangSheet.open,#collectionsSheet.open,#accountSheet.open{
+#toc.open,#customize.open,#fontSheet.open,#tradSheet.open,#tradLangSheet.open,#collectionsSheet.open,#accountSheet.open,#searchSheet.open{
   opacity:1;
   transform:translate3d(0,0,0);
-  transition:transform 420ms cubic-bezier(0.32,0.72,0,1),opacity 220ms cubic-bezier(0.23,1,0.32,1),visibility 0s linear 0s;
+  transition:transform 420ms cubic-bezier(0.32,0.72,0,1),visibility 0s linear 0s;
 }
-#searchSheet{
-  opacity:1;
-  transform:translate3d(0,100%,0);
-  transition:transform 360ms cubic-bezier(0.32,0.72,0,1),opacity 220ms cubic-bezier(0.23,1,0.32,1),visibility 0s linear 360ms;
+body.sheet-sliding #searchSheet .search-capsule,
+body.sheet-sliding #searchSheet #searchClose,
+body.sheet-sliding #tabbar,
+body.sheet-sliding #lib .glass-circle{
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
 }
-#searchSheet.open{
-  opacity:1;
-  transform:translate3d(0,0,0);
-  transition:transform 420ms cubic-bezier(0.32,0.72,0,1),opacity 220ms cubic-bezier(0.23,1,0.32,1),visibility 0s linear 0s;
+body.sheet-sliding #searchSheet .search-capsule,
+body.sheet-sliding #searchSheet #searchClose{
+  background-color:rgba(255,255,255,0.92);
+}
+html[data-ui="dark"] body.sheet-sliding #searchSheet .search-capsule,
+html[data-ui="dark"] body.sheet-sliding #searchSheet #searchClose{
+  background-color:rgba(44,44,48,0.92);
+}
+body.sheet-sliding #tabbar{
+  background-color:rgba(246,246,249,0.88)!important;
+}
+html[data-ui="dark"] body.sheet-sliding #tabbar{
+  background-color:rgba(36,36,40,0.88)!important;
+}
+body.sheet-sliding #lib .glass-circle{
+  background-color:rgba(255,255,255,0.82);
+}
+html[data-ui="dark"] body.sheet-sliding #lib .glass-circle{
+  background-color:rgba(38,38,42,0.88);
 }
 html.theme-morphing #reader,
 html.theme-morphing .page,
@@ -2598,12 +2624,7 @@ html[data-ui="dark"] #toc .seg button{color:#F5F5F7}
   color:#000000;
   touch-action:manipulation;
   -webkit-tap-highlight-color:transparent;
-  opacity:0;
-  transition:background-color 160ms cubic-bezier(0.32,0.72,0,1),opacity 105ms cubic-bezier(0.23,1,0.32,1);
-}
-.popover.open .pop-item{
-  opacity:1;
-  transition:background-color 160ms cubic-bezier(0.32,0.72,0,1),opacity 150ms cubic-bezier(0.23,1,0.32,1) 30ms;
+  transition:background-color 160ms cubic-bezier(0.32,0.72,0,1);
 }
 html[data-ui="dark"] .toc-row{color:#F5F5F7}
 .toc-row::after{
@@ -4246,7 +4267,7 @@ html[data-ui="dark"] .popover{background-color:var(--pop-bg)!important;backgroun
   min-width:250px;width:250px;
   border-radius:32px;
   padding:10px 8px 12px;
-  transform:scale(0.42);
+  transform:scale(var(--pop-sx,0.22),var(--pop-sy,0.16));
 }
 #readerPop.open{
   border-radius:32px;
@@ -4268,8 +4289,9 @@ html[data-ui="light"][data-theme="Papel"] #readerPop .pop-item.is-touching,
 html[data-ui="light"][data-theme="Papel"] #readerPop .pop-item:active{background-color:rgba(0,0,0,0.06)}
 html[data-ui="dark"] #readerPop .pop-item.is-touching,
 html[data-ui="dark"] #readerPop .pop-item:active{background-color:rgba(255,255,255,0.16)}
-#menu.is-morphed,#libMenuBtn.is-morphed,.book-more.is-morphed{opacity:0!important;transform:scale(0.86)!important;pointer-events:none!important;transition:opacity 180ms ease-out,transform 240ms var(--ease-fluid)!important}
-#turnBtn.is-morphed,#appearBtn.is-morphed{opacity:0!important;pointer-events:none!important;transition:opacity 180ms var(--ease-fluid)!important}
+#menu.is-morphed,#libMenuBtn.is-morphed,.book-more.is-morphed{opacity:0!important;transform:scale(0.88)!important;pointer-events:none!important;transition:opacity 180ms ease-out,transform 240ms var(--ease-fluid)!important}
+#turnBtn.is-morphed,#appearBtn.is-morphed{opacity:0!important;transform:scale(0.88)!important;pointer-events:none!important;transition:opacity 180ms var(--ease-fluid),transform 240ms var(--ease-fluid)!important}
+#reader.show-ui #menu.is-pop-catch,#menu.is-pop-catch,#libMenuBtn.is-pop-catch,.book-more.is-pop-catch,#turnBtn.is-pop-catch,#appearBtn.is-pop-catch{opacity:1;transform:scale(1);transition:transform 320ms cubic-bezier(0.22,1.58,0.36,1),opacity 110ms ease-out!important;transition:transform 320ms linear(0, 0.28 12%, 1.18 34%, 1.58 50%, 1.28 68%, 1.03 85%, 1),opacity 110ms ease-out!important}
 #bookPop{
   width:251px;min-width:251px;max-width:calc(100vw - 24px);
   border-radius:34px;
@@ -6972,11 +6994,14 @@ let openPopEl = null
 let openPopAnchor = null
 let popOpenToken = 0
 let popMorphTimer = 0
+let popCatchTimer = 0
 let optOpenToken = 0
 
 function closePopovers(instant = false) {
   const token = ++popOpenToken
   clearTimeout(popMorphTimer)
+  clearTimeout(popCatchTimer)
+  document.querySelectorAll('.is-pop-catch').forEach(n => n.classList.remove('is-pop-catch'))
   for (const sel of ALL_POPS) {
     const p = $(sel)
     if (!p) continue
@@ -6996,8 +7021,14 @@ function closePopovers(instant = false) {
   } else {
     popMorphTimer = setTimeout(() => {
       if (token !== popOpenToken) return
-      morphed.forEach(n => n.classList.remove('is-morphed'))
-    }, 175)
+      morphed.forEach(n => {
+        n.classList.remove('is-morphed')
+        n.classList.add('is-pop-catch')
+      })
+      popCatchTimer = setTimeout(() => {
+        morphed.forEach(n => n.classList.remove('is-pop-catch'))
+      }, 320)
+    }, 195)
   }
   openPopEl = null
   openPopAnchor = null
@@ -7012,6 +7043,10 @@ function positionPopover(pop, anchor, preferAbove = false, alignRight = true, al
   const pr = pop.getBoundingClientRect()
   const vw = window.innerWidth, vh = window.innerHeight
   const pw = pop.offsetWidth || pr.width || 240, ph = pop.offsetHeight || pr.height || 180
+  const sx = clamp(ar.width / Math.max(1, pw), 0.16, 0.42)
+  const sy = clamp(ar.height / Math.max(1, ph), 0.10, 0.36)
+  pop.style.setProperty('--pop-sx', sx.toFixed(3))
+  pop.style.setProperty('--pop-sy', sy.toFixed(3))
   let left = alignCenter ? (ar.left + ar.width / 2 + centerOffset - pw / 2) : (alignRight ? ar.right + rightOffset - pw : ar.left)
   left = clamp(left, sidePad, Math.max(sidePad, vw - pw - sidePad))
   let top
@@ -7050,6 +7085,8 @@ function openPopover(pop, anchor, opts = {}) {
   }
   closePopovers()
   clearTimeout(popMorphTimer)
+  clearTimeout(popCatchTimer)
+  document.querySelectorAll('.is-pop-catch').forEach(n => n.classList.remove('is-pop-catch'))
   document.querySelectorAll('.is-morphed').forEach(n => { if (n !== anchor) n.classList.remove('is-morphed') })
   const token = ++popOpenToken
   positionPopover(pop, anchor, !!opts.above, opts.alignRight !== false, !!opts.alignCenter, !!opts.overlayAnchor, !!opts.overlayTop, opts.gap ?? 8, opts.sidePad ?? 12, opts.topOffset ?? 0, opts.centerOffset ?? 0, opts.rightOffset ?? 0, opts.bottomOffset ?? 0)
@@ -7216,19 +7253,29 @@ optSheet.addEventListener('pointerup', endOptDrag)
 optSheet.addEventListener('pointercancel', endOptDrag)
 
 let solidMorphPopTimer = 0
+let sheetSlideTimer = 0
 const solidOpenTokens = new Map()
 const solidSettleTimers = new Map()
+function markSheetSliding() {
+  clearTimeout(sheetSlideTimer)
+  document.body.classList.add('sheet-sliding')
+  sheetSlideTimer = setTimeout(() => {
+    document.body.classList.remove('sheet-sliding')
+  }, 430)
+}
 function openSolid(sel) {
   if (typeof hideTrad === 'function') hideTrad()
   const rPop = $('#readerPop')
   if (rPop && rPop.classList.contains('open')) {
     clearTimeout(solidMorphPopTimer)
     clearTimeout(popMorphTimer)
+    clearTimeout(popCatchTimer)
     popOpenToken++
     openPopEl = null
     openPopAnchor = null
     document.querySelectorAll('.is-open-trigger').forEach(n => n.classList.remove('is-open-trigger'))
     document.querySelectorAll('.is-morphed').forEach(n => n.classList.remove('is-morphed'))
+    document.querySelectorAll('.is-pop-catch').forEach(n => n.classList.remove('is-pop-catch'))
     rPop.classList.add('is-morphing-out')
     solidMorphPopTimer = setTimeout(() => {
       rPop.classList.remove('open', 'sub-open', 'is-morphing-out')
@@ -7245,11 +7292,16 @@ function openSolid(sel) {
   el.classList.remove('is-settled')
   const tok = (solidOpenTokens.get(sel) || 0) + 1
   solidOpenTokens.set(sel, tok)
+  markSheetSliding()
   requestAnimationFrame(() => {
     if (solidOpenTokens.get(sel) !== tok) return
     requestAnimationFrame(() => {
       if (solidOpenTokens.get(sel) !== tok) return
+      markSheetSliding()
       el.classList.add('open')
+      if (sel === '#collectionsSheet' && !document.body.classList.contains('reading')) {
+        document.body.classList.add('col-sheet-open')
+      }
       solidSettleTimers.set(sel, setTimeout(() => {
         if (solidOpenTokens.get(sel) !== tok || !el.classList.contains('open')) return
         el.classList.add('is-settled')
@@ -7262,6 +7314,9 @@ function closeSolid(sel) {
   clearTimeout(solidSettleTimers.get(sel))
   solidOpenTokens.set(sel, (solidOpenTokens.get(sel) || 0) + 1)
   const el = $(sel)
+  const wasOpen = Boolean(el && el.classList.contains('open'))
+  if (wasOpen) markSheetSliding()
+  if (sel === '#collectionsSheet') document.body.classList.remove('col-sheet-open')
   if (el) {
     el.classList.remove('is-settled')
     el.classList.remove('open')
