@@ -4750,6 +4750,21 @@ html[data-ui="dark"] #wbar{background:rgba(32,32,36,.74)!important;border-color:
   #tabbar.is-dragging .tab-lens,.tab-lens{transform:translate3d(var(--lens-x,0px),0,0) scale(1)!important}
   #toast,#toast.show{transform:translate3d(-50%,-50%,0)!important}
 }
+/* i18n overflow guards for longer locales (DE/FR/ES) and CJK */
+.pop-shortcut{min-width:0;overflow:hidden}
+.pop-shortcut span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#readerPop{min-width:248px}
+#bookPop{min-width:254px}
+#readerPop .pop-shortcut{font-size:13.5px;padding:6px 6px}
+#bookPop .pop-shortcut{font-size:13px;padding:4px 6px 6px}
+.seg button,.trad-seg button,.trad-style-name,#colEditBtn,#libSelAllBtn,.want-read-btn,.done-pill{
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:ellipsis;
+  min-width:0;
+}
+#colEditBtn,#libSelAllBtn{max-width:44vw;padding-inline:12px}
+.want-read-btn,.done-pill{max-width:160px}
 </style>
 </head>
 <body>
@@ -5327,6 +5342,1075 @@ const el = (tag, props = {}, ...kids) => {
   e.append(...kids)
   return e
 }
+
+// =========================================================
+// Internacionalização (i18n) — 11 idiomas (estilo Apple Books)
+// =========================================================
+function detectSystemUiLang() {
+  const raw = String(navigator.languages?.[0] || navigator.language || 'pt-BR').trim().toLowerCase().replace(/_/g, '-')
+  if (raw === 'pt-pt' || raw.startsWith('pt-pt-')) return 'pt-PT'
+  if (raw === 'pt' || raw.startsWith('pt-')) return 'pt-BR'
+  if (raw === 'es-es' || raw.startsWith('es-es-')) return 'es-ES'
+  if (raw === 'es' || raw.startsWith('es-')) return 'es-419'
+  if (raw === 'en' || raw.startsWith('en-')) return 'en'
+  if (raw === 'de' || raw.startsWith('de-')) return 'de'
+  if (raw === 'fr' || raw.startsWith('fr-')) return 'fr'
+  if (raw === 'it' || raw.startsWith('it-')) return 'it'
+  if (raw === 'ja' || raw.startsWith('ja-')) return 'ja'
+  if (raw === 'ko' || raw.startsWith('ko-')) return 'ko'
+  if (raw === 'zh' || raw.startsWith('zh-')) return 'zh-CN'
+  return 'pt-BR'
+}
+const UI_LANG = detectSystemUiLang()
+document.documentElement.lang = UI_LANG
+
+const I18N = {
+  'pt-BR': {
+    app_title: 'Biblioteca', tab_home: 'Início', tab_lib: 'Biblioteca', tab_search: 'Buscar',
+    add_book: 'Adicionar livro', empty_epub: 'Toque em + para adicionar um EPUB.',
+    empty_want: 'Nenhum livro em Quero Ler.', empty_done: 'Nenhum livro concluído ainda.',
+    empty_col: 'Nenhum livro nesta coleção.', empty_search: 'Nenhum livro encontrado.',
+    continue: 'Continuar', col_want: 'Quero Ler', col_done: 'Concluídos', col_books: 'Livros',
+    collections: 'Coleções', want_sub: 'Próximos livros que você deseja ler.',
+    want_empty: 'Toque em ••• em um livro e escolha “Quero Ler”.',
+    book_word: 'Livro', book_untitled: 'Sem título', no_author: 'Sem autoria',
+    done_badge: 'Concluído', done_pill: 'CONCLUÍDO', read_btn: 'LER',
+    select_all: 'Selecionar Tudo', deselect_all: 'Desmarcar Tudo',
+    sel_prompt: 'Toque nos livros para selecionar', sel_one: '1 selecionado', sel_other: '{n} selecionados',
+    add_to: 'Adicionar a…', share: 'Compartilhar', remove_want: 'Remover de Quero Ler',
+    add_to_col: 'Adicionar à\u00A0Coleção', add_to_col_title: 'Adicionar à Coleção',
+    add_to_col_msg: 'Escolha uma coleção existente ou digite um novo nome.', add_to_col_ph: 'Ex.: Favoritos',
+    add_btn: 'Adicionar', added_to: 'Adicionado a “{name}”',
+    added_want: 'Adicionado a Quero Ler', removed_want: 'Removido de Quero Ler',
+    mark_done: 'Marcar como Concluído', mark_undone: 'Marcar como Não Concluído',
+    marked_done: 'Marcado como concluído', marked_undone: 'Marcado como não concluído',
+    rename_dots: 'Renomear...', rename_book: 'Renomear Livro', new_name: 'Novo nome',
+    title_updated: 'Título atualizado', change_cover: 'Alterar Capa...', download: 'Baixar',
+    book_downloaded: 'Livro baixado', remove_dots: 'Remover...', remove: 'Remover',
+    remove_book_title: 'Remover livro?', remove_book_msg: '“{name}” será removido permanentemente deste dispositivo.',
+    book_removed: 'Livro removido', cloud_avail: 'Disponível na nuvem',
+    edit: 'Editar', new_col: 'Nova Coleção', new_col_dots: 'Nova Coleção...', new_col_ph: 'Ex.: Ficção Científica',
+    create: 'Criar', col_created: 'Coleção “{name}” criada', hidden_cols: 'OCULTAS', show: 'Mostrar',
+    rename: 'Renomear', rename_col: 'Renomear Coleção', col_name_ph: 'Nome da coleção',
+    delete: 'Apagar', hide: 'Ocultar', removed: 'Removido',
+    select: 'Selecionar', done_select: 'Concluir Seleção', grid: 'Grade', list: 'Lista',
+    sort_by: 'Ordenar por...', sort_recent: 'Recentes', sort_title: 'Título', sort_author: 'Autoria', sort_manual: 'Manual',
+    account_sync: 'Conta e Sincronização', saved_words: 'Palavras salvas', export_app: 'Exportar App',
+    html_single: 'HTML único', html_sw: 'HTML + SW',
+    themes_settings: 'Temas e Ajustes', customize: 'Personalizar', customize_theme: 'Personalizar Tema',
+    theme_Original: 'Original', theme_Silencioso: 'Silencioso', theme_Papel: 'Papel',
+    theme_Negrito: 'Negrito', theme_Relaxante: 'Relaxante', theme_Foco: 'Foco',
+    turn_slide: 'Deslizar', turn_curl: 'Folhear', turn_fade: 'Esmaecimento\nRápido', turn_scroll: 'Rolar',
+    appear_light: 'Clara', appear_dark: 'Escura', appear_system: 'Igual à do\nDispositivo', appear_ambient: 'Igual à do\nAmbiente',
+    toc: 'Índice', search_book: 'Buscar no Livro', translations: 'Traduções',
+    page_word: 'Página', page_of: '{p} de {tot}', page_n: 'Página {p}', page_abbr: 'Pág. {p}',
+    rem_one: '1 página restante no capítulo', rem_other: '{n} páginas restantes no capítulo',
+    rem_last: 'Última página do capítulo',
+    chapters: 'Capítulos', bookmarks: 'Marcadores', highlights: 'Destaques', cover: 'Capa',
+    bm_empty: 'Nenhum marcador ainda. Toque no ícone de marcador no topo da página para salvar.',
+    hl_empty: 'Nenhum destaque salvo neste livro ainda.',
+    by_page: 'Por Página', most_recent: 'Mais Recentes',
+    ebook: 'Livro Digital', print_ed: 'Edição Impressa', print_unavail: 'Não disponível neste EPUB',
+    bm_label: 'Marcador:', bm_added: 'Adicionado', bm_removed: 'Removido',
+    sec_text: 'Texto', font: 'Fonte', font_original: 'Original', bold_text: 'Texto em Negrito',
+    sec_access: 'Opções de Acessibilidade e Layout',
+    lbl_lh: 'ENTRELINHA', lbl_cs: 'ESPAÇAMENTO DE CARACTERES', lbl_ws: 'ESPAÇO ENTRE PALAVRAS', lbl_mg: 'MARGENS',
+    columns: 'Colunas', cols_auto: 'Definir Automaticamente', justify_text: 'Justificar o Texto',
+    hide_page_num: 'Ocultar Número da Página', reset_theme: 'Redefinir Tema',
+    my_fonts: 'MINHAS FONTES', import_font: 'Importar Fonte…',
+    remove_font_title: 'Remover fonte?', remove_font_msg: '“{name}” será removida deste aparelho e da sua conta.',
+    font_removed: 'Fonte removida', font_too_big: 'Fonte muito grande (máx. 10 MB)',
+    font_name_title: 'Nome da Fonte', font_name_ph: 'Ex.: Newsreader', import_btn: 'Importar',
+    font_invalid: 'Arquivo de fonte inválido', font_imported: 'Fonte importada',
+    preview_fallback: 'A leitura ganha fluidez quando a tipografia, a entrelinha e as margens respeitam o ritmo natural dos olhos em cada página.',
+    search_ph: 'Buscar', search_in_book_ph: 'Neste livro', recent_searches: 'Buscas Recentes', clear: 'Limpar',
+    recent_empty: 'Nenhuma busca recente. Digite uma palavra ou frase para buscar neste livro.',
+    searching: 'Buscando…', no_results: 'Nenhum resultado para “{q}”.',
+    trad_sec_display: 'EXIBIÇÃO', trad_sec_typo: 'TIPOGRAFIA', trad_sec_prec: 'PRECISÃO',
+    trad_sec_voice: 'VELOCIDADE DA VOZ', trad_sec_general: 'GERAL',
+    trad_hl: 'Destaque', trad_ul: 'Sublinhado', trad_rep: 'Substituir', trad_pop: 'Balão',
+    trad_italic: 'Cursiva', trad_normal: 'Normal', trad_noctx: 'Sem Contexto', trad_ctx: 'Com Contexto',
+    trad_slow: 'Lenta', trad_test_voice: 'Testar voz', trad_tap: 'Tradução por Toque',
+    trad_target_lang: 'Idioma de Destino', trad_gem_key: 'Chave do Gemini',
+    trad_key_ok: 'Configurada ✓', trad_key_none: 'Não configurada',
+    trad_ctx_title: 'Precisão da Tradução',
+    trad_ctx_msg: 'Com Contexto envia a frase inteira para o Gemini acertar o tempo verbal e o sentido exato da palavra (mais preciso). Sem Contexto traduz a palavra isolada (mais rápido).',
+    trad_prev_before: 'Scott ', trad_prev_orig: 'strode', trad_prev_tr: 'caminhou a passos largos', trad_prev_after: ' over to Kip.',
+    prefs_saved: 'Preferências salvas',
+    gem_msg: 'Cole sua chave do Google AI Studio para ativar a tradução. Ela fica salva neste aparelho e sincronizada na sua conta.',
+    paste: 'Colar', cancel: 'Cancelar', save: 'Salvar', ok: 'OK', delete_key: 'Apagar Chave',
+    translate_btn: 'Traduzir', copied: 'Texto copiado', copy_err: 'Não foi possível copiar',
+    voice_sys: 'Voz: padrão do sistema', voice_sys_lang: 'Voz ({lang}): padrão do sistema',
+    voice_named: 'Voz ({lang}): {name} · {tier}', voice_tier_std: 'Padrão', voice_tier_enh: 'Aprimorada',
+    voice_speaking: 'Falando…', voice_unavail: 'Voz indisponível neste aparelho',
+    wbar_listen: '🔊 Ouvir', wbar_save: '☆ Salvar', wbar_saved: '★ Salva', wbar_slow: 'Lento',
+    words_title: 'Palavras salvas ({n})', words_empty: 'Traduza uma palavra no livro e toque em Salvar.',
+    offline_pause: 'Pausar Tradução Offline', offline_resume: 'Continuar Tradução Offline',
+    offline_ready: 'Traduções Offline Prontas ✓', offline_ready_sub: 'Toque para apagar deste aparelho',
+    offline_start: 'Traduzir p/ Offline', offline_start_sub: 'Baixar traduções com contexto',
+    offline_prep: 'Preparando capítulos…', offline_paused_sub: 'Pausado em {d}/{t} cap.',
+    offline_resume_sub: 'Retomar download das traduções',
+    offline_del_title: 'Apagar traduções offline?', offline_del_msg: 'As traduções offline de “{name}” serão removidas deste aparelho.',
+    acc_setup: 'Configurar', acc_signin: 'Entrar', acc_signup: 'Criar Conta', acc_wait: 'Aguarde…',
+    acc_syncing: 'Sincronizando…', acc_offline: 'Offline', acc_connected: 'Conectado',
+    acc_offline_msg: 'Offline — alterações salvas localmente', acc_synced_now: 'Sincronizado agora',
+    acc_last_sync: 'Última sincronização', acc_local_books: 'Livros neste aparelho',
+    acc_cloud_books: 'Livros na nuvem', acc_synced_fonts: 'Fontes sincronizadas',
+    acc_fonts_of: '{s} de {t}', acc_sync_now: 'Sincronizar Agora',
+    acc_dl_all: 'Baixar todos os livros offline', acc_dl_busy: 'Baixando livros…',
+    acc_all_offline: 'Todos os livros já estão offline',
+    acc_dl_one: '1 livro baixado offline', acc_dl_other: '{n} livros baixados offline',
+    acc_cfg_server: 'Configurar Servidor', acc_signout: 'Sair da Conta',
+    acc_email: 'E-mail', acc_pass: 'Senha', acc_pass_ph: 'Mínimo 6 caracteres',
+    acc_forgot: 'Esqueci minha senha', acc_save_cfg: 'Salvar Configuração', acc_back: 'Voltar',
+    acc_clear_cfg: 'Limpar servidor salvo', acc_proj_url: 'URL do Projeto',
+    acc_note_sync: 'Seus livros, capas, progresso, marcadores, destaques, coleções e palavras salvas ficam sincronizados automaticamente entre seus aparelhos.',
+    close: 'Fechar', back: 'Voltar',
+  },
+  'pt-PT': {
+    tab_search: 'Pesquisar', search_ph: 'Pesquisar', search_in_book_ph: 'Neste livro',
+    search_book: 'Pesquisar no Livro', recent_searches: 'Pesquisas Recentes',
+    recent_empty: 'Nenhuma pesquisa recente. Digite uma palavra ou frase para pesquisar neste livro.',
+    searching: 'A pesquisar…', saved_words: 'Palavras guardadas', words_title: 'Palavras guardadas ({n})',
+    save: 'Guardar', wbar_save: '☆ Guardar', wbar_saved: '★ Guardada',
+    words_empty: 'Traduza uma palavra no livro e toque em Guardar.',
+    font_invalid: 'Ficheiro de tipo de letra inválido', acc_save_cfg: 'Guardar Configuração',
+    acc_dl_all: 'Descarregar todos os livros offline', acc_dl_busy: 'A descarregar livros…',
+    download: 'Descarregar', book_downloaded: 'Livro descarregado',
+    prefs_saved: 'Preferências guardadas',
+  },
+  'en': {
+    app_title: 'Library', tab_home: 'Home', tab_lib: 'Library', tab_search: 'Search',
+    add_book: 'Add Book', empty_epub: 'Tap + to add an EPUB.',
+    empty_want: 'No books in Want to Read.', empty_done: 'No finished books yet.',
+    empty_col: 'No books in this collection.', empty_search: 'No books found.',
+    continue: 'Continue', col_want: 'Want to Read', col_done: 'Finished', col_books: 'Books',
+    collections: 'Collections', want_sub: 'Books you’d like to read next.',
+    want_empty: 'Tap ••• on a book and choose “Want to Read”.',
+    book_word: 'Book', book_untitled: 'Untitled', no_author: 'Unknown Author',
+    done_badge: 'Finished', done_pill: 'FINISHED', read_btn: 'READ',
+    select_all: 'Select All', deselect_all: 'Deselect All',
+    sel_prompt: 'Tap books to select', sel_one: '1 selected', sel_other: '{n} selected',
+    add_to: 'Add to…', share: 'Share', remove_want: 'Remove from Want to Read',
+    add_to_col: 'Add to Collection', add_to_col_title: 'Add to Collection',
+    add_to_col_msg: 'Choose an existing collection or type a new name.', add_to_col_ph: 'e.g. Favorites',
+    add_btn: 'Add', added_to: 'Added to “{name}”',
+    added_want: 'Added to Want to Read', removed_want: 'Removed from Want to Read',
+    mark_done: 'Mark as Finished', mark_undone: 'Mark as Unfinished',
+    marked_done: 'Marked as finished', marked_undone: 'Marked as unfinished',
+    rename_dots: 'Rename…', rename_book: 'Rename Book', new_name: 'New title',
+    title_updated: 'Title updated', change_cover: 'Change Cover…', download: 'Download',
+    book_downloaded: 'Book downloaded', remove_dots: 'Remove…', remove: 'Remove',
+    remove_book_title: 'Remove Book?', remove_book_msg: '“{name}” will be permanently removed from this device.',
+    book_removed: 'Book removed', cloud_avail: 'Available in cloud',
+    edit: 'Edit', new_col: 'New Collection', new_col_dots: 'New Collection…', new_col_ph: 'e.g. Sci-Fi',
+    create: 'Create', col_created: 'Collection “{name}” created', hidden_cols: 'HIDDEN', show: 'Show',
+    rename: 'Rename', rename_col: 'Rename Collection', col_name_ph: 'Collection name',
+    delete: 'Delete', hide: 'Hide', removed: 'Removed',
+    select: 'Select', done_select: 'Done', grid: 'Grid', list: 'List',
+    sort_by: 'Sort by…', sort_recent: 'Recent', sort_title: 'Title', sort_author: 'Author', sort_manual: 'Manual',
+    account_sync: 'Account & Sync', saved_words: 'Saved Words', export_app: 'Export App',
+    html_single: 'Single HTML', html_sw: 'HTML + SW',
+    themes_settings: 'Themes & Settings', customize: 'Customize', customize_theme: 'Customize Theme',
+    theme_Original: 'Original', theme_Silencioso: 'Quiet', theme_Papel: 'Paper',
+    theme_Negrito: 'Bold', theme_Relaxante: 'Calm', theme_Foco: 'Focus',
+    turn_slide: 'Slide', turn_curl: 'Curl', turn_fade: 'Fast\nFade', turn_scroll: 'Scroll',
+    appear_light: 'Light', appear_dark: 'Dark', appear_system: 'Match\nDevice', appear_ambient: 'Match\nSurroundings',
+    toc: 'Contents', search_book: 'Search Book', translations: 'Translations',
+    page_word: 'Page', page_of: '{p} of {tot}', page_n: 'Page {p}', page_abbr: 'p. {p}',
+    rem_one: '1 page left in chapter', rem_other: '{n} pages left in chapter',
+    rem_last: 'Last page in chapter',
+    chapters: 'Chapters', bookmarks: 'Bookmarks', highlights: 'Highlights', cover: 'Cover',
+    bm_empty: 'No bookmarks yet. Tap the bookmark icon at the top of the page to save one.',
+    hl_empty: 'No highlights saved in this book yet.',
+    by_page: 'By Page', most_recent: 'Most Recent',
+    ebook: 'Digital Book', print_ed: 'Print Edition', print_unavail: 'Not available in this EPUB',
+    bm_label: 'Bookmark:', bm_added: 'Added', bm_removed: 'Removed',
+    sec_text: 'Text', font: 'Font', font_original: 'Original', bold_text: 'Bold Text',
+    sec_access: 'Accessibility & Layout Options',
+    lbl_lh: 'LINE SPACING', lbl_cs: 'CHARACTER SPACING', lbl_ws: 'WORD SPACING', lbl_mg: 'MARGINS',
+    columns: 'Columns', cols_auto: 'Set Automatically', justify_text: 'Full Justification',
+    hide_page_num: 'Hide Page Numbers', reset_theme: 'Reset Theme',
+    my_fonts: 'MY FONTS', import_font: 'Import Font…',
+    remove_font_title: 'Remove Font?', remove_font_msg: '“{name}” will be removed from this device and your account.',
+    font_removed: 'Font removed', font_too_big: 'Font too large (max 10 MB)',
+    font_name_title: 'Font Name', font_name_ph: 'e.g. Newsreader', import_btn: 'Import',
+    font_invalid: 'Invalid font file', font_imported: 'Font imported',
+    preview_fallback: 'Reading flows naturally when typography, line spacing, and margins match the steady rhythm of your eyes on every page.',
+    search_ph: 'Search', search_in_book_ph: 'In this book', recent_searches: 'Recent Searches', clear: 'Clear',
+    recent_empty: 'No recent searches. Enter a word or phrase to search this book.',
+    searching: 'Searching…', no_results: 'No results for “{q}”.',
+    trad_sec_display: 'DISPLAY', trad_sec_typo: 'TYPOGRAPHY', trad_sec_prec: 'ACCURACY',
+    trad_sec_voice: 'SPEECH RATE', trad_sec_general: 'GENERAL',
+    trad_hl: 'Highlight', trad_ul: 'Underline', trad_rep: 'Replace', trad_pop: 'Popover',
+    trad_italic: 'Italic', trad_normal: 'Regular', trad_noctx: 'No Context', trad_ctx: 'With Context',
+    trad_slow: 'Slow', trad_test_voice: 'Test Voice', trad_tap: 'Tap to Translate',
+    trad_target_lang: 'Target Language', trad_gem_key: 'Gemini API Key',
+    trad_key_ok: 'Configured ✓', trad_key_none: 'Not configured',
+    trad_ctx_title: 'Translation Accuracy',
+    trad_ctx_msg: 'With Context sends the full sentence to Gemini so it picks the right tense and meaning (more accurate). No Context translates the word alone (faster).',
+    trad_prev_before: 'Elle ', trad_prev_orig: 's’approcha', trad_prev_tr: 'walked over', trad_prev_after: ' de la fenêtre.',
+    prefs_saved: 'Preferences saved',
+    gem_msg: 'Paste your Google AI Studio key to enable translation. It is stored on this device and synced with your account.',
+    paste: 'Paste', cancel: 'Cancel', save: 'Save', ok: 'OK', delete_key: 'Delete Key',
+    translate_btn: 'Translate', copied: 'Text copied', copy_err: 'Could not copy',
+    voice_sys: 'Voice: system default', voice_sys_lang: 'Voice ({lang}): system default',
+    voice_named: 'Voice ({lang}): {name} · {tier}', voice_tier_std: 'Standard', voice_tier_enh: 'Enhanced',
+    voice_speaking: 'Speaking…', voice_unavail: 'Speech unavailable on this device',
+    wbar_listen: '🔊 Listen', wbar_save: '☆ Save', wbar_saved: '★ Saved', wbar_slow: 'Slow',
+    words_title: 'Saved Words ({n})', words_empty: 'Translate a word in a book and tap Save.',
+    offline_pause: 'Pause Offline Translation', offline_resume: 'Resume Offline Translation',
+    offline_ready: 'Offline Translations Ready ✓', offline_ready_sub: 'Tap to delete from this device',
+    offline_start: 'Translate for Offline', offline_start_sub: 'Download context-aware translations',
+    offline_prep: 'Preparing chapters…', offline_paused_sub: 'Paused at {d}/{t} ch.',
+    offline_resume_sub: 'Resume downloading translations',
+    offline_del_title: 'Delete offline translations?', offline_del_msg: 'Offline translations for “{name}” will be removed from this device.',
+    acc_setup: 'Set Up', acc_signin: 'Sign In', acc_signup: 'Create Account', acc_wait: 'Please wait…',
+    acc_syncing: 'Syncing…', acc_offline: 'Offline', acc_connected: 'Connected',
+    acc_offline_msg: 'Offline — changes saved locally', acc_synced_now: 'Synced just now',
+    acc_last_sync: 'Last synced', acc_local_books: 'Books on this device',
+    acc_cloud_books: 'Books in cloud', acc_synced_fonts: 'Synced fonts',
+    acc_fonts_of: '{s} of {t}', acc_sync_now: 'Sync Now',
+    acc_dl_all: 'Download All Books Offline', acc_dl_busy: 'Downloading books…',
+    acc_all_offline: 'All books are already offline',
+    acc_dl_one: '1 book downloaded offline', acc_dl_other: '{n} books downloaded offline',
+    acc_cfg_server: 'Configure Server', acc_signout: 'Sign Out',
+    acc_email: 'Email', acc_pass: 'Password', acc_pass_ph: 'At least 6 characters',
+    acc_forgot: 'Forgot Password', acc_save_cfg: 'Save Configuration', acc_back: 'Back',
+    acc_clear_cfg: 'Clear saved server', acc_proj_url: 'Project URL',
+    acc_note_sync: 'Your books, covers, progress, bookmarks, highlights, collections, and saved words sync automatically across your devices.',
+    close: 'Close', back: 'Back',
+  },
+  'es-419': {
+    app_title: 'Biblioteca', tab_home: 'Inicio', tab_lib: 'Biblioteca', tab_search: 'Buscar',
+    add_book: 'Agregar libro', empty_epub: 'Toca + para agregar un EPUB.',
+    empty_want: 'No hay libros en Quiero leer.', empty_done: 'Aún no hay libros terminados.',
+    empty_col: 'No hay libros en esta colección.', empty_search: 'No se encontraron libros.',
+    continue: 'Continuar', col_want: 'Quiero leer', col_done: 'Terminados', col_books: 'Libros',
+    collections: 'Colecciones', want_sub: 'Próximos libros que quieres leer.',
+    want_empty: 'Toca ••• en un libro y elige “Quiero leer”.',
+    book_word: 'Libro', book_untitled: 'Sin título', no_author: 'Sin autor',
+    done_badge: 'Terminado', done_pill: 'TERMINADO', read_btn: 'LEER',
+    select_all: 'Seleccionar todo', deselect_all: 'Deseleccionar todo',
+    sel_prompt: 'Toca los libros para seleccionar', sel_one: '1 seleccionado', sel_other: '{n} seleccionados',
+    add_to: 'Agregar a…', share: 'Compartir', remove_want: 'Quitar de Quiero leer',
+    add_to_col: 'Agregar a colección', add_to_col_title: 'Agregar a colección',
+    add_to_col_msg: 'Elige una colección existente o escribe un nombre nuevo.', add_to_col_ph: 'Ej.: Favoritos',
+    add_btn: 'Agregar', added_to: 'Agregado a “{name}”',
+    added_want: 'Agregado a Quiero leer', removed_want: 'Quitado de Quiero leer',
+    mark_done: 'Marcar como terminado', mark_undone: 'Marcar como no terminado',
+    marked_done: 'Marcado como terminado', marked_undone: 'Marcado como no terminado',
+    rename_dots: 'Renombrar…', rename_book: 'Renombrar libro', new_name: 'Nuevo nombre',
+    title_updated: 'Título actualizado', change_cover: 'Cambiar portada…', download: 'Descargar',
+    book_downloaded: 'Libro descargado', remove_dots: 'Eliminar…', remove: 'Eliminar',
+    remove_book_title: '¿Eliminar libro?', remove_book_msg: '“{name}” se eliminará permanentemente de este dispositivo.',
+    book_removed: 'Libro eliminado', cloud_avail: 'Disponible en la nube',
+    edit: 'Editar', new_col: 'Nueva colección', new_col_dots: 'Nueva colección…', new_col_ph: 'Ej.: Ciencia ficción',
+    create: 'Crear', col_created: 'Colección “{name}” creada', hidden_cols: 'OCULTAS', show: 'Mostrar',
+    rename: 'Renombrar', rename_col: 'Renombrar colección', col_name_ph: 'Nombre de la colección',
+    delete: 'Eliminar', hide: 'Ocultar', removed: 'Eliminado',
+    select: 'Seleccionar', done_select: 'Listo', grid: 'Cuadrícula', list: 'Lista',
+    sort_by: 'Ordenar por…', sort_recent: 'Recientes', sort_title: 'Título', sort_author: 'Autor', sort_manual: 'Manual',
+    account_sync: 'Cuenta y sincronización', saved_words: 'Palabras guardadas', export_app: 'Exportar app',
+    html_single: 'HTML único', html_sw: 'HTML + SW',
+    themes_settings: 'Temas y ajustes', customize: 'Personalizar', customize_theme: 'Personalizar tema',
+    theme_Original: 'Original', theme_Silencioso: 'Sereno', theme_Papel: 'Papel',
+    theme_Negrito: 'Negrita', theme_Relaxante: 'Calma', theme_Foco: 'Enfoque',
+    turn_slide: 'Deslizar', turn_curl: 'Pasar hoja', turn_fade: 'Fundido\nrápido', turn_scroll: 'Desplazar',
+    appear_light: 'Claro', appear_dark: 'Oscuro', appear_system: 'Igual al\ndispositivo', appear_ambient: 'Igual al\nentorno',
+    toc: 'Contenido', search_book: 'Buscar en el libro', translations: 'Traducciones',
+    page_word: 'Página', page_of: '{p} de {tot}', page_n: 'Página {p}', page_abbr: 'Pág. {p}',
+    rem_one: '1 página restante en el capítulo', rem_other: '{n} páginas restantes en el capítulo',
+    rem_last: 'Última página del capítulo',
+    chapters: 'Capítulos', bookmarks: 'Marcadores', highlights: 'Destacados', cover: 'Portada',
+    bm_empty: 'Aún no hay marcadores. Toca el ícono de marcador arriba para guardar uno.',
+    hl_empty: 'Aún no hay destacados guardados en este libro.',
+    by_page: 'Por página', most_recent: 'Más recientes',
+    ebook: 'Libro digital', print_ed: 'Edición impresa', print_unavail: 'No disponible en este EPUB',
+    bm_label: 'Marcador:', bm_added: 'Agregado', bm_removed: 'Eliminado',
+    sec_text: 'Texto', font: 'Tipo de letra', font_original: 'Original', bold_text: 'Texto en negrita',
+    sec_access: 'Accesibilidad y diseño',
+    lbl_lh: 'INTERLINEADO', lbl_cs: 'ESPACIADO DE CARACTERES', lbl_ws: 'ESPACIO ENTRE PALABRAS', lbl_mg: 'MÁRGENES',
+    columns: 'Columnas', cols_auto: 'Automático', justify_text: 'Justificar texto',
+    hide_page_num: 'Ocultar número de página', reset_theme: 'Restablecer tema',
+    my_fonts: 'MIS FUENTES', import_font: 'Importar fuente…',
+    remove_font_title: '¿Eliminar fuente?', remove_font_msg: '“{name}” se eliminará de este dispositivo y de tu cuenta.',
+    font_removed: 'Fuente eliminada', font_too_big: 'Fuente demasiado grande (máx. 10 MB)',
+    font_name_title: 'Nombre de la fuente', font_name_ph: 'Ej.: Newsreader', import_btn: 'Importar',
+    font_invalid: 'Archivo de fuente no válido', font_imported: 'Fuente importada',
+    preview_fallback: 'La lectura fluye mejor cuando la tipografía, el interlineado y los márgenes siguen el ritmo natural de la vista en cada página.',
+    search_ph: 'Buscar', search_in_book_ph: 'En este libro', recent_searches: 'Búsquedas recientes', clear: 'Borrar',
+    recent_empty: 'Sin búsquedas recientes. Escribe una palabra o frase para buscar en este libro.',
+    searching: 'Buscando…', no_results: 'Sin resultados para “{q}”.',
+    trad_sec_display: 'VISUALIZACIÓN', trad_sec_typo: 'TIPOGRAFÍA', trad_sec_prec: 'PRECISIÓN',
+    trad_sec_voice: 'VELOCIDAD DE VOZ', trad_sec_general: 'GENERAL',
+    trad_hl: 'Resaltar', trad_ul: 'Subrayar', trad_rep: 'Reemplazar', trad_pop: 'Globo',
+    trad_italic: 'Cursiva', trad_normal: 'Normal', trad_noctx: 'Sin contexto', trad_ctx: 'Con contexto',
+    trad_slow: 'Lenta', trad_test_voice: 'Probar voz', trad_tap: 'Traducir al tocar',
+    trad_target_lang: 'Idioma de destino', trad_gem_key: 'Clave de Gemini',
+    trad_key_ok: 'Configurada ✓', trad_key_none: 'No configurada',
+    trad_ctx_title: 'Precisión de la traducción',
+    trad_ctx_msg: 'Con contexto envía la frase completa a Gemini para acertar el tiempo verbal y el sentido exacto. Sin contexto traduce la palabra aislada (más rápido).',
+    trad_prev_before: 'Scott ', trad_prev_orig: 'strode', trad_prev_tr: 'caminó a grandes pasos', trad_prev_after: ' over to Kip.',
+    prefs_saved: 'Preferencias guardadas',
+    gem_msg: 'Pega tu clave de Google AI Studio para activar la traducción. Se guarda en este dispositivo y se sincroniza con tu cuenta.',
+    paste: 'Pegar', cancel: 'Cancelar', save: 'Guardar', ok: 'OK', delete_key: 'Eliminar clave',
+    translate_btn: 'Traducir', copied: 'Texto copiado', copy_err: 'No se pudo copiar',
+    voice_sys: 'Voz: predeterminada del sistema', voice_sys_lang: 'Voz ({lang}): predeterminada del sistema',
+    voice_named: 'Voz ({lang}): {name} · {tier}', voice_tier_std: 'Estándar', voice_tier_enh: 'Mejorada',
+    voice_speaking: 'Hablando…', voice_unavail: 'Voz no disponible en este dispositivo',
+    wbar_listen: '🔊 Escuchar', wbar_save: '☆ Guardar', wbar_saved: '★ Guardada', wbar_slow: 'Lento',
+    words_title: 'Palabras guardadas ({n})', words_empty: 'Traduce una palabra en el libro y toca Guardar.',
+    offline_pause: 'Pausar traducción offline', offline_resume: 'Reanudar traducción offline',
+    offline_ready: 'Traducciones offline listas ✓', offline_ready_sub: 'Toca para borrar de este dispositivo',
+    offline_start: 'Traducir para offline', offline_start_sub: 'Descargar traducciones con contexto',
+    offline_prep: 'Preparando capítulos…', offline_paused_sub: 'Pausado en {d}/{t} cap.',
+    offline_resume_sub: 'Reanudar descarga de traducciones',
+    offline_del_title: '¿Eliminar traducciones offline?', offline_del_msg: 'Las traducciones offline de “{name}” se eliminarán de este dispositivo.',
+    acc_setup: 'Configurar', acc_signin: 'Iniciar sesión', acc_signup: 'Crear cuenta', acc_wait: 'Espera…',
+    acc_syncing: 'Sincronizando…', acc_offline: 'Sin conexión', acc_connected: 'Conectado',
+    acc_offline_msg: 'Sin conexión — cambios guardados localmente', acc_synced_now: 'Sincronizado ahora',
+    acc_last_sync: 'Última sincronización', acc_local_books: 'Libros en este dispositivo',
+    acc_cloud_books: 'Libros en la nube', acc_synced_fonts: 'Fuentes sincronizadas',
+    acc_fonts_of: '{s} de {t}', acc_sync_now: 'Sincronizar ahora',
+    acc_dl_all: 'Descargar todos los libros offline', acc_dl_busy: 'Descargando libros…',
+    acc_all_offline: 'Todos los libros ya están offline',
+    acc_dl_one: '1 libro descargado offline', acc_dl_other: '{n} libros descargados offline',
+    acc_cfg_server: 'Configurar servidor', acc_signout: 'Cerrar sesión',
+    acc_email: 'Correo electrónico', acc_pass: 'Contraseña', acc_pass_ph: 'Mínimo 6 caracteres',
+    acc_forgot: 'Olvidé mi contraseña', acc_save_cfg: 'Guardar configuración', acc_back: 'Volver',
+    acc_clear_cfg: 'Borrar servidor guardado', acc_proj_url: 'URL del proyecto',
+    acc_note_sync: 'Tus libros, portadas, progreso, marcadores, destacados, colecciones y palabras guardadas se sincronizan automáticamente entre tus dispositivos.',
+    close: 'Cerrar', back: 'Volver',
+  },
+  'es-ES': {
+    add_book: 'Añadir libro', empty_epub: 'Toca + para añadir un EPUB.',
+    add_to: 'Añadir a…', add_to_col: 'Añadir a colección', add_to_col_title: 'Añadir a colección',
+    add_btn: 'Añadir', added_to: 'Añadido a “{name}”', added_want: 'Añadido a Quiero leer',
+    bm_added: 'Añadido',
+  },
+  'de': {
+    app_title: 'Mediathek', tab_home: 'Start', tab_lib: 'Mediathek', tab_search: 'Suchen',
+    add_book: 'Buch hinzufügen', empty_epub: 'Tippe auf +, um ein EPUB hinzuzufügen.',
+    empty_want: 'Keine Bücher in „Möchte ich lesen“.', empty_done: 'Noch keine fertigen Bücher.',
+    empty_col: 'Keine Bücher in dieser Sammlung.', empty_search: 'Keine Bücher gefunden.',
+    continue: 'Weiterlesen', col_want: 'Möchte ich lesen', col_done: 'Fertig', col_books: 'Bücher',
+    collections: 'Sammlungen', want_sub: 'Bücher, die du als Nächstes lesen möchtest.',
+    want_empty: 'Tippe bei einem Buch auf ••• und wähle „Möchte ich lesen“.',
+    book_word: 'Buch', book_untitled: 'Ohne Titel', no_author: 'Unbekannt',
+    done_badge: 'Fertig', done_pill: 'FERTIG', read_btn: 'LESEN',
+    select_all: 'Alle auswählen', deselect_all: 'Auswahl aufheben',
+    sel_prompt: 'Bücher zum Auswählen antippen', sel_one: '1 ausgewählt', sel_other: '{n} ausgewählt',
+    add_to: 'Hinzufügen…', share: 'Teilen', remove_want: 'Aus „Möchte ich lesen“',
+    add_to_col: 'Zu Sammlung…', add_to_col_title: 'Zu Sammlung hinzufügen',
+    add_to_col_msg: 'Wähle eine Sammlung oder gib einen neuen Namen ein.', add_to_col_ph: 'z. B. Favoriten',
+    add_btn: 'Hinzufügen', added_to: 'Zu „{name}“ hinzugefügt',
+    added_want: 'Zu „Möchte ich lesen“ hinzugefügt', removed_want: 'Aus „Möchte ich lesen“ entfernt',
+    mark_done: 'Als fertig markieren', mark_undone: 'Als ungelesen markieren',
+    marked_done: 'Als fertig markiert', marked_undone: 'Als ungelesen markiert',
+    rename_dots: 'Umbenennen…', rename_book: 'Buch umbenennen', new_name: 'Neuer Titel',
+    title_updated: 'Titel aktualisiert', change_cover: 'Cover ändern…', download: 'Laden',
+    book_downloaded: 'Buch geladen', remove_dots: 'Entfernen…', remove: 'Entfernen',
+    remove_book_title: 'Buch entfernen?', remove_book_msg: '„{name}“ wird dauerhaft von diesem Gerät entfernt.',
+    book_removed: 'Buch entfernt', cloud_avail: 'In der Cloud verfügbar',
+    edit: 'Bearbeiten', new_col: 'Neue Sammlung', new_col_dots: 'Neue Sammlung…', new_col_ph: 'z. B. Sci-Fi',
+    create: 'Erstellen', col_created: 'Sammlung „{name}“ erstellt', hidden_cols: 'AUSGEBLENDET', show: 'Einblenden',
+    rename: 'Umbenennen', rename_col: 'Sammlung umbenennen', col_name_ph: 'Name der Sammlung',
+    delete: 'Löschen', hide: 'Ausblenden', removed: 'Entfernt',
+    select: 'Auswählen', done_select: 'Fertig', grid: 'Raster', list: 'Liste',
+    sort_by: 'Sortieren nach…', sort_recent: 'Zuletzt', sort_title: 'Titel', sort_author: 'Autor', sort_manual: 'Manuell',
+    account_sync: 'Account & Sync', saved_words: 'Gespeicherte Wörter', export_app: 'App exportieren',
+    html_single: 'Einzel-HTML', html_sw: 'HTML + SW',
+    themes_settings: 'Themen & Optionen', customize: 'Anpassen', customize_theme: 'Thema anpassen',
+    theme_Original: 'Original', theme_Silencioso: 'Ruhig', theme_Papel: 'Papier',
+    theme_Negrito: 'Fett', theme_Relaxante: 'Entspannt', theme_Foco: 'Fokus',
+    turn_slide: 'Schieben', turn_curl: 'Blättern', turn_fade: 'Schnelles\nÜberblenden', turn_scroll: 'Scrollen',
+    appear_light: 'Hell', appear_dark: 'Dunkel', appear_system: 'Wie Gerät', appear_ambient: 'Wie\nUmgebung',
+    toc: 'Inhalt', search_book: 'Im Buch suchen', translations: 'Übersetzen',
+    page_word: 'Seite', page_of: '{p} von {tot}', page_n: 'Seite {p}', page_abbr: 'S. {p}',
+    rem_one: 'Noch 1 Seite im Kapitel', rem_other: 'Noch {n} Seiten im Kapitel',
+    rem_last: 'Letzte Seite im Kapitel',
+    chapters: 'Kapitel', bookmarks: 'Lesezeichen', highlights: 'Markierungen', cover: 'Cover',
+    bm_empty: 'Noch keine Lesezeichen. Tippe oben auf das Lesezeichen-Symbol.',
+    hl_empty: 'Noch keine Markierungen in diesem Buch.',
+    by_page: 'Nach Seite', most_recent: 'Neueste',
+    ebook: 'Digitales Buch', print_ed: 'Druckausgabe', print_unavail: 'In diesem EPUB nicht verfügbar',
+    bm_label: 'Lesezeichen:', bm_added: 'Hinzugefügt', bm_removed: 'Entfernt',
+    sec_text: 'Text', font: 'Schriftart', font_original: 'Original', bold_text: 'Fetter Text',
+    sec_access: 'Bedienungshilfen & Layout',
+    lbl_lh: 'ZEILENABSTAND', lbl_cs: 'ZEICHENABSTAND', lbl_ws: 'WORTABSTAND', lbl_mg: 'RÄNDER',
+    columns: 'Spalten', cols_auto: 'Automatisch', justify_text: 'Blocksatz',
+    hide_page_num: 'Seitenzahlen ausblenden', reset_theme: 'Thema zurücksetzen',
+    my_fonts: 'MEINE SCHRIFTEN', import_font: 'Schrift importieren…',
+    remove_font_title: 'Schrift entfernen?', remove_font_msg: '„{name}“ wird von diesem Gerät und deinem Account entfernt.',
+    font_removed: 'Schrift entfernt', font_too_big: 'Datei zu groß (max. 10 MB)',
+    font_name_title: 'Schriftname', font_name_ph: 'z. B. Newsreader', import_btn: 'Importieren',
+    font_invalid: 'Ungültige Schriftdatei', font_imported: 'Schrift importiert',
+    preview_fallback: 'Lesen fließt natürlich, wenn Schriftart, Zeilenabstand und Ränder dem ruhigen Rhythmus deiner Augen folgen.',
+    search_ph: 'Suchen', search_in_book_ph: 'In diesem Buch', recent_searches: 'Letzte Suchen', clear: 'Löschen',
+    recent_empty: 'Keine letzten Suchen. Gib ein Wort oder eine Phrase ein.',
+    searching: 'Suchen…', no_results: 'Keine Treffer für „{q}“.',
+    trad_sec_display: 'ANZEIGE', trad_sec_typo: 'TYPOGRAFIE', trad_sec_prec: 'GENAUIGKEIT',
+    trad_sec_voice: 'SPRECHTEMPO', trad_sec_general: 'ALLGEMEIN',
+    trad_hl: 'Markieren', trad_ul: 'Unterstr.', trad_rep: 'Ersetzen', trad_pop: 'Blase',
+    trad_italic: 'Kursiv', trad_normal: 'Normal', trad_noctx: 'Ohne Kontext', trad_ctx: 'Mit Kontext',
+    trad_slow: 'Langsam', trad_test_voice: 'Stimme testen', trad_tap: 'Tippen zum Übersetzen',
+    trad_target_lang: 'Zielsprache', trad_gem_key: 'Gemini-Schlüssel',
+    trad_key_ok: 'Konfiguriert ✓', trad_key_none: 'Nicht konfiguriert',
+    trad_ctx_title: 'Übersetzungsgenauigkeit',
+    trad_ctx_msg: 'Mit Kontext sendet den ganzen Satz an Gemini für genaue Bedeutung und Zeitform. Ohne Kontext übersetzt nur das Wort (schneller).',
+    trad_prev_before: 'Scott ', trad_prev_orig: 'strode', trad_prev_tr: 'schritt zielstrebig', trad_prev_after: ' over to Kip.',
+    prefs_saved: 'Einstellungen gesichert',
+    gem_msg: 'Füge deinen Google AI Studio-Schlüssel ein, um Übersetzungen zu aktivieren.',
+    paste: 'Einsetzen', cancel: 'Abbrechen', save: 'Sichern', ok: 'OK', delete_key: 'Schlüssel löschen',
+    translate_btn: 'Übersetzen', copied: 'Text kopiert', copy_err: 'Kopieren fehlgeschlagen',
+    voice_sys: 'Stimme: Systemstandard', voice_sys_lang: 'Stimme ({lang}): Systemstandard',
+    voice_named: 'Stimme ({lang}): {name} · {tier}', voice_tier_std: 'Standard', voice_tier_enh: 'Erweitert',
+    voice_speaking: 'Spricht…', voice_unavail: 'Sprachausgabe nicht verfügbar',
+    wbar_listen: '🔊 Anhören', wbar_save: '☆ Sichern', wbar_saved: '★ Gesichert', wbar_slow: 'Langsam',
+    words_title: 'Gespeicherte Wörter ({n})', words_empty: 'Übersetze ein Wort im Buch und tippe auf Sichern.',
+    offline_pause: 'Offline-Übersetzung pausieren', offline_resume: 'Offline-Übersetzung fortsetzen',
+    offline_ready: 'Offline-Übersetzungen bereit ✓', offline_ready_sub: 'Zum Löschen tippen',
+    offline_start: 'Offline übersetzen', offline_start_sub: 'Übersetzungen mit Kontext laden',
+    offline_prep: 'Kapitel vorbereiten…', offline_paused_sub: 'Pausiert bei {d}/{t} Kap.',
+    offline_resume_sub: 'Download fortsetzen',
+    offline_del_title: 'Offline-Übersetzungen löschen?', offline_del_msg: 'Offline-Übersetzungen für „{name}“ werden gelöscht.',
+    acc_setup: 'Einrichten', acc_signin: 'Anmelden', acc_signup: 'Account erstellen', acc_wait: 'Bitte warten…',
+    acc_syncing: 'Synchronisieren…', acc_offline: 'Offline', acc_connected: 'Verbunden',
+    acc_offline_msg: 'Offline — Änderungen lokal gesichert', acc_synced_now: 'Gerade synchronisiert',
+    acc_last_sync: 'Zuletzt synchronisiert', acc_local_books: 'Bücher auf diesem Gerät',
+    acc_cloud_books: 'Bücher in der Cloud', acc_synced_fonts: 'Synchronisierte Schriften',
+    acc_fonts_of: '{s} von {t}', acc_sync_now: 'Jetzt synchronisieren',
+    acc_dl_all: 'Alle Bücher offline laden', acc_dl_busy: 'Bücher werden geladen…',
+    acc_all_offline: 'Alle Bücher sind bereits offline',
+    acc_dl_one: '1 Buch offline geladen', acc_dl_other: '{n} Bücher offline geladen',
+    acc_cfg_server: 'Server konfigurieren', acc_signout: 'Abmelden',
+    acc_email: 'E-Mail', acc_pass: 'Passwort', acc_pass_ph: 'Mind. 6 Zeichen',
+    acc_forgot: 'Passwort vergessen', acc_save_cfg: 'Konfiguration sichern', acc_back: 'Zurück',
+    acc_clear_cfg: 'Server zurücksetzen', acc_proj_url: 'Projekt-URL',
+    acc_note_sync: 'Deine Bücher, Cover, Fortschritte, Lesezeichen, Markierungen, Sammlungen und Wörter werden automatisch synchronisiert.',
+    close: 'Schließen', back: 'Zurück',
+  },
+  'fr': {
+    app_title: 'Bibliothèque', tab_home: 'Accueil', tab_lib: 'Bibliothèque', tab_search: 'Rechercher',
+    add_book: 'Ajouter un livre', empty_epub: 'Touchez + pour ajouter un EPUB.',
+    empty_want: 'Aucun livre dans À lire.', empty_done: 'Aucun livre terminé.',
+    empty_col: 'Aucun livre dans cette collection.', empty_search: 'Aucun livre trouvé.',
+    continue: 'Continuer', col_want: 'À lire', col_done: 'Terminés', col_books: 'Livres',
+    collections: 'Collections', want_sub: 'Prochains livres que vous souhaitez lire.',
+    want_empty: 'Touchez ••• sur un livre et choisissez « À lire ».',
+    book_word: 'Livre', book_untitled: 'Sans titre', no_author: 'Auteur inconnu',
+    done_badge: 'Terminé', done_pill: 'TERMINÉ', read_btn: 'LIRE',
+    select_all: 'Tout sélectionner', deselect_all: 'Tout désélectionner',
+    sel_prompt: 'Touchez les livres à sélectionner', sel_one: '1 sélectionné', sel_other: '{n} sélectionnés',
+    add_to: 'Ajouter à…', share: 'Partager', remove_want: 'Retirer de À lire',
+    add_to_col: 'Ajouter à une collection', add_to_col_title: 'Ajouter à une collection',
+    add_to_col_msg: 'Choisissez une collection ou saisissez un nouveau nom.', add_to_col_ph: 'Ex. : Favoris',
+    add_btn: 'Ajouter', added_to: 'Ajouté à « {name} »',
+    added_want: 'Ajouté à À lire', removed_want: 'Retiré de À lire',
+    mark_done: 'Marquer comme terminé', mark_undone: 'Marquer comme non terminé',
+    marked_done: 'Marqué comme terminé', marked_undone: 'Marqué comme non terminé',
+    rename_dots: 'Renommer…', rename_book: 'Renommer le livre', new_name: 'Nouveau titre',
+    title_updated: 'Titre mis à jour', change_cover: 'Changer la couverture…', download: 'Télécharger',
+    book_downloaded: 'Livre téléchargé', remove_dots: 'Supprimer…', remove: 'Supprimer',
+    remove_book_title: 'Supprimer le livre ?', remove_book_msg: '« {name} » sera définitivement supprimé de cet appareil.',
+    book_removed: 'Livre supprimé', cloud_avail: 'Disponible dans le cloud',
+    edit: 'Modifier', new_col: 'Nouvelle collection', new_col_dots: 'Nouvelle collection…', new_col_ph: 'Ex. : Sci-Fi',
+    create: 'Créer', col_created: 'Collection « {name} » créée', hidden_cols: 'MASQUÉES', show: 'Afficher',
+    rename: 'Renommer', rename_col: 'Renommer la collection', col_name_ph: 'Nom de la collection',
+    delete: 'Supprimer', hide: 'Masquer', removed: 'Supprimé',
+    select: 'Sélectionner', done_select: 'Terminer', grid: 'Grille', list: 'Liste',
+    sort_by: 'Trier par…', sort_recent: 'Récents', sort_title: 'Titre', sort_author: 'Auteur', sort_manual: 'Manuel',
+    account_sync: 'Compte et synchro', saved_words: 'Mots enregistrés', export_app: 'Exporter l’app',
+    html_single: 'HTML unique', html_sw: 'HTML + SW',
+    themes_settings: 'Thèmes et réglages', customize: 'Personnaliser', customize_theme: 'Personnaliser le thème',
+    theme_Original: 'Original', theme_Silencioso: 'Calme', theme_Papel: 'Papier',
+    theme_Negrito: 'Gras', theme_Relaxante: 'Serein', theme_Foco: 'Concentration',
+    turn_slide: 'Glisser', turn_curl: 'Tourner', turn_fade: 'Fondu\nrapide', turn_scroll: 'Défiler',
+    appear_light: 'Clair', appear_dark: 'Sombre', appear_system: 'Comme\nl’appareil', appear_ambient: 'Selon\nl’ambiance',
+    toc: 'Sommaire', search_book: 'Rechercher', translations: 'Traductions',
+    page_word: 'Page', page_of: '{p} sur {tot}', page_n: 'Page {p}', page_abbr: 'p. {p}',
+    rem_one: '1 page restante dans le chapitre', rem_other: '{n} pages restantes dans le chapitre',
+    rem_last: 'Dernière page du chapitre',
+    chapters: 'Chapitres', bookmarks: 'Signets', highlights: 'Surlignages', cover: 'Couverture',
+    bm_empty: 'Aucun signet. Touchez l’icône de signet en haut de la page pour en ajouter un.',
+    hl_empty: 'Aucun surlignage enregistré dans ce livre.',
+    by_page: 'Par page', most_recent: 'Plus récents',
+    ebook: 'Livre numérique', print_ed: 'Édition imprimée', print_unavail: 'Indisponible dans cet EPUB',
+    bm_label: 'Signet :', bm_added: 'Ajouté', bm_removed: 'Supprimé',
+    sec_text: 'Texte', font: 'Police', font_original: 'Originale', bold_text: 'Texte en gras',
+    sec_access: 'Accessibilité et mise en page',
+    lbl_lh: 'INTERLIGNE', lbl_cs: 'ESPACEMENT DES CARACTÈRES', lbl_ws: 'ESPACEMENT DES MOTS', lbl_mg: 'MARGES',
+    columns: 'Colonnes', cols_auto: 'Automatique', justify_text: 'Justifier le texte',
+    hide_page_num: 'Masquer les numéros de page', reset_theme: 'Réinitialiser le thème',
+    my_fonts: 'MES POLICES', import_font: 'Importer une police…',
+    remove_font_title: 'Supprimer la police ?', remove_font_msg: '« {name} » sera supprimée de cet appareil et de votre compte.',
+    font_removed: 'Police supprimée', font_too_big: 'Police trop volumineuse (max. 10 Mo)',
+    font_name_title: 'Nom de la police', font_name_ph: 'Ex. : Newsreader', import_btn: 'Importer',
+    font_invalid: 'Fichier de police invalide', font_imported: 'Police importée',
+    preview_fallback: 'La lecture devient fluide lorsque la typographie, l’interligne et les marges respectent le rythme naturel des yeux.',
+    search_ph: 'Rechercher', search_in_book_ph: 'Dans ce livre', recent_searches: 'Recherches récentes', clear: 'Effacer',
+    recent_empty: 'Aucune recherche récente. Saisissez un mot ou une phrase.',
+    searching: 'Recherche…', no_results: 'Aucun résultat pour « {q} ».',
+    trad_sec_display: 'AFFICHAGE', trad_sec_typo: 'TYPOGRAPHIE', trad_sec_prec: 'PRÉCISION',
+    trad_sec_voice: 'VITESSE DE LA VOIX', trad_sec_general: 'GÉNÉRAL',
+    trad_hl: 'Surligner', trad_ul: 'Souligner', trad_rep: 'Remplacer', trad_pop: 'Bulle',
+    trad_italic: 'Italique', trad_normal: 'Normal', trad_noctx: 'Sans contexte', trad_ctx: 'Avec contexte',
+    trad_slow: 'Lente', trad_test_voice: 'Tester la voix', trad_tap: 'Traduire au toucher',
+    trad_target_lang: 'Langue cible', trad_gem_key: 'Clé Gemini',
+    trad_key_ok: 'Configurée ✓', trad_key_none: 'Non configurée',
+    trad_ctx_title: 'Précision de la traduction',
+    trad_ctx_msg: 'Avec contexte envoie la phrase entière à Gemini pour un sens précis. Sans contexte traduit le mot seul (plus rapide).',
+    trad_prev_before: 'Scott ', trad_prev_orig: 'strode', trad_prev_tr: 'marcha à grands pas', trad_prev_after: ' over to Kip.',
+    prefs_saved: 'Préférences enregistrées',
+    gem_msg: 'Collez votre clé Google AI Studio pour activer la traduction.',
+    paste: 'Coller', cancel: 'Annuler', save: 'Enregistrer', ok: 'OK', delete_key: 'Supprimer la clé',
+    translate_btn: 'Traduire', copied: 'Texte copié', copy_err: 'Impossible de copier',
+    voice_sys: 'Voix : par défaut du système', voice_sys_lang: 'Voix ({lang}) : par défaut',
+    voice_named: 'Voix ({lang}) : {name} · {tier}', voice_tier_std: 'Standard', voice_tier_enh: 'Améliorée',
+    voice_speaking: 'Lecture…', voice_unavail: 'Voix indisponible sur cet appareil',
+    wbar_listen: '🔊 Écouter', wbar_save: '☆ Enregistrer', wbar_saved: '★ Enregistré', wbar_slow: 'Lent',
+    words_title: 'Mots enregistrés ({n})', words_empty: 'Traduisez un mot dans le livre et touchez Enregistrer.',
+    offline_pause: 'Mettre en pause hors ligne', offline_resume: 'Reprendre hors ligne',
+    offline_ready: 'Traductions hors ligne prêtes ✓', offline_ready_sub: 'Touchez pour supprimer',
+    offline_start: 'Traduire hors ligne', offline_start_sub: 'Télécharger avec contexte',
+    offline_prep: 'Préparation des chapitres…', offline_paused_sub: 'En pause à {d}/{t} chap.',
+    offline_resume_sub: 'Reprendre le téléchargement',
+    offline_del_title: 'Supprimer les traductions hors ligne ?', offline_del_msg: 'Les traductions hors ligne de « {name} » seront supprimées.',
+    acc_setup: 'Configurer', acc_signin: 'Se connecter', acc_signup: 'Créer un compte', acc_wait: 'Patientez…',
+    acc_syncing: 'Synchronisation…', acc_offline: 'Hors ligne', acc_connected: 'Connecté',
+    acc_offline_msg: 'Hors ligne — enregistré localement', acc_synced_now: 'Synchronisé à l’instant',
+    acc_last_sync: 'Dernière synchro', acc_local_books: 'Livres sur cet appareil',
+    acc_cloud_books: 'Livres dans le cloud', acc_synced_fonts: 'Polices synchronisées',
+    acc_fonts_of: '{s} sur {t}', acc_sync_now: 'Synchroniser maintenant',
+    acc_dl_all: 'Tout télécharger hors ligne', acc_dl_busy: 'Téléchargement…',
+    acc_all_offline: 'Tous les livres sont déjà hors ligne',
+    acc_dl_one: '1 livre téléchargé hors ligne', acc_dl_other: '{n} livres téléchargés hors ligne',
+    acc_cfg_server: 'Configurer le serveur', acc_signout: 'Se déconnecter',
+    acc_email: 'E-mail', acc_pass: 'Mot de passe', acc_pass_ph: '6 caractères minimum',
+    acc_forgot: 'Mot de passe oublié', acc_save_cfg: 'Enregistrer', acc_back: 'Retour',
+    acc_clear_cfg: 'Effacer le serveur', acc_proj_url: 'URL du projet',
+    acc_note_sync: 'Vos livres, couvertures, progression, signets, surlignages, collections et mots sont synchronisés automatiquement.',
+    close: 'Fermer', back: 'Retour',
+  },
+  'it': {
+    app_title: 'Libreria', tab_home: 'Home', tab_lib: 'Libreria', tab_search: 'Cerca',
+    add_book: 'Aggiungi libro', empty_epub: 'Tocca + per aggiungere un EPUB.',
+    empty_want: 'Nessun libro in Da leggere.', empty_done: 'Nessun libro terminato.',
+    empty_col: 'Nessun libro in questa raccolta.', empty_search: 'Nessun libro trovato.',
+    continue: 'Continua', col_want: 'Da leggere', col_done: 'Terminati', col_books: 'Libri',
+    collections: 'Raccolte', want_sub: 'Prossimi libri che vorresti leggere.',
+    want_empty: 'Tocca ••• su un libro e scegli “Da leggere”.',
+    book_word: 'Libro', book_untitled: 'Senza titolo', no_author: 'Autore sconosciuto',
+    done_badge: 'Terminato', done_pill: 'TERMINATO', read_btn: 'LEGGI',
+    select_all: 'Seleziona tutto', deselect_all: 'Deseleziona tutto',
+    sel_prompt: 'Tocca i libri per selezionare', sel_one: '1 selezionato', sel_other: '{n} selezionati',
+    add_to: 'Aggiungi a…', share: 'Condividi', remove_want: 'Rimuovi da Da leggere',
+    add_to_col: 'Aggiungi a raccolta', add_to_col_title: 'Aggiungi a raccolta',
+    add_to_col_msg: 'Scegli una raccolta esistente o digita un nuovo nome.', add_to_col_ph: 'Es.: Preferiti',
+    add_btn: 'Aggiungi', added_to: 'Aggiunto a “{name}”',
+    added_want: 'Aggiunto a Da leggere', removed_want: 'Rimosso da Da leggere',
+    mark_done: 'Segna come terminato', mark_undone: 'Segna come non terminato',
+    marked_done: 'Segnato come terminato', marked_undone: 'Segnato come non terminato',
+    rename_dots: 'Rinomina…', rename_book: 'Rinomina libro', new_name: 'Nuovo titolo',
+    title_updated: 'Titolo aggiornato', change_cover: 'Cambia copertina…', download: 'Scarica',
+    book_downloaded: 'Libro scaricato', remove_dots: 'Rimuovi…', remove: 'Rimuovi',
+    remove_book_title: 'Rimuovere libro?', remove_book_msg: '“{name}” verrà rimosso definitivamente da questo dispositivo.',
+    book_removed: 'Libro rimosso', cloud_avail: 'Disponibile nel cloud',
+    edit: 'Modifica', new_col: 'Nuova raccolta', new_col_dots: 'Nuova raccolta…', new_col_ph: 'Es.: Fantascienza',
+    create: 'Crea', col_created: 'Raccolta “{name}” creata', hidden_cols: 'NASCOSTE', show: 'Mostra',
+    rename: 'Rinomina', rename_col: 'Rinomina raccolta', col_name_ph: 'Nome raccolta',
+    delete: 'Elimina', hide: 'Nascondi', removed: 'Rimosso',
+    select: 'Seleziona', done_select: 'Fine', grid: 'Griglia', list: 'Elenco',
+    sort_by: 'Ordina per…', sort_recent: 'Recenti', sort_title: 'Titolo', sort_author: 'Autore', sort_manual: 'Manuale',
+    account_sync: 'Account e sincronizzazione', saved_words: 'Parole salvate', export_app: 'Esporta app',
+    html_single: 'HTML singolo', html_sw: 'HTML + SW',
+    themes_settings: 'Temi e impostazioni', customize: 'Personalizza', customize_theme: 'Personalizza tema',
+    theme_Original: 'Originale', theme_Silencioso: 'Quiete', theme_Papel: 'Carta',
+    theme_Negrito: 'Grassetto', theme_Relaxante: 'Calma', theme_Foco: 'Focus',
+    turn_slide: 'Scorri', turn_curl: 'Sfoglia', turn_fade: 'Dissolvenza\nrapida', turn_scroll: 'Scorrimento',
+    appear_light: 'Chiaro', appear_dark: 'Scuro', appear_system: 'Come\ndispositivo', appear_ambient: 'Come\nambiente',
+    toc: 'Indice', search_book: 'Cerca nel libro', translations: 'Traduzioni',
+    page_word: 'Pagina', page_of: '{p} di {tot}', page_n: 'Pagina {p}', page_abbr: 'Pag. {p}',
+    rem_one: '1 pagina rimanente nel capitolo', rem_other: '{n} pagine rimanenti nel capitolo',
+    rem_last: 'Ultima pagina del capitolo',
+    chapters: 'Capitoli', bookmarks: 'Segnalibri', highlights: 'Evidenziazioni', cover: 'Copertina',
+    bm_empty: 'Nessun segnalibro. Tocca l’icona in alto per salvarne uno.',
+    hl_empty: 'Nessuna evidenziazione salvata in questo libro.',
+    by_page: 'Per pagina', most_recent: 'Più recenti',
+    ebook: 'Libro digitale', print_ed: 'Edizione cartacea', print_unavail: 'Non disponibile in questo EPUB',
+    bm_label: 'Segnalibro:', bm_added: 'Aggiunto', bm_removed: 'Rimosso',
+    sec_text: 'Testo', font: 'Font', font_original: 'Originale', bold_text: 'Testo in grassetto',
+    sec_access: 'Accessibilità e layout',
+    lbl_lh: 'INTERLINEA', lbl_cs: 'SPAZIATURA CARATTERI', lbl_ws: 'SPAZIO TRA PAROLE', lbl_mg: 'MARGINI',
+    columns: 'Colonne', cols_auto: 'Automatico', justify_text: 'Giustifica testo',
+    hide_page_num: 'Nascondi numeri di pagina', reset_theme: 'Ripristina tema',
+    my_fonts: 'I MIEI FONT', import_font: 'Importa font…',
+    remove_font_title: 'Rimuovere font?', remove_font_msg: '“{name}” verrà rimosso da questo dispositivo e dal tuo account.',
+    font_removed: 'Font rimosso', font_too_big: 'File troppo grande (max 10 MB)',
+    font_name_title: 'Nome del font', font_name_ph: 'Es.: Newsreader', import_btn: 'Importa',
+    font_invalid: 'File font non valido', font_imported: 'Font importato',
+    preview_fallback: 'La lettura scorre più naturale quando font, interlinea e margini seguono il ritmo degli occhi su ogni pagina.',
+    search_ph: 'Cerca', search_in_book_ph: 'In questo libro', recent_searches: 'Ricerche recenti', clear: 'Cancella',
+    recent_empty: 'Nessuna ricerca recente. Inserisci una parola o frase.',
+    searching: 'Ricerca…', no_results: 'Nessun risultato per “{q}”.',
+    trad_sec_display: 'VISUALIZZAZIONE', trad_sec_typo: 'TIPOGRAFIA', trad_sec_prec: 'PRECISIONE',
+    trad_sec_voice: 'VELOCITÀ VOCE', trad_sec_general: 'GENERALI',
+    trad_hl: 'Evidenzia', trad_ul: 'Sottolinea', trad_rep: 'Sostituisci', trad_pop: 'Fumetto',
+    trad_italic: 'Corsivo', trad_normal: 'Normale', trad_noctx: 'Senza contesto', trad_ctx: 'Con contesto',
+    trad_slow: 'Lenta', trad_test_voice: 'Prova voce', trad_tap: 'Traduci al tocco',
+    trad_target_lang: 'Lingua di destinazione', trad_gem_key: 'Chiave Gemini',
+    trad_key_ok: 'Configurata ✓', trad_key_none: 'Non configurata',
+    trad_ctx_title: 'Precisione della traduzione',
+    trad_ctx_msg: 'Con contesto invia l’intera frase a Gemini per il senso esatto. Senza contesto traduce la singola parola (più veloce).',
+    trad_prev_before: 'Scott ', trad_prev_orig: 'strode', trad_prev_tr: 'camminò a grandi passi', trad_prev_after: ' over to Kip.',
+    prefs_saved: 'Preferenze salvate',
+    gem_msg: 'Incolla la tua chiave di Google AI Studio per attivare la traduzione.',
+    paste: 'Incolla', cancel: 'Annulla', save: 'Salva', ok: 'OK', delete_key: 'Elimina chiave',
+    translate_btn: 'Traduci', copied: 'Testo copiato', copy_err: 'Impossibile copiare',
+    voice_sys: 'Voce: predefinita di sistema', voice_sys_lang: 'Voce ({lang}): predefinita',
+    voice_named: 'Voce ({lang}): {name} · {tier}', voice_tier_std: 'Standard', voice_tier_enh: 'Migliorata',
+    voice_speaking: 'In riproduzione…', voice_unavail: 'Voce non disponibile su questo dispositivo',
+    wbar_listen: '🔊 Ascolta', wbar_save: '☆ Salva', wbar_saved: '★ Salvata', wbar_slow: 'Lento',
+    words_title: 'Parole salvate ({n})', words_empty: 'Traduci una parola nel libro e tocca Salva.',
+    offline_pause: 'Metti in pausa offline', offline_resume: 'Riprendi offline',
+    offline_ready: 'Traduzioni offline pronte ✓', offline_ready_sub: 'Tocca per eliminare',
+    offline_start: 'Traduci offline', offline_start_sub: 'Scarica traduzioni con contesto',
+    offline_prep: 'Preparazione capitoli…', offline_paused_sub: 'In pausa a {d}/{t} cap.',
+    offline_resume_sub: 'Riprendi download',
+    offline_del_title: 'Eliminare traduzioni offline?', offline_del_msg: 'Le traduzioni offline di “{name}” verranno eliminate.',
+    acc_setup: 'Configura', acc_signin: 'Accedi', acc_signup: 'Crea account', acc_wait: 'Attendi…',
+    acc_syncing: 'Sincronizzazione…', acc_offline: 'Offline', acc_connected: 'Connesso',
+    acc_offline_msg: 'Offline — modifiche salvate localmente', acc_synced_now: 'Sincronizzato ora',
+    acc_last_sync: 'Ultima sincronizzazione', acc_local_books: 'Libri su questo dispositivo',
+    acc_cloud_books: 'Libri nel cloud', acc_synced_fonts: 'Font sincronizzati',
+    acc_fonts_of: '{s} di {t}', acc_sync_now: 'Sincronizza ora',
+    acc_dl_all: 'Scarica tutti i libri offline', acc_dl_busy: 'Download in corso…',
+    acc_all_offline: 'Tutti i libri sono già offline',
+    acc_dl_one: '1 libro scaricato offline', acc_dl_other: '{n} libri scaricati offline',
+    acc_cfg_server: 'Configura server', acc_signout: 'Esci',
+    acc_email: 'E-mail', acc_pass: 'Password', acc_pass_ph: 'Minimo 6 caratteri',
+    acc_forgot: 'Password dimenticata', acc_save_cfg: 'Salva configurazione', acc_back: 'Indietro',
+    acc_clear_cfg: 'Cancella server salvato', acc_proj_url: 'URL progetto',
+    acc_note_sync: 'Libri, copertine, progressi, segnalibri, evidenziazioni, raccolte e parole salvate si sincronizzano automaticamente.',
+    close: 'Chiudi', back: 'Indietro',
+  },
+  'ja': {
+    app_title: 'ライブラリ', tab_home: 'ホーム', tab_lib: 'ライブラリ', tab_search: '検索',
+    add_book: 'ブックを追加', empty_epub: '+ をタップしてEPUBを追加します。',
+    empty_want: '「読みたい」にブックはありません。', empty_done: '読了したブックはありません。',
+    empty_col: 'このコレクションにブックはありません。', empty_search: 'ブックが見つかりません。',
+    continue: '続ける', col_want: '読みたい', col_done: '読了', col_books: 'ブック',
+    collections: 'コレクション', want_sub: '次に読みたいブック。',
+    want_empty: 'ブックの ••• をタップして「読みたい」を選択します。',
+    book_word: 'ブック', book_untitled: '名称未設定', no_author: '著者不明',
+    done_badge: '読了', done_pill: '読了', read_btn: '読む',
+    select_all: 'すべて選択', deselect_all: '選択解除',
+    sel_prompt: 'ブックをタップして選択', sel_one: '1件を選択', sel_other: '{n}件を選択',
+    add_to: '追加…', share: '共有', remove_want: '「読みたい」から削除',
+    add_to_col: 'コレクションに追加', add_to_col_title: 'コレクションに追加',
+    add_to_col_msg: '既存のコレクションを選ぶか、新しい名前を入力してください。', add_to_col_ph: '例：お気に入り',
+    add_btn: '追加', added_to: '「{name}」に追加しました',
+    added_want: '「読みたい」に追加しました', removed_want: '「読みたい」から削除しました',
+    mark_done: '読了にする', mark_undone: '未読にする',
+    marked_done: '読了にしました', marked_undone: '未読にしました',
+    rename_dots: '名称変更…', rename_book: 'タイトルを変更', new_name: '新しいタイトル',
+    title_updated: 'タイトルを更新しました', change_cover: '表紙を変更…', download: 'ダウンロード',
+    book_downloaded: 'ダウンロードしました', remove_dots: '削除…', remove: '削除',
+    remove_book_title: 'ブックを削除しますか？', remove_book_msg: '「{name}」はこのデバイスから完全に削除されます。',
+    book_removed: 'ブックを削除しました', cloud_avail: 'クラウドに保存済み',
+    edit: '編集', new_col: '新規コレクション', new_col_dots: '新規コレクション…', new_col_ph: '例：SF',
+    create: '作成', col_created: '「{name}」を作成しました', hidden_cols: '非表示', show: '表示',
+    rename: '名称変更', rename_col: 'コレクション名を変更', col_name_ph: 'コレクション名',
+    delete: '削除', hide: '非表示', removed: '削除済み',
+    select: '選択', done_select: '完了', grid: 'グリッド', list: 'リスト',
+    sort_by: '並び替え…', sort_recent: '最近', sort_title: 'タイトル', sort_author: '著者', sort_manual: '手動',
+    account_sync: 'アカウントと同期', saved_words: '保存した単語', export_app: 'アプリを書き出す',
+    html_single: '単一HTML', html_sw: 'HTML + SW',
+    themes_settings: 'テーマと設定', customize: 'カスタマイズ', customize_theme: 'テーマをカスタマイズ',
+    theme_Original: 'オリジナル', theme_Silencioso: '静か', theme_Papel: '紙',
+    theme_Negrito: 'ボールド', theme_Relaxante: '穏やか', theme_Foco: '集中',
+    turn_slide: 'スライド', turn_curl: 'カール', turn_fade: '高速\nフェード', turn_scroll: 'スクロール',
+    appear_light: 'ライト', appear_dark: 'ダーク', appear_system: 'デバイスに\n合わせる', appear_ambient: '周囲に\n合わせる',
+    toc: '目次', search_book: 'ブック内を検索', translations: '翻訳',
+    page_word: 'ページ', page_of: '{p} / {tot}', page_n: '{p}ページ', page_abbr: 'p.{p}',
+    rem_one: 'この章の残り1ページ', rem_other: 'この章の残り{n}ページ',
+    rem_last: '章の最後のページ',
+    chapters: '章', bookmarks: 'ブックマーク', highlights: 'ハイライト', cover: '表紙',
+    bm_empty: 'ブックマークはありません。ページ上部のアイコンをタップして保存できます。',
+    hl_empty: 'このブックにハイライトはありません。',
+    by_page: 'ページ順', most_recent: '新しい順',
+    ebook: '電子書籍', print_ed: '印刷版', print_unavail: 'このEPUBでは利用できません',
+    bm_label: 'ブックマーク：', bm_added: '追加済み', bm_removed: '削除済み',
+    sec_text: 'テキスト', font: 'フォント', font_original: 'オリジナル', bold_text: '太字テキスト',
+    sec_access: 'アクセシビリティとレイアウト',
+    lbl_lh: '行間', lbl_cs: '文字間隔', lbl_ws: '単語間隔', lbl_mg: '余白',
+    columns: '段組', cols_auto: '自動設定', justify_text: '両端揃え',
+    hide_page_num: 'ページ番号を非表示', reset_theme: 'テーマをリセット',
+    my_fonts: 'マイフォント', import_font: 'フォントを読み込む…',
+    remove_font_title: 'フォントを削除しますか？', remove_font_msg: '「{name}」はこのデバイスとアカウントから削除されます。',
+    font_removed: 'フォントを削除しました', font_too_big: 'ファイルが大きすぎます（最大10 MB）',
+    font_name_title: 'フォント名', font_name_ph: '例：Newsreader', import_btn: '読み込む',
+    font_invalid: '無効なフォントファイル', font_imported: 'フォントを読み込みました',
+    preview_fallback: '書体や行間、余白が目の自然なリズムに合うと、読書はより心地よく滑らかに進みます。',
+    search_ph: '検索', search_in_book_ph: 'このブック内', recent_searches: '最近の検索', clear: '消去',
+    recent_empty: '最近の検索はありません。単語やフレーズを入力してください。',
+    searching: '検索中…', no_results: '「{q}」の結果はありません。',
+    trad_sec_display: '表示', trad_sec_typo: 'タイポグラフィ', trad_sec_prec: '精度',
+    trad_sec_voice: '読み上げ速度', trad_sec_general: '一般',
+    trad_hl: 'ハイライト', trad_ul: '下線', trad_rep: '置換', trad_pop: '吹き出し',
+    trad_italic: '斜体', trad_normal: '標準', trad_noctx: '文脈なし', trad_ctx: '文脈あり',
+    trad_slow: '遅い', trad_test_voice: '音声テスト', trad_tap: 'タップで翻訳',
+    trad_target_lang: '翻訳先の言語', trad_gem_key: 'Geminiキー',
+    trad_key_ok: '設定済み ✓', trad_key_none: '未設定',
+    trad_ctx_title: '翻訳精度',
+    trad_ctx_msg: '「文脈あり」は文全体をGeminiに送り正確な意味と時制を訳します。「文脈なし」は単語のみを高速に訳します。',
+    trad_prev_before: 'Scott ', trad_prev_orig: 'strode', trad_prev_tr: '大股で歩いた', trad_prev_after: ' over to Kip.',
+    prefs_saved: '設定を保存しました',
+    gem_msg: '翻訳を有効にするにはGoogle AI Studioのキーを貼り付けてください。',
+    paste: 'ペースト', cancel: 'キャンセル', save: '保存', ok: 'OK', delete_key: 'キーを削除',
+    translate_btn: '翻訳', copied: 'コピーしました', copy_err: 'コピーできませんでした',
+    voice_sys: '音声：システム標準', voice_sys_lang: '音声（{lang}）：システム標準',
+    voice_named: '音声（{lang}）：{name} · {tier}', voice_tier_std: '標準', voice_tier_enh: '拡張',
+    voice_speaking: '再生中…', voice_unavail: 'このデバイスでは音声を利用できません',
+    wbar_listen: '🔊 聞く', wbar_save: '☆ 保存', wbar_saved: '★ 保存済み', wbar_slow: 'ゆっくり',
+    words_title: '保存した単語（{n}）', words_empty: 'ブック内の単語を翻訳して「保存」をタップしてください。',
+    offline_pause: 'オフライン翻訳を一時停止', offline_resume: 'オフライン翻訳を再開',
+    offline_ready: 'オフライン翻訳の準備完了 ✓', offline_ready_sub: 'タップして削除',
+    offline_start: 'オフライン用に翻訳', offline_start_sub: '文脈付き翻訳をダウンロード',
+    offline_prep: '章を準備中…', offline_paused_sub: '{d}/{t}章で一時停止',
+    offline_resume_sub: 'ダウンロードを再開',
+    offline_del_title: 'オフライン翻訳を削除しますか？', offline_del_msg: '「{name}」のオフライン翻訳を削除します。',
+    acc_setup: '設定', acc_signin: 'サインイン', acc_signup: 'アカウント作成', acc_wait: 'お待ちください…',
+    acc_syncing: '同期中…', acc_offline: 'オフライン', acc_connected: '接続済み',
+    acc_offline_msg: 'オフライン — ローカルに保存済み', acc_synced_now: '今すぐ同期しました',
+    acc_last_sync: '最終同期', acc_local_books: 'このデバイスのブック',
+    acc_cloud_books: 'クラウドのブック', acc_synced_fonts: '同期済みフォント',
+    acc_fonts_of: '{s} / {t}', acc_sync_now: '今すぐ同期',
+    acc_dl_all: 'すべてオフライン用にダウンロード', acc_dl_busy: 'ダウンロード中…',
+    acc_all_offline: 'すべてのブックがオフライン対応済みです',
+    acc_dl_one: '1冊をダウンロードしました', acc_dl_other: '{n}冊をダウンロードしました',
+    acc_cfg_server: 'サーバー設定', acc_signout: 'サインアウト',
+    acc_email: 'メール', acc_pass: 'パスワード', acc_pass_ph: '6文字以上',
+    acc_forgot: 'パスワードをお忘れですか', acc_save_cfg: '設定を保存', acc_back: '戻る',
+    acc_clear_cfg: 'サーバー設定を消去', acc_proj_url: 'プロジェクトURL',
+    acc_note_sync: 'ブック、表紙、進捗、ブックマーク、ハイライト、コレクション、保存した単語がデバイス間で自動同期されます。',
+    close: '閉じる', back: '戻る',
+  },
+  'ko': {
+    app_title: '보관함', tab_home: '홈', tab_lib: '보관함', tab_search: '검색',
+    add_book: '책 추가', empty_epub: '+ 를 탭하여 EPUB을 추가하세요.',
+    empty_want: '읽고 싶은 책이 없습니다.', empty_done: '완독한 책이 없습니다.',
+    empty_col: '이 컬렉션에 책이 없습니다.', empty_search: '책을 찾을 수 없습니다.',
+    continue: '계속 읽기', col_want: '읽고 싶은 책', col_done: '완독', col_books: '도서',
+    collections: '컬렉션', want_sub: '다음에 읽고 싶은 책.',
+    want_empty: '책의 ••• 을 탭하고 “읽고 싶은 책”을 선택하세요.',
+    book_word: '도서', book_untitled: '제목 없음', no_author: '저자 미상',
+    done_badge: '완독', done_pill: '완독', read_btn: '읽기',
+    select_all: '모두 선택', deselect_all: '선택 해제',
+    sel_prompt: '선택할 책을 탭하세요', sel_one: '1개 선택됨', sel_other: '{n}개 선택됨',
+    add_to: '추가…', share: '공유', remove_want: '읽고 싶은 책에서 제거',
+    add_to_col: '컬렉션에 추가', add_to_col_title: '컬렉션에 추가',
+    add_to_col_msg: '기존 컬렉션을 선택하거나 새 이름을 입력하세요.', add_to_col_ph: '예: 즐겨찾기',
+    add_btn: '추가', added_to: '“{name}”에 추가됨',
+    added_want: '읽고 싶은 책에 추가됨', removed_want: '읽고 싶은 책에서 제거됨',
+    mark_done: '완독으로 표시', mark_undone: '미완독으로 표시',
+    marked_done: '완독으로 표시됨', marked_undone: '미완독으로 표시됨',
+    rename_dots: '이름 변경…', rename_book: '책 이름 변경', new_name: '새 제목',
+    title_updated: '제목이 업데이트됨', change_cover: '표지 변경…', download: '다운로드',
+    book_downloaded: '다운로드 완료', remove_dots: '제거…', remove: '제거',
+    remove_book_title: '책을 제거할까요?', remove_book_msg: '“{name}”이(가) 이 기기에서 영구적으로 제거됩니다.',
+    book_removed: '책이 제거됨', cloud_avail: '클라우드에 저장됨',
+    edit: '편집', new_col: '새 컬렉션', new_col_dots: '새 컬렉션…', new_col_ph: '예: SF',
+    create: '생성', col_created: '“{name}” 컬렉션 생성됨', hidden_cols: '가려짐', show: '보기',
+    rename: '이름 변경', rename_col: '컬렉션 이름 변경', col_name_ph: '컬렉션 이름',
+    delete: '삭제', hide: '가리기', removed: '제거됨',
+    select: '선택', done_select: '완료', grid: '격자', list: '목록',
+    sort_by: '정렬 기준…', sort_recent: '최근', sort_title: '제목', sort_author: '저자', sort_manual: '수동',
+    account_sync: '계정 및 동기화', saved_words: '저장된 단어', export_app: '앱 내보내기',
+    html_single: '단일 HTML', html_sw: 'HTML + SW',
+    themes_settings: '테마 및 설정', customize: '사용자화', customize_theme: '테마 사용자화',
+    theme_Original: '오리지널', theme_Silencioso: '차분함', theme_Papel: '종이',
+    theme_Negrito: '볼드', theme_Relaxante: '편안함', theme_Foco: '집중',
+    turn_slide: '슬라이드', turn_curl: '넘기기', turn_fade: '빠른\n페이드', turn_scroll: '스크롤',
+    appear_light: '라이트', appear_dark: '다크', appear_system: '기기 설정\n유지', appear_ambient: '주변 환경에\n맞춤',
+    toc: '목차', search_book: '책에서 검색', translations: '번역',
+    page_word: '페이지', page_of: '{p} / {tot}', page_n: '{p}페이지', page_abbr: 'p.{p}',
+    rem_one: '이 장에 1페이지 남음', rem_other: '이 장에 {n}페이지 남음',
+    rem_last: '장의 마지막 페이지',
+    chapters: '장', bookmarks: '책갈피', highlights: '하이라이트', cover: '표지',
+    bm_empty: '책갈피가 없습니다. 페이지 상단의 책갈피 아이콘을 탭하세요.',
+    hl_empty: '이 책에 저장된 하이라이트가 없습니다.',
+    by_page: '페이지순', most_recent: '최신순',
+    ebook: '전자책', print_ed: '인쇄본', print_unavail: '이 EPUB에서 지원되지 않음',
+    bm_label: '책갈피:', bm_added: '추가됨', bm_removed: '제거됨',
+    sec_text: '텍스트', font: '서체', font_original: '원본', bold_text: '볼드체 텍스트',
+    sec_access: '손쉬운 사용 및 레이아웃',
+    lbl_lh: '줄 간격', lbl_cs: '자간', lbl_ws: '단어 간격', lbl_mg: '여백',
+    columns: '단', cols_auto: '자동 설정', justify_text: '양쪽 정렬',
+    hide_page_num: '페이지 번호 가리기', reset_theme: '테마 재설정',
+    my_fonts: '내 서체', import_font: '서체 가져오기…',
+    remove_font_title: '서체를 제거할까요?', remove_font_msg: '“{name}”이(가) 이 기기와 계정에서 제거됩니다.',
+    font_removed: '서체가 제거됨', font_too_big: '파일이 너무 큽니다 (최대 10 MB)',
+    font_name_title: '서체 이름', font_name_ph: '예: Newsreader', import_btn: '가져오기',
+    font_invalid: '유효하지 않은 서체 파일', font_imported: '서체를 가져옴',
+    preview_fallback: '서체와 줄 간격, 여백이 눈의 자연스러운 리듬과 어우러질 때 독서는 한층 편안해집니다.',
+    search_ph: '검색', search_in_book_ph: '이 책에서', recent_searches: '최근 검색', clear: '지우기',
+    recent_empty: '최근 검색이 없습니다. 단어 또는 구문을 입력하세요.',
+    searching: '검색 중…', no_results: '“{q}”에 대한 결과가 없습니다.',
+    trad_sec_display: '표시', trad_sec_typo: '타이포그래피', trad_sec_prec: '정확도',
+    trad_sec_voice: '음성 속도', trad_sec_general: '일반',
+    trad_hl: '강조', trad_ul: '밑줄', trad_rep: '대체', trad_pop: '말풍선',
+    trad_italic: '기울임꼴', trad_normal: '보통', trad_noctx: '문맥 없음', trad_ctx: '문맥 포함',
+    trad_slow: '느리게', trad_test_voice: '음성 테스트', trad_tap: '탭하여 번역',
+    trad_target_lang: '대상 언어', trad_gem_key: 'Gemini 키',
+    trad_key_ok: '설정됨 ✓', trad_key_none: '설정 안 됨',
+    trad_ctx_title: '번역 정확도',
+    trad_ctx_msg: '문맥 포함은 전체 문장을 Gemini에 보내 정확한 의미와 시제를 번역합니다. 문맥 없음은 단어만 빠르게 번역합니다.',
+    trad_prev_before: 'Scott ', trad_prev_orig: 'strode', trad_prev_tr: '성큼성큼 걸었다', trad_prev_after: ' over to Kip.',
+    prefs_saved: '설정이 저장됨',
+    gem_msg: '번역을 활성화하려면 Google AI Studio 키를 붙여넣으세요.',
+    paste: '붙여넣기', cancel: '취소', save: '저장', ok: '확인', delete_key: '키 삭제',
+    translate_btn: '번역', copied: '텍스트 복사됨', copy_err: '복사할 수 없음',
+    voice_sys: '음성: 시스템 기본값', voice_sys_lang: '음성 ({lang}): 시스템 기본값',
+    voice_named: '음성 ({lang}): {name} · {tier}', voice_tier_std: '기본', voice_tier_enh: '향상됨',
+    voice_speaking: '읽는 중…', voice_unavail: '이 기기에서 음성을 사용할 수 없음',
+    wbar_listen: '🔊 듣기', wbar_save: '☆ 저장', wbar_saved: '★ 저장됨', wbar_slow: '느리게',
+    words_title: '저장된 단어 ({n})', words_empty: '책에서 단어를 번역하고 저장을 탭하세요.',
+    offline_pause: '오프라인 번역 일시정지', offline_resume: '오프라인 번역 재개',
+    offline_ready: '오프라인 번역 준비됨 ✓', offline_ready_sub: '탭하여 기기에서 삭제',
+    offline_start: '오프라인용 번역', offline_start_sub: '문맥 번역 다운로드',
+    offline_prep: '장 준비 중…', offline_paused_sub: '{d}/{t}장에서 일시정지',
+    offline_resume_sub: '다운로드 재개',
+    offline_del_title: '오프라인 번역을 삭제할까요?', offline_del_msg: '“{name}”의 오프라인 번역이 삭제됩니다.',
+    acc_setup: '설정', acc_signin: '로그인', acc_signup: '계정 만들기', acc_wait: '잠시만요…',
+    acc_syncing: '동기화 중…', acc_offline: '오프라인', acc_connected: '연결됨',
+    acc_offline_msg: '오프라인 — 로컬에 저장됨', acc_synced_now: '방금 동기화됨',
+    acc_last_sync: '마지막 동기화', acc_local_books: '이 기기의 책',
+    acc_cloud_books: '클라우드의 책', acc_synced_fonts: '동기화된 서체',
+    acc_fonts_of: '{s} / {t}', acc_sync_now: '지금 동기화',
+    acc_dl_all: '모든 책 오프라인 다운로드', acc_dl_busy: '다운로드 중…',
+    acc_all_offline: '모든 책이 이미 오프라인 상태입니다',
+    acc_dl_one: '1권 오프라인 다운로드됨', acc_dl_other: '{n}권 오프라인 다운로드됨',
+    acc_cfg_server: '서버 설정', acc_signout: '로그아웃',
+    acc_email: '이메일', acc_pass: '비밀번호', acc_pass_ph: '6자 이상',
+    acc_forgot: '비밀번호를 잊으셨나요', acc_save_cfg: '설정 저장', acc_back: '뒤로',
+    acc_clear_cfg: '저장된 서버 지우기', acc_proj_url: '프로젝트 URL',
+    acc_note_sync: '책, 표지, 진행률, 책갈피, 하이라이트, 컬렉션 및 저장된 단어가 기기 간에 자동 동기화됩니다.',
+    close: '닫기', back: '뒤로',
+  },
+  'zh-CN': {
+    app_title: '书库', tab_home: '主页', tab_lib: '书库', tab_search: '搜索',
+    add_book: '添加图书', empty_epub: '轻点 + 添加 EPUB 图书。',
+    empty_want: '“想读”中没有图书。', empty_done: '暂无已读完的图书。',
+    empty_col: '此书单中没有图书。', empty_search: '未找到图书。',
+    continue: '继续阅读', col_want: '想读', col_done: '已读完', col_books: '图书',
+    collections: '书单', want_sub: '你接下来想读的书。',
+    want_empty: '轻点图书上的 ••• 并选择“想读”。',
+    book_word: '图书', book_untitled: '无标题', no_author: '未知作者',
+    done_badge: '已读完', done_pill: '已读完', read_btn: '阅读',
+    select_all: '全选', deselect_all: '取消全选',
+    sel_prompt: '轻点图书以选择', sel_one: '已选 1 项', sel_other: '已选 {n} 项',
+    add_to: '添加到…', share: '共享', remove_want: '从“想读”中移除',
+    add_to_col: '添加到书单', add_to_col_title: '添加到书单',
+    add_to_col_msg: '选择现有书单或输入新名称。', add_to_col_ph: '例如：收藏',
+    add_btn: '添加', added_to: '已添加到“{name}”',
+    added_want: '已添加到“想读”', removed_want: '已从“想读”移除',
+    mark_done: '标记为已读完', mark_undone: '标记为未读完',
+    marked_done: '已标记为读完', marked_undone: '已标记为未读完',
+    rename_dots: '重命名…', rename_book: '重命名图书', new_name: '新标题',
+    title_updated: '标题已更新', change_cover: '更改封面…', download: '下载',
+    book_downloaded: '已下载图书', remove_dots: '移除…', remove: '移除',
+    remove_book_title: '移除图书？', remove_book_msg: '“{name}”将从此设备永久移除。',
+    book_removed: '已移除图书', cloud_avail: '云端可用',
+    edit: '编辑', new_col: '新建书单', new_col_dots: '新建书单…', new_col_ph: '例如：科幻',
+    create: '创建', col_created: '已创建书单“{name}”', hidden_cols: '已隐藏', show: '显示',
+    rename: '重命名', rename_col: '重命名书单', col_name_ph: '书单名称',
+    delete: '删除', hide: '隐藏', removed: '已移除',
+    select: '选择', done_select: '完成', grid: '网格', list: '列表',
+    sort_by: '排序方式…', sort_recent: '最近', sort_title: '标题', sort_author: '作者', sort_manual: '手动',
+    account_sync: '账户与同步', saved_words: '生词本', export_app: '导出应用',
+    html_single: '单个 HTML', html_sw: 'HTML + SW',
+    themes_settings: '主题与设置', customize: '自定义', customize_theme: '自定义主题',
+    theme_Original: '原始', theme_Silencioso: '静谧', theme_Papel: '纸质',
+    theme_Negrito: '粗体', theme_Relaxante: '舒缓', theme_Foco: '专注',
+    turn_slide: '滑动', turn_curl: '仿真翻页', turn_fade: '快速\n淡入淡出', turn_scroll: '滚动',
+    appear_light: '浅色', appear_dark: '深色', appear_system: '跟随设备', appear_ambient: '跟随环境',
+    toc: '目录', search_book: '书内搜索', translations: '翻译',
+    page_word: '页', page_of: '第 {p} / {tot} 页', page_n: '第 {p} 页', page_abbr: '第{p}页',
+    rem_one: '本章还剩 1 页', rem_other: '本章还剩 {n} 页',
+    rem_last: '本章最后一页',
+    chapters: '章节', bookmarks: '书签', highlights: '高亮', cover: '封面',
+    bm_empty: '暂无书签。轻点页面顶部的书签图标即可保存。',
+    hl_empty: '本书暂无高亮记录。',
+    by_page: '按页码', most_recent: '最近添加',
+    ebook: '电子书', print_ed: '印刷版', print_unavail: '此 EPUB 不支持',
+    bm_label: '书签：', bm_added: '已添加', bm_removed: '已移除',
+    sec_text: '文本', font: '字体', font_original: '原始', bold_text: '粗体文本',
+    sec_access: '辅助功能与版面',
+    lbl_lh: '行距', lbl_cs: '字间距', lbl_ws: '词间距', lbl_mg: '页边距',
+    columns: '分栏', cols_auto: '自动设定', justify_text: '两端对齐',
+    hide_page_num: '隐藏页码', reset_theme: '还原主题',
+    my_fonts: '我的字体', import_font: '导入字体…',
+    remove_font_title: '移除字体？', remove_font_msg: '“{name}”将从此设备和账户中移除。',
+    font_removed: '已移除字体', font_too_big: '字体文件过大（最大 10 MB）',
+    font_name_title: '字体名称', font_name_ph: '例如：Newsreader', import_btn: '导入',
+    font_invalid: '无效的字体文件', font_imported: '已导入字体',
+    preview_fallback: '当字体、行距与页边距贴合双眼的自然节奏时，阅读便会更加流畅舒心。',
+    search_ph: '搜索', search_in_book_ph: '在本书中搜索', recent_searches: '最近搜索', clear: '清除',
+    recent_empty: '暂无最近搜索。输入词语或短语以在本书中搜索。',
+    searching: '正在搜索…', no_results: '未找到“{q}”的结果。',
+    trad_sec_display: '显示', trad_sec_typo: '排版', trad_sec_prec: '准确度',
+    trad_sec_voice: '朗读语速', trad_sec_general: '通用',
+    trad_hl: '高亮', trad_ul: '下划线', trad_rep: '替换', trad_pop: '气泡',
+    trad_italic: '斜体', trad_normal: '常规', trad_noctx: '无上下文', trad_ctx: '结合上下文',
+    trad_slow: '慢速', trad_test_voice: '试听语音', trad_tap: '点按翻译',
+    trad_target_lang: '目标语言', trad_gem_key: 'Gemini 密钥',
+    trad_key_ok: '已配置 ✓', trad_key_none: '未配置',
+    trad_ctx_title: '翻译准确度',
+    trad_ctx_msg: '“结合上下文”会将整句发给 Gemini 以准确把握语境和时态；“无上下文”仅翻译单词，速度更快。',
+    trad_prev_before: 'Scott ', trad_prev_orig: 'strode', trad_prev_tr: '大步走过去', trad_prev_after: ' over to Kip.',
+    prefs_saved: '偏好设置已保存',
+    gem_msg: '粘贴你的 Google AI Studio 密钥以启用翻译。',
+    paste: '粘贴', cancel: '取消', save: '保存', ok: '好', delete_key: '删除密钥',
+    translate_btn: '翻译', copied: '已复制文本', copy_err: '无法复制',
+    voice_sys: '语音：系统默认', voice_sys_lang: '语音（{lang}）：系统默认',
+    voice_named: '语音（{lang}）：{name} · {tier}', voice_tier_std: '标准', voice_tier_enh: '增强',
+    voice_speaking: '正在朗读…', voice_unavail: '此设备不支持语音朗读',
+    wbar_listen: '🔊 朗读', wbar_save: '☆ 保存', wbar_saved: '★ 已保存', wbar_slow: '慢速',
+    words_title: '生词本（{n}）', words_empty: '在书中翻译单词后轻点“保存”。',
+    offline_pause: '暂停离线翻译', offline_resume: '继续离线翻译',
+    offline_ready: '离线翻译已就绪 ✓', offline_ready_sub: '轻点从本机删除',
+    offline_start: '离线翻译本书', offline_start_sub: '下载结合上下文的翻译',
+    offline_prep: '正在准备章节…', offline_paused_sub: '已暂停于 {d}/{t} 章',
+    offline_resume_sub: '继续下载翻译',
+    offline_del_title: '删除离线翻译？', offline_del_msg: '“{name}”的离线翻译将从此设备删除。',
+    acc_setup: '设置', acc_signin: '登录', acc_signup: '创建账户', acc_wait: '请稍候…',
+    acc_syncing: '正在同步…', acc_offline: '离线', acc_connected: '已连接',
+    acc_offline_msg: '离线 — 更改已保存在本地', acc_synced_now: '刚刚已同步',
+    acc_last_sync: '上次同步', acc_local_books: '本机图书',
+    acc_cloud_books: '云端图书', acc_synced_fonts: '已同步字体',
+    acc_fonts_of: '{s} / {t}', acc_sync_now: '立即同步',
+    acc_dl_all: '离线下载全部图书', acc_dl_busy: '正在下载…',
+    acc_all_offline: '所有图书均已离线可用',
+    acc_dl_one: '已离线下载 1 本图书', acc_dl_other: '已离线下载 {n} 本图书',
+    acc_cfg_server: '配置服务器', acc_signout: '退出登录',
+    acc_email: '邮箱', acc_pass: '密码', acc_pass_ph: '至少 6 个字符',
+    acc_forgot: '忘记密码', acc_save_cfg: '保存配置', acc_back: '返回',
+    acc_clear_cfg: '清除已保存服务器', acc_proj_url: '项目 URL',
+    acc_note_sync: '你的图书、封面、进度、书签、高亮、书单和生词会在设备间自动同步。',
+    close: '关闭', back: '返回',
+  },
+}
+
+const I18N_FALLBACK = { 'pt-PT': 'pt-BR', 'es-ES': 'es-419' }
+function t(key, vars = {}) {
+  const dict = I18N[UI_LANG]
+  const fb = I18N[I18N_FALLBACK[UI_LANG]]
+  const raw = dict?.[key] ?? fb?.[key] ?? I18N.en[key] ?? I18N['pt-BR'][key] ?? key
+  return String(raw).replace(/\{(\w+)\}/g, (_, k) => (vars[k] !== undefined && vars[k] !== null ? String(vars[k]) : ''))
+}
+function tPlural(oneKey, otherKey, n, vars = {}) {
+  return t(n === 1 ? oneKey : otherKey, { n, ...vars })
+}
+function themeLabel(key) {
+  return t(`theme_${key}`)
+}
+function colLabel(name) {
+  return name === 'Quero Ler' ? t('col_want') : name
+}
+function applyStaticI18n() {
+  document.title = t('app_title')
+  const setTxt = (sel, key) => { const n = $(sel); if (n) n.textContent = t(key) }
+  const setAttr = (sel, attr, key) => { const n = $(sel); if (n) n.setAttribute(attr, t(key)) }
+  setTxt('#libTitle', 'tab_lib')
+  setTxt('#homeEmpty', 'empty_epub')
+  setTxt('#empty', 'empty_epub')
+  setTxt('#searchEmpty', 'empty_search')
+  setTxt('#tabHome span', 'tab_home')
+  setTxt('#tabLib span', 'tab_lib')
+  setTxt('#tabSearch span', 'tab_search')
+  setAttr('#add', 'aria-label', 'add_book')
+  setAttr('#collectionsBtn', 'aria-label', 'collections')
+  setAttr('#libSearchInput', 'placeholder', 'search_ph')
+  setAttr('#libSearchInput', 'aria-label', 'tab_search')
+  setTxt('#libSelAllBtn', 'select_all')
+  setTxt('#libSelAddCol span', 'add_to')
+  setTxt('#options .opt-title', 'themes_settings')
+  setTxt('#optCust span', 'customize')
+  setTxt('#appVerBtn', 'app_title')
+  const appVer = $('#appVerBtn'); if (appVer) appVer.textContent = `v48 · ${t('app_title')}`
+  setAttr('#toc', 'aria-label', 'toc')
+  setTxt('#tocTitle', 'book_word')
+  const tocTabs = $$('#tocSeg button')
+  if (tocTabs[0]) tocTabs[0].textContent = t('chapters')
+  if (tocTabs[1]) tocTabs[1].textContent = t('bookmarks')
+  if (tocTabs[2]) tocTabs[2].textContent = t('highlights')
+  setAttr('#collectionsSheet', 'aria-label', 'collections')
+  setTxt('#collectionsSheet .solid-hdr-mid strong', 'collections')
+  setTxt('#colEditBtn', 'edit')
+  setAttr('#customize', 'aria-label', 'customize_theme')
+  setTxt('#customize .solid-hdr-mid strong', 'customize_theme')
+  const custSecHdrs = $$('#customize .cust-sec-hdr')
+  if (custSecHdrs[0]) custSecHdrs[0].textContent = t('sec_text')
+  if (custSecHdrs[1]) custSecHdrs[1].textContent = t('sec_access')
+  setTxt('#custFontBtn .cust-row-l span:last-child', 'font')
+  setTxt('#custFontVal', 'font_original')
+  const custRows = $$('#customize .cust-row')
+  if (custRows[1]) { const sp = custRows[1].querySelector('.cust-row-l span:last-child'); if (sp) sp.textContent = t('bold_text') }
+  if (custRows[2]) { const sp = custRows[2].querySelector('.cust-row-l span'); if (sp) sp.textContent = t('customize') }
+  const sliderLbls = $$('#custSliders .cust-slider-lbl span:first-child')
+  if (sliderLbls[0]) sliderLbls[0].textContent = t('lbl_lh')
+  if (sliderLbls[1]) sliderLbls[1].textContent = t('lbl_cs')
+  if (sliderLbls[2]) sliderLbls[2].textContent = t('lbl_ws')
+  if (sliderLbls[3]) sliderLbls[3].textContent = t('lbl_mg')
+  setTxt('#custColsBtn .cust-row-l span', 'columns')
+  setTxt('#custColsVal', 'cols_auto')
+  if (custRows[4]) { const sp = custRows[4].querySelector('.cust-row-l span'); if (sp) sp.textContent = t('justify_text') }
+  if (custRows[5]) { const sp = custRows[5].querySelector('.cust-row-l span'); if (sp) sp.textContent = t('hide_page_num') }
+  setTxt('#custReset', 'reset_theme')
+  setAttr('#fontSheet', 'aria-label', 'font')
+  setTxt('#fontSheet .solid-hdr-mid strong', 'font')
+  setAttr('#searchSheet', 'aria-label', 'search_book')
+  setTxt('#searchSheet .solid-hdr-mid strong', 'search_book')
+  setAttr('#searchInput', 'placeholder', 'search_in_book_ph')
+  setAttr('#tradSheet', 'aria-label', 'translations')
+  setTxt('#tradSheet .solid-hdr-mid strong', 'translations')
+  const tradSecs = $$('#tradSheet .trad-sec-lbl')
+  if (tradSecs[0]) tradSecs[0].textContent = t('trad_sec_display')
+  if (tradSecs[1]) tradSecs[1].textContent = t('trad_sec_typo')
+  if (tradSecs[2]) tradSecs[2].textContent = t('trad_sec_prec')
+  if (tradSecs[3]) tradSecs[3].textContent = t('trad_sec_voice')
+  if (tradSecs[4]) tradSecs[4].textContent = t('trad_sec_general')
+  const typoBtns = $$('#tradTypoSeg button')
+  if (typoBtns[0]) typoBtns[0].textContent = t('trad_italic')
+  if (typoBtns[1]) typoBtns[1].textContent = t('trad_normal')
+  const ctxBtns = $$('#tradCtxSeg button')
+  if (ctxBtns[0]) ctxBtns[0].textContent = t('trad_noctx')
+  if (ctxBtns[1]) ctxBtns[1].textContent = t('trad_ctx')
+  const vrBtns = $$('#tradVoiceRateSeg button')
+  if (vrBtns[0]) vrBtns[0].textContent = t('trad_normal')
+  if (vrBtns[1]) vrBtns[1].textContent = t('trad_slow')
+  setTxt('#tradVoiceInfo', 'voice_sys')
+  setTxt('#tradVoiceTestBtn', 'trad_test_voice')
+  const tradGenRows = $$('#tradSheet .cust-group .cust-row')
+  if (tradGenRows[0]) { const sp = tradGenRows[0].querySelector('.cust-row-l span'); if (sp) sp.textContent = t('trad_tap') }
+  setTxt('#tradLangBtn .cust-row-l span', 'trad_target_lang')
+  setTxt('#tradKeyBtn .cust-row-l span', 'trad_gem_key')
+  setTxt('#tradKeyStatus', 'trad_key_none')
+  setAttr('#tradLangSheet', 'aria-label', 'trad_target_lang')
+  setTxt('#tradLangSheet .solid-hdr-mid strong', 'trad_target_lang')
+  setTxt('#modalCancel', 'cancel')
+  setTxt('#modalOk', 'ok')
+  setTxt('#gemModalTitle', 'trad_gem_key')
+  setTxt('#gemModalMsg', 'gem_msg')
+  setTxt('#gemKeyPaste', 'paste')
+  setTxt('#gemKeyCancel', 'cancel')
+  setTxt('#gemKeySave', 'save')
+  setTxt('#gemKeyDelete', 'delete_key')
+  setAttr('#accountSheet', 'aria-label', 'account_sync')
+  setTxt('#accountSheet .solid-hdr-mid strong', 'account_sync')
+}
 const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v))
 const cubicOut = t => 1 - Math.pow(1 - t, 3)
 const cubicBezierEase = (p1x, p1y, p2x, p2y) => t => {
@@ -5606,11 +6690,11 @@ function setSbSession(s) {
 function sbStatusSummary() {
   const cfg = getSbCfg()
   const session = getSbSession()
-  if (!cfg) return 'Configurar'
-  if (!session) return 'Entrar'
-  if (sbSyncBusy) return 'Sincronizando…'
-  if (navigator.onLine === false) return 'Offline'
-  return session.user?.email || 'Conectado'
+  if (!cfg) return t('acc_setup')
+  if (!session) return t('acc_signin')
+  if (sbSyncBusy) return t('acc_syncing')
+  if (navigator.onLine === false) return t('acc_offline')
+  return session.user?.email || t('acc_connected')
 }
 function formatHHMM(ts) {
   if (!ts) return '—'
@@ -5953,12 +7037,12 @@ async function syncNow(manual = false) {
     return
   }
   if (navigator.onLine === false) {
-    setSbStatus('Offline — alterações salvas localmente', 'warn')
+    setSbStatus(t('acc_offline_msg'), 'warn')
     return
   }
   if (sbSyncBusy) return
   sbSyncBusy = true
-  setSbStatus('Sincronizando…', '')
+  setSbStatus(t('acc_syncing'), '')
   let changed = false
   let skippedBigCount = 0
   let uploadErrMsg = ''
@@ -6367,7 +7451,7 @@ async function syncNow(manual = false) {
     } else if (skippedBigCount > 0) {
       setSbStatus(`Sincronizado (${skippedBigCount} EPUB > 50 MB mantido só local)`, 'warn')
     } else {
-      setSbStatus('Sincronizado agora', 'ok')
+      setSbStatus(t('acc_synced_now'), 'ok')
     }
 
     // Baixa capas ausentes em segundo plano
@@ -6400,7 +7484,7 @@ function renderAccountSheet() {
     const saveBtn = el('button', {
       type: 'button',
       className: 'acc-btn-primary',
-      textContent: 'Salvar Configuração',
+      textContent: t('acc_save_cfg'),
       onclick: () => {
         const u = urlInp.value.trim().replace(/\/+$/, '')
         const k = keyInp.value.trim()
@@ -6419,7 +7503,7 @@ function renderAccountSheet() {
     })
     const kids = [
       el('div', { className: 'acc-card' },
-        el('div', { className: 'acc-field' }, el('label', { textContent: 'URL do Projeto' }), urlInp),
+        el('div', { className: 'acc-field' }, el('label', { textContent: t('acc_proj_url') }), urlInp),
         el('div', { className: 'acc-field' }, el('label', { textContent: 'Publishable / Anon Key' }), keyInp),
       ),
       ...(msgEl ? [msgEl] : []),
@@ -6430,7 +7514,7 @@ function renderAccountSheet() {
       kids.push(el('button', {
         type: 'button',
         className: 'acc-link',
-        textContent: 'Limpar servidor salvo',
+        textContent: t('acc_clear_cfg'),
         onclick: () => {
           try { localStorage.removeItem('sbCfg') } catch {}
           sbShowCfgEditor = false
@@ -6443,7 +7527,7 @@ function renderAccountSheet() {
       kids.push(el('button', {
         type: 'button',
         className: 'acc-link',
-        textContent: 'Voltar',
+        textContent: t('acc_back'),
         onclick: () => { sbShowCfgEditor = false; sbAuthMsg = ''; renderAccountSheet() },
       }))
     }
@@ -6463,16 +7547,16 @@ function renderAccountSheet() {
     const segIdx = sbAccountMode === 'signup' ? 1 : 0
     const seg = el('div', { className: 'seg', role: 'tablist', style: `--count:2;--index:${segIdx}` },
       el('div', { className: 'seg-thumb' }),
-      el('button', { type: 'button', role: 'tab', textContent: 'Entrar', onclick: () => { sbAccountMode = 'login'; sbAuthMsg = ''; renderAccountSheet() } }),
-      el('button', { type: 'button', role: 'tab', textContent: 'Criar Conta', onclick: () => { sbAccountMode = 'signup'; sbAuthMsg = ''; renderAccountSheet() } }),
+      el('button', { type: 'button', role: 'tab', textContent: t('acc_signin'), onclick: () => { sbAccountMode = 'login'; sbAuthMsg = ''; renderAccountSheet() } }),
+      el('button', { type: 'button', role: 'tab', textContent: t('acc_signup'), onclick: () => { sbAccountMode = 'signup'; sbAuthMsg = ''; renderAccountSheet() } }),
     )
-    const emailInp = el('input', { id: 'sbEmailInp', type: 'email', placeholder: 'seu@email.com', autocomplete: 'email', autocorrect: 'off', autocapitalize: 'off', spellcheck: false })
-    const passInp = el('input', { id: 'sbPassInp', type: 'password', placeholder: 'Mínimo 6 caracteres', autocomplete: sbAccountMode === 'signup' ? 'new-password' : 'current-password' })
+    const emailInp = el('input', { id: 'sbEmailInp', type: 'email', placeholder: 'email@example.com', autocomplete: 'email', autocorrect: 'off', autocapitalize: 'off', spellcheck: false })
+    const passInp = el('input', { id: 'sbPassInp', type: 'password', placeholder: t('acc_pass_ph'), autocomplete: sbAccountMode === 'signup' ? 'new-password' : 'current-password' })
     const submitBtn = el('button', {
       type: 'button',
       className: 'acc-btn-primary',
       disabled: sbAuthBusy,
-      textContent: sbAuthBusy ? 'Aguarde…' : (sbAccountMode === 'signup' ? 'Criar Conta' : 'Entrar'),
+      textContent: sbAuthBusy ? t('acc_wait') : (sbAccountMode === 'signup' ? t('acc_signup') : t('acc_signin')),
       onclick: async () => {
         const email = emailInp.value.trim()
         const pass = passInp.value
@@ -6510,15 +7594,15 @@ function renderAccountSheet() {
     const kids = [
       el('div', { className: 'seg-wrap', style: 'padding:0' }, seg),
       el('div', { className: 'acc-card' },
-        el('div', { className: 'acc-field' }, el('label', { textContent: 'E-mail' }), emailInp),
-        el('div', { className: 'acc-field' }, el('label', { textContent: 'Senha' }), passInp),
+        el('div', { className: 'acc-field' }, el('label', { textContent: t('acc_email') }), emailInp),
+        el('div', { className: 'acc-field' }, el('label', { textContent: t('acc_pass') }), passInp),
       ),
       ...(sbAuthMsg ? [el('p', { className: `acc-msg ${sbAuthMsgKind}`, textContent: sbAuthMsg })] : []),
       submitBtn,
       ...(sbAccountMode === 'login' ? [el('button', {
         type: 'button',
         className: 'acc-link',
-        textContent: 'Esqueci minha senha',
+        textContent: t('acc_forgot'),
         onclick: async () => {
           const email = emailInp.value.trim()
           if (!email) {
@@ -6538,13 +7622,13 @@ function renderAccountSheet() {
           renderAccountSheet()
         },
       })] : []),
-      el('p', { className: 'acc-note', textContent: 'Seus livros, capas, progresso, marcadores, destaques, coleções e palavras salvas ficam sincronizados automaticamente entre seus aparelhos.' }),
+      el('p', { className: 'acc-note', textContent: t('acc_note_sync') }),
     ]
     if (!cfg.fromCode) {
       kids.push(el('button', {
         type: 'button',
         className: 'acc-link',
-        textContent: 'Configurar Servidor',
+        textContent: t('acc_cfg_server'),
         onclick: () => { sbShowCfgEditor = true; sbAuthMsg = ''; renderAccountSheet() },
       }))
     }
@@ -6557,21 +7641,21 @@ function renderAccountSheet() {
   const totalFonts = (prefs.customFonts || []).length
   const syncedFonts = (prefs.customFonts || []).filter(f => f && f.path).length
   const statusLabel = sbSyncBusy
-    ? 'Sincronizando…'
-    : (navigator.onLine === false ? 'Offline — alterações salvas localmente' : (sbStatusText || 'Conectado'))
+    ? t('acc_syncing')
+    : (navigator.onLine === false ? t('acc_offline_msg') : (sbStatusText || t('acc_connected')))
   const pillCls = sbSyncBusy ? '' : (navigator.onLine === false ? 'warn' : (sbStatusKind || 'ok'))
   const kids = [
     el('div', { className: 'acc-card' },
       el('div', { className: 'acc-row' },
         el('div', { style: 'min-width:0;flex:1' },
-          el('div', { className: 'acc-email', textContent: session.user?.email || 'Conta conectada' }),
+          el('div', { className: 'acc-email', textContent: session.user?.email || t('acc_connected') }),
         ),
         el('span', { className: `acc-pill ${pillCls}`, textContent: statusLabel }),
       ),
-      el('div', { className: 'acc-row' }, el('span', { textContent: 'Última sincronização' }), el('span', { className: 'acc-val', textContent: formatHHMM(sbLastSyncAt) })),
-      el('div', { className: 'acc-row' }, el('span', { textContent: 'Livros neste aparelho' }), el('span', { className: 'acc-val', textContent: String(localCount) })),
-      el('div', { className: 'acc-row' }, el('span', { textContent: 'Livros na nuvem' }), el('span', { className: 'acc-val', textContent: String(sbCloudCount) })),
-      el('div', { className: 'acc-row' }, el('span', { textContent: 'Fontes sincronizadas' }), el('span', { className: 'acc-val', textContent: totalFonts === syncedFonts ? String(syncedFonts) : `${syncedFonts} de ${totalFonts}` })),
+      el('div', { className: 'acc-row' }, el('span', { textContent: t('acc_last_sync') }), el('span', { className: 'acc-val', textContent: formatHHMM(sbLastSyncAt) })),
+      el('div', { className: 'acc-row' }, el('span', { textContent: t('acc_local_books') }), el('span', { className: 'acc-val', textContent: String(localCount) })),
+      el('div', { className: 'acc-row' }, el('span', { textContent: t('acc_cloud_books') }), el('span', { className: 'acc-val', textContent: String(sbCloudCount) })),
+      el('div', { className: 'acc-row' }, el('span', { textContent: t('acc_synced_fonts') }), el('span', { className: 'acc-val', textContent: totalFonts === syncedFonts ? String(syncedFonts) : t('acc_fonts_of', { s: syncedFonts, t: totalFonts }) })),
     ),
     ...(sbLastSyncErr ? [el('p', { className: 'acc-msg err', textContent: sbLastSyncErr })] : []),
     el('div', { className: 'acc-card' },
@@ -6580,7 +7664,7 @@ function renderAccountSheet() {
         className: 'acc-btn-row',
         disabled: sbSyncBusy,
         onclick: () => syncNow(true),
-      }, el('span', { textContent: sbSyncBusy ? 'Sincronizando…' : 'Sincronizar Agora' })),
+      }, el('span', { textContent: sbSyncBusy ? t('acc_syncing') : t('acc_sync_now') })),
       el('button', {
         type: 'button',
         className: 'acc-btn-row',
@@ -6590,27 +7674,27 @@ function renderAccountSheet() {
           try {
             const all = await getAllBooks()
             const pending = all.filter(b => b.cloudOnly || !b.file)
-            if (!pending.length) { showToast('Todos os livros já estão offline'); return }
+            if (!pending.length) { showToast(t('acc_all_offline')); return }
             let ok = 0
             for (const b of pending) { if (await ensureBookFileLocal(b, true)) ok++ }
-            showToast(`${ok} ${ok === 1 ? 'livro baixado' : 'livros baixados'} offline`)
+            showToast(tPlural('acc_dl_one', 'acc_dl_other', ok))
             renderLibrary(true)
           } finally {
             sbDownloadAllBusy = false; renderAccountSheet()
           }
         },
-      }, el('span', { textContent: sbDownloadAllBusy ? 'Baixando livros…' : 'Baixar todos os livros offline' })),
+      }, el('span', { textContent: sbDownloadAllBusy ? t('acc_dl_busy') : t('acc_dl_all') })),
       ...(!cfg.fromCode ? [el('button', {
         type: 'button',
         className: 'acc-btn-row',
         onclick: () => { sbShowCfgEditor = true; sbAuthMsg = ''; renderAccountSheet() },
-      }, el('span', { textContent: 'Configurar Servidor' }))] : []),
+      }, el('span', { textContent: t('acc_cfg_server') }))] : []),
       el('button', {
         type: 'button',
         className: 'acc-btn-row danger',
         onclick: async () => {
           const ok = await openModalConfirm({
-            title: 'Sair da Conta?',
+            title: `${t('acc_signout')}?`,
             msg: 'Seus livros locais continuam salvos neste aparelho.',
             okLabel: 'Sair',
             danger: true,
@@ -6706,19 +7790,7 @@ const THEMES = {
 }
 
 function detectSystemTradLang() {
-  const raw = String(navigator.languages?.[0] || navigator.language || 'pt-BR').trim().toLowerCase().replace(/_/g, '-')
-  if (raw === 'pt-pt' || raw.startsWith('pt-pt-')) return 'pt-PT'
-  if (raw === 'pt' || raw.startsWith('pt-')) return 'pt-BR'
-  if (raw === 'es-es' || raw.startsWith('es-es-')) return 'es-ES'
-  if (raw === 'es' || raw.startsWith('es-')) return 'es-419'
-  if (raw === 'en' || raw.startsWith('en-')) return 'en'
-  if (raw === 'de' || raw.startsWith('de-')) return 'de'
-  if (raw === 'fr' || raw.startsWith('fr-')) return 'fr'
-  if (raw === 'it' || raw.startsWith('it-')) return 'it'
-  if (raw === 'ja' || raw.startsWith('ja-')) return 'ja'
-  if (raw === 'ko' || raw.startsWith('ko-')) return 'ko'
-  if (raw === 'zh' || raw.startsWith('zh-')) return 'zh-CN'
-  return 'pt-BR'
+  return detectSystemUiLang()
 }
 
 const DEFAULT_TRAD_PREFS = {
@@ -6731,23 +7803,23 @@ const DEFAULT_TRAD_PREFS = {
   manualLang: false,
 }
 const TRAD_STYLE_LABELS = {
-  highlight: 'Destaque',
-  underline: 'Sublinhado',
-  replace: 'Substituir',
-  popover: 'Balão',
+  highlight: t('trad_hl'),
+  underline: t('trad_ul'),
+  replace: t('trad_rep'),
+  popover: t('trad_pop'),
 }
 const TRAD_LANGS = [
-  { code: 'pt-BR', label: 'Português (BR)', prompt: 'português do Brasil' },
-  { code: 'pt-PT', label: 'Português (PT)', prompt: 'português de Portugal' },
-  { code: 'en', label: 'Inglês', prompt: 'inglês' },
-  { code: 'es-419', label: 'Espanhol (América Latina)', prompt: 'espanhol latino-americano' },
-  { code: 'es-ES', label: 'Espanhol (Espanha)', prompt: 'espanhol da Espanha' },
-  { code: 'de', label: 'Alemão', prompt: 'alemão' },
-  { code: 'fr', label: 'Francês', prompt: 'francês' },
+  { code: 'pt-BR', label: 'Português (Brasil)', prompt: 'português do Brasil' },
+  { code: 'pt-PT', label: 'Português (Portugal)', prompt: 'português de Portugal' },
+  { code: 'en', label: 'English', prompt: 'inglês' },
+  { code: 'es-419', label: 'Español (Latinoamérica)', prompt: 'espanhol latino-americano' },
+  { code: 'es-ES', label: 'Español (España)', prompt: 'espanhol da Espanha' },
+  { code: 'de', label: 'Deutsch', prompt: 'alemão' },
+  { code: 'fr', label: 'Français', prompt: 'francês' },
   { code: 'it', label: 'Italiano', prompt: 'italiano' },
-  { code: 'ja', label: 'Japonês', prompt: 'japonês' },
-  { code: 'ko', label: 'Coreano', prompt: 'coreano' },
-  { code: 'zh-CN', label: 'Chinês (Simplificado)', prompt: 'chinês simplificado' },
+  { code: 'ja', label: '日本語', prompt: 'japonês' },
+  { code: 'ko', label: '한국어', prompt: 'coreano' },
+  { code: 'zh-CN', label: '中文（简体）', prompt: 'chinês simplificado' },
 ]
 const TRAD_LANG_LABELS = Object.fromEntries(TRAD_LANGS.map(l => [l.code, l.prompt]))
 const TRAD_LANG_DISPLAY = Object.fromEntries(TRAD_LANGS.map(l => [l.code, l.label]))
@@ -8079,20 +9151,21 @@ function formatMonthYear(ts) {
   }
 }
 
-const DONE_MONTHS_SHORT = ['jan.', 'fev.', 'mar.', 'abr.', 'mai.', 'jun.', 'jul.', 'ago.', 'set.', 'out.', 'nov.', 'dez.']
+const doneDateFmt = (() => {
+  try { return new Intl.DateTimeFormat(UI_LANG, { day: 'numeric', month: 'short' }) } catch { return null }
+})()
 function formatDoneDate(ts) {
   const d = new Date(ts || Date.now())
   const nowY = new Date().getFullYear()
   const y = d.getFullYear()
-  const day = d.getDate()
-  const mon = DONE_MONTHS_SHORT[d.getMonth()] || ''
-  return { dayMonth: `${day} de ${mon}`, year: y, isPrevYear: y !== nowY }
+  const dayMonth = doneDateFmt ? doneDateFmt.format(d) : `${d.getDate()}/${d.getMonth() + 1}`
+  return { dayMonth, year: y, isPrevYear: y !== nowY }
 }
 
 function sortedBooks(books) {
   const arr = [...books]
-  if (prefs.sort === 'title') arr.sort((a, b) => (a.title || '').localeCompare(b.title || '', 'pt-BR'))
-  else if (prefs.sort === 'author') arr.sort((a, b) => (a.author || '').localeCompare(b.author || '', 'pt-BR'))
+  if (prefs.sort === 'title') arr.sort((a, b) => (a.title || '').localeCompare(b.title || '', UI_LANG))
+  else if (prefs.sort === 'author') arr.sort((a, b) => (a.author || '').localeCompare(b.author || '', UI_LANG))
   else if (prefs.sort === 'manual') arr.sort((a, b) => (a.order ?? 9999) - (b.order ?? 9999) || Number(b.opened || 0) - Number(a.opened || 0))
   else arr.sort((a, b) => Number(b.opened || 0) - Number(a.opened || 0))
   return arr
@@ -8117,7 +9190,7 @@ function revokeCoverUrl(id) {
 }
 
 function makeCoverFallback(b) {
-  return el('div', { className: 'cover' }, el('span', { textContent: b.title || 'Sem título' }), el('small', { textContent: b.author || 'EPUB' }))
+  return el('div', { className: 'cover' }, el('span', { textContent: b.title || t('book_untitled') }), el('small', { textContent: b.author || 'EPUB' }))
 }
 
 function makeCoverNode(b) {
@@ -8152,7 +9225,7 @@ function makeCoverNode(b) {
 }
 
 function bookStatusText(b) {
-  if (b.done || (b.fraction || 0) > 0.99) return 'Concluído'
+  if (b.done || (b.fraction || 0) > 0.99) return t('done_badge')
   return `${Math.round((b.fraction || 0) * 100)}%`
 }
 
@@ -8165,8 +9238,8 @@ function updateSelectionMetaUi() {
     return
   }
   const allSelected = libFilteredCache.length > 0 && libFilteredCache.every(b => selectedIds.has(b.id))
-  $('#libSelAllBtn').textContent = allSelected ? 'Desmarcar Tudo' : 'Selecionar Tudo'
-  subEl.textContent = selectedIds.size ? `${selectedIds.size} selecionado${selectedIds.size === 1 ? '' : 's'}` : 'Toque nos livros para selecionar'
+  $('#libSelAllBtn').textContent = allSelected ? t('deselect_all') : t('select_all')
+  subEl.textContent = selectedIds.size ? tPlural('sel_one', 'sel_other', selectedIds.size) : t('sel_prompt')
   subEl.hidden = false
   const noSel = selectedIds.size === 0
   for (const id of ['#libSelDelete', '#libSelAddCol', '#libSelShare']) $(id).disabled = noSel
@@ -8297,17 +9370,17 @@ function renderWantRow(b) {
   const titleBtn = el('button', {
     type: 'button',
     className: 'want-title',
-    textContent: b.title || 'Sem título',
+    textContent: b.title || t('book_untitled'),
     onclick: () => selecting ? toggleRow() : openBook(b),
   })
   const authorEl = el('p', {
     className: 'want-author',
-    textContent: b.author || 'Sem autoria',
+    textContent: b.author || t('no_author'),
   })
   const readBtn = el('button', {
     type: 'button',
     className: 'want-read-btn',
-    textContent: 'LER',
+    textContent: t('read_btn'),
     onclick: () => selecting ? toggleRow() : openBook(b),
   })
   const moreBtn = el('button', {
@@ -8356,25 +9429,25 @@ function renderDoneRow(b) {
   })
   const authorEl = el('p', {
     className: 'done-author',
-    textContent: b.author || 'Sem autoria',
+    textContent: b.author || t('no_author'),
   })
   const moreBtn = el('button', {
     className: 'done-more',
     type: 'button',
-    ariaLabel: `Opções de ${titleStr}`,
+    ariaLabel: titleStr,
     onclick: e => { e.stopPropagation(); openBookPopover(b, e.currentTarget) },
   })
   moreBtn.innerHTML = `<svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="3.5" cy="12" r="2.6"/><circle cx="12" cy="12" r="2.6"/><circle cx="20.5" cy="12" r="2.6"/></svg>`
   let actions
   if (b.cloudOnly) {
-    const cloudNode = el('span', { className: 'cloud-ico done-cloud', ariaLabel: 'Disponível na nuvem' })
+    const cloudNode = el('span', { className: 'cloud-ico done-cloud', ariaLabel: t('cloud_avail') })
     cloudNode.innerHTML = iconCloudDownload()
     actions = el('div', { className: 'done-actions' }, moreBtn, cloudNode)
   } else {
     const pillBtn = el('button', {
       type: 'button',
       className: 'done-pill',
-      textContent: 'CONCLUÍDO',
+      textContent: t('done_pill'),
       onclick: () => selecting ? toggleRow() : openBook(b),
     })
     actions = el('div', { className: 'done-actions' }, pillBtn, moreBtn)
@@ -8393,11 +9466,11 @@ function setColLargeExpanded(expanded) {
 }
 
 function filterLabel() {
-  if (libFilter === 'books') return 'Livros'
-  if (libFilter === 'want') return 'Quero Ler'
-  if (libFilter === 'done') return 'Concluídos'
-  if (libFilter.startsWith('col:')) return libFilter.slice(4)
-  return 'Coleções'
+  if (libFilter === 'books') return t('col_books')
+  if (libFilter === 'want') return t('col_want')
+  if (libFilter === 'done') return t('col_done')
+  if (libFilter.startsWith('col:')) return colLabel(libFilter.slice(4))
+  return t('collections')
 }
 
 const heroColorCache = new Map()
@@ -8445,9 +9518,9 @@ function renderContinueCard(b) {
   const openHeroBtn = el('button', { className: 'home-hero-open', type: 'button', onclick: () => openBook(b) },
     makeCoverNode(b),
     el('div', { className: 'home-hero-info' },
-      el('strong', { textContent: b.title || 'Sem título' }),
+      el('strong', { textContent: b.title || t('book_untitled') }),
       el('span', { className: 'hh-author', textContent: b.author || 'EPUB' }),
-      el('span', { className: 'hh-prog', textContent: `Livro · ${bookStatusText(b)}` }),
+      el('span', { className: 'hh-prog', textContent: `${t('book_word')} · ${bookStatusText(b)}` }),
     ),
   )
   const moreHeroBtn = el('button', {
@@ -8484,7 +9557,7 @@ function renderHomeView(books) {
   if (continueList.length) {
     const rail = el('div', { className: 'home-continue-rail' }, ...continueList.map(renderContinueCard))
     nodes.push(el('div', { className: 'home-top-band' },
-      el('div', { className: 'home-sec' }, el('h2', { textContent: 'Continuar' }), rail),
+      el('div', { className: 'home-sec' }, el('h2', { textContent: t('continue') }), rail),
     ))
   }
 
@@ -8499,17 +9572,17 @@ function renderHomeView(books) {
       renderLibrary(false)
       playLibPushIn()
     },
-  }, el('span', { textContent: 'Quero Ler' }))
+  }, el('span', { textContent: t('col_want') }))
   const wantChev = document.createElement('span')
   wantChev.style.display = 'inline-flex'
   wantChev.innerHTML = '<svg width="11" height="18" viewBox="0 0 12 20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m2.5 2.5 7 7.5-7 7.5"/></svg>'
   wantBtn.append(wantChev)
 
   const wantBooks = byRecent.filter(b => b.wantToRead || (b.collections || []).includes('Quero Ler'))
-  const wantSub = el('p', { className: 'home-sec-sub', textContent: 'Próximos livros que você deseja ler.' })
+  const wantSub = el('p', { className: 'home-sec-sub', textContent: t('want_sub') })
   const wantContent = wantBooks.length
     ? el('div', { className: 'home-want-rail' }, ...wantBooks.map(renderBookCard))
-    : el('p', { className: 'home-want-empty', textContent: 'Toque em ••• em um livro e escolha “Quero Ler”.' })
+    : el('p', { className: 'home-want-empty', textContent: t('want_empty') })
   nodes.push(el('div', { className: 'home-sec home-want-sec' }, wantBtn, wantSub, wantContent))
 
   hv.replaceChildren(...nodes)
@@ -8574,19 +9647,20 @@ function renderLibPanelDom(books, booksSig, isSel, selKey) {
     grid.classList.toggle('list-view', prefs.view === 'list' && libFilter !== 'want' && libFilter !== 'done' && libFilter !== 'books')
     emptyEl.hidden = !!filtered.length
     if (!filtered.length) {
-      if (libFilter === 'want') emptyEl.textContent = 'Nenhum livro em Quero Ler.'
-      else if (libFilter === 'done') emptyEl.textContent = 'Nenhum livro concluído ainda.'
-      else if (libFilter.startsWith('col:')) emptyEl.textContent = 'Nenhum livro nesta coleção.'
-      else emptyEl.textContent = 'Toque em + para adicionar um EPUB.'
+      if (libFilter === 'want') emptyEl.textContent = t('empty_want')
+      else if (libFilter === 'done') emptyEl.textContent = t('empty_done')
+      else if (libFilter.startsWith('col:')) emptyEl.textContent = t('empty_col')
+      else emptyEl.textContent = t('empty_epub')
       grid.replaceChildren()
     } else if (libFilter === 'books') {
+      const noAuth = t('no_author')
       const sorted = [...filtered].sort((a, b) =>
-        (a.author || 'Sem autoria').localeCompare(b.author || 'Sem autoria', 'pt-BR', { sensitivity: 'base' }) ||
-        (a.title || '').localeCompare(b.title || '', 'pt-BR', { sensitivity: 'base' })
+        (a.author || noAuth).localeCompare(b.author || noAuth, UI_LANG, { sensitivity: 'base' }) ||
+        (a.title || '').localeCompare(b.title || '', UI_LANG, { sensitivity: 'base' })
       )
       const groups = new Map()
       for (const b of sorted) {
-        const key = (b.author || 'Sem autoria').toUpperCase()
+        const key = (b.author || noAuth).toUpperCase()
         if (!groups.has(key)) groups.set(key, [])
         groups.get(key).push(b)
       }
@@ -8626,7 +9700,7 @@ function renderSearchPanelDom(books, booksSig, isSel, selKey) {
       sGrid.replaceChildren()
     } else if (!filtered.length) {
       sEmpty.hidden = false
-      sEmpty.textContent = 'Nenhum livro encontrado.'
+      sEmpty.textContent = t('empty_search')
       sGrid.replaceChildren()
     } else {
       sEmpty.hidden = true
@@ -8663,7 +9737,7 @@ function renderLibraryDom(books) {
   if (!isColView) setColLargeExpanded(false)
 
   if (libTab === 'home') {
-    titleEl.textContent = 'Início'
+    titleEl.textContent = t('tab_home')
     subEl.hidden = true
     libFilteredCache = books
     if (lastHomeSig !== booksSig) {
@@ -8675,14 +9749,14 @@ function renderLibraryDom(books) {
 
   let filtered
   if (libTab === 'search') {
-    titleEl.textContent = 'Buscar'
+    titleEl.textContent = t('tab_search')
     filtered = renderSearchPanelDom(books, booksSig, isSel, selKey)
   } else {
-    let colTitle = 'Biblioteca'
-    if (libFilter === 'books') colTitle = 'Livros'
-    else if (libFilter === 'want') colTitle = 'Quero Ler'
-    else if (libFilter === 'done') colTitle = 'Concluídos'
-    else if (libFilter.startsWith('col:')) colTitle = libFilter.slice(4)
+    let colTitle = t('tab_lib')
+    if (libFilter === 'books') colTitle = t('col_books')
+    else if (libFilter === 'want') colTitle = t('col_want')
+    else if (libFilter === 'done') colTitle = t('col_done')
+    else if (libFilter.startsWith('col:')) colTitle = colLabel(libFilter.slice(4))
     titleEl.textContent = colTitle
     const ltEl = $('#libColLargeTitle')
     if (ltEl) ltEl.textContent = colTitle
@@ -8754,7 +9828,7 @@ function openBookPopover(b, anchor) {
     className: 'pop-shortcut', type: 'button',
     onclick: () => { closePopovers(); shareBooks([b]) },
   })
-  shareBtn.innerHTML = `${bookIconShare()}<span>Compartilhar</span>`
+  shareBtn.innerHTML = `${bookIconShare()}<span>${t('share')}</span>`
 
   const toggleWant = async () => {
     closePopovers(false)
@@ -8764,7 +9838,7 @@ function openBookPopover(b, anchor) {
     else cols.delete('Quero Ler')
     b.collections = [...cols]
     await saveBook(b)
-    showToast(b.wantToRead ? 'Adicionado a Quero Ler' : 'Removido de Quero Ler')
+    showToast(b.wantToRead ? t('added_want') : t('removed_want'))
     renderLibrary()
   }
 
@@ -8774,7 +9848,7 @@ function openBookPopover(b, anchor) {
       className: 'pop-shortcut', type: 'button',
       onclick: toggleWant,
     })
-    wantBtn.innerHTML = `${bookIconWantPlus()}<span>Quero Ler</span>`
+    wantBtn.innerHTML = `${bookIconWantPlus()}<span>${t('col_want')}</span>`
     shortcutItems.push(wantBtn)
   }
 
@@ -8783,21 +9857,21 @@ function openBookPopover(b, anchor) {
     el('div', { className: 'popover-sep' }),
   ]
   if (isWant) {
-    popItems.push(popItem('Remover de Quero Ler', {
+    popItems.push(popItem(t('remove_want'), {
       icon: bookIconMinusCircle(),
       onclick: toggleWant,
     }))
   }
   popItems.push(
-    popItem('Adicionar à\u00A0Coleção', {
+    popItem(t('add_to_col'), {
       icon: bookIconListPlus(),
       onclick: async () => {
         closePopovers(false)
         const name = await openModalPrompt({
-          title: 'Adicionar à Coleção',
-          msg: 'Escolha uma coleção existente ou digite um novo nome.',
-          placeholder: 'Ex.: Favoritos',
-          okLabel: 'Adicionar',
+          title: t('add_to_col_title'),
+          msg: t('add_to_col_msg'),
+          placeholder: t('add_to_col_ph'),
+          okLabel: t('add_btn'),
           chips: prefs.collections,
         })
         if (!name) return
@@ -8807,11 +9881,11 @@ function openBookPopover(b, anchor) {
         b.collections = [...cols]
         if (name === 'Quero Ler') b.wantToRead = true
         await saveBook(b)
-        showToast(`Adicionado a “${name}”`)
+        showToast(t('added_to', { name: colLabel(name) }))
         renderLibrary()
       },
     }),
-    popItem(isDone ? 'Marcar como Não Concluído' : 'Marcar como Concluído', {
+    popItem(isDone ? t('mark_undone') : t('mark_done'), {
       icon: bookIconDoneCircle(),
       onclick: async () => {
         closePopovers(false)
@@ -8819,29 +9893,29 @@ function openBookPopover(b, anchor) {
         if (b.done) b.doneAt = Date.now()
         else if ((b.fraction || 0) > 0.99) b.fraction = 0.98
         await saveBook(b)
-        showToast(b.done ? 'Marcado como concluído' : 'Marcado como não concluído')
+        showToast(b.done ? t('marked_done') : t('marked_undone'))
         renderLibrary()
       },
     }),
     el('div', { className: 'popover-sep' }),
-    popItem('Renomear...', {
+    popItem(t('rename_dots'), {
       icon: bookIconRename(),
       onclick: async () => {
         closePopovers(false)
-        const t = await openModalPrompt({
-          title: 'Renomear Livro',
+        const titleVal = await openModalPrompt({
+          title: t('rename_book'),
           value: b.title || '',
-          placeholder: 'Novo nome',
-          okLabel: 'Salvar',
+          placeholder: t('new_name'),
+          okLabel: t('save'),
         })
-        if (!t) return
-        b.title = t
+        if (!titleVal) return
+        b.title = titleVal
         await saveBook(b)
-        showToast('Título atualizado')
+        showToast(t('title_updated'))
         renderLibrary()
       },
     }),
-    popItem('Alterar Capa...', {
+    popItem(t('change_cover'), {
       icon: bookIconCover(),
       onclick: () => {
         closePopovers(false)
@@ -8861,28 +9935,28 @@ function openBookPopover(b, anchor) {
         const pct = meta?.totalChunks ? Math.min(100, Math.round(((meta.doneChunksCount || 0) / meta.totalChunks) * 100)) : 0
         if (status === 'running') {
           return {
-            label: 'Pausar Tradução Offline',
-            sub: totCh ? `Cap. ${doneCh}/${totCh} (${pct}%)` : 'Preparando capítulos…',
+            label: t('offline_pause'),
+            sub: totCh ? `${doneCh}/${totCh} (${pct}%)` : t('offline_prep'),
             action: () => { closePopovers(false); pauseOfflineBookTrad(b.id) },
           }
         }
         if (status === 'paused_quota' || status === 'paused_user') {
           return {
-            label: 'Continuar Tradução Offline',
-            sub: totCh ? `Pausado em ${doneCh}/${totCh} cap.` : 'Retomar download das traduções',
+            label: t('offline_resume'),
+            sub: totCh ? t('offline_paused_sub', { d: doneCh, t: totCh }) : t('offline_resume_sub'),
             action: () => { closePopovers(false); startOfflineBookTrad(b) },
           }
         }
         if (status === 'done') {
           return {
-            label: 'Traduções Offline Prontas ✓',
-            sub: 'Toque para apagar deste aparelho',
+            label: t('offline_ready'),
+            sub: t('offline_ready_sub'),
             action: async () => {
               closePopovers(false)
               const ok = await openModalConfirm({
-                title: 'Apagar traduções offline?',
-                msg: `As traduções offline de “${b.title}” serão removidas deste aparelho.`,
-                okLabel: 'Apagar',
+                title: t('offline_del_title'),
+                msg: t('offline_del_msg', { name: b.title }),
+                okLabel: t('delete'),
                 danger: true,
               })
               if (ok) await clearOfflineBookTrad(b.id, lang)
@@ -8890,8 +9964,8 @@ function openBookPopover(b, anchor) {
           }
         }
         return {
-          label: 'Traduzir p/ Offline',
-          sub: 'Baixar traduções com contexto',
+          label: t('offline_start'),
+          sub: t('offline_start_sub'),
           action: () => { closePopovers(false); startOfflineBookTrad(b) },
         }
       }
@@ -8919,31 +9993,31 @@ function openBookPopover(b, anchor) {
     el('div', { className: 'popover-sep' }),
   )
   if (isCloud) {
-    popItems.push(popItem('Baixar', {
+    popItems.push(popItem(t('download'), {
       icon: bookIconCloudDownload(),
       onclick: async () => {
         closePopovers(true)
         const ready = await ensureBookFileLocal(b)
-        if (ready) showToast('Livro baixado')
+        if (ready) showToast(t('book_downloaded'))
       },
     }))
   }
   popItems.push(
-    popItem('Remover...', {
+    popItem(t('remove_dots'), {
       icon: bookIconTrash(),
       danger: true,
       onclick: async () => {
         closePopovers(true)
         const ok = await openModalConfirm({
-          title: 'Remover livro?',
-          msg: `“${b.title}” será removido permanentemente deste dispositivo.`,
-          okLabel: 'Remover',
+          title: t('remove_book_title'),
+          msg: t('remove_book_msg', { name: b.title }),
+          okLabel: t('remove'),
           danger: true,
         })
         if (ok) {
           await deleteBook(b.id)
           revokeCoverUrl(b.id)
-          showToast('Livro removido')
+          showToast(t('book_removed'))
           renderLibrary()
         }
       },
@@ -8961,9 +10035,9 @@ const colIconBooks = () => `<svg width="25" height="24" viewBox="0 0 26 24" fill
 const colIconChevron = () => `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>`
 const colIconPlus = () => `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 4.5v15M4.5 12h15"/></svg>`
 const BUILTIN_COLS = [
-  { key: 'want', label: 'Quero Ler', icon: colIconWant },
-  { key: 'done', label: 'Concluídos', icon: colIconDone },
-  { key: 'books', label: 'Livros', icon: colIconBooks },
+  { key: 'want', label: t('col_want'), icon: colIconWant },
+  { key: 'done', label: t('col_done'), icon: colIconDone },
+  { key: 'books', label: t('col_books'), icon: colIconBooks },
 ]
 function countBooksForFilter(f) {
   if (f === 'all' || f === 'books') return libBooksCache.length
@@ -9077,10 +10151,10 @@ function makeColRow(label, filterKey, iconHtml, isCustom = false, customName = '
     if (isCustom) {
       right.append(el('div', { className: 'col-edit-actions' },
         el('button', {
-          type: 'button', textContent: 'Renomear',
+          type: 'button', textContent: t('rename'),
           onclick: async e => {
             e.stopPropagation()
-            const next = await openModalPrompt({ title: 'Renomear Coleção', value: customName, placeholder: 'Nome da coleção', okLabel: 'Salvar' })
+            const next = await openModalPrompt({ title: t('rename_col'), value: customName, placeholder: t('col_name_ph'), okLabel: t('save') })
             if (!next || next === customName) return
             if (!prefs.collections.includes(next)) {
               prefs.collections = prefs.collections.map(c => c === customName ? next : c)
@@ -9115,7 +10189,7 @@ function makeColRow(label, filterKey, iconHtml, isCustom = false, customName = '
     const revBtn = el('button', {
       type: 'button',
       className: 'col-reveal-btn' + (isCustom ? ' danger' : ''),
-      textContent: isCustom ? 'Apagar' : 'Ocultar',
+      textContent: isCustom ? t('delete') : t('hide'),
       onclick: async e => {
         e.stopPropagation()
         colRevealedKey = null
@@ -9129,7 +10203,7 @@ function makeColRow(label, filterKey, iconHtml, isCustom = false, customName = '
             }
           }
           if (libFilter === `col:${customName}`) libFilter = 'all'
-          showToast('Removido', customName, iconTrash())
+          showToast(t('removed'), customName, iconTrash())
         } else {
           if (!Array.isArray(prefs.hiddenCollections)) prefs.hiddenCollections = []
           if (!prefs.hiddenCollections.includes(filterKey)) {
@@ -9174,9 +10248,9 @@ function renderCollectionsSheet() {
     type: 'button',
     onclick: async () => {
       const name = await openModalPrompt({
-        title: 'Nova Coleção',
-        placeholder: 'Ex.: Ficção Científica',
-        okLabel: 'Criar',
+        title: t('new_col'),
+        placeholder: t('new_col_ph'),
+        okLabel: t('create'),
       })
       if (!name) return
       if (!prefs.collections.includes(name)) { prefs.collections.push(name); savePrefs() }
@@ -9184,19 +10258,19 @@ function renderCollectionsSheet() {
       libTab = 'lib'
       renderCollectionsSheet()
       renderLibrary()
-      showToast(`Coleção “${name}” criada`)
+      showToast(t('col_created', { name }))
     },
   })
   const ic = document.createElement('span')
   ic.className = 'col-new-ico'
   ic.innerHTML = colIconPlus()
-  addBtn.append(ic, el('span', { textContent: 'Nova Coleção...' }))
+  addBtn.append(ic, el('span', { textContent: t('new_col_dots') }))
   if (!colEditing) nodes.push(addBtn)
 
   if (colEditing && hidden.length) {
     const hiddenItems = BUILTIN_COLS.filter(c => hidden.includes(c.key))
     if (hiddenItems.length) {
-      nodes.push(el('div', { className: 'col-restore-lbl', textContent: 'OCULTAS' }))
+      nodes.push(el('div', { className: 'col-restore-lbl', textContent: t('hidden_cols') }))
       nodes.push(el('div', { className: 'col-group' }, ...hiddenItems.map(c => {
         const w = el('div', { className: 'col-row-wrap' })
         const r = el('div', { className: 'col-row' })
@@ -9208,7 +10282,7 @@ function renderCollectionsSheet() {
         const b = el('button', {
           type: 'button',
           className: 'col-restore-btn',
-          textContent: 'Mostrar',
+          textContent: t('show'),
           onclick: () => {
             prefs.hiddenCollections = (prefs.hiddenCollections || []).filter(k => k !== c.key)
             savePrefs()
@@ -9317,7 +10391,7 @@ function openLibMenuPopover(anchor) {
   const mainItems = []
   if (libTab === 'lib') {
     mainItems.push(
-      libMenuItem(selecting ? 'Concluir Seleção' : 'Selecionar', {
+      libMenuItem(selecting ? t('done_select') : t('select'), {
         icon: libMenuIconSelect(),
         onclick: () => {
           closePopovers(false)
@@ -9331,7 +10405,7 @@ function openLibMenuPopover(anchor) {
         },
       }),
       el('div', { className: 'popover-sep' }),
-      libMenuItem('Grade', {
+      libMenuItem(t('grid'), {
         icon: libMenuIconGrid(),
         checked: prefs.view === 'grid',
         onclick: () => {
@@ -9343,7 +10417,7 @@ function openLibMenuPopover(anchor) {
           })
         },
       }),
-      libMenuItem('Lista', {
+      libMenuItem(t('list'), {
         icon: libMenuIconList(),
         checked: prefs.view === 'list',
         onclick: () => {
@@ -9356,17 +10430,17 @@ function openLibMenuPopover(anchor) {
         },
       }),
       el('div', { className: 'popover-sep' }),
-      el('div', { className: 'popover-head', textContent: 'Ordenar por...' }),
-      libMenuItem('Recentes', { checked: prefs.sort === 'recent', onclick: () => { prefs.sort = 'recent'; savePrefs(); closePopovers(false); requestAnimationFrame(() => renderLibrary(true)) } }),
-      libMenuItem('Título', { checked: prefs.sort === 'title', onclick: () => { prefs.sort = 'title'; savePrefs(); closePopovers(false); requestAnimationFrame(() => renderLibrary(true)) } }),
-      libMenuItem('Autoria', { checked: prefs.sort === 'author', onclick: () => { prefs.sort = 'author'; savePrefs(); closePopovers(false); requestAnimationFrame(() => renderLibrary(true)) } }),
-      libMenuItem('Manual', { checked: prefs.sort === 'manual', onclick: () => { prefs.sort = 'manual'; savePrefs(); closePopovers(false); requestAnimationFrame(() => renderLibrary(true)) } }),
+      el('div', { className: 'popover-head', textContent: t('sort_by') }),
+      libMenuItem(t('sort_recent'), { checked: prefs.sort === 'recent', onclick: () => { prefs.sort = 'recent'; savePrefs(); closePopovers(false); requestAnimationFrame(() => renderLibrary(true)) } }),
+      libMenuItem(t('sort_title'), { checked: prefs.sort === 'title', onclick: () => { prefs.sort = 'title'; savePrefs(); closePopovers(false); requestAnimationFrame(() => renderLibrary(true)) } }),
+      libMenuItem(t('sort_author'), { checked: prefs.sort === 'author', onclick: () => { prefs.sort = 'author'; savePrefs(); closePopovers(false); requestAnimationFrame(() => renderLibrary(true)) } }),
+      libMenuItem(t('sort_manual'), { checked: prefs.sort === 'manual', onclick: () => { prefs.sort = 'manual'; savePrefs(); closePopovers(false); requestAnimationFrame(() => renderLibrary(true)) } }),
       el('div', { className: 'popover-sep' }),
     )
   }
   mainItems.push(
-    libMenuItem('Conta e Sincronização', { sub: sbStatusSummary(), onclick: () => { closePopovers(false); openAccountSheet() } }),
-    libMenuItem('Palavras salvas', { onclick: () => { closePopovers(false); openWords() } }),
+    libMenuItem(t('account_sync'), { sub: sbStatusSummary(), onclick: () => { closePopovers(false); openAccountSheet() } }),
+    libMenuItem(t('saved_words'), { onclick: () => { closePopovers(false); openWords() } }),
     el('div', { className: 'popover-sep lm-sub-sep' }),
   )
 
@@ -9380,7 +10454,7 @@ function openLibMenuPopover(anchor) {
     }
   }, true)
 
-  const exportTrigger = libMenuItem('Exportar App', {
+  const exportTrigger = libMenuItem(t('export_app'), {
     className: 'lm-sub-trigger',
     icon: libMenuIconExport(),
     chevron: true,
@@ -9395,8 +10469,8 @@ function openLibMenuPopover(anchor) {
   const exportBody = el('div', { className: 'lm-sub-body' },
     el('div', { className: 'lm-sub-body-inner' },
       el('div', { className: 'popover-sep' }),
-      libMenuItem('HTML único', { className: 'lm-sub-opt', checkLeft: false, onclick: () => { closePopovers(false); downloadSingleHtml() } }),
-      libMenuItem('HTML + SW', { className: 'lm-sub-opt', checkLeft: false, onclick: () => { closePopovers(false); downloadHtmlAndSw() } }),
+      libMenuItem(t('html_single'), { className: 'lm-sub-opt', checkLeft: false, onclick: () => { closePopovers(false); downloadSingleHtml() } }),
+      libMenuItem(t('html_sw'), { className: 'lm-sub-opt', checkLeft: false, onclick: () => { closePopovers(false); downloadHtmlAndSw() } }),
     ),
   )
   const subWrap = el('div', { className: 'lm-sub' }, exportTrigger, exportBody)
@@ -9907,9 +10981,8 @@ function currentPageInfo(a = anchor) {
 }
 function remainingText(pageInChap, cPages, ci) {
   const left = Math.max(0, cPages - 1 - pageInChap)
-  if (left === 1) return '1 página restante no capítulo'
-  if (left === 0) return ci === 0 ? '' : 'Última página do capítulo'
-  return `${left} páginas restantes no capítulo`
+  if (left === 0) return ci === 0 ? '' : t('rem_last')
+  return tPlural('rem_one', 'rem_other', left)
 }
 function chapterTitleFor(ci) {
   if (!book?.toc) return rec?.title || ''
@@ -11150,7 +12223,7 @@ function scrubVScroll(clientY) {
   vthumb.style.height = `${fillH.toFixed(1)}px`
   vpill.replaceChildren(
     ...(chTitle ? [el('strong', { className: 'vp-ch', textContent: chTitle })] : []),
-    el('small', { className: 'vp-pg', textContent: `Página ${targetPage}` }),
+    el('small', { className: 'vp-pg', textContent: t('page_n', { p: targetPage }) }),
   )
   vpill.classList.add('show')
   const tipY = vr.top + fillH
@@ -11854,7 +12927,7 @@ function renderThemeCards() {
       onclick: () => { triggerThemeMorph(); prefs.theme = name; applyTheme(true, true) },
     },
       el('b', { textContent: 'Aa', style: `font-family:${prioritizeFontStack(t.font)};font-weight:${t.cardWeight || t.weight};letter-spacing:${t.ls}em` }),
-      el('span', { textContent: name }),
+      el('span', { textContent: themeLabel(name) }),
     )
     box.append(btn)
   }
@@ -11870,8 +12943,8 @@ let bmNoticeTimer = 0, bmNoticeClearTimer = 0
 function showBookmarkNotice(added) {
   const elN = $('#bmNotice')
   elN.replaceChildren(
-    el('strong', { textContent: 'Marcador:' }),
-    el('span', { textContent: added ? 'Adicionado' : 'Removido' }),
+    el('strong', { textContent: t('bm_label') }),
+    el('span', { textContent: added ? t('bm_added') : t('bm_removed') }),
   )
   clearTimeout(bmNoticeTimer)
   clearTimeout(bmNoticeClearTimer)
@@ -11919,7 +12992,7 @@ $('#menu').onclick = e => {
       openTradSheet()
     },
   })
-  tradBtn.innerHTML = `${iconTranslate(22)}<span>Traduções</span>`
+  tradBtn.innerHTML = `${iconTranslate(22)}<span>${t('translations')}</span>`
 
   const shareBtn = el('button', {
     className: 'pop-shortcut',
@@ -11929,19 +13002,19 @@ $('#menu').onclick = e => {
       closePopovers(false)
       const selInfo = typeof getActiveSelectionRange === 'function' ? getActiveSelectionRange() : null
       const sel = selInfo?.text || window.getSelection?.()?.toString?.()?.trim() || ''
-      if (sel) shareText(rec?.title || 'Livro', sel)
+      if (sel) shareText(rec?.title || t('book_word'), sel)
       else if (rec) shareBooks([rec])
     },
   })
-  shareBtn.innerHTML = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 9.5H6.7A2.2 2.2 0 0 0 4.5 11.7v7.6a2.2 2.2 0 0 0 2.2 2.2h10.6a2.2 2.2 0 0 0 2.2-2.2v-7.6a2.2 2.2 0 0 0-2.2-2.2h-1.8"/><path d="M12 15V2.8"/><path d="M8.2 6.5 12 2.7l3.8 3.8"/></svg><span>Compartilhar</span>`
+  shareBtn.innerHTML = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 9.5H6.7A2.2 2.2 0 0 0 4.5 11.7v7.6a2.2 2.2 0 0 0 2.2 2.2h10.6a2.2 2.2 0 0 0 2.2-2.2v-7.6a2.2 2.2 0 0 0-2.2-2.2h-1.8"/><path d="M12 15V2.8"/><path d="M8.2 6.5 12 2.7l3.8 3.8"/></svg><span>${t('share')}</span>`
 
   setPopContent(
     pop,
     el('div', { className: 'pop-shortcuts' }, tradBtn, shareBtn),
     el('div', { className: 'popover-sep' }),
-    popItem('Índice', { icon: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="2.5" width="15" height="19" rx="2.3"/><path d="M8.2 2.5v6.4l2.1-1.5 2.1 1.5V2.5Z" fill="currentColor" stroke="none"/><path d="M8.2 13.6h7.6M8.2 17.2h5.2" stroke-width="1.65"/></svg>', onclick: ev => { ev.stopPropagation(); openTocSheet() } }),
-    popItem('Buscar no Livro', { icon: '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.6" cy="10.6" r="6.8"/><path d="m15.8 15.8 4.8 4.8"/></svg>', onclick: ev => { ev.stopPropagation(); openSearchSheet() } }),
-    popItem('Temas e Ajustes', { icon: '<svg width="23" height="18" viewBox="0 0 26 20" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.2 17.2 5.6 8.2 9 17.2"/><path d="M3.4 14.3h4.4"/><path d="M12.2 17.2 17.3 3.2 22.4 17.2"/><path d="M13.9 12.8h6.8"/></svg>', onclick: ev => { ev.stopPropagation(); openOptionsSheet() } }),
+    popItem(t('toc'), { icon: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="2.5" width="15" height="19" rx="2.3"/><path d="M8.2 2.5v6.4l2.1-1.5 2.1 1.5V2.5Z" fill="currentColor" stroke="none"/><path d="M8.2 13.6h7.6M8.2 17.2h5.2" stroke-width="1.65"/></svg>', onclick: ev => { ev.stopPropagation(); openTocSheet() } }),
+    popItem(t('search_book'), { icon: '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.6" cy="10.6" r="6.8"/><path d="m15.8 15.8 4.8 4.8"/></svg>', onclick: ev => { ev.stopPropagation(); openSearchSheet() } }),
+    popItem(t('themes_settings'), { icon: '<svg width="23" height="18" viewBox="0 0 26 20" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.2 17.2 5.6 8.2 9 17.2"/><path d="M3.4 14.3h4.4"/><path d="M12.2 17.2 17.3 3.2 22.4 17.2"/><path d="M13.9 12.8h6.8"/></svg>', onclick: ev => { ev.stopPropagation(); openOptionsSheet() } }),
   )
   openPopover(pop, e.currentTarget, { above: true, alignRight: true, overlayAnchor: true })
 }
@@ -11973,10 +13046,10 @@ $('#turnBtn').onclick = e => {
   const pop = $('#turnPop')
   const curTurn = prefs.turn
   const modes = [
-    ['slide', 'Deslizar'],
-    ['curl', 'Folhear'],
-    ['fade', 'Esmaecimento\nRápido'],
-    ['scroll', 'Rolar'],
+    ['slide', t('turn_slide')],
+    ['curl', t('turn_curl')],
+    ['fade', t('turn_fade')],
+    ['scroll', t('turn_scroll')],
   ]
   setPopContent(pop, ...modes.map(([k, lbl]) => popItem(lbl, {
     icon: TURN_ICONS[k],
@@ -12000,10 +13073,10 @@ $('#turnBtn').onclick = e => {
 $('#appearBtn').onclick = e => {
   const pop = $('#appearPop')
   const modes = [
-    ['light', 'Clara', iconSunHorizon(18)],
-    ['dark', 'Escura', iconMoonStars(21)],
-    ['system', 'Igual à do\nDispositivo', iconDevice(21)],
-    ['ambient', 'Igual à do\nAmbiente', iconAmbient(22)],
+    ['light', t('appear_light'), iconSunHorizon(18)],
+    ['dark', t('appear_dark'), iconMoonStars(21)],
+    ['system', t('appear_system'), iconDevice(21)],
+    ['ambient', t('appear_ambient'), iconAmbient(22)],
   ]
   setPopContent(pop, ...modes.map(([k, lbl, ic]) => popItem(lbl, {
     icon: ic,
@@ -12329,7 +13402,7 @@ function renderTocList() {
         className: 'toc-row' + (coverActive ? ' on' : ''),
         type: 'button',
         onclick: () => { showReturnBtn(anchor); closeSolid('#toc'); jumpToAnchor(makeAnchor(0, 0)) },
-      }, el('span', { textContent: 'Capa' }), el('span', { className: 'pg', textContent: '1' })))
+      }, el('span', { textContent: t('cover') }), el('span', { className: 'pg', textContent: '1' })))
     }
     flat.forEach(({ it, depth, r }, idx) => {
       const isHere = !coverActive && idx === activeFlatIdx
@@ -12356,7 +13429,7 @@ function renderTocList() {
   if (tocTab === 'bookmarks') {
     const bms = sortTocItems(rec?.bookmarks)
     if (!bms.length) {
-      list.append(el('div', { className: 'empty-tab', textContent: 'Nenhum marcador ainda. Toque no ícone de marcador no topo da página para salvar.' }))
+      list.append(el('div', { className: 'empty-tab', textContent: t('bm_empty') }))
       return
     }
     for (const bm of bms) {
@@ -12364,9 +13437,9 @@ function renderTocList() {
         el('button', {
           type: 'button',
           onclick: () => { showReturnBtn(anchor); closeSolid('#toc'); jumpToAnchor(makeAnchor(bm.chapterIndex, bm.charOffsetInChapter)) },
-        }, el('strong', { textContent: bm.chapter || `Página ${bm.page}` }), el('small', { textContent: `Página ${bm.page}` })),
+        }, el('strong', { textContent: bm.chapter || t('page_n', { p: bm.page }) }), el('small', { textContent: t('page_n', { p: bm.page }) })),
         el('button', {
-          className: 'toc-del', type: 'button', textContent: 'Remover',
+          className: 'toc-del', type: 'button', textContent: t('remove'),
           onclick: async () => {
             rec.bookmarks = rec.bookmarks.filter(x => x.id !== bm.id)
             await saveBook(rec)
@@ -12383,7 +13456,7 @@ function renderTocList() {
   // Destaques
   const hls = sortTocItems(rec?.highlights)
   if (!hls.length) {
-    list.append(el('div', { className: 'empty-tab', textContent: 'Nenhum destaque salvo neste livro ainda.' }))
+    list.append(el('div', { className: 'empty-tab', textContent: t('hl_empty') }))
     return
   }
   for (const hl of hls) {
@@ -12391,9 +13464,9 @@ function renderTocList() {
       el('button', {
         type: 'button',
         onclick: () => { showReturnBtn(anchor); closeSolid('#toc'); jumpToAnchor(makeAnchor(hl.chapterIndex, hl.charOffsetInChapter)) },
-      }, el('strong', { textContent: `Página ${hl.page}` }), el('small', { textContent: hl.text || '' })),
+      }, el('strong', { textContent: t('page_n', { p: hl.page }) }), el('small', { textContent: hl.text || '' })),
       el('button', {
-        className: 'toc-del', type: 'button', textContent: 'Remover',
+        className: 'toc-del', type: 'button', textContent: t('remove'),
         onclick: async () => {
           rec.highlights = rec.highlights.filter(x => x.id !== hl.id)
           await saveBook(rec)
@@ -12408,12 +13481,12 @@ $('#tocFilterBtn').onclick = e => {
   e.stopPropagation()
   const pop = $('#tocModePop')
   pop.replaceChildren(
-    popItem('Por Página', {
+    popItem(t('by_page'), {
       checkLeft: true,
       checked: tocSort === 'page',
       onclick: () => { tocSort = 'page'; closePopovers(false); renderTocList() },
     }),
-    popItem('Mais Recentes', {
+    popItem(t('most_recent'), {
       checkLeft: true,
       checked: tocSort === 'recent',
       onclick: () => { tocSort = 'recent'; closePopovers(false); renderTocList() },
@@ -12427,16 +13500,16 @@ $('#tocPageLbl').onclick = e => {
   const hasPageList = !!book?.pageList?.length
   const pop = $('#tocModePop')
   pop.replaceChildren(
-    popItem('Livro Digital', {
+    popItem(t('ebook'), {
       checkLeft: true,
       checked: true,
       onclick: () => closePopovers(false),
     }),
-    popItem('Edição Impressa', {
+    popItem(t('print_ed'), {
       checkLeft: true,
       checked: false,
       disabled: !hasPageList,
-      sub: hasPageList ? undefined : 'Não disponível neste EPUB',
+      sub: hasPageList ? undefined : t('print_unavail'),
       onclick: () => { if (hasPageList) closePopovers(false) },
     }),
   )
@@ -12445,8 +13518,8 @@ $('#tocPageLbl').onclick = e => {
 
 function openTocSheet() {
   const info = currentPageInfo(anchor)
-  $('#tocTitle').textContent = rec?.title || 'Livro'
-  $('#tocPageLbl').innerHTML = `<span class="toc-pg-word">Página</span><span>${info.globalPage} de ${info.totalPages}</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`
+  $('#tocTitle').textContent = rec?.title || t('book_word')
+  $('#tocPageLbl').innerHTML = `<span class="toc-pg-word">${t('page_word')}</span><span>${t('page_of', { p: info.globalPage, tot: info.totalPages })}</span><svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg>`
   setTocTab('chapters')
   openSolid('#toc')
 }
@@ -12455,7 +13528,7 @@ function openTocSheet() {
 // Folha "Personalizar Tema" (prévia ao vivo -> confirma em ✓)
 // =========================================================
 let draftCust = null
-const COLS_LABELS = { auto: 'Definir Automaticamente', '1': '1', '2': '2' }
+const COLS_LABELS = { auto: t('cols_auto'), '1': '1', '2': '2' }
 function getPreviewParagraph() {
   const txt = (chapTextCache.get(anchor.chapterIndex) || '').replace(/\s+/g, ' ').trim()
   if (txt.length > 90) {
@@ -12466,7 +13539,7 @@ function getPreviewParagraph() {
     const slice = txt.slice(start, start + 260).trim()
     if (slice) return slice
   }
-  return 'A leitura ganha fluidez quando a tipografia, a entrelinha e as margens respeitam o ritmo natural dos olhos em cada página.'
+  return t('preview_fallback')
 }
 function renderFontSheet() {
   const body = $('#fontListBody')
@@ -12486,7 +13559,7 @@ function renderFontSheet() {
           renderCustPreview()
           closeSolid('#fontSheet')
         },
-      }, el('span', { textContent: name }))
+      }, el('span', { textContent: name === 'Original' ? t('font_original') : name }))
       if (curFontLow === name.trim().toLowerCase()) {
         const ck = document.createElement('span')
         ck.innerHTML = iconCheck()
@@ -12500,7 +13573,7 @@ function renderFontSheet() {
   nodes.push(list)
 
   if (customs.length > 0) {
-    nodes.push(el('div', { className: 'font-sec-lbl', textContent: 'MINHAS FONTES' }))
+    nodes.push(el('div', { className: 'font-sec-lbl', textContent: t('my_fonts') }))
     const customList = el('div', { className: 'font-list' },
       ...customs.map(f => {
         const safeName = String(f.name || '').replace(/"/g, '')
@@ -12525,13 +13598,13 @@ function renderFontSheet() {
         const delBtn = el('button', {
           type: 'button',
           className: 'font-del-btn',
-          'aria-label': `Remover ${f.name}`,
+          'aria-label': `${t('remove')} ${f.name}`,
           onclick: async e => {
             e.stopPropagation()
             const ok = await openModalConfirm({
-              title: 'Remover fonte?',
-              msg: `“${f.name}” será removida deste aparelho e da sua conta.`,
-              okLabel: 'Remover',
+              title: t('remove_font_title'),
+              msg: t('remove_font_msg', { name: f.name }),
+              okLabel: t('remove'),
               danger: true,
             })
             if (!ok) return
@@ -12558,7 +13631,7 @@ function renderFontSheet() {
             if (wasActiveInCurTheme && book && curLayer) applyTheme(true, false)
             renderCustPreview()
             renderFontSheet()
-            showToast('Fonte removida', f.name)
+            showToast(t('font_removed'), f.name)
           },
         })
         delBtn.innerHTML = iconTrash()
@@ -12573,7 +13646,7 @@ function renderFontSheet() {
     className: 'font-import-btn',
     onclick: () => $('#fontFile').click(),
   })
-  importBtn.innerHTML = `${iconPlus()}<span>Importar Fonte…</span>`
+  importBtn.innerHTML = `${iconPlus()}<span>${t('import_font')}</span>`
   nodes.push(importBtn)
   body.replaceChildren(...nodes)
 }
@@ -12581,7 +13654,7 @@ $('#fontFile').onchange = async e => {
   const file = e.target.files?.[0]
   if (!file) return
   if (file.size > 10 * 1024 * 1024) {
-    showToast('Fonte muito grande (máx. 10 MB)')
+    showToast(t('font_too_big'))
     e.target.value = ''
     return
   }
@@ -12589,10 +13662,10 @@ $('#fontFile').onchange = async e => {
   const ext = (extMatch ? extMatch[1] : 'ttf').toLowerCase()
   const suggestedName = file.name.replace(/\.(ttf|otf|woff2?)$/i, '').replace(/[_-]+/g, ' ').trim()
   const name = (await openModalPrompt({
-    title: 'Nome da Fonte',
+    title: t('font_name_title'),
     value: suggestedName,
-    placeholder: 'Ex.: Newsreader',
-    okLabel: 'Importar',
+    placeholder: t('font_name_ph'),
+    okLabel: t('import_btn'),
   }))?.trim()
   if (!name) {
     e.target.value = ''
@@ -12603,7 +13676,7 @@ $('#fontFile').onchange = async e => {
   try {
     await registerCustomFont({ id, name, data: buf })
   } catch {
-    showToast('Arquivo de fonte inválido')
+    showToast(t('font_invalid'))
     e.target.value = ''
     return
   }
@@ -12623,7 +13696,7 @@ $('#fontFile').onchange = async e => {
     renderCustPreview()
   }
   renderFontSheet()
-  showToast('Fonte importada', name)
+  showToast(t('font_imported'), name)
   e.target.value = ''
 }
 function renderCustPreview() {
@@ -12697,7 +13770,7 @@ $('#custFontBtn').onclick = () => { renderFontSheet(); openSolid('#fontSheet') }
 $('#fontCloseBtn').onclick = () => closeSolid('#fontSheet')
 $('#custColsBtn').onclick = e => {
   const pop = $('#colsPop')
-  const opts = [['auto', 'Definir Automaticamente'], ['1', '1'], ['2', '2']]
+  const opts = [['auto', t('cols_auto')], ['1', '1'], ['2', '2']]
   pop.replaceChildren(...opts.map(([k, lbl]) => popItem(lbl, {
     checked: (draftCust.cols || 'auto') === k,
     onclick: () => {
@@ -12793,13 +13866,13 @@ function saveRecentSearch(q) {
 function renderRecentSearches() {
   const box = $('#searchResults')
   box.replaceChildren()
-  const hdr = el('div', { className: 'search-sec-hdr' }, el('span', { textContent: 'Buscas Recentes' }))
+  const hdr = el('div', { className: 'search-sec-hdr' }, el('span', { textContent: t('recent_searches') }))
   if (prefs.recentSearches.length) {
-    hdr.append(el('button', { type: 'button', textContent: 'Limpar', onclick: () => { prefs.recentSearches = []; savePrefs(); renderRecentSearches() } }))
+    hdr.append(el('button', { type: 'button', textContent: t('clear'), onclick: () => { prefs.recentSearches = []; savePrefs(); renderRecentSearches() } }))
   }
   box.append(hdr)
   if (!prefs.recentSearches.length) {
-    box.append(el('div', { className: 'empty-tab', textContent: 'Nenhuma busca recente. Digite uma palavra ou frase para buscar neste livro.' }))
+    box.append(el('div', { className: 'empty-tab', textContent: t('recent_empty') }))
     return
   }
   const magSvg = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.7"/><path d="m15.6 15.6 4.6 4.6"/></svg>'
@@ -12821,7 +13894,7 @@ async function runBookSearch(rawQ) {
   if (!q) { renderRecentSearches(); return }
   const g = ++searchGen
   const ql = q.toLowerCase()
-  box.replaceChildren(el('div', { className: 'search-loading' }, el('span', { className: 'spinner' }), el('span', { textContent: 'Buscando…' })))
+  box.replaceChildren(el('div', { className: 'search-loading' }, el('span', { className: 'spinner' }), el('span', { textContent: t('searching') })))
   const hits = []
   for (let i = 0; i < book.sections.length; i++) {
     if (book.sections[i]?.linear === 'no') continue
@@ -12844,7 +13917,7 @@ async function runBookSearch(rawQ) {
   box.classList.remove('is-fade-in')
   box.replaceChildren()
   if (!hits.length) {
-    box.append(el('div', { className: 'empty-tab', textContent: `Nenhum resultado para '${q}'.` }))
+    box.append(el('div', { className: 'empty-tab', textContent: t('no_results', { q }) }))
     void box.offsetWidth
     box.classList.add('is-fade-in')
     return
@@ -12878,7 +13951,7 @@ async function runBookSearch(rawQ) {
         }, 420)
         jumpToAnchor(makeAnchor(h.ci, h.offset))
       },
-    }, el('div', { className: 'sr-top' }, el('span', { textContent: chapterTitleFor(h.ci) }), el('span', { textContent: `Pág. ${pg}` })), txtEl))
+    }, el('div', { className: 'sr-top' }, el('span', { textContent: chapterTitleFor(h.ci) }), el('span', { textContent: t('page_abbr', { p: pg }) })), txtEl))
   }
   void box.offsetWidth
   box.classList.add('is-fade-in')
@@ -12943,6 +14016,7 @@ window.visualViewport?.addEventListener('scroll', syncSearchDock)
 // =========================================================
 // Inicialização
 // =========================================================
+applyStaticI18n()
 renderThemeCards()
 applyTheme(false)
 loadSavedCustomFonts()
@@ -12981,7 +14055,7 @@ const marks = el('div', { id: 'marks' })
 
 // Cápsula discreta Liquid Glass para seleção nativa multi-palavra
 const selCap = el('div', { id: 'selCap', hidden: true, role: 'toolbar', ariaLabel: 'Ações da seleção' })
-const selCapTrBtn = el('button', { type: 'button', className: 'sel-cap-tr', textContent: 'Traduzir' })
+const selCapTrBtn = el('button', { type: 'button', className: 'sel-cap-tr', textContent: t('translate_btn') })
 const selCapCopyBtn = el('button', {
   type: 'button',
   className: 'sel-cap-ico',
@@ -13734,7 +14808,7 @@ function refreshTradKeyStatus() {
   const elSt = $('#tradKeyStatus')
   if (!elSt) return
   const has = !!getGemKey()
-  elSt.textContent = has ? 'Configurada ✓' : 'Não configurada'
+  elSt.textContent = has ? t('trad_key_ok') : t('trad_key_none')
   elSt.classList.toggle('ok', has)
 }
 
@@ -14767,22 +15841,22 @@ let previewReplaceTranslated = true
 const TRAD_STYLE_CARDS = [
   {
     key: 'highlight',
-    label: 'Destaque',
+    label: t('trad_hl'),
     miniHtml: `<div class="tm-hl"><div class="tm-top">house</div><div><span class="tm-pill">casa</span></div></div>`,
   },
   {
     key: 'underline',
-    label: 'Sublinhado',
+    label: t('trad_ul'),
     miniHtml: `<div class="tm-ul"><div class="tm-top">house</div><div class="tm-sub">casa</div></div>`,
   },
   {
     key: 'replace',
-    label: 'Substituir',
+    label: t('trad_rep'),
     miniHtml: `<div class="tm-rep-box">house</div>`,
   },
   {
     key: 'popover',
-    label: 'Balão',
+    label: t('trad_pop'),
     miniHtml: `<div class="tm-pop"><div><span class="tm-pill">house</span></div><div class="tm-bot">casa</div></div>`,
   },
 ]
@@ -14794,20 +15868,24 @@ function renderTradPreview() {
   card.classList.toggle('is-italic', draftTrad.typography === 'italic')
   card.classList.toggle('is-normal', draftTrad.typography === 'normal')
 
+  const pBefore = t('trad_prev_before')
+  const pOrig = t('trad_prev_orig')
+  const pTr = t('trad_prev_tr')
+  const pAfter = t('trad_prev_after')
   cont.replaceChildren()
-  cont.append(document.createTextNode('Scott '))
+  cont.append(document.createTextNode(pBefore))
   if (draftTrad.style === 'highlight') {
     cont.append(
       el('span', { className: 'tp-word is-hl' },
-        el('span', { className: 'tp-orig', textContent: 'strode' }),
-        el('span', { className: 'tp-tr', textContent: 'caminhou a passos largos' }),
+        el('span', { className: 'tp-orig', textContent: pOrig }),
+        el('span', { className: 'tp-tr', textContent: pTr }),
       ),
     )
   } else if (draftTrad.style === 'underline') {
     cont.append(
       el('span', { className: 'tp-word is-ul' },
-        el('span', { className: 'tp-orig', textContent: 'strode' }),
-        el('span', { className: 'tp-tr', textContent: 'caminhou a passos largos' }),
+        el('span', { className: 'tp-orig', textContent: pOrig }),
+        el('span', { className: 'tp-tr', textContent: pTr }),
       ),
     )
   } else if (draftTrad.style === 'replace') {
@@ -14815,20 +15893,19 @@ function renderTradPreview() {
       el('button', {
         type: 'button',
         className: 'tp-rep-btn pressable',
-        ariaLabel: 'Alternar entre original e tradução na prévia',
-        textContent: previewReplaceTranslated ? 'caminhou a passos largos' : 'strode',
+        textContent: previewReplaceTranslated ? pTr : pOrig,
         onclick: () => { previewReplaceTranslated = !previewReplaceTranslated; renderTradPreview() },
       }),
     )
   } else {
     cont.append(
       el('span', { className: 'tp-word is-pop' },
-        el('span', { className: 'tp-orig', textContent: 'strode' }),
-        el('span', { className: 'tp-pop-bubble', textContent: 'caminhou a passos largos' }),
+        el('span', { className: 'tp-orig', textContent: pOrig }),
+        el('span', { className: 'tp-pop-bubble', textContent: pTr }),
       ),
     )
   }
-  cont.append(document.createTextNode(' over to Kip.'))
+  cont.append(document.createTextNode(pAfter))
 }
 
 function renderTradSheet() {
@@ -14965,7 +16042,7 @@ function closeTradSheet(commit = false) {
         }
       }
     }
-    showToast('Preferências salvas')
+    showToast(t('prefs_saved'))
   }
   draftTrad = null
   closeSolid('#tradLangSheet')
@@ -15020,9 +16097,9 @@ if (tradVoiceTestBtnEl) {
 }
 $('#tradCtxInfoBtn').onclick = () => {
   openModalConfirm({
-    title: 'Precisão da Tradução',
-    msg: 'Com Contexto envia a frase inteira para o Gemini acertar o tempo verbal e o sentido exato da palavra (mais preciso). Sem Contexto traduz a palavra isolada (mais rápido).',
-    okLabel: 'OK',
+    title: t('trad_ctx_title'),
+    msg: t('trad_ctx_msg'),
+    okLabel: t('ok'),
     danger: false,
     hideCancel: true,
   })
@@ -15184,9 +16261,9 @@ selCapTrBtn.onclick = e => {
 }
 selCapCopyBtn.onclick = async e => {
   e.stopPropagation()
-  const t = pendingSel?.text || ''
-  if (!t) return
-  try { await navigator.clipboard.writeText(t); showToast('Texto copiado') } catch { showToast('Não foi possível copiar') }
+  const txt = pendingSel?.text || ''
+  if (!txt) return
+  try { await navigator.clipboard.writeText(txt); showToast(t('copied')) } catch { showToast(t('copy_err')) }
   clearNativeSelection()
   hideSelCap()
 }
@@ -15462,15 +16539,15 @@ function pickBestVoice(langCode) {
 }
 function describeSpeechVoice(langCode) {
   const resolved = toFullBcp47((langCode && String(langCode).trim()) || currentBookLang())
-  if (IS_IOS_SPEECH) return `Voz (${resolved}): padrão do sistema`
+  if (IS_IOS_SPEECH) return t('voice_sys_lang', { lang: resolved })
   const v = pickBestVoice(resolved)
-  if (!v) return 'Voz: padrão do sistema'
+  if (!v) return t('voice_sys')
   const hay = `${v.name || ''} ${v.voiceURI || ''}`.toLowerCase()
   const tier = hay.includes('premium') ? 'Premium'
-    : (hay.includes('enhanced') || hay.includes('aprimorada')) ? 'Aprimorada'
+    : (hay.includes('enhanced') || hay.includes('aprimorada')) ? t('voice_tier_enh')
     : (hay.includes('siri') || hay.includes('neural')) ? 'Siri'
-    : 'Padrão'
-  return `Voz (${resolved}): ${v.name} · ${tier}`
+    : t('voice_tier_std')
+  return t('voice_named', { lang: resolved, name: v.name, tier })
 }
 function refreshTradVoiceInfo() {
   const elInfo = $('#tradVoiceInfo')
@@ -15489,7 +16566,7 @@ const _utteranceRefs = []
 function speakWord(text, langCode, optsOrSlow) {
   const cleanText = String(text || '').trim()
   if (!('speechSynthesis' in window) || !cleanText) {
-    showToast('Voz indisponível neste aparelho')
+    showToast(t('voice_unavail'))
     return
   }
   const opts = (optsOrSlow && typeof optsOrSlow === 'object') ? optsOrSlow : { slow: optsOrSlow }
@@ -15518,7 +16595,7 @@ function speakWord(text, langCode, optsOrSlow) {
   u.onstart = () => {
     if (isTest && mySeq === speakSeq) {
       const info = $('#tradVoiceInfo')
-      if (info) info.textContent = 'Falando…'
+      if (info) info.textContent = t('voice_speaking')
     }
   }
   u.onend = () => {
@@ -15539,11 +16616,11 @@ function speak(text, lang, slow) {
 let lastSentence = '', current = null
 const bookLang = () => currentBookLang()
 const wbar = el('div', { id: 'wbar', className: 'glass', hidden: true },
-  el('button', { type: 'button', textContent: '🔊 Ouvir', onclick: () => current && speakWord(current.w, current.lang || currentBookLang()) }),
-  el('button', { type: 'button', id: 'wsave', textContent: '☆ Salvar', onclick: () => {
+  el('button', { type: 'button', textContent: t('wbar_listen'), onclick: () => current && speakWord(current.w, current.lang || currentBookLang()) }),
+  el('button', { type: 'button', id: 'wsave', textContent: t('wbar_save'), onclick: () => {
     if (!current) return
     writeWords([current, ...readWords().filter(x => x.w !== current.w || x.s !== current.s)])
-    $('#wsave').textContent = '★ Salva'
+    $('#wsave').textContent = t('wbar_saved')
   } }))
 document.body.append(wbar)
 const oldRun = runGeminiTranslation
@@ -15565,16 +16642,16 @@ document.body.append(wsheet)
 function openWords() {
   const list = readWords()
   wsheet.replaceChildren(
-    el('header', {}, el('h2', { textContent: `Palavras salvas (${list.length})` }),
-      el('button', { type: 'button', textContent: '✕', ariaLabel: 'Fechar', onclick: () => { wsheet.hidden = true } })),
+    el('header', {}, el('h2', { textContent: t('words_title', { n: list.length }) }),
+      el('button', { type: 'button', textContent: '✕', ariaLabel: t('close'), onclick: () => { wsheet.hidden = true } })),
     ...(list.length ? list.map((x, i) => el('article', {},
       el('b', { textContent: x.w }), el('span', { textContent: x.t }),
       el('p', { textContent: x.s }), el('small', { textContent: x.book }),
       el('div', {},
-        el('button', { type: 'button', textContent: '🔊 Ouvir', onclick: () => speakWord(x.w, x.lang || currentBookLang()) }),
-        el('button', { type: 'button', textContent: 'Lento', ariaLabel: 'Ouvir devagar (0.55x)', onclick: () => speakWord(x.w, x.lang || currentBookLang(), true) }),
-        el('button', { type: 'button', textContent: 'Apagar', onclick: () => { writeWords(list.filter((_, k) => k !== i)); markWordsDirtyAndSync(); openWords() } }))))
-      : [el('p', { textContent: 'Traduza uma palavra no livro e toque em Salvar.' })]))
+        el('button', { type: 'button', textContent: t('wbar_listen'), onclick: () => speakWord(x.w, x.lang || currentBookLang()) }),
+        el('button', { type: 'button', textContent: t('wbar_slow'), onclick: () => speakWord(x.w, x.lang || currentBookLang(), true) }),
+        el('button', { type: 'button', textContent: t('delete'), onclick: () => { writeWords(list.filter((_, k) => k !== i)); markWordsDirtyAndSync(); openWords() } }))))
+      : [el('p', { textContent: t('words_empty') })]))
   wsheet.hidden = false
 }
 </script>
