@@ -66,9 +66,9 @@ A CSP no <head> usa nonce="biblioteca": mantenha o nonce no <script>.
   --tap-glow-dark-hold:0.52;
   --tap-ease-in:cubic-bezier(0.22,1,0.36,1);
   --tap-ease-out:cubic-bezier(0.20,1.18,0.34,1);
-  --menu-open:660ms;
+  --menu-open:740ms;
   --menu-close:360ms;
-  --menu-ease-open:cubic-bezier(0.19,1.03,0.22,1);
+  --menu-ease-open:cubic-bezier(0.17,1.04,0.24,1);
   --menu-ease-close:cubic-bezier(0.36,0.04,0.22,1);
   --pop-bg:rgba(255,255,255,0.46);
   --pop-sheen:linear-gradient(160deg,rgba(255,255,255,0.36) 0%,rgba(255,255,255,0.05) 44%,rgba(255,255,255,0.16) 100%);
@@ -85,6 +85,9 @@ html[data-ui="light"][data-theme="Relaxante"]{
   --lg-bg:rgba(255,248,234,0.36);
   --lg-blur:blur(22px) saturate(145%) brightness(1.04);
   --lg-shadow:0 14px 36px rgba(45,35,24,0.12),0 0 0 0.5px rgba(49,34,18,0.14),inset 0 1.5px 1px rgba(255,255,255,0.96),inset 0 -1.5px 2px rgba(255,255,255,0.58);
+  --pop-bg:rgba(255,248,234,0.52);
+  --pop-blur:blur(24px) saturate(155%) brightness(1.03);
+  --pop-shadow:0 16px 42px rgba(45,35,24,0.14),0 2px 10px rgba(45,35,24,0.06),0 0 0 0.5px rgba(49,34,18,0.12),inset 0 1.25px 1px rgba(255,255,255,0.94),inset 0 -1px 1.5px rgba(255,255,255,0.58);
   --btn-shadow:0 4px 16px rgba(45,35,24,0.08),0 1px 3px rgba(45,35,24,0.04),0 0 0 0.5px rgba(49,34,18,0.14),inset 0 1.5px 1px rgba(255,255,255,0.96),inset 0 -1.5px 1.5px rgba(255,255,255,0.58);
   --glass-fg:#000000;
 }
@@ -264,7 +267,7 @@ html[data-ui="dark"] .seg-thumb{
   transform-origin:bottom right;
   opacity:0;
   visibility:hidden;
-  transform:scale(0.46);
+  transform:scale(0.26);
   pointer-events:none;
   will-change:transform,opacity;
   transition:transform var(--menu-close) var(--menu-ease-close),opacity 250ms cubic-bezier(0.45,0,0.9,1) 70ms,visibility 0s linear var(--menu-close);
@@ -275,7 +278,7 @@ html[data-ui="dark"] .seg-thumb{
   visibility:visible;
   transform:scale(1);
   pointer-events:auto;
-  transition:transform var(--menu-open) var(--menu-ease-open),opacity 160ms ease-out 0ms,visibility 0s linear 0s;
+  transition:transform var(--menu-open) var(--menu-ease-open),opacity 240ms cubic-bezier(0.22,0.88,0.32,1) 0ms,visibility 0s linear 0s;
 }
 .popover.origin-bottom-right{transform-origin:bottom right}
 .popover.origin-top-right{transform-origin:top right}
@@ -1426,9 +1429,37 @@ body.reading #tabbar{display:none!important}
   transition:background-color 180ms cubic-bezier(0.32,0.72,0,1),color 180ms cubic-bezier(0.32,0.72,0,1);
 }
 #reader.hidden-view{display:none}
-@keyframes readerOpen{from{opacity:0;transform:scale(0.965)}to{opacity:1;transform:scale(1)}}
-#reader.opening{animation:readerOpen 340ms var(--ease-fluid) both}
-#reader.closing{opacity:0;transform:scale(0.965);transition:transform 260ms var(--ease-settle),opacity 220ms ease-out;pointer-events:none}
+@keyframes readerOpen{
+  0%{
+    opacity:0.42;
+    border-radius:var(--ro-r,22px);
+    box-shadow:0 24px 64px rgba(0,0,0,0.32);
+    transform:translate3d(var(--ro-x,0px),var(--ro-y,0px),0) scale(var(--ro-sx,0.86),var(--ro-sy,0.86));
+  }
+  26%{
+    opacity:1;
+  }
+  100%{
+    opacity:1;
+    border-radius:0;
+    box-shadow:0 0 0 rgba(0,0,0,0);
+    transform:translate3d(0,0,0) scale(1,1);
+  }
+}
+#reader.opening{
+  transform-origin:50% 50%;
+  will-change:transform,opacity,border-radius;
+  animation:readerOpen 600ms cubic-bezier(0.20,1.04,0.28,1) both;
+}
+#reader.closing{
+  transform-origin:50% 50%;
+  opacity:0;
+  border-radius:var(--ro-r,22px);
+  box-shadow:0 22px 58px rgba(0,0,0,0.28);
+  transform:translate3d(var(--ro-x,0px),var(--ro-y,0px),0) scale(var(--ro-sx,0.86),var(--ro-sy,0.86));
+  transition:transform 480ms cubic-bezier(0.24,0.96,0.30,1),border-radius 400ms var(--ease-fluid),box-shadow 360ms ease,opacity 260ms ease-in 210ms;
+  pointer-events:none;
+}
 #stage{
   position:fixed;
   inset:0;
@@ -1463,7 +1494,7 @@ body.reading #tabbar{display:none!important}
   text-overflow:ellipsis;
   padding:0 24px;
   z-index:2;
-  transition:opacity 200ms cubic-bezier(0.32,0.72,0,1);
+  transition:opacity 225ms cubic-bezier(0.25,0.1,0.25,1);
 }
 .page-chrome-top{top:calc(var(--sat) + 13px);font-size:16.5px;font-weight:500;line-height:20px;letter-spacing:-0.01em;opacity:.56;color:var(--fg)}
 .page-chrome-bot{bottom:max(28px,calc(var(--sab) + 5px));font-size:19.5px;font-weight:500;line-height:22px;opacity:.59;color:var(--fg);font-variant-numeric:tabular-nums}
@@ -1659,14 +1690,14 @@ body:not(.reading) #dim{display:none}
 
 /* Controles flutuantes do leitor (ocultos em estado ocioso) */
 #rTop,#rBot{position:fixed;left:14px;right:14px;display:flex;align-items:center;gap:10px;z-index:32;pointer-events:none}
-#rTop{top:var(--sat);justify-content:space-between;opacity:0;visibility:hidden;transition:opacity 250ms var(--ease-settle),visibility 0s linear 250ms}
+#rTop{top:var(--sat);justify-content:space-between;opacity:0;visibility:hidden;transition:opacity 220ms cubic-bezier(0.32,0.12,0.25,1),visibility 0s linear 220ms}
 #rBot{left:28px;right:28px;bottom:max(22px,calc(var(--sab) - 6px));align-items:center;justify-content:space-between;opacity:1;transition:left 260ms var(--ease-fluid),right 260ms var(--ease-fluid),gap 260ms var(--ease-fluid)}
-.rbot-slot{width:48px;height:48px;flex:none;display:flex;align-items:center;justify-content:center;transition:width 260ms var(--ease-fluid),opacity 180ms ease,transform 220ms var(--ease-fluid)}
-#reader.show-ui #rTop{opacity:1;visibility:visible;transition:opacity 300ms var(--ease-fluid),visibility 0s linear 0s}
-#close,#bookmarkBtn,#menu{width:48px;height:48px;transition:transform var(--tap-out) var(--tap-ease-out),opacity 250ms var(--ease-settle),visibility 0s linear 250ms,width 260ms var(--ease-fluid)}
-#scrubberWrap{transition:transform 250ms var(--ease-settle),opacity 250ms var(--ease-settle),visibility 0s linear 250ms}
-#reader.show-ui #close,#reader.show-ui #bookmarkBtn,#reader.show-ui #menu{opacity:1;visibility:visible;transform:translate3d(var(--bx,0px),var(--by,0px),0) rotate(var(--ba,0deg)) scale(var(--bsx,1),var(--bsy,1)) rotate(calc(var(--ba,0deg) * -1));transition:transform var(--tap-out) var(--tap-ease-out),opacity 300ms var(--ease-fluid),visibility 0s linear 0s,width 260ms var(--ease-fluid)}
-#reader.show-ui #scrubberWrap{opacity:1;visibility:visible;transform:translate3d(var(--bx,0px),var(--by,0px),0) scale(1);transition:transform var(--tap-out) var(--tap-ease-out),opacity 300ms var(--ease-fluid),visibility 0s linear 0s,width 260ms var(--ease-fluid)}
+.rbot-slot{width:48px;height:48px;flex:none;display:flex;align-items:center;justify-content:center;transition:width 260ms var(--ease-fluid),opacity 210ms cubic-bezier(0.25,0.1,0.25,1),transform 220ms var(--ease-fluid)}
+#reader.show-ui #rTop{opacity:1;visibility:visible;transition:opacity 235ms cubic-bezier(0.22,0.86,0.32,1),visibility 0s linear 0s}
+#close,#bookmarkBtn,#menu{width:48px;height:48px;transition:transform 220ms cubic-bezier(0.25,0.1,0.25,1),opacity 220ms cubic-bezier(0.32,0.12,0.25,1),visibility 0s linear 220ms,width 240ms var(--ease-fluid)}
+#scrubberWrap{transition:transform 220ms cubic-bezier(0.25,0.1,0.25,1),opacity 220ms cubic-bezier(0.32,0.12,0.25,1),visibility 0s linear 220ms}
+#reader.show-ui #close,#reader.show-ui #bookmarkBtn,#reader.show-ui #menu{opacity:1;visibility:visible;transform:translate3d(var(--bx,0px),var(--by,0px),0) rotate(var(--ba,0deg)) scale(var(--bsx,1),var(--bsy,1)) rotate(calc(var(--ba,0deg) * -1));transition:transform var(--tap-out) var(--tap-ease-out),opacity 235ms cubic-bezier(0.22,0.86,0.32,1),visibility 0s linear 0s,width 240ms var(--ease-fluid)}
+#reader.show-ui #scrubberWrap{opacity:1;visibility:visible;transform:translate3d(var(--bx,0px),var(--by,0px),0) scale(1);transition:transform 245ms cubic-bezier(0.22,1,0.32,1),opacity 235ms cubic-bezier(0.22,0.86,0.32,1),visibility 0s linear 0s,width 240ms var(--ease-fluid)}
 #reader.show-ui #close.is-quick-release,
 #reader.show-ui #bookmarkBtn.is-quick-release,
 #reader.show-ui #menu.is-quick-release{transition:transform var(--tap-out-quick) var(--tap-ease-out),opacity 220ms var(--ease-fluid),visibility 0s linear 0s,width 260ms var(--ease-fluid)}
@@ -4055,20 +4086,31 @@ html[data-ui="dark"] #returnBtn.is-pressed.is-held::after{opacity:var(--tap-glow
 .popover{background-color:var(--pop-bg)!important;background-image:var(--pop-sheen)!important;-webkit-backdrop-filter:var(--pop-blur)!important;backdrop-filter:var(--pop-blur)!important;border:0!important;box-shadow:var(--pop-shadow)!important;isolation:isolate}
 html[data-ui="dark"] .popover{background-color:var(--pop-bg)!important;background-image:var(--pop-sheen)!important;-webkit-backdrop-filter:var(--pop-blur)!important;backdrop-filter:var(--pop-blur)!important;border:0!important;box-shadow:var(--pop-shadow)!important}
 #readerPop{
-  background-color:var(--lg-bg)!important;
+  background-color:var(--pop-bg)!important;
   background-image:var(--pop-sheen)!important;
-  -webkit-backdrop-filter:var(--lg-blur)!important;
-  backdrop-filter:var(--lg-blur)!important;
-  box-shadow:var(--lg-shadow)!important;
+  -webkit-backdrop-filter:var(--pop-blur)!important;
+  backdrop-filter:var(--pop-blur)!important;
+  box-shadow:var(--pop-shadow)!important;
   min-width:250px;width:250px;
-  border-radius:32px;
+  border-radius:36px;
   padding:10px 8px 12px;
-  transform:scale(0.46);
-  transition:transform var(--menu-close) var(--menu-ease-close),opacity 250ms cubic-bezier(0.45,0,0.9,1) 70ms,visibility 0s linear var(--menu-close);
+  transform:scale(0.20);
+  transition:transform var(--menu-close) var(--menu-ease-close),opacity 240ms cubic-bezier(0.45,0,0.9,1) 60ms,border-radius 300ms ease,visibility 0s linear var(--menu-close);
 }
 #readerPop.open{
+  border-radius:32px;
   transform:scale(1);
-  transition:transform var(--menu-open) var(--menu-ease-open),opacity 160ms ease-out 0ms,visibility 0s linear 0s;
+  transition:transform 760ms cubic-bezier(0.17,1.05,0.23,1),opacity 260ms cubic-bezier(0.22,0.88,0.32,1) 0ms,border-radius 520ms var(--ease-fluid),visibility 0s linear 0s;
+}
+#readerPop>*{
+  opacity:0;
+  transform:translate3d(0,6px,0) scale(0.94);
+  transition:opacity 180ms ease-out,transform 260ms var(--ease-settle);
+}
+#readerPop.open>*{
+  opacity:1;
+  transform:translate3d(0,0,0) scale(1);
+  transition:opacity 320ms cubic-bezier(0.22,0.9,0.32,1) 90ms,transform 560ms cubic-bezier(0.19,1.04,0.28,1) 60ms;
 }
 #readerPop .pop-shortcuts{padding:4px 2px 10px;gap:0}
 #readerPop .pop-shortcut{padding:6px 4px;gap:10px;font-size:14px;font-weight:500;line-height:16px;letter-spacing:-0.01em;border-radius:18px;color:var(--glass-fg);white-space:nowrap}
@@ -4086,7 +4128,7 @@ html[data-ui="light"][data-theme="Papel"] #readerPop .pop-item.is-touching,
 html[data-ui="light"][data-theme="Papel"] #readerPop .pop-item:active{background-color:rgba(0,0,0,0.06)}
 html[data-ui="dark"] #readerPop .pop-item.is-touching,
 html[data-ui="dark"] #readerPop .pop-item:active{background-color:rgba(255,255,255,0.16)}
-#menu.is-morphed,#libMenuBtn.is-morphed,.book-more.is-morphed{opacity:0!important;transform:scale(0.90)!important;pointer-events:none!important}
+#menu.is-morphed,#libMenuBtn.is-morphed,.book-more.is-morphed{opacity:0!important;transform:scale(0.86)!important;pointer-events:none!important;transition:opacity 180ms ease-out,transform 240ms var(--ease-fluid)!important}
 #turnBtn.is-morphed,#appearBtn.is-morphed{opacity:0!important;pointer-events:none!important}
 #bookPop{
   width:251px;min-width:251px;max-width:calc(100vw - 24px);
@@ -4414,8 +4456,8 @@ body.reading #libSelDock{display:none!important}
 #reader,#reader *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}
 input,textarea{-webkit-user-select:text!important;user-select:text!important;-webkit-touch-callout:default!important}
 #reader:not(.show-ui) #rTop{opacity:0;visibility:hidden;pointer-events:none}
-#reader:not(.show-ui) #close,#reader:not(.show-ui) #bookmarkBtn,#reader:not(.show-ui) #menu{opacity:0;visibility:hidden;pointer-events:none;transform:translateZ(0) scale(0.92)}
-#reader:not(.show-ui):not(.is-vdragging) #scrubberWrap{opacity:0;visibility:hidden;pointer-events:none;transform:translate3d(0,6px,0) scale(0.96)}
+#reader:not(.show-ui) #close,#reader:not(.show-ui) #bookmarkBtn,#reader:not(.show-ui) #menu{opacity:0;visibility:hidden;pointer-events:none;transform:translateZ(0) scale(0.94)}
+#reader:not(.show-ui):not(.is-vdragging) #scrubberWrap{opacity:0;visibility:hidden;pointer-events:none;transform:translate3d(0,4px,0) scale(0.97)}
 #reader:not(.show-ui) #rBot{opacity:1;visibility:visible;pointer-events:none}
 #reader:not(.show-ui) #returnBtn.is-shown:not(.faded){opacity:1;visibility:visible;pointer-events:auto}
 html.ios-full,html.ios-full body,html.ios-full body.reading{height:var(--full)!important;min-height:var(--full)!important}
@@ -8088,10 +8130,22 @@ function countBooksForFilter(f) {
   }
   return 0
 }
+let libPushTimer = 0
+function clearLibTransitionClasses() {
+  clearTimeout(libPushTimer)
+  libPushTimer = 0
+  $('#grid')?.classList.remove('lib-push-in', 'lib-pop-out', 'view-swap')
+  $('#searchGrid')?.classList.remove('view-swap')
+  $('#lib .lib-top')?.classList.remove('lib-top-push-in', 'lib-top-pop-out')
+  $('#homeView')?.classList.remove('tab-fade')
+  $('#libView')?.classList.remove('tab-fade')
+  $('#searchView')?.classList.remove('tab-fade')
+}
 function playLibPushIn(dir = 'in') {
   const g = $('#grid')
   const top = $('#lib .lib-top')
   const isOut = dir === 'out'
+  clearTimeout(libPushTimer)
   if (g) {
     g.classList.remove('lib-push-in', 'lib-pop-out')
     void g.offsetWidth
@@ -8102,6 +8156,7 @@ function playLibPushIn(dir = 'in') {
     void top.offsetWidth
     top.classList.add(isOut ? 'lib-top-pop-out' : 'lib-top-push-in')
   }
+  libPushTimer = setTimeout(clearLibTransitionClasses, 650)
 }
 function updateColRevealClasses() {
   const wraps = [...document.querySelectorAll('#collectionsSheet .col-row-wrap')]
@@ -10179,6 +10234,49 @@ async function jumpToHref(ci, id) {
 // Abrir / Fechar livro
 // =========================================================
 let closeReaderTimer = 0
+let openReaderHideLibTimer = 0
+function getBookCoverRect(bookId) {
+  if (!bookId) return null
+  const panel = libTab === 'home' ? $('#homeView') : (libTab === 'search' ? $('#searchView') : $('#libView'))
+  const candidates = []
+  if (panel && !panel.hidden) {
+    const node = panel.querySelector(`[data-book-id="${CSS.escape(String(bookId))}"] .cover-wrap`)
+    if (node) candidates.push(node)
+    if (libTab === 'home') {
+      const hero = panel.querySelector('.home-hero .cover-wrap')
+      if (hero) candidates.push(hero)
+    }
+  }
+  const anyNode = document.querySelector(`[data-book-id="${CSS.escape(String(bookId))}"] .cover-wrap`)
+  if (anyNode) candidates.push(anyNode)
+  for (const elNode of candidates) {
+    const r = elNode.getBoundingClientRect()
+    if (r.width > 12 && r.height > 12 && r.bottom > 0 && r.top < window.innerHeight) return r
+  }
+  return null
+}
+function applyReaderCoverMorphVars(bookId) {
+  const r = getBookCoverRect(bookId)
+  const vw = Math.max(1, window.innerWidth)
+  const vh = Math.max(1, window.innerHeight)
+  if (r) {
+    const dx = (r.left + r.width / 2) - vw / 2
+    const dy = (r.top + r.height / 2) - vh / 2
+    const sx = clamp(r.width / vw, 0.28, 0.92)
+    const sy = clamp(r.height / vh, 0.28, 0.92)
+    readerEl.style.setProperty('--ro-x', `${dx.toFixed(1)}px`)
+    readerEl.style.setProperty('--ro-y', `${dy.toFixed(1)}px`)
+    readerEl.style.setProperty('--ro-sx', sx.toFixed(3))
+    readerEl.style.setProperty('--ro-sy', sy.toFixed(3))
+    readerEl.style.setProperty('--ro-r', '22px')
+  } else {
+    readerEl.style.setProperty('--ro-x', '0px')
+    readerEl.style.setProperty('--ro-y', '16px')
+    readerEl.style.setProperty('--ro-sx', '0.88')
+    readerEl.style.setProperty('--ro-sy', '0.88')
+    readerEl.style.setProperty('--ro-r', '20px')
+  }
+}
 async function openBook(b) {
   if (!b.file) {
     const ready = await ensureBookFileLocal(b)
@@ -10186,6 +10284,10 @@ async function openBook(b) {
   }
   clearTimeout(closeReaderTimer)
   closeReaderTimer = 0
+  clearTimeout(openReaderHideLibTimer)
+  openReaderHideLibTimer = 0
+  applyReaderCoverMorphVars(b.id)
+  clearLibTransitionClasses()
   rec = b
   rec.bookmarks = Array.isArray(rec.bookmarks) ? rec.bookmarks : []
   rec.highlights = Array.isArray(rec.highlights) ? rec.highlights : []
@@ -10195,7 +10297,6 @@ async function openBook(b) {
   closePopovers(true)
   closeOptionsSheet()
   closeSolid('#collectionsSheet')
-  $('#lib').hidden = true
   $('#tabbar').hidden = true
   document.body.classList.add('reading')
   sheetBackdrop.classList.remove('open')
@@ -10205,6 +10306,13 @@ async function openBook(b) {
   readerEl.classList.remove('opening')
   void readerEl.offsetWidth
   readerEl.classList.add('opening')
+  openReaderHideLibTimer = setTimeout(() => {
+    openReaderHideLibTimer = 0
+    if (document.body.classList.contains('reading') && !readerEl.classList.contains('closing')) {
+      $('#lib').hidden = true
+      readerEl.classList.remove('opening')
+    }
+  }, 610)
   $('#remPill').textContent = 'Abrindo…'
   const openTs = Date.now()
   b.opened = openTs
@@ -10252,6 +10360,8 @@ async function openBook(b) {
 
 function closeReader() {
   if (readerEl.classList.contains('closing')) return
+  clearTimeout(openReaderHideLibTimer)
+  openReaderHideLibTimer = 0
   cancelAnim()
   scrollGen++
   hideToast()
@@ -10279,6 +10389,7 @@ function closeReader() {
     readerEl.classList.add('hidden-view')
     document.body.classList.remove('reading')
     syncNativeChrome()
+    clearLibTransitionClasses()
     $('#lib').hidden = false
     $('#tabbar').hidden = false
   }
@@ -10287,16 +10398,19 @@ function closeReader() {
   pendBook = null
   if (savedRec) savedRec.opened = Math.max(Number(savedRec.opened) || 0, Date.now())
   if (!readerEl.classList.contains('hidden-view')) {
+    clearLibTransitionClasses()
     document.body.classList.remove('reading')
     syncNativeChrome()
     $('#lib').hidden = false
     $('#tabbar').hidden = false
     if (savedRec) saveBook(savedRec).then(() => renderLibrary(true))
     else renderLibrary(true)
+    applyReaderCoverMorphVars(savedRec?.id)
     readerEl.classList.remove('opening')
+    void readerEl.offsetWidth
     readerEl.classList.add('closing')
     clearTimeout(closeReaderTimer)
-    closeReaderTimer = setTimeout(finishClose, 270)
+    closeReaderTimer = setTimeout(finishClose, 500)
   } else {
     finishClose()
     if (savedRec) saveBook(savedRec).then(() => renderLibrary(true))
