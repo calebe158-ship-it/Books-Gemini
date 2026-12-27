@@ -21,8 +21,6 @@ A CSP no <head> usa nonce="biblioteca": mantenha o nonce no <script>.
 :root{
   --sat:env(safe-area-inset-top,0px);
   --sab:env(safe-area-inset-bottom,0px);
-  --sal:env(safe-area-inset-left,0px);
-  --sar:env(safe-area-inset-right,0px);
   --ui-bg:#FFFFFF;
   --ui-fg:#111111;
   --ui-muted:rgba(17,17,17,.55);
@@ -269,22 +267,32 @@ html[data-ui="dark"] .seg-thumb{
   transform-origin:bottom right;
   opacity:0;
   visibility:hidden;
+  transform:scale(var(--pop-sx,0.22),var(--pop-sy,0.16));
   pointer-events:none;
-  transform:translate3d(0,0,0) scale(0.32);
   will-change:transform,opacity;
-  transition:transform 210ms cubic-bezier(0.32,0.72,0,1),opacity 175ms cubic-bezier(0.32,0.72,0,1),visibility 0s linear 210ms;
+  transition:transform 255ms cubic-bezier(0.32,0.72,0,1),opacity 95ms ease-out 155ms,visibility 0s linear 255ms;
 }
 .popover.instant-hide{transition:none!important;opacity:0!important;visibility:hidden!important;pointer-events:none!important}
 .popover.open{
   opacity:1;
   visibility:visible;
+  transform:scale(1);
   pointer-events:auto;
-  transform:translate3d(0,0,0) scale(1);
-  transition:transform 330ms cubic-bezier(0.20,1.09,0.28,1),opacity 130ms ease-out,visibility 0s linear 0s;
+  transition:transform 390ms cubic-bezier(0.20,1.12,0.28,1),opacity 110ms ease-out 0ms,visibility 0s linear 0s;
+  transition:transform 390ms linear(0, 0.012, 0.048 2.4%, 0.185 5.4%, 0.562 11.2%, 0.865 17.6%, 1.012 23.4%, 1.054 28.6%, 1.048 34.2%, 1.024 41.5%, 1.005 50.2%, 0.997 60.5%, 0.999 75%, 1),opacity 110ms ease-out 0ms,visibility 0s linear 0s;
+}
+.popover .pop-shortcuts,.popover .popover-sep,.popover .popover-head{
+  opacity:0;
+  transition:opacity 115ms ease-out 0ms;
+}
+.popover.open .pop-shortcuts,.popover.open .popover-sep,.popover.open .popover-head{
+  opacity:1;
+  transition:opacity 150ms cubic-bezier(0.23,1,0.32,1) 30ms;
 }
 @media (prefers-reduced-motion:reduce){
-  .popover{transform:translate3d(0,0,0) scale(0.96);transition:opacity 150ms ease,visibility 0s linear 150ms}
-  .popover.open{transform:translate3d(0,0,0) scale(1);transition:opacity 150ms ease,visibility 0s linear 0s}
+  .popover{transform:scale(0.96);transition:opacity 150ms ease,visibility 0s linear 150ms}
+  .popover.open{transform:scale(1);transition:opacity 150ms ease,visibility 0s linear 0s}
+  .popover .pop-item,.popover .pop-shortcuts,.popover .popover-sep,.popover .popover-head{opacity:1;transition:none}
 }
 .popover.is-morphing-out{
   opacity:0!important;
@@ -315,7 +323,12 @@ html[data-ui="dark"] .popover-sep{background:rgba(255,255,255,0.10)}
   color:var(--glass-fg);
   touch-action:manipulation;
   -webkit-tap-highlight-color:transparent;
-  transition:background-color 160ms cubic-bezier(0.32,0.72,0,1);
+  opacity:0;
+  transition:background-color 160ms cubic-bezier(0.32,0.72,0,1),opacity 115ms ease-out 0ms;
+}
+.popover.open .pop-item{
+  opacity:1;
+  transition:background-color 160ms cubic-bezier(0.32,0.72,0,1),opacity 150ms cubic-bezier(0.23,1,0.32,1) 30ms;
 }
 .pop-item .ico-left{display:inline-flex;align-items:center;gap:10px;min-width:0}
 .pop-item .ico-left span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -1144,7 +1157,6 @@ html[data-ui="dark"] .book-meta{color:rgba(245,245,247,0.58)}
   width:24px;height:24px;margin-right:0;border-radius:8px;
   display:inline-flex;align-items:center;justify-content:flex-end;
   color:rgba(17,17,17,0.50);opacity:1;flex:none;
-  transition:opacity 160ms ease-out,transform 200ms cubic-bezier(0.22,1,0.36,1);
 }
 html[data-ui="dark"] .book-more{color:rgba(245,245,247,0.56)}
 .book-more.is-touching{background:var(--ui-surface)}
@@ -4178,7 +4190,12 @@ html[data-ui="dark"] .trad-voice-test:active{
   color:var(--ui-fg);
   touch-action:manipulation;
   -webkit-tap-highlight-color:transparent;
-  transition:background-color 160ms cubic-bezier(0.32,0.72,0,1);
+  opacity:0;
+  transition:background-color 160ms cubic-bezier(0.32,0.72,0,1),opacity 105ms cubic-bezier(0.23,1,0.32,1);
+}
+.popover.open .pop-item{
+  opacity:1;
+  transition:background-color 160ms cubic-bezier(0.32,0.72,0,1),opacity 150ms cubic-bezier(0.23,1,0.32,1) 30ms;
 }
 .trad-lang-row:last-child{border-bottom:0}
 .trad-lang-row:active{background-color:rgba(120,120,128,0.18);transition-duration:40ms}
@@ -4250,6 +4267,11 @@ html[data-ui="dark"] .popover{background-color:var(--pop-bg)!important;backgroun
   min-width:250px;width:250px;
   border-radius:32px;
   padding:10px 8px 12px;
+  transform:scale(var(--pop-sx,0.22),var(--pop-sy,0.16));
+}
+#readerPop.open{
+  border-radius:32px;
+  transform:scale(1);
 }
 #readerPop .pop-shortcuts{padding:4px 2px 10px;gap:0}
 #readerPop .pop-shortcut{padding:6px 4px;gap:10px;font-size:14px;font-weight:500;line-height:16px;letter-spacing:-0.01em;border-radius:18px;color:var(--glass-fg);white-space:nowrap}
@@ -4267,8 +4289,9 @@ html[data-ui="light"][data-theme="Papel"] #readerPop .pop-item.is-touching,
 html[data-ui="light"][data-theme="Papel"] #readerPop .pop-item:active{background-color:rgba(0,0,0,0.06)}
 html[data-ui="dark"] #readerPop .pop-item.is-touching,
 html[data-ui="dark"] #readerPop .pop-item:active{background-color:rgba(255,255,255,0.16)}
-#turnBtn,#appearBtn{transition:opacity 160ms ease-out,transform 200ms cubic-bezier(0.22,1,0.36,1)}
-#menu.is-morphed,#libMenuBtn.is-morphed,.book-more.is-morphed,#turnBtn.is-morphed,#appearBtn.is-morphed{opacity:0!important;transform:scale(0.88)!important;pointer-events:none!important;transition:opacity 160ms ease-out,transform 200ms cubic-bezier(0.22,1,0.36,1)!important}
+#menu.is-morphed,#libMenuBtn.is-morphed,.book-more.is-morphed{opacity:0!important;transform:scale(0.88)!important;pointer-events:none!important;transition:opacity 180ms ease-out,transform 240ms var(--ease-fluid)!important}
+#turnBtn.is-morphed,#appearBtn.is-morphed{opacity:0!important;transform:scale(0.88)!important;pointer-events:none!important;transition:opacity 180ms var(--ease-fluid),transform 240ms var(--ease-fluid)!important}
+#reader.show-ui #menu.is-pop-catch,#menu.is-pop-catch,#libMenuBtn.is-pop-catch,.book-more.is-pop-catch,#turnBtn.is-pop-catch,#appearBtn.is-pop-catch{opacity:1;transform:scale(1);transition:transform 320ms cubic-bezier(0.22,1.58,0.36,1),opacity 110ms ease-out!important;transition:transform 320ms linear(0, 0.28 12%, 1.18 34%, 1.58 50%, 1.28 68%, 1.03 85%, 1),opacity 110ms ease-out!important}
 #bookPop{
   width:251px;min-width:251px;max-width:calc(100vw - 24px);
   border-radius:34px;
@@ -4577,124 +4600,6 @@ html[data-ui="dark"] #wbar{background:rgba(32,32,36,.74)!important;border-color:
   touch-action:manipulation;-webkit-tap-highlight-color:transparent;
 }
 .opt-cap,.opt-cap button,.lib-pill-btn,.search-capsule,.pop-shortcut,.solid-hdr-btn{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-/* =========================================================
-   MODO PAISAGEM (CELULAR DEITADO / IPHONE 16 PRO LANDSCAPE)
-   ========================================================= */
-@media (orientation: landscape) and (max-height: 540px){
-  /* Biblioteca & barra inferior compacta com safe areas laterais */
-  #lib{
-    --lib-pl:max(32px,calc(var(--sal) + 16px));
-    --lib-pr:max(32px,calc(var(--sar) + 16px));
-    padding:var(--sat) var(--lib-pr) calc(var(--sab) + 84px) var(--lib-pl);
-  }
-  #lib.is-col-view .lib-top{
-    margin:0 calc(var(--lib-pr) * -1) 0 calc(var(--lib-pl) * -1);
-    padding:var(--sat) max(16px,calc(var(--sar) + 12px)) 16px max(16px,calc(var(--sal) + 12px));
-  }
-  .home-top-band{
-    margin:0 calc(var(--lib-pr) * -1) 0 calc(var(--lib-pl) * -1);
-    padding:32px var(--lib-pr) 19px var(--lib-pl);
-  }
-  .home-continue-rail{
-    margin:0 calc(var(--lib-pr) * -1) 0 calc(var(--lib-pl) * -1);
-    padding:0 var(--lib-pr) 16px var(--lib-pl);
-    scroll-padding-left:var(--lib-pl);
-    scroll-padding-right:var(--lib-pr);
-  }
-  .home-want-rail{
-    margin:0 calc(var(--lib-pr) * -1) 0 calc(var(--lib-pl) * -1);
-    padding:4px var(--lib-pr) 24px var(--lib-pl);
-    scroll-padding-left:var(--lib-pl);
-    scroll-padding-right:var(--lib-pr);
-  }
-  #grid.done-view{margin-left:0;margin-right:0}
-  #tabbar{bottom:max(10px,var(--sab));height:54px}
-  .tab-lens{height:46px}
-  #tabbar button.tab-item{height:46px}
-  #libSelDock{bottom:max(10px,var(--sab))}
-
-  /* Popovers com altura segura em paisagem */
-  .popover,#libMenuPop{max-height:calc(100dvh - 24px)}
-
-  /* Leitor: controles flutuantes, cabeçalho, rodapé, área de texto e scrollbar */
-  #rTop{left:max(14px,calc(var(--sal) + 8px));right:max(14px,calc(var(--sar) + 8px))}
-  #rBot{left:max(28px,calc(var(--sal) + 14px));right:max(28px,calc(var(--sar) + 14px))}
-  #reader.is-scrubbing #rBot{left:max(20px,calc(var(--sal) + 12px));right:max(20px,calc(var(--sar) + 12px))}
-  #bmNotice{left:calc(var(--sal) + 70px);right:calc(var(--sar) + 70px)}
-  .page-chrome-top{
-    top:max(10px,calc(var(--sat) + 6px));
-    font-size:13.5px;
-    line-height:16px;
-    padding:0 max(24px,calc(var(--sar) + 20px)) 0 max(24px,calc(var(--sal) + 20px));
-  }
-  .page-chrome-bot{
-    bottom:max(12px,calc(var(--sab) + 4px));
-    font-size:14.5px;
-    line-height:18px;
-  }
-  .page-host{
-    top:calc(var(--sat) + 34px);
-    bottom:max(36px,calc(var(--sab) + 24px));
-  }
-  #scroll{
-    padding-top:calc(var(--sat) + 46px);
-    padding-bottom:calc(var(--sab) + 56px);
-  }
-  #vscroll{
-    right:var(--sar);
-    height:220px!important;
-    top:calc(50% - 110px)!important;
-  }
-  #vtrack{top:28px;height:164px}
-  #vscroll.dragging #vtrack{top:0;height:220px}
-  #vpill{right:calc(var(--sar) + 46px)}
-  #scrubberBubble{
-    bottom:calc(var(--sab) + 28px);
-    padding:9px 18px 18px;
-  }
-
-  /* Painel Temas e Ajustes (#options) compacto em 1 linha de 6 temas */
-  #options{
-    left:max(12px,calc(var(--sal) + 8px));
-    right:max(12px,calc(var(--sar) + 8px));
-    bottom:max(8px,var(--sab));
-    max-width:min(560px,calc(100vw - var(--sal) - var(--sar) - 24px));
-    max-height:calc(100dvh - max(10px,var(--sat)) - max(8px,var(--sab)));
-    overflow-y:auto;
-    -webkit-overflow-scrolling:touch;
-    border-radius:32px;
-    padding:10px 20px 10px;
-  }
-  .opt-drag{margin:0 -6px 8px}
-  .opt-x{width:36px;height:36px}
-  .opt-title{font-size:16px}
-  .opt-capsules{height:40px;margin-bottom:10px}
-  .opt-cap{height:40px}
-  .opt-light{height:24px;margin-bottom:14px}
-  #themes{grid-template-columns:repeat(6,1fr);gap:8px;margin-bottom:10px}
-  .theme-card{height:62px;border-radius:15px}
-  .theme-card b{font-size:21px}
-  .theme-card span{font-size:11px}
-  .opt-actions .opt-customize{height:42px;font-size:15.5px}
-  .opt-ver{margin-top:8px}
-
-  /* Folhas e modais compactos com safe areas no modo deitado */
-  .solid-hdr{padding:max(10px,calc(var(--sat) + 6px)) max(16px,calc(var(--sar) + 12px)) 6px max(16px,calc(var(--sal) + 12px))}
-  .solid-body{padding:6px var(--sar) calc(var(--sab) + 28px) var(--sal)}
-  .solid-sheet .solid-hdr{max-width:680px;width:100%;margin-inline:auto}
-  .solid-sheet .solid-body > *{max-width:680px;margin-inline:auto}
-  .search-dock{left:max(8px,calc(var(--sal) + 8px));right:max(8px,calc(var(--sar) + 8px))}
-  #searchSheet .search-dock{max-width:680px;margin-inline:auto}
-  #modalBackdrop,#gemModalBackdrop{padding:20px max(20px,calc(var(--sar) + 12px)) 20px max(20px,calc(var(--sal) + 12px))}
-  #wsheet{padding:calc(var(--sat) + 14px) max(20px,calc(var(--sar) + 16px)) calc(var(--sab) + 28px) max(20px,calc(var(--sal) + 16px))}
-  #wsheet > *{max-width:680px;margin-inline:auto}
-  .cust-preview{max-height:86px;padding:6px 20px 10px}
-  .cust-preview-aa{font-size:22px;margin-bottom:4px}
-  .trad-preview-card{min-height:66px;padding:26px 16px 12px;font-size:16px}
-  #collectionsSheet,#toc,#searchSheet{border-radius:26px 26px 0 0}
-  #collectionsSheet .solid-hdr,#toc .solid-hdr,#searchSheet .solid-hdr{padding-top:10px;padding-bottom:6px}
-  #searchSheet{top:max(8px,var(--sat));height:calc(100dvh - max(8px,var(--sat)))}
-}
 @media (prefers-reduced-motion: reduce){
   #options,.solid-sheet,.popover,#toast,#bmNotice,#appModal,#gemModal,#sheetBackdrop,#modalBackdrop,#gemModalBackdrop,#rTop,#rBot,#vscroll,#vthumb,.seg-thumb,.tab-lens,#tabbar,#tabbar button.tab-item,.glass-btn,.opt-x,.theme-card,.book-card,.cover-btn,.opt-customize,.home-hero,.cust-switch::after,#libSelDock .sel-dock-item,.list-row,.book-meta,#tocList.toc-fade{
     transition-property:opacity!important;
@@ -7089,11 +6994,14 @@ let openPopEl = null
 let openPopAnchor = null
 let popOpenToken = 0
 let popMorphTimer = 0
+let popCatchTimer = 0
 let optOpenToken = 0
 
 function closePopovers(instant = false) {
   const token = ++popOpenToken
   clearTimeout(popMorphTimer)
+  clearTimeout(popCatchTimer)
+  document.querySelectorAll('.is-pop-catch').forEach(n => n.classList.remove('is-pop-catch'))
   for (const sel of ALL_POPS) {
     const p = $(sel)
     if (!p) continue
@@ -7113,8 +7021,14 @@ function closePopovers(instant = false) {
   } else {
     popMorphTimer = setTimeout(() => {
       if (token !== popOpenToken) return
-      morphed.forEach(n => n.classList.remove('is-morphed'))
-    }, 85)
+      morphed.forEach(n => {
+        n.classList.remove('is-morphed')
+        n.classList.add('is-pop-catch')
+      })
+      popCatchTimer = setTimeout(() => {
+        morphed.forEach(n => n.classList.remove('is-pop-catch'))
+      }, 320)
+    }, 195)
   }
   openPopEl = null
   openPopAnchor = null
@@ -7129,15 +7043,12 @@ function positionPopover(pop, anchor, preferAbove = false, alignRight = true, al
   const pr = pop.getBoundingClientRect()
   const vw = window.innerWidth, vh = window.innerHeight
   const pw = pop.offsetWidth || pr.width || 240, ph = pop.offsetHeight || pr.height || 180
-  const isPhoneLand = vw > vh && vh <= 540
-  let padL = sidePad, padR = sidePad
-  if (isPhoneLand) {
-    const { sal, sar } = measureSafeInsets()
-    padL = Math.max(sidePad, sal + 8)
-    padR = Math.max(sidePad, sar + 8)
-  }
+  const sx = clamp(ar.width / Math.max(1, pw), 0.16, 0.42)
+  const sy = clamp(ar.height / Math.max(1, ph), 0.10, 0.36)
+  pop.style.setProperty('--pop-sx', sx.toFixed(3))
+  pop.style.setProperty('--pop-sy', sy.toFixed(3))
   let left = alignCenter ? (ar.left + ar.width / 2 + centerOffset - pw / 2) : (alignRight ? ar.right + rightOffset - pw : ar.left)
-  left = clamp(left, padL, Math.max(padL, vw - pw - padR))
+  left = clamp(left, sidePad, Math.max(sidePad, vw - pw - sidePad))
   let top
   if (overlayTop) {
     top = ar.top + topOffset
@@ -7174,6 +7085,8 @@ function openPopover(pop, anchor, opts = {}) {
   }
   closePopovers()
   clearTimeout(popMorphTimer)
+  clearTimeout(popCatchTimer)
+  document.querySelectorAll('.is-pop-catch').forEach(n => n.classList.remove('is-pop-catch'))
   document.querySelectorAll('.is-morphed').forEach(n => { if (n !== anchor) n.classList.remove('is-morphed') })
   const token = ++popOpenToken
   positionPopover(pop, anchor, !!opts.above, opts.alignRight !== false, !!opts.alignCenter, !!opts.overlayAnchor, !!opts.overlayTop, opts.gap ?? 8, opts.sidePad ?? 12, opts.topOffset ?? 0, opts.centerOffset ?? 0, opts.rightOffset ?? 0, opts.bottomOffset ?? 0)
@@ -7183,7 +7096,10 @@ function openPopover(pop, anchor, opts = {}) {
   if (anchor?.matches?.('#turnBtn, #appearBtn')) anchor.classList.add('is-open-trigger')
   requestAnimationFrame(() => {
     if (token !== popOpenToken) return
-    pop.classList.add('open')
+    requestAnimationFrame(() => {
+      if (token !== popOpenToken) return
+      pop.classList.add('open')
+    })
   })
 }
 
@@ -7353,11 +7269,13 @@ function openSolid(sel) {
   if (rPop && rPop.classList.contains('open')) {
     clearTimeout(solidMorphPopTimer)
     clearTimeout(popMorphTimer)
+    clearTimeout(popCatchTimer)
     popOpenToken++
     openPopEl = null
     openPopAnchor = null
     document.querySelectorAll('.is-open-trigger').forEach(n => n.classList.remove('is-open-trigger'))
     document.querySelectorAll('.is-morphed').forEach(n => n.classList.remove('is-morphed'))
+    document.querySelectorAll('.is-pop-catch').forEach(n => n.classList.remove('is-pop-catch'))
     rPop.classList.add('is-morphing-out')
     solidMorphPopTimer = setTimeout(() => {
       rPop.classList.remove('open', 'sub-open', 'is-morphing-out')
@@ -8894,10 +8812,8 @@ function openLibMenuPopover(anchor) {
           selecting = !selecting
           selJustEntered = selecting
           if (!selecting) selectedIds.clear()
-          requestAnimationFrame(() => {
-            syncSelectionChrome()
-            renderLibrary(false)
-          })
+          syncSelectionChrome()
+          renderLibrary(false)
         },
       }),
       el('div', { className: 'popover-sep' }),
@@ -8906,11 +8822,8 @@ function openLibMenuPopover(anchor) {
         checked: prefs.view === 'grid',
         onclick: () => {
           const changed = prefs.view !== 'grid'
-          prefs.view = 'grid'; savePrefs(); closePopovers(false)
-          requestAnimationFrame(() => {
-            renderLibrary(false)
-            if (changed) { const g = $('#grid'); g.classList.remove('view-swap'); void g.offsetWidth; g.classList.add('view-swap') }
-          })
+          prefs.view = 'grid'; savePrefs(); closePopovers(false); renderLibrary(false)
+          if (changed) { const g = $('#grid'); g.classList.remove('view-swap'); void g.offsetWidth; g.classList.add('view-swap') }
         },
       }),
       libMenuItem('Lista', {
@@ -8918,19 +8831,16 @@ function openLibMenuPopover(anchor) {
         checked: prefs.view === 'list',
         onclick: () => {
           const changed = prefs.view !== 'list'
-          prefs.view = 'list'; savePrefs(); closePopovers(false)
-          requestAnimationFrame(() => {
-            renderLibrary(false)
-            if (changed) { const g = $('#grid'); g.classList.remove('view-swap'); void g.offsetWidth; g.classList.add('view-swap') }
-          })
+          prefs.view = 'list'; savePrefs(); closePopovers(false); renderLibrary(false)
+          if (changed) { const g = $('#grid'); g.classList.remove('view-swap'); void g.offsetWidth; g.classList.add('view-swap') }
         },
       }),
       el('div', { className: 'popover-sep' }),
       el('div', { className: 'popover-head', textContent: 'Ordenar por...' }),
-      libMenuItem('Recentes', { checked: prefs.sort === 'recent', onclick: () => { prefs.sort = 'recent'; savePrefs(); closePopovers(false); requestAnimationFrame(() => renderLibrary(true)) } }),
-      libMenuItem('Título', { checked: prefs.sort === 'title', onclick: () => { prefs.sort = 'title'; savePrefs(); closePopovers(false); requestAnimationFrame(() => renderLibrary(true)) } }),
-      libMenuItem('Autoria', { checked: prefs.sort === 'author', onclick: () => { prefs.sort = 'author'; savePrefs(); closePopovers(false); requestAnimationFrame(() => renderLibrary(true)) } }),
-      libMenuItem('Manual', { checked: prefs.sort === 'manual', onclick: () => { prefs.sort = 'manual'; savePrefs(); closePopovers(false); requestAnimationFrame(() => renderLibrary(true)) } }),
+      libMenuItem('Recentes', { checked: prefs.sort === 'recent', onclick: () => { prefs.sort = 'recent'; savePrefs(); closePopovers(false); renderLibrary(true) } }),
+      libMenuItem('Título', { checked: prefs.sort === 'title', onclick: () => { prefs.sort = 'title'; savePrefs(); closePopovers(false); renderLibrary(true) } }),
+      libMenuItem('Autoria', { checked: prefs.sort === 'author', onclick: () => { prefs.sort = 'author'; savePrefs(); closePopovers(false); renderLibrary(true) } }),
+      libMenuItem('Manual', { checked: prefs.sort === 'manual', onclick: () => { prefs.sort = 'manual'; savePrefs(); closePopovers(false); renderLibrary(true) } }),
       el('div', { className: 'popover-sep' }),
     )
   }
@@ -9570,15 +9480,8 @@ function chapterContent(i) {
 
 function getColMetrics() {
   const sp = activeThemeSpec()
-  const isPhoneLand = W > H && H <= 540
-  let useTwo, colGap
-  if (isPhoneLand) {
-    useTwo = sp.cols === '2'
-    colGap = useTwo ? 36 : 2 * marginX
-  } else {
-    useTwo = sp.cols === '2' || (sp.cols === 'auto' && textW >= 680)
-    colGap = useTwo ? (W < 520 ? 24 : 36) : 2 * marginX
-  }
+  const useTwo = sp.cols === '2' || (sp.cols === 'auto' && textW >= 680)
+  const colGap = useTwo ? (W < 520 ? 24 : 36) : 2 * marginX
   const colWidth = useTwo ? Math.max(120, Math.floor((textW - colGap) / 2)) : textW
   const shift = useTwo ? textW + colGap : textW + 2 * marginX
   return { useTwo, colGap, colWidth, shift }
@@ -9829,41 +9732,24 @@ let _safeProbe = null
 function measureSafeInsets() {
   if (!_safeProbe) {
     _safeProbe = document.createElement('div')
-    _safeProbe.style.cssText = 'position:fixed;top:0;left:0;width:0;height:0;visibility:hidden;pointer-events:none;padding-top:var(--sat);padding-bottom:var(--sab);padding-left:var(--sal);padding-right:var(--sar);'
+    _safeProbe.style.cssText = 'position:fixed;top:0;left:0;width:0;height:0;visibility:hidden;pointer-events:none;padding-top:var(--sat);padding-bottom:var(--sab);'
     document.body.append(_safeProbe)
   }
   const cs = getComputedStyle(_safeProbe)
-  return {
-    sat: parseFloat(cs.paddingTop) || 0,
-    sab: parseFloat(cs.paddingBottom) || 0,
-    sal: parseFloat(cs.paddingLeft) || 0,
-    sar: parseFloat(cs.paddingRight) || 0,
-  }
+  return { sat: parseFloat(cs.paddingTop) || 0, sab: parseFloat(cs.paddingBottom) || 0 }
 }
 
 function calcLayoutDims() {
   const sp = activeThemeSpec()
   W = stage.clientWidth || window.innerWidth
   H = stage.clientHeight || window.innerHeight
-  const { sat, sab, sal, sar } = measureSafeInsets()
-  const isPhoneLand = W > H && H <= 540
+  const { sat, sab } = measureSafeInsets()
   const tmpHostH = curLayer?._host?.clientHeight
-  if (isPhoneLand) {
-    const safeX = Math.max(sal, sar)
-    hostH = tmpHostH && tmpHostH > 100 ? tmpHostH : Math.max(160, H - (sat + 34) - Math.max(36, sab + 24))
-    const useTwo = sp.cols === '2'
-    const maxMeasure = useTwo ? 920 : 640
-    const effBase = useTwo && W < 520 ? Math.min(sp.baseMargin, 16) : sp.baseMargin
-    marginX = useTwo
-      ? Math.max(safeX + 20, effBase)
-      : Math.max(safeX + 32, effBase, Math.round((W - maxMeasure) / 2))
-  } else {
-    hostH = tmpHostH && tmpHostH > 100 ? tmpHostH : Math.max(200, H - (sat + 53) - Math.max(64, sab + 42))
-    const useTwo = sp.cols === '2' || (sp.cols === 'auto' && W >= 720)
-    const maxMeasure = useTwo ? 920 : 680
-    const effBase = useTwo && W < 520 ? Math.min(sp.baseMargin, 16) : sp.baseMargin
-    marginX = Math.max(effBase, Math.round((W - maxMeasure) / 2))
-  }
+  hostH = tmpHostH && tmpHostH > 100 ? tmpHostH : Math.max(200, H - (sat + 53) - Math.max(64, sab + 42))
+  const useTwo = sp.cols === '2' || (sp.cols === 'auto' && W >= 720)
+  const maxMeasure = useTwo ? 920 : 680
+  const effBase = useTwo && W < 520 ? Math.min(sp.baseMargin, 16) : sp.baseMargin
+  marginX = Math.max(effBase, Math.round((W - maxMeasure) / 2))
   textW = Math.max(220, W - 2 * marginX)
   layoutKey = makeLayoutKey(sp)
   layoutVer++
@@ -11116,19 +11002,16 @@ addEventListener('keydown', e => {
 })
 
 let resizeTimer = 0
-const handleViewportResize = () => {
+addEventListener('resize', () => {
   clearTimeout(resizeTimer)
   resizeTimer = setTimeout(() => {
-    if (openPopEl) closePopovers(true)
     if (book && curLayer) {
       const savedA = anchor
       calcLayoutDims()
       jumpToAnchor(savedA)
     }
   }, 220)
-}
-addEventListener('resize', handleViewportResize)
-addEventListener('orientationchange', handleViewportResize)
+})
 
 // Links internos nos capítulos
 for (const target of [stage, scrollBox]) {
