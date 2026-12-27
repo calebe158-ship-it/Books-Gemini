@@ -5008,7 +5008,7 @@ html[data-ui="dark"] #tradClose,html[data-ui="dark"] #tradLangClose,html[data-ui
       <span>Personalizar</span>
     </button>
   </div>
-  <button id="appVerBtn" class="opt-ver" type="button" aria-label="Versão do aplicativo">v50</button>
+  <button id="appVerBtn" class="opt-ver" type="button" aria-label="Versão do aplicativo">v51</button>
 </div>
 
 <!-- ==================== ÍNDICE (OPACO, 3 ABAS) ==================== -->
@@ -5351,6 +5351,8 @@ html[data-ui="dark"] #tradClose,html[data-ui="dark"] #tradLangClose,html[data-ui
   <div class="mp-row"><div class="mp-lbl"><span>Brilho no toque</span><span id="mpValGlow">0.62</span></div><input id="mpGlow" class="ios-slider" type="range" min="0.20" max="1.00" step="0.05" value="0.62"></div>
   <div class="mp-row"><div class="mp-lbl"><span>Menu abrir (ms)</span><span id="mpValMenuOpen">660ms</span></div><input id="mpMenuOpen" class="ios-slider" type="range" min="200" max="800" step="10" value="660"></div>
   <div class="mp-row"><div class="mp-lbl"><span>Menu fechar (ms)</span><span id="mpValMenuClose">520ms</span></div><input id="mpMenuClose" class="ios-slider" type="range" min="180" max="700" step="10" value="520"></div>
+  <div class="mp-row"><div class="mp-lbl"><span>Menu spring (s)</span><span id="mpValPopDur">0.40s</span></div><input id="mpPopDur" class="ios-slider" type="range" min="0.18" max="0.80" step="0.02" value="0.40"></div>
+  <div class="mp-row"><div class="mp-lbl"><span>Menu bounce</span><span id="mpValPopBounce">0.15</span></div><input id="mpPopBounce" class="ios-slider" type="range" min="0.00" max="0.50" step="0.01" value="0.15"></div>
   <div class="mp-row"><div class="mp-lbl"><span>Painel (ms)</span><span id="mpValSheet">640ms</span></div><input id="mpSheet" class="ios-slider" type="range" min="260" max="850" step="10" value="640"></div>
   <div class="mp-actions">
     <button id="mpReset" type="button">Redefinir</button>
@@ -6434,7 +6436,7 @@ function applyStaticI18n() {
   setTxt('#libSelAddCol span', 'add_to')
   setTxt('#options .opt-title', 'themes_settings')
   setTxt('#customizeBtn span', 'customize')
-  const appVer = $('#appVerBtn'); if (appVer) appVer.textContent = 'v50'
+  const appVer = $('#appVerBtn'); if (appVer) appVer.textContent = 'v51'
   setAttr('#toc', 'aria-label', 'toc')
   setTxt('#tocTitle', 'book_word')
   const tocTabs = $$('#tocSeg button')
@@ -8507,6 +8509,7 @@ const prefersReducedMotion = () => !!window.matchMedia?.('(prefers-reduced-motio
 const popAnims = new WeakMap()
 const popAnimTokens = new WeakMap()
 const popAnchorMap = new WeakMap()
+const POP_SPRING_CFG = { duration: 0.4, bounce: 0.15 }
 
 function ensureLgContent(pop) {
   if (!pop || !pop.classList.contains('lg-popover')) return null
@@ -8533,18 +8536,135 @@ function restorePopAnchor(btn) {
   try { btn.getAnimations?.().forEach(a => a.cancel()) } catch {}
   btn.style.pointerEvents = ''
   btn.style.opacity = ''
+  btn.style.transform = ''
   btn.classList.remove('is-morphed', 'is-open-trigger')
+}
+
+function applyLgPopFrame(pop, st, p) {
+  const scale = Math.max(0.12, 0.24 + 0.76 * p)
+  const shellOp = clamp(p / 0.28, 0, 1)
+  pop.style.transform = `translate3d(0,0,0) scale(${scale.toFixed(4)})`
+  pop.style.opacity = shellOp.toFixed(4)
+  const content = st.content || ensureLgContent(pop)
+  if (content) {
+    const cOp = clamp((p - 0.16) / 0.62, 0, 1)
+    const cY = (1 - clamp(p, 0, 1)) * -6
+    content.style.opacity = cOp.toFixed(4)
+    content.style.transform = `translate3d(0,${cY.toFixed(2)}px,0)`
+  }
+  if (st.hidAnchor && st.anchor) {
+    const aOp = clamp(1 - p / 0.38, 0, 1)
+    const aSc = 1 - 0.14 * clamp(p, 0, 1)
+    st.anchor.style.opacity = aOp.toFixed(4)
+    st.anchor.style.transform = `scale(${aSc.toFixed(4)})`
+  }
 }
 
 function cancelLgPopAnims(pop, restoreAnchor = true) {
   const entry = popAnims.get(pop)
   if (!entry) return
-  try { entry.shell?.cancel() } catch {}
-  try { entry.content?.cancel() } catch {}
-  try { entry.btnAnim?.cancel() } catch {}
+  if (entry.raf) cancelAnimationFrame(entry.raf)
+  try { entry.shell?.cancel?.() } catch {}
+  try { entry.content?.cancel?.() } catch {}
+  try { entry.btnAnim?.cancel?.() } catch {}
   if (entry.fallbackTimer) clearTimeout(entry.fallbackTimer)
   if (restoreAnchor && entry.anchor) restorePopAnchor(entry.anchor)
   popAnims.delete(pop)
+}
+
+function stepLgPopSpring(pop, st, now) {
+  if (popAnims.get(pop) !== st) return
+  const dt = Math.min(0.032, Math.max(0.001, (now - st.lastT) / 1000))
+  st.lastT = now
+  const opening = st.target === 1
+  const dur = opening
+    ? clamp(Number(POP_SPRING_CFG.duration) || 0.4, 0.16, 1.0)
+    : Math.max(0.20, clamp(Number(POP_SPRING_CFG.duration) || 0.4, 0.16, 1.0) * 0.78)
+  const bounce = opening ? clamp(Number(POP_SPRING_CFG.bounce) || 0, 0, 0.65) : 0
+  const zeta = clamp(1 - bounce, 0.12, 1.0)
+  const omega = (2 * Math.PI) / dur
+  const k = omega * omega
+  const c = 2 * zeta * omega
+  const sub = 4
+  const h = dt / sub
+  for (let i = 0; i < sub; i++) {
+    const acc = -k * (st.value - st.target) - c * st.velocity
+    st.velocity += acc * h
+    st.value += st.velocity * h
+  }
+  applyLgPopFrame(pop, st, st.value)
+  const settled = opening
+    ? (Math.abs(st.value - 1) < 0.002 && Math.abs(st.velocity) < 0.015)
+    : (st.value <= 0.012 && st.velocity <= 0.05)
+  if (!settled) {
+    st.raf = requestAnimationFrame(t => stepLgPopSpring(pop, st, t))
+    return
+  }
+  st.raf = 0
+  st.value = st.target
+  st.velocity = 0
+  if (st.target === 1) {
+    pop.style.transform = ''
+    pop.style.opacity = '1'
+    if (st.content) {
+      st.content.style.opacity = ''
+      st.content.style.transform = ''
+    }
+    if (st.hidAnchor && st.anchor) {
+      st.anchor.style.opacity = '0'
+      st.anchor.style.transform = ''
+      st.anchor.style.pointerEvents = 'none'
+    }
+    popAnims.delete(pop)
+  } else {
+    delete pop.dataset.lgClosing
+    pop.style.visibility = 'hidden'
+    pop.style.opacity = '0'
+    pop.style.pointerEvents = 'none'
+    pop.style.transform = ''
+    if (st.content) {
+      st.content.style.opacity = ''
+      st.content.style.transform = ''
+    }
+    pop.classList.remove('open', 'sub-open', 'is-morphing-out')
+    if (st.anchor && st.anchor !== openPopAnchor) restorePopAnchor(st.anchor)
+    popAnchorMap.delete(pop)
+    popAnims.delete(pop)
+  }
+}
+
+function driveLgPopSpring(pop, target, anchor, hidAnchor) {
+  let st = popAnims.get(pop)
+  const content = ensureLgContent(pop)
+  if (!st || typeof st.value !== 'number') {
+    cancelLgPopAnims(pop, false)
+    const startVal = target === 1 ? 0 : 1
+    st = { value: startVal, velocity: 0, target, anchor, hidAnchor, content, raf: 0, lastT: performance.now() }
+    popAnims.set(pop, st)
+  } else {
+    // Interrompível no meio do voo: preserva posição (st.value) e velocidade (st.velocity) atuais!
+    st.target = target
+    st.content = content
+    if (anchor) st.anchor = anchor
+    if (hidAnchor !== undefined) st.hidAnchor = hidAnchor
+    st.lastT = performance.now()
+  }
+  if (target === 1) {
+    delete pop.dataset.lgClosing
+    pop.style.visibility = 'visible'
+    pop.style.pointerEvents = 'auto'
+    pop.classList.add('open')
+    if (st.hidAnchor && st.anchor) st.anchor.style.pointerEvents = 'none'
+  } else {
+    pop.dataset.lgClosing = '1'
+    pop.style.pointerEvents = 'none'
+    // Libera o botão âncora imediatamente para permitir reverter no meio do fechamento
+    if (st.hidAnchor && st.anchor) st.anchor.style.pointerEvents = ''
+  }
+  applyLgPopFrame(pop, st, st.value)
+  if (!st.raf) {
+    st.raf = requestAnimationFrame(t => stepLgPopSpring(pop, st, t))
+  }
 }
 
 function morphOutReaderPop(rPop, durationMs = 230) {
@@ -8556,6 +8676,7 @@ function morphOutReaderPop(rPop, durationMs = 230) {
   if (meta?.hidAnchor && meta.anchor) restorePopAnchor(meta.anchor)
   popAnchorMap.delete(rPop)
   delete rPop.dataset.lgClosing
+  rPop.style.transform = ''
   rPop.classList.add('is-morphing-out')
   return setTimeout(() => {
     if (popAnimTokens.get(rPop) !== tok) return
@@ -8575,17 +8696,16 @@ function closePopovers(instant = false) {
     if (!p) continue
     if (p.classList.contains('lg-popover')) {
       const isOpen = p.classList.contains('open')
+      const st = popAnims.get(p)
       const isAlreadyClosing = p.dataset.lgClosing === '1'
-      const hasAnim = popAnims.has(p)
       const meta = popAnchorMap.get(p)
-      if (!isOpen && !hasAnim && !meta) continue
-      // Se já está fechando suavemente e closePopovers(false) foi chamado de novo, não interrompe nem trava o botão âncora
-      if (!instant && isAlreadyClosing && !isOpen) continue
-      if (!instant && isAlreadyClosing) continue
+      if (!isOpen && !st && !meta) continue
+      if (!instant && isAlreadyClosing && st?.target === 0) continue
       const tok = (popAnimTokens.get(p) || 0) + 1
       popAnimTokens.set(p, tok)
-      const anchorBtn = meta?.hidAnchor ? meta.anchor : (popAnims.get(p)?.anchor || null)
-      if (instant || reduced || !p.animate || !isOpen) {
+      const anchorBtn = meta?.anchor || st?.anchor || null
+      const hidAnchor = Boolean(meta?.hidAnchor || st?.hidAnchor)
+      if (instant || reduced || !isOpen) {
         cancelLgPopAnims(p, true)
         if (anchorBtn) restorePopAnchor(anchorBtn)
         popAnchorMap.delete(p)
@@ -8593,65 +8713,12 @@ function closePopovers(instant = false) {
         p.style.visibility = 'hidden'
         p.style.opacity = '0'
         p.style.pointerEvents = 'none'
+        p.style.transform = ''
+        const content = ensureLgContent(p)
+        if (content) { content.style.opacity = ''; content.style.transform = '' }
         p.classList.remove('open', 'sub-open', 'is-morphing-out')
       } else {
-        cancelLgPopAnims(p, false)
-        p.dataset.lgClosing = '1'
-        p.style.pointerEvents = 'none'
-        const content = ensureLgContent(p)
-        const contentAnim = content.animate(
-          [
-            { opacity: 1, transform: 'translate3d(0,0,0)' },
-            { opacity: 0, transform: 'translate3d(0,-3px,0)' },
-          ],
-          { duration: 85, delay: 0, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' },
-        )
-        const shellAnim = p.animate(
-          [
-            { offset: 0, opacity: 1, transform: 'translate3d(0,0,0) scale(1)' },
-            { offset: 0.62, opacity: 1, transform: 'translate3d(0,0,0) scale(0.44)' },
-            { offset: 1, opacity: 0, transform: 'translate3d(0,0,0) scale(0.22)' },
-          ],
-          { duration: 235, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'forwards' },
-        )
-        const finalizeShell = () => {
-          if (popAnimTokens.get(p) !== tok) return
-          delete p.dataset.lgClosing
-          p.style.visibility = 'hidden'
-          p.style.opacity = '0'
-          p.style.pointerEvents = 'none'
-          p.classList.remove('open', 'sub-open', 'is-morphing-out')
-          try { shellAnim.cancel() } catch {}
-          try { contentAnim.cancel() } catch {}
-          const cur = popAnims.get(p)
-          if (cur && cur.shell === shellAnim) cur.shell = null
-          if (cur && cur.content === contentAnim) cur.content = null
-          if (cur && !cur.shell && !cur.content && !cur.btnAnim) popAnims.delete(p)
-        }
-        shellAnim.onfinish = finalizeShell
-        let btnAnim = null
-        if (anchorBtn) {
-          btnAnim = anchorBtn.animate(
-            [
-              { opacity: 0, transform: 'scale(0.88)' },
-              { opacity: 1, transform: 'scale(1)' },
-            ],
-            { duration: 165, delay: 95, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'both' },
-          )
-          btnAnim.onfinish = () => {
-            try { btnAnim.cancel() } catch {}
-            if (anchorBtn !== openPopAnchor) restorePopAnchor(anchorBtn)
-            const cur = popAnims.get(p)
-            if (cur && cur.btnAnim === btnAnim) cur.btnAnim = null
-            if (cur && !cur.shell && !cur.content && !cur.btnAnim) popAnims.delete(p)
-          }
-        }
-        const fallbackTimer = setTimeout(() => {
-          finalizeShell()
-          if (anchorBtn && anchorBtn !== openPopAnchor) restorePopAnchor(anchorBtn)
-        }, 310)
-        popAnchorMap.delete(p)
-        popAnims.set(p, { shell: shellAnim, content: contentAnim, anchor: anchorBtn, btnAnim, fallbackTimer })
+        driveLgPopSpring(p, 0, anchorBtn, hidAnchor)
       }
       continue
     }
@@ -8726,69 +8793,61 @@ function positionPopover(pop, anchor, preferAbove = false, alignRight = true, al
 function openPopover(pop, anchor, opts = {}) {
   if (typeof hideTrad === 'function') hideTrad()
   hideToast(true)
-  if (openPopEl === pop && openPopAnchor === anchor) {
+  const existingSpring = pop.classList.contains('lg-popover') ? popAnims.get(pop) : null
+  const reversingSame = Boolean(existingSpring && existingSpring.anchor === anchor && existingSpring.target === 0)
+  if (!reversingSame && openPopEl === pop && openPopAnchor === anchor) {
     closePopovers()
     return
   }
-  closePopovers()
+  if (!reversingSame) {
+    closePopovers()
+  } else {
+    // Fecha outros popovers abertos, mas preserva o spring em voo deste popover para inverter sem salto
+    for (const sel of ALL_POPS) {
+      const other = $(sel)
+      if (other && other !== pop && (other.classList.contains('open') || popAnims.has(other))) {
+        cancelLgPopAnims(other, true)
+        other.classList.remove('open', 'sub-open', 'is-morphing-out')
+        other.style.visibility = 'hidden'
+        other.style.opacity = '0'
+        other.style.pointerEvents = 'none'
+      }
+    }
+  }
   clearTimeout(popMorphTimer)
   document.querySelectorAll('.is-morphed').forEach(n => { if (n !== anchor) n.classList.remove('is-morphed') })
   const token = ++popOpenToken
   if (pop.classList.contains('lg-popover')) {
     const tok = (popAnimTokens.get(pop) || 0) + 1
     popAnimTokens.set(pop, tok)
-    cancelLgPopAnims(pop, true)
+    if (!reversingSame) {
+      cancelLgPopAnims(pop, true)
+      pop.style.transform = ''
+      positionPopover(pop, anchor, !!opts.above, opts.alignRight !== false, !!opts.alignCenter, !!opts.overlayAnchor, !!opts.overlayTop, opts.gap ?? 8, opts.sidePad ?? 12, opts.topOffset ?? 0, opts.centerOffset ?? 0, opts.rightOffset ?? 0, opts.bottomOffset ?? 0)
+    }
     delete pop.dataset.lgClosing
     pop.classList.remove('is-morphing-out')
-    positionPopover(pop, anchor, !!opts.above, opts.alignRight !== false, !!opts.alignCenter, !!opts.overlayAnchor, !!opts.overlayTop, opts.gap ?? 8, opts.sidePad ?? 12, opts.topOffset ?? 0, opts.centerOffset ?? 0, opts.rightOffset ?? 0, opts.bottomOffset ?? 0)
     const hidAnchor = Boolean((opts.overlayAnchor || opts.overlayTop) && anchor)
     openPopEl = pop
     openPopAnchor = anchor
     popAnchorMap.set(pop, { anchor, hidAnchor })
     if (anchor?.matches?.('#turnBtn, #appearBtn')) anchor.classList.add('is-open-trigger')
-    pop.style.visibility = 'visible'
-    pop.style.opacity = '1'
-    pop.style.pointerEvents = 'auto'
-    pop.classList.add('open')
-    if (prefersReducedMotion() || !pop.animate) {
+    if (prefersReducedMotion()) {
+      cancelLgPopAnims(pop, false)
+      pop.style.visibility = 'visible'
+      pop.style.opacity = '1'
+      pop.style.pointerEvents = 'auto'
+      pop.style.transform = ''
+      pop.classList.add('open')
+      const content = ensureLgContent(pop)
+      if (content) { content.style.opacity = ''; content.style.transform = '' }
       if (hidAnchor) {
         anchor.style.opacity = '0'
         anchor.style.pointerEvents = 'none'
       }
       return
     }
-    const content = ensureLgContent(pop)
-    const shellAnim = pop.animate(
-      [
-        { offset: 0, opacity: 0, transform: 'translate3d(0,0,0) scale(0.26)' },
-        { offset: 0.22, opacity: 1 },
-        { offset: 1, opacity: 1, transform: 'translate3d(0,0,0) scale(1)' },
-      ],
-      { duration: 360, easing: SPRING_OPEN, fill: 'none' },
-    )
-    let btnAnim = null
-    if (hidAnchor) {
-      anchor.style.pointerEvents = 'none'
-      btnAnim = anchor.animate(
-        [
-          { opacity: 1, transform: 'scale(1)' },
-          { opacity: 0, transform: 'scale(0.86)' },
-        ],
-        { duration: 120, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' },
-      )
-    }
-    const contentAnim = content.animate(
-      [
-        { opacity: 0, transform: 'translate3d(0,-5px,0)' },
-        { opacity: 1, transform: 'translate3d(0,0,0)' },
-      ],
-      { duration: 190, delay: 70, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'both' },
-    )
-    contentAnim.onfinish = () => {
-      if (popAnimTokens.get(pop) !== tok) return
-      try { contentAnim.cancel() } catch {}
-    }
-    popAnims.set(pop, { shell: shellAnim, content: contentAnim, anchor: hidAnchor ? anchor : null, btnAnim })
+    driveLgPopSpring(pop, 1, anchor, hidAnchor)
     return
   }
   positionPopover(pop, anchor, !!opts.above, opts.alignRight !== false, !!opts.alignCenter, !!opts.overlayAnchor, !!opts.overlayTop, opts.gap ?? 8, opts.sidePad ?? 12, opts.topOffset ?? 0, opts.centerOffset ?? 0, opts.rightOffset ?? 0, opts.bottomOffset ?? 0)
@@ -16528,7 +16587,7 @@ $('#rBot').firstElementChild.append($('#returnBtn'))
 
 // Painel escondido de ajuste fino das animações (5 toques no número da versão v20)
 ;(() => {
-  const DEF = { scale: 1.15, inMs: 130, outMs: 380, spring: 1.18, glow: 0.62, menuOpen: 360, menuClose: 230, sheetMs: 640 }
+  const DEF = { scale: 1.15, inMs: 130, outMs: 380, spring: 1.18, glow: 0.62, menuOpen: 360, menuClose: 230, popDur: 0.40, popBounce: 0.15, sheetMs: 640 }
   let cfg = { ...DEF }
   try {
     const saved = JSON.parse(localStorage.getItem('motionTuningV3') || 'null')
@@ -16549,6 +16608,8 @@ $('#rBot').firstElementChild.append($('#returnBtn'))
     rs.setProperty('--menu-open', `${cfg.menuOpen}ms`)
     rs.setProperty('--menu-close', `${cfg.menuClose}ms`)
     rs.setProperty('--sheet-open', `${cfg.sheetMs}ms`)
+    POP_SPRING_CFG.duration = clamp(Number(cfg.popDur ?? 0.4), 0.16, 1.0)
+    POP_SPRING_CFG.bounce = clamp(Number(cfg.popBounce ?? 0.15), 0, 0.65)
     const pairs = [
       ['#mpScale', '#mpValScale', cfg.scale, v => Number(v).toFixed(2)],
       ['#mpIn', '#mpValIn', cfg.inMs, v => `${v}ms`],
@@ -16557,6 +16618,8 @@ $('#rBot').firstElementChild.append($('#returnBtn'))
       ['#mpGlow', '#mpValGlow', cfg.glow, v => Number(v).toFixed(2)],
       ['#mpMenuOpen', '#mpValMenuOpen', cfg.menuOpen, v => `${v}ms`],
       ['#mpMenuClose', '#mpValMenuClose', cfg.menuClose, v => `${v}ms`],
+      ['#mpPopDur', '#mpValPopDur', cfg.popDur, v => `${Number(v).toFixed(2)}s`],
+      ['#mpPopBounce', '#mpValPopBounce', cfg.popBounce, v => Number(v).toFixed(2)],
       ['#mpSheet', '#mpValSheet', cfg.sheetMs, v => `${v}ms`],
     ]
     for (const [inpSel, lblSel, val, fmt] of pairs) {
@@ -16599,6 +16662,8 @@ $('#rBot').firstElementChild.append($('#returnBtn'))
     ['#mpGlow', 'glow', parseFloat],
     ['#mpMenuOpen', 'menuOpen', v => parseInt(v, 10)],
     ['#mpMenuClose', 'menuClose', v => parseInt(v, 10)],
+    ['#mpPopDur', 'popDur', parseFloat],
+    ['#mpPopBounce', 'popBounce', parseFloat],
     ['#mpSheet', 'sheetMs', v => parseInt(v, 10)],
   ]
   for (const [sel, key, parse] of map) {
