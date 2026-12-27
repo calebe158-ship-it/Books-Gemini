@@ -4600,11 +4600,17 @@ html[data-ui="dark"] #wbar{background:rgba(32,32,36,.74)!important;border-color:
   font:15.5px/1.45 -apple-system,"SF Pro Text",system-ui,sans-serif;
 }
 #wsheet header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}
-#wsheet h2{font:700 28px/1.15 "New York",Georgia,serif;margin:0;letter-spacing:-0.015em}
+#wsheet h2{font:700 28px/1.15 "New York",Georgia,serif;margin:0;letter-spacing:-0.015em;min-width:0}
+#wsheet .ws-hdr-actions{display:flex;align-items:center;gap:8px;flex:none}
 #wsheet header button{
   width:40px;height:40px;padding:0;margin:0;border-radius:999px;
   display:inline-flex;align-items:center;justify-content:center;
   background:var(--ui-surface);color:var(--ui-fg);font-size:16px;font-weight:600;
+}
+#wsheet header button.ws-clear-btn{
+  width:auto;height:36px;padding:0 13px;
+  background:rgba(255,69,58,0.12);color:#FF453A;
+  font-size:13.5px;font-weight:600;white-space:nowrap;
 }
 #wsheet article{padding:14px 0;border-bottom:0.5px solid var(--ui-divider)}
 #wsheet article:last-child{border-bottom:0}
@@ -5445,6 +5451,8 @@ const I18N = {
     voice_speaking: 'Falando…', voice_unavail: 'Voz indisponível neste aparelho',
     wbar_listen: '🔊 Ouvir', wbar_save: '☆ Salvar', wbar_saved: '★ Salva', wbar_slow: 'Lento',
     words_title: 'Palavras salvas ({n})', words_empty: 'Traduza uma palavra no livro e toque em Salvar.',
+    wordsClearAll: 'Apagar tudo', wordsClearTitle: 'Apagar todas as palavras?',
+    wordsClearMsg: 'Todas as palavras salvas serão removidas deste aparelho e da sua conta.', wordsCleared: 'Palavras apagadas',
     offline_pause: 'Pausar Tradução Offline', offline_resume: 'Continuar Tradução Offline',
     offline_ready: 'Traduções Offline Prontas ✓', offline_ready_sub: 'Toque para apagar deste aparelho',
     offline_start: 'Traduzir p/ Offline', offline_start_sub: 'Baixar traduções com contexto',
@@ -5559,6 +5567,8 @@ const I18N = {
     voice_speaking: 'Speaking…', voice_unavail: 'Speech unavailable on this device',
     wbar_listen: '🔊 Listen', wbar_save: '☆ Save', wbar_saved: '★ Saved', wbar_slow: 'Slow',
     words_title: 'Saved Words ({n})', words_empty: 'Translate a word in a book and tap Save.',
+    wordsClearAll: 'Clear All', wordsClearTitle: 'Clear all saved words?',
+    wordsClearMsg: 'All saved words will be permanently removed from this device and your account.', wordsCleared: 'Saved words cleared',
     offline_pause: 'Pause Offline Translation', offline_resume: 'Resume Offline Translation',
     offline_ready: 'Offline Translations Ready ✓', offline_ready_sub: 'Tap to delete from this device',
     offline_start: 'Translate for Offline', offline_start_sub: 'Download context-aware translations',
@@ -5661,6 +5671,8 @@ const I18N = {
     voice_speaking: 'Hablando…', voice_unavail: 'Voz no disponible en este dispositivo',
     wbar_listen: '🔊 Escuchar', wbar_save: '☆ Guardar', wbar_saved: '★ Guardada', wbar_slow: 'Lento',
     words_title: 'Palabras guardadas ({n})', words_empty: 'Traduce una palabra en el libro y toca Guardar.',
+    wordsClearAll: 'Borrar todo', wordsClearTitle: '¿Borrar todas las palabras?',
+    wordsClearMsg: 'Todas las palabras guardadas se eliminarán de este dispositivo y de tu cuenta.', wordsCleared: 'Palabras borradas',
     offline_pause: 'Pausar traducción offline', offline_resume: 'Reanudar traducción offline',
     offline_ready: 'Traducciones offline listas ✓', offline_ready_sub: 'Toca para borrar de este dispositivo',
     offline_start: 'Traducir para offline', offline_start_sub: 'Descargar traducciones con contexto',
@@ -5769,6 +5781,8 @@ const I18N = {
     voice_speaking: 'Spricht…', voice_unavail: 'Sprachausgabe nicht verfügbar',
     wbar_listen: '🔊 Anhören', wbar_save: '☆ Sichern', wbar_saved: '★ Gesichert', wbar_slow: 'Langsam',
     words_title: 'Gespeicherte Wörter ({n})', words_empty: 'Übersetze ein Wort im Buch und tippe auf Sichern.',
+    wordsClearAll: 'Alle löschen', wordsClearTitle: 'Alle Wörter löschen?',
+    wordsClearMsg: 'Alle gespeicherten Wörter werden von diesem Gerät und deinem Account entfernt.', wordsCleared: 'Wörter gelöscht',
     offline_pause: 'Offline-Übersetzung pausieren', offline_resume: 'Offline-Übersetzung fortsetzen',
     offline_ready: 'Offline-Übersetzungen bereit ✓', offline_ready_sub: 'Zum Löschen tippen',
     offline_start: 'Offline übersetzen', offline_start_sub: 'Übersetzungen mit Kontext laden',
@@ -5871,6 +5885,8 @@ const I18N = {
     voice_speaking: 'Lecture…', voice_unavail: 'Voix indisponible sur cet appareil',
     wbar_listen: '🔊 Écouter', wbar_save: '☆ Enregistrer', wbar_saved: '★ Enregistré', wbar_slow: 'Lent',
     words_title: 'Mots enregistrés ({n})', words_empty: 'Traduisez un mot dans le livre et touchez Enregistrer.',
+    wordsClearAll: 'Tout effacer', wordsClearTitle: 'Effacer tous les mots ?',
+    wordsClearMsg: 'Tous les mots enregistrés seront supprimés de cet appareil et de votre compte.', wordsCleared: 'Mots effacés',
     offline_pause: 'Mettre en pause hors ligne', offline_resume: 'Reprendre hors ligne',
     offline_ready: 'Traductions hors ligne prêtes ✓', offline_ready_sub: 'Touchez pour supprimer',
     offline_start: 'Traduire hors ligne', offline_start_sub: 'Télécharger avec contexte',
@@ -5973,6 +5989,8 @@ const I18N = {
     voice_speaking: 'In riproduzione…', voice_unavail: 'Voce non disponibile su questo dispositivo',
     wbar_listen: '🔊 Ascolta', wbar_save: '☆ Salva', wbar_saved: '★ Salvata', wbar_slow: 'Lento',
     words_title: 'Parole salvate ({n})', words_empty: 'Traduci una parola nel libro e tocca Salva.',
+    wordsClearAll: 'Cancella tutto', wordsClearTitle: 'Cancellare tutte le parole?',
+    wordsClearMsg: 'Tutte le parole salvate verranno rimosse da questo dispositivo e dal tuo account.', wordsCleared: 'Parole cancellate',
     offline_pause: 'Metti in pausa offline', offline_resume: 'Riprendi offline',
     offline_ready: 'Traduzioni offline pronte ✓', offline_ready_sub: 'Tocca per eliminare',
     offline_start: 'Traduci offline', offline_start_sub: 'Scarica traduzioni con contesto',
@@ -6075,6 +6093,8 @@ const I18N = {
     voice_speaking: '再生中…', voice_unavail: 'このデバイスでは音声を利用できません',
     wbar_listen: '🔊 聞く', wbar_save: '☆ 保存', wbar_saved: '★ 保存済み', wbar_slow: 'ゆっくり',
     words_title: '保存した単語（{n}）', words_empty: 'ブック内の単語を翻訳して「保存」をタップしてください。',
+    wordsClearAll: 'すべて削除', wordsClearTitle: '保存した単語をすべて削除しますか？',
+    wordsClearMsg: '保存した単語はこのデバイスとアカウントから削除されます。', wordsCleared: '単語を削除しました',
     offline_pause: 'オフライン翻訳を一時停止', offline_resume: 'オフライン翻訳を再開',
     offline_ready: 'オフライン翻訳の準備完了 ✓', offline_ready_sub: 'タップして削除',
     offline_start: 'オフライン用に翻訳', offline_start_sub: '文脈付き翻訳をダウンロード',
@@ -6177,6 +6197,8 @@ const I18N = {
     voice_speaking: '읽는 중…', voice_unavail: '이 기기에서 음성을 사용할 수 없음',
     wbar_listen: '🔊 듣기', wbar_save: '☆ 저장', wbar_saved: '★ 저장됨', wbar_slow: '느리게',
     words_title: '저장된 단어 ({n})', words_empty: '책에서 단어를 번역하고 저장을 탭하세요.',
+    wordsClearAll: '모두 삭제', wordsClearTitle: '저장된 단어를 모두 삭제할까요?',
+    wordsClearMsg: '저장된 모든 단어가 이 기기와 계정에서 삭제됩니다.', wordsCleared: '단어가 삭제됨',
     offline_pause: '오프라인 번역 일시정지', offline_resume: '오프라인 번역 재개',
     offline_ready: '오프라인 번역 준비됨 ✓', offline_ready_sub: '탭하여 기기에서 삭제',
     offline_start: '오프라인용 번역', offline_start_sub: '문맥 번역 다운로드',
@@ -6279,6 +6301,8 @@ const I18N = {
     voice_speaking: '正在朗读…', voice_unavail: '此设备不支持语音朗读',
     wbar_listen: '🔊 朗读', wbar_save: '☆ 保存', wbar_saved: '★ 已保存', wbar_slow: '慢速',
     words_title: '生词本（{n}）', words_empty: '在书中翻译单词后轻点“保存”。',
+    wordsClearAll: '全部删除', wordsClearTitle: '删除所有生词？',
+    wordsClearMsg: '所有生词将从此设备和你的账户中移除。', wordsCleared: '已清空生词本',
     offline_pause: '暂停离线翻译', offline_resume: '继续离线翻译',
     offline_ready: '离线翻译已就绪 ✓', offline_ready_sub: '轻点从本机删除',
     offline_start: '离线翻译本书', offline_start_sub: '下载结合上下文的翻译',
@@ -7104,10 +7128,20 @@ async function syncNow(manual = false) {
       }
       const needPushKey = localKeyTs > remKeyTs
 
-      // Union-merge words sempre
+      // LWW para wordsClearedAt (garante que "Apagar tudo" limpe também na nuvem)
+      const localClearedAt = Number(localStorage.getItem('wordsClearedAt') || 0)
+      const remClearedAt = Number(remSt?.prefs?.wordsClearedAt || 0)
+      const clearedAt = Math.max(localClearedAt, remClearedAt)
+      if (remClearedAt > localClearedAt) {
+        try { localStorage.setItem('wordsClearedAt', String(remClearedAt)) } catch {}
+      }
+      const needPushCleared = localClearedAt > remClearedAt
+
+      // Union-merge words respeitando clearedAt
       const wordsMap = new Map()
       for (const x of [...(Array.isArray(remSt?.words) ? remSt.words : []), ...localWords]) {
         if (!x || !x.w) continue
+        if (clearedAt && Number(x.date || 0) <= clearedAt) continue
         const k = `${x.w}|${x.s || ''}`
         const prev = wordsMap.get(k)
         if (!prev || Number(x.date || 0) > Number(prev.date || 0)) wordsMap.set(k, x)
@@ -7122,6 +7156,7 @@ async function syncNow(manual = false) {
         delete safePrefs.gemModel
         delete safePrefs.customFonts
         delete safePrefs.deletedFonts
+        delete safePrefs.wordsClearedAt
         Object.assign(prefs, safePrefs)
         if (prefs.trad && !prefs.trad.manualLang) {
           prefs.trad.targetLang = detectSystemTradLang()
@@ -7131,7 +7166,7 @@ async function syncNow(manual = false) {
       }
       prefs.customFonts = mergedFonts
       prefs.deletedFonts = mergedDel
-      if ((remSt && remStTs > localStTs) || fontsChangedLocally) {
+      if ((remSt && remStTs > localStTs) || fontsChangedLocally || remClearedAt > localClearedAt) {
         savePrefs({ fromSync: true })
         try {
           const mwRaw = JSON.stringify(mergedWords)
@@ -7145,12 +7180,13 @@ async function syncNow(manual = false) {
         if (typeof applyTheme === 'function' && !document.body.classList.contains('reading')) applyTheme(false, false, true)
       }
 
-      if (!remSt || localStTs > remStTs || needPushKey || fontsChangedRemotely) {
+      if (!remSt || localStTs > remStTs || needPushKey || needPushCleared || fontsChangedRemotely) {
         const cleanPrefs = JSON.parse(JSON.stringify(prefs))
         delete cleanPrefs.gemModel
         const curKey = getGemKey()
         cleanPrefs.gemKey = curKey
         cleanPrefs.gemKeyUpdatedAt = Number(localStorage.getItem('gemKeyUpdatedAt') || (curKey ? Date.now() : 0))
+        if (clearedAt) cleanPrefs.wordsClearedAt = clearedAt
         const nowTs = Math.max(localStTs, remStTs, Date.now())
         await sbFetch('/rest/v1/user_state?on_conflict=user_id', {
           method: 'POST',
@@ -7362,6 +7398,8 @@ async function syncNow(manual = false) {
       const curKey = getGemKey()
       cleanPrefs.gemKey = curKey
       cleanPrefs.gemKeyUpdatedAt = Number(localStorage.getItem('gemKeyUpdatedAt') || (curKey ? nowTs : 0))
+      const savedClearedAt = Number(localStorage.getItem('wordsClearedAt') || 0)
+      if (savedClearedAt) cleanPrefs.wordsClearedAt = savedClearedAt
       const wordsPayload = mergedWordsForPush || (() => { try { const a = JSON.parse(localStorage.getItem('words') || '[]'); return Array.isArray(a) ? a : [] } catch { return [] } })()
       await sbFetch('/rest/v1/user_state?on_conflict=user_id', {
         method: 'POST',
@@ -14142,6 +14180,41 @@ function mergeGemModels(list) {
   }
   return out
 }
+let _gemModelsRefreshing = false
+function refreshGemModelsInBackground(key) {
+  if (!key || _gemModelsRefreshing) return
+  _gemModelsRefreshing = true
+  fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`)
+    .then(res => (res.ok ? res.json() : null))
+    .then(data => {
+      const rawModels = Array.isArray(data?.models) ? data.models : []
+      const filtered = rawModels
+        .filter(m => Array.isArray(m?.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+        .map(m => String(m?.name || '').replace(/^models\//, '').trim())
+        .filter(name => {
+          const low = name.toLowerCase()
+          return low.includes('gemini-') && low.includes('flash') && !GEM_MODELS_EXCLUDE_RE.test(low) && !gemInvalidModels.has(name)
+        })
+      filtered.sort((a, b) => {
+        const al = a.toLowerCase(), bl = b.toLowerCase()
+        const aLite = al.includes('flash-lite') ? 0 : 1
+        const bLite = bl.includes('flash-lite') ? 0 : 1
+        if (aLite !== bLite) return aLite - bLite
+        const aVer = parseGemModelVer(al), bVer = parseGemModelVer(bl)
+        if (aVer !== bVer) return bVer - aVer
+        const aPre = /(?:preview|exp|beta)/i.test(al) ? 1 : 0
+        const bPre = /(?:preview|exp|beta)/i.test(bl) ? 1 : 0
+        if (aPre !== bPre) return aPre - bPre
+        return al.localeCompare(bl)
+      })
+      const merged = mergeGemModels(filtered)
+      if (merged.length) {
+        try { localStorage.setItem(GEM_MODELS_CACHE_KEY, JSON.stringify({ ts: Date.now(), models: merged })) } catch {}
+      }
+    })
+    .catch(() => {})
+    .finally(() => { _gemModelsRefreshing = false })
+}
 async function getActiveGemModels(key) {
   try {
     const raw = JSON.parse(localStorage.getItem(GEM_MODELS_CACHE_KEY) || 'null')
@@ -14150,37 +14223,7 @@ async function getActiveGemModels(key) {
       if (cached.length) return cached
     }
   } catch {}
-  if (!key) return mergeGemModels([])
-  try {
-    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`)
-    if (!res.ok) return mergeGemModels([])
-    const data = await res.json()
-    const rawModels = Array.isArray(data?.models) ? data.models : []
-    const filtered = rawModels
-      .filter(m => Array.isArray(m?.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
-      .map(m => String(m?.name || '').replace(/^models\//, '').trim())
-      .filter(name => {
-        const low = name.toLowerCase()
-        return low.includes('gemini-') && low.includes('flash') && !GEM_MODELS_EXCLUDE_RE.test(low) && !gemInvalidModels.has(name)
-      })
-    filtered.sort((a, b) => {
-      const al = a.toLowerCase(), bl = b.toLowerCase()
-      const aLite = al.includes('flash-lite') ? 0 : 1
-      const bLite = bl.includes('flash-lite') ? 0 : 1
-      if (aLite !== bLite) return aLite - bLite
-      const aVer = parseGemModelVer(al), bVer = parseGemModelVer(bl)
-      if (aVer !== bVer) return bVer - aVer
-      const aPre = /(?:preview|exp|beta)/i.test(al) ? 1 : 0
-      const bPre = /(?:preview|exp|beta)/i.test(bl) ? 1 : 0
-      if (aPre !== bPre) return aPre - bPre
-      return al.localeCompare(bl)
-    })
-    const merged = mergeGemModels(filtered)
-    if (merged.length) {
-      try { localStorage.setItem(GEM_MODELS_CACHE_KEY, JSON.stringify({ ts: Date.now(), models: merged })) } catch {}
-      return merged
-    }
-  } catch {}
+  if (key) refreshGemModelsInBackground(key)
   return mergeGemModels([])
 }
 function availableGemModels(activeList = GEM_MODELS_FALLBACK) {
@@ -15086,22 +15129,33 @@ function extractSentence(blockOrText, target) {
     ? getCleanBlockText(blockOrText)
     : (blockOrText || '')
   const clean = rawText.replace(/\s+/g, ' ').trim()
-  if (clean.length <= 220) return clean
-  const idx = clean.indexOf(target)
-  if (idx === -1) return clean.slice(0, 600)
+  const tStr = String(target || '').replace(/\s+/g, ' ').trim()
+  if (!clean) return tStr
+  if (clean.length <= 320 && (!tStr || clean.includes(tStr))) return clean
+  let idx = tStr ? clean.indexOf(tStr) : -1
+  if (idx === -1 && tStr) idx = clean.toLowerCase().indexOf(tStr.toLowerCase())
+  if (idx === -1) return tStr ? `${tStr} ${clean.slice(0, Math.max(0, 319 - tStr.length))}`.trim() : clean.slice(0, 320)
+  const targetEnd = idx + tStr.length
+  const budget = Math.max(80, Math.floor((320 - tStr.length) / 2))
   let start = idx
-  while (start > 0 && idx - start < 240) {
+  while (start > 0 && idx - start < budget) {
     const ch = clean[start - 1]
-    if (/[.!?]/.test(ch) && (start === clean.length || /\s/.test(clean[start]))) break
+    if (/[.!?]/.test(ch) && (start === clean.length || /[\s"'”’»)]/.test(clean[start]))) break
     start--
   }
-  let end = idx + target.length
-  while (end < clean.length && end - (idx + target.length) < 260) {
+  let end = targetEnd
+  while (end < clean.length && end - targetEnd < budget) {
     const ch = clean[end]
     end++
     if (/[.!?]/.test(ch)) break
   }
-  return clean.slice(start, end).trim() || clean.slice(0, 600)
+  const out = clean.slice(start, end).trim()
+  if (tStr && !out.includes(tStr)) {
+    const wStart = Math.max(0, idx - Math.min(120, budget))
+    const wEnd = Math.min(clean.length, targetEnd + Math.min(120, budget))
+    return clean.slice(wStart, wEnd).trim()
+  }
+  return out || clean.slice(0, 320)
 }
 
 function markSnippetInSentence(sentence, target) {
@@ -15439,10 +15493,30 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
   const isPhraseFor = tr => isLongSelection || String(tr || '').length > 36
   const useStream = wordCount >= 3
 
-  const cacheId = `v2|${targetLang}|${useCtx ? 'ctx' : 'noctx'}|${cleanText}|${useCtx ? cleanSentence : ''}`
+  const cacheId = `v3|${targetLang}|${useCtx ? 'ctx' : 'noctx'}|${cleanText}|${useCtx ? cleanSentence : ''}`
   const normQuick = cleanText.toLowerCase().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '') || cleanText.toLowerCase()
   const quickKey = `${targetLang}|q|${normQuick}`
   const cached = tradCache.get(cacheId)
+  // Cache hit síncrono (0ms) — retorna antes de qualquer await no IndexedDB
+  if (cached) {
+    let cState = null
+    if (canInline) {
+      const freshRange = rangeFromBlockOffsets(block, startOff, endOff)
+      if (freshRange) cState = wrapRangeForTrad(freshRange, cleanText)
+    }
+    if (!cState) {
+      if (!anchorRect) return
+      cState = { wrap: null, origFrag: null, origText: cleanText, trText: '', mode: 'popover', shownTranslated: false, anchorRect, wordCount, _cancelled: false, _seq: 0 }
+    } else {
+      cState.wordCount = wordCount
+      activeTrads.set(cState.wrap, cState)
+    }
+    cState._seq = ++tradStateSeq
+    renderActiveTranslation(cState, resolveRenderMode(cached), cached, false, isPhraseFor(cached))
+    markWordsDirtyAndSync()
+    return
+  }
+
   const isPhraseLong = wordCount > 3
   const chapIdx = anchor?.chapterIndex ?? 0
   if (rec?.id) {
@@ -15457,7 +15531,7 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
 
   // BUG FIX CRÍTICO: Nunca exiba loading/shimmer antes de confirmar chave salva!
   let key = getGemKey()
-  if (!cached && !hasInstantOffline && !key) {
+  if (!hasInstantOffline && !key) {
     key = (await openGeminiKeyModal())?.trim() || ''
     if (!key) return
   }
@@ -15470,7 +15544,7 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
   if (!state) {
     if (!anchorRect) return
     state = { wrap: null, origFrag: null, origText: cleanText, trText: '', mode: 'popover', shownTranslated: false, anchorRect, wordCount, _cancelled: false, _seq: 0 }
-    if (!(cached || hasInstantOffline || (wordCount <= 2 && tradCache.has(quickKey)))) {
+    if (!(hasInstantOffline || (wordCount <= 2 && tradCache.has(quickKey)))) {
       activePopState = state
       positionTradPopover(anchorRect, '…', false, isLongSelection)
     }
@@ -15480,12 +15554,6 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
   }
   state._seq = ++tradStateSeq
   const mySeq = state._seq
-
-  if (cached) {
-    renderActiveTranslation(state, resolveRenderMode(cached), cached, false, isPhraseFor(cached))
-    markWordsDirtyAndSync()
-    return
-  }
 
   if (hasInstantOffline) {
     renderActiveTranslation(state, resolveRenderMode(offlineHit), offlineHit, false, isPhraseFor(offlineHit))
@@ -15499,11 +15567,20 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
   }
 
   const markedSentence = markSnippetInSentence(cleanSentence, cleanText)
-  const strictPrompt = `Traduza "${cleanText}" para ${langLabel} (apenas a tradução, sem aspas).`
-  const prompt = useCtx
-    ? `Contexto: ${markedSentence}\nTraduza para ${langLabel} SOMENTE o trecho exato entre <<< e >>>, usando o restante apenas como referência de sentido. NÃO traduza o resto da frase. Responda apenas com a tradução do trecho marcado, sem aspas nem explicações.`
-    : strictPrompt
+  const strictPrompt = `Traduza para ${langLabel} (só a tradução, sem aspas):\n${cleanText}`
+  const fullRetryPrompt = `Traduza TODO o trecho abaixo para ${langLabel} sem omitir nenhuma palavra (só a tradução):\n${cleanText}`
+  const prompt = !useCtx
+    ? strictPrompt
+    : (wordCount <= 2
+      ? `Contexto: ${markedSentence}\nTraduza para ${langLabel} apenas "${cleanText}" nesse contexto (só a tradução curta, sem aspas):`
+      : `Contexto: ${cleanSentence}\nTraduza para ${langLabel} TODO o trecho abaixo completo, sem omitir nada e sem traduzir fora dele (só a tradução):\n${cleanText}`)
   const isContextLeak = tr => useCtx && wordCount <= 3 && tr.length > Math.max(48, cleanText.length * 4) && tr.split(/\s+/).filter(Boolean).length > wordCount * 3 + 4
+  const isTruncatedTrad = tr => {
+    if (!useCtx || wordCount < 3) return false
+    const outWords = String(tr || '').split(/\s+/).filter(w => /[\p{L}\p{N}]/u.test(w)).length
+    return (wordCount === 3 && outWords <= 1 && cleanText.length >= 10)
+      || (wordCount >= 4 && outWords <= Math.max(2, Math.floor(wordCount * 0.45)) && String(tr || '').length < cleanText.length * 0.42)
+  }
 
   const activeList = await getActiveGemModels(key)
   if (state._cancelled || state._seq !== mySeq) return
@@ -15666,14 +15743,16 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
     }
 
     const retryStrictIfLeaked = async textVal => {
-      if (!isContextLeak(textVal)) return { text: textVal, leaked: false }
+      const leaked = isContextLeak(textVal)
+      const truncated = !leaked && isTruncatedTrad(textVal)
+      if (!leaked && !truncated) return { text: textVal, leaked: false }
       try {
-        const rr = await callModel(okModel || order[0], false, true, strictPrompt)
+        const rr = await callModel(okModel || order[0], false, true, truncated ? fullRetryPrompt : strictPrompt)
         if (rr.ok) {
           const rj = await rr.json()
           const rRaw = rj?.candidates?.[0]?.content?.parts?.map(p => p.text).join('').trim() || ''
           const rClean = rRaw.replace(/^["'“”«»]+|["'“”«»]+$/g, '').trim()
-          if (rClean && !isContextLeak(rClean)) return { text: rClean, leaked: false }
+          if (rClean && !isContextLeak(rClean) && !isTruncatedTrad(rClean)) return { text: rClean, leaked: false }
         }
       } catch {}
       return { text: textVal, leaked: true }
@@ -16478,10 +16557,10 @@ const FULL_BCP47_MAP = {
 }
 const IS_IOS_SPEECH = /iPad|iPhone|iPod/.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1)
 let cachedSpeechVoices = []
-function loadSpeechVoices() {
+function loadSpeechVoices(notify = true) {
   if (typeof speechSynthesis === 'undefined') return []
   try { cachedSpeechVoices = speechSynthesis.getVoices() || [] } catch { cachedSpeechVoices = [] }
-  if (typeof refreshTradVoiceInfo === 'function') refreshTradVoiceInfo()
+  if (notify && typeof refreshTradVoiceInfo === 'function') refreshTradVoiceInfo()
   return cachedSpeechVoices
 }
 function toFullBcp47(langCode) {
@@ -16501,7 +16580,7 @@ function currentBookLang() {
 }
 function pickBestVoice(langCode) {
   if (typeof speechSynthesis === 'undefined') return null
-  let voices = cachedSpeechVoices.length ? cachedSpeechVoices : loadSpeechVoices()
+  let voices = cachedSpeechVoices.length ? cachedSpeechVoices : loadSpeechVoices(false)
   if (!voices.length) {
     try { voices = speechSynthesis.getVoices() || [] } catch { voices = [] }
   }
@@ -16641,9 +16720,31 @@ const wsheet = el('div', { id: 'wsheet', hidden: true })
 document.body.append(wsheet)
 function openWords() {
   const list = readWords()
+  const hdrActions = el('div', { className: 'ws-hdr-actions' })
+  if (list.length) {
+    hdrActions.append(el('button', {
+      type: 'button',
+      className: 'ws-clear-btn',
+      textContent: t('wordsClearAll'),
+      onclick: async () => {
+        const ok = await openModalConfirm({
+          title: t('wordsClearTitle'),
+          msg: t('wordsClearMsg'),
+          okLabel: t('wordsClearAll'),
+          danger: true,
+        })
+        if (!ok) return
+        writeWords([])
+        try { localStorage.setItem('wordsClearedAt', String(Date.now())) } catch {}
+        markWordsDirtyAndSync()
+        showToast(t('wordsCleared'))
+        openWords()
+      },
+    }))
+  }
+  hdrActions.append(el('button', { type: 'button', textContent: '✕', ariaLabel: t('close'), onclick: () => { wsheet.hidden = true } }))
   wsheet.replaceChildren(
-    el('header', {}, el('h2', { textContent: t('words_title', { n: list.length }) }),
-      el('button', { type: 'button', textContent: '✕', ariaLabel: t('close'), onclick: () => { wsheet.hidden = true } })),
+    el('header', {}, el('h2', { textContent: t('words_title', { n: list.length }) }), hdrActions),
     ...(list.length ? list.map((x, i) => el('article', {},
       el('b', { textContent: x.w }), el('span', { textContent: x.t }),
       el('p', { textContent: x.s }), el('small', { textContent: x.book }),
