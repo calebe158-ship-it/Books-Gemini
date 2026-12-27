@@ -4249,14 +4249,8 @@ html[data-ui="dark"] #returnBtn.is-pressed.is-held::after{opacity:var(--tap-glow
 .popover{background-color:var(--pop-bg)!important;background-image:var(--pop-sheen)!important;-webkit-backdrop-filter:var(--pop-blur)!important;backdrop-filter:var(--pop-blur)!important;border:0!important;box-shadow:var(--pop-shadow)!important;isolation:isolate}
 html[data-ui="dark"] .popover{background-color:var(--pop-bg)!important;background-image:var(--pop-sheen)!important;-webkit-backdrop-filter:var(--pop-blur)!important;backdrop-filter:var(--pop-blur)!important;border:0!important;box-shadow:var(--pop-shadow)!important}
 #readerPop{
-  background-color:var(--pop-bg)!important;
-  background-image:var(--pop-sheen)!important;
-  -webkit-backdrop-filter:var(--pop-blur)!important;
-  backdrop-filter:var(--pop-blur)!important;
-  box-shadow:var(--pop-shadow)!important;
   min-width:250px;width:250px;
   border-radius:32px;
-  padding:10px 8px 12px;
 }
 #readerPop .pop-shortcuts{padding:4px 2px 10px;gap:0}
 #readerPop .pop-shortcut{padding:6px 4px;gap:10px;font-size:14px;font-weight:500;line-height:16px;letter-spacing:-0.01em;border-radius:18px;color:var(--glass-fg);white-space:nowrap}
@@ -4279,19 +4273,6 @@ html[data-ui="dark"] #readerPop .pop-item:active{background-color:rgba(255,255,2
 #bookPop{
   width:251px;min-width:251px;max-width:calc(100vw - 24px);
   border-radius:34px;
-  padding:10px 8px 11px;
-  background-color:var(--pop-bg)!important;
-  background-image:var(--pop-sheen)!important;
-  -webkit-backdrop-filter:var(--pop-blur)!important;
-  backdrop-filter:var(--pop-blur)!important;
-  box-shadow:var(--pop-shadow)!important;
-}
-html[data-ui="dark"] #bookPop{
-  background-color:var(--pop-bg)!important;
-  background-image:var(--pop-sheen)!important;
-  -webkit-backdrop-filter:var(--pop-blur)!important;
-  backdrop-filter:var(--pop-blur)!important;
-  box-shadow:var(--pop-shadow)!important;
 }
 #bookPop .pop-shortcuts{padding:8px 4px 10px;gap:2px}
 #bookPop .pop-shortcut{font-size:13.5px;font-weight:500;padding:4px 6px 6px;gap:9px;color:#000000;border-radius:16px}
@@ -4311,30 +4292,7 @@ html[data-ui="dark"] #bookPop .pop-item.danger{color:#FF453A}
 #libMenuPop{
   width:250px;min-width:250px;max-width:calc(100vw - 24px);
   border-radius:34px;
-  padding:10px 8px;
-  overflow-x:hidden;
-  overflow-y:auto;
   max-height:calc(100dvh - max(24px, var(--sat)) - 16px);
-  overscroll-behavior:contain;
-  -webkit-overflow-scrolling:touch;
-  scrollbar-width:thin;
-  scrollbar-color:rgba(128,128,128,0.38) transparent;
-  background-color:var(--pop-bg)!important;
-  background-image:var(--pop-sheen)!important;
-  -webkit-backdrop-filter:var(--pop-blur)!important;
-  backdrop-filter:var(--pop-blur)!important;
-  box-shadow:var(--pop-shadow)!important;
-}
-#libMenuPop::-webkit-scrollbar{width:5px}
-#libMenuPop::-webkit-scrollbar-thumb{background:rgba(128,128,128,0.38);border-radius:999px}
-#libMenuPop::-webkit-scrollbar-track{background:transparent;margin:18px 0}
-#libMenuPop::before{display:none}
-html[data-ui="dark"] #libMenuPop{
-  background-color:var(--pop-bg)!important;
-  background-image:var(--pop-sheen)!important;
-  -webkit-backdrop-filter:var(--pop-blur)!important;
-  backdrop-filter:var(--pop-blur)!important;
-  box-shadow:var(--pop-shadow)!important;
 }
 #libMenuPop .lm-main{
   width:100%;
@@ -4406,20 +4364,7 @@ html[data-ui="dark"] #libMenuPop .pop-item .pop-lbl-stack small{color:rgba(235,2
 #libMenuPop .pop-shortcut{font-size:13.5px;padding:10px 8px}
 #libMenuPop .pop-shortcut svg{width:22px;height:22px}
 #turnPop,#appearPop{
-  width:250px;min-width:250px;border-radius:34px;padding:10px 12px;
-  background-color:var(--pop-bg)!important;
-  background-image:var(--pop-sheen)!important;
-  -webkit-backdrop-filter:var(--pop-blur)!important;
-  backdrop-filter:var(--pop-blur)!important;
-  border:0!important;
-  box-shadow:var(--pop-shadow)!important;
-}
-html[data-ui="dark"] #turnPop,html[data-ui="dark"] #appearPop{
-  background-color:var(--pop-bg)!important;
-  background-image:var(--pop-sheen)!important;
-  -webkit-backdrop-filter:var(--pop-blur)!important;
-  backdrop-filter:var(--pop-blur)!important;
-  box-shadow:var(--pop-shadow)!important;
+  width:250px;min-width:250px;border-radius:34px;
 }
 #turnPop .pop-item,#appearPop .pop-item{
   padding:12px 10px;font-size:18px;font-weight:400;letter-spacing:-0.015em;
@@ -4442,6 +4387,86 @@ html[data-ui="dark"] #turnPop .pop-item,html[data-ui="dark"] #appearPop .pop-ite
   backdrop-filter:var(--pop-blur)!important;
   box-shadow:var(--pop-shadow)!important;
 }
+/* 3 camadas isoladas para popovers Liquid Glass iOS 26 (WebKit Bug #142662 / #158807) */
+.popover.lg-popover,
+html[data-ui="dark"] .popover.lg-popover{
+  background:none!important;
+  background-color:transparent!important;
+  background-image:none!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+  border:0!important;
+  box-shadow:none!important;
+  padding:0!important;
+  overflow:visible!important;
+  transform:translate3d(0,0,0);
+  will-change:clip-path,transform;
+  backface-visibility:hidden;
+  -webkit-backface-visibility:hidden;
+  transition:none!important;
+  opacity:0;
+  visibility:hidden;
+  pointer-events:none;
+}
+.popover.lg-popover::before{display:none!important}
+.popover.lg-popover.open{
+  opacity:1;
+  visibility:visible;
+  pointer-events:auto;
+  transform:translate3d(0,0,0);
+  transition:none!important;
+}
+.popover.lg-popover.is-morphing-out{
+  opacity:0!important;
+  visibility:visible!important;
+  pointer-events:none!important;
+  transform:translate3d(-14px,12px,0) scale(1.06)!important;
+  transition:transform 220ms cubic-bezier(0.22,1,0.36,1),opacity 170ms ease-out!important;
+}
+.lg-popover>.lg-glass{
+  position:absolute;
+  inset:0;
+  border-radius:inherit;
+  pointer-events:none;
+  z-index:0;
+  background-color:var(--pop-bg);
+  background-image:var(--pop-sheen);
+  -webkit-backdrop-filter:var(--pop-blur);
+  backdrop-filter:var(--pop-blur);
+  box-shadow:var(--pop-shadow);
+}
+.lg-popover>.lg-glass::before{
+  content:"";position:absolute;inset:0;border-radius:inherit;
+  padding:1px;pointer-events:none;z-index:2;
+  background:var(--lg-rim);
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  -webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);
+  mask-composite:exclude;
+}
+#libMenuPop>.lg-glass::before{display:none}
+.lg-popover>.lg-content{
+  position:relative;
+  z-index:1;
+  max-height:inherit;
+  overflow-x:hidden;
+  overflow-y:auto;
+  -webkit-overflow-scrolling:touch;
+  border-radius:inherit;
+}
+#readerPop>.lg-content{padding:10px 8px 12px}
+#bookPop>.lg-content{padding:10px 8px 11px}
+#libMenuPop>.lg-content{
+  padding:10px 8px;
+  overscroll-behavior:contain;
+  scrollbar-width:thin;
+  scrollbar-color:rgba(128,128,128,0.38) transparent;
+}
+#libMenuPop>.lg-content::-webkit-scrollbar{width:5px}
+#libMenuPop>.lg-content::-webkit-scrollbar-thumb{background:rgba(128,128,128,0.38);border-radius:999px}
+#libMenuPop>.lg-content::-webkit-scrollbar-track{background:transparent;margin:18px 0}
+#turnPop>.lg-content,#appearPop>.lg-content{padding:10px 12px}
+
 /* Borda especular direcional (Fresnel) nas cascas principais de Liquid Glass */
 #options::before,.popover::before,#tabbar::before,.glass-circle::before,.lib-pill-btn::before,.opt-x::before,#toast::before,#appModal::before,#gemModal::before,#motionPanel::before,#libSelDock .sel-dock-item::before,#wbar::before,#returnBtn::before,#selCap::before,.search-capsule::before{
   content:"";position:absolute;inset:0;border-radius:inherit;
@@ -4852,12 +4877,12 @@ html[data-ui="dark"] #wbar{background:rgba(32,32,36,.74)!important;border-color:
 </section>
 
 <!-- ==================== POPOVERS ==================== -->
-<div id="libMenuPop" class="glass popover" role="menu" aria-label="Opções da Biblioteca"></div>
+<div id="libMenuPop" class="glass popover lg-popover" role="menu" aria-label="Opções da Biblioteca"></div>
 <div id="collectionsPop" class="glass popover origin-top-left" role="menu" aria-label="Coleções"></div>
-<div id="bookPop" class="glass popover" role="menu" aria-label="Opções do livro"></div>
-<div id="readerPop" class="glass popover origin-bottom-right" role="menu" aria-label="Menu de leitura"></div>
-<div id="turnPop" class="glass popover" role="menu" aria-label="Transição de página"></div>
-<div id="appearPop" class="glass popover" role="menu" aria-label="Aparência"></div>
+<div id="bookPop" class="glass popover lg-popover" role="menu" aria-label="Opções do livro"></div>
+<div id="readerPop" class="glass popover lg-popover origin-bottom-right" role="menu" aria-label="Menu de leitura"></div>
+<div id="turnPop" class="glass popover lg-popover" role="menu" aria-label="Transição de página"></div>
+<div id="appearPop" class="glass popover lg-popover" role="menu" aria-label="Aparência"></div>
 <div id="colsPop" class="glass popover" role="menu" aria-label="Colunas"></div>
 <div id="tocModePop" class="glass popover origin-center-top" role="menu"></div>
 
@@ -7106,12 +7131,181 @@ let popOpenToken = 0
 let popMorphTimer = 0
 let optOpenToken = 0
 
+const SPRING_OPEN_RAW = 'linear(0, 0.012, 0.045 2.6%, 0.165 5.8%, 0.562 12.6%, 0.848 18.2%, 0.996 23.4%, 1.045 27.6%, 1.049 31.4%, 1.031 37%, 1.008 44.5%, 0.998 54%, 1.001 69%, 1)'
+const SUPPORTS_LINEAR_EASING = (() => {
+  try { return typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && CSS.supports('animation-timing-function', SPRING_OPEN_RAW) } catch { return false }
+})()
+const SPRING_OPEN = SUPPORTS_LINEAR_EASING ? SPRING_OPEN_RAW : 'cubic-bezier(0.20, 1.09, 0.28, 1)'
+const prefersReducedMotion = () => !!window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches
+const popAnims = new WeakMap()
+const popAnimTokens = new WeakMap()
+const popAnchorMap = new WeakMap()
+
+function ensureLgLayers(pop) {
+  if (!pop || !pop.classList.contains('lg-popover')) return null
+  let glass = pop.querySelector(':scope > .lg-glass')
+  let content = pop.querySelector(':scope > .lg-content')
+  if (!glass) {
+    glass = el('div', { className: 'lg-glass', ariaHidden: 'true' })
+    pop.prepend(glass)
+  }
+  if (!content) {
+    content = el('div', { className: 'lg-content' })
+    pop.append(content)
+  }
+  return { glass, content }
+}
+
+function setPopContent(pop, ...nodes) {
+  if (!pop) return
+  if (pop.classList.contains('lg-popover')) {
+    const { content } = ensureLgLayers(pop)
+    content.replaceChildren(...nodes)
+  } else {
+    pop.replaceChildren(...nodes)
+  }
+}
+
+function cancelLgPopAnims(pop, restoreAnchor = false) {
+  const entry = popAnims.get(pop)
+  if (!entry) return
+  try { entry.shell?.cancel() } catch {}
+  try { entry.content?.cancel() } catch {}
+  try { entry.btnAnim?.cancel() } catch {}
+  if (restoreAnchor && entry.anchor) {
+    entry.anchor.style.pointerEvents = ''
+    entry.anchor.style.opacity = ''
+  }
+  popAnims.delete(pop)
+}
+
+function computeClosedClip(pop, anchor) {
+  const pw = pop.offsetWidth || 240
+  const ph = pop.offsetHeight || 180
+  const finalR = parseFloat(getComputedStyle(pop).borderRadius) || 32
+  const openClip = `inset(0px 0px 0px 0px round ${finalR}px)`
+  if (!anchor || !anchor.isConnected) {
+    const cy = (ph / 2).toFixed(1), cx = (pw / 2).toFixed(1)
+    return { closedClip: `inset(${cy}px ${cx}px ${cy}px ${cx}px round 22px)`, openClip }
+  }
+  const ar = anchor.getBoundingClientRect()
+  const prLeft = parseFloat(pop.style.left) || 0
+  const prTop = parseFloat(pop.style.top) || 0
+  const t = clamp(ar.top - prTop, 0, ph)
+  const l = clamp(ar.left - prLeft, 0, pw)
+  const r = clamp((prLeft + pw) - ar.right, 0, pw)
+  const b = clamp((prTop + ph) - ar.bottom, 0, ph)
+  const btnR = Math.round(Math.min(ar.width || 44, ar.height || 44) / 2)
+  const closedClip = `inset(${t.toFixed(1)}px ${r.toFixed(1)}px ${b.toFixed(1)}px ${l.toFixed(1)}px round ${btnR}px)`
+  return { closedClip, openClip }
+}
+
+function morphOutReaderPop(rPop, durationMs = 230) {
+  if (!rPop) return
+  const tok = (popAnimTokens.get(rPop) || 0) + 1
+  popAnimTokens.set(rPop, tok)
+  const meta = popAnchorMap.get(rPop)
+  cancelLgPopAnims(rPop, true)
+  if (meta?.hidAnchor && meta.anchor) {
+    meta.anchor.style.pointerEvents = ''
+    meta.anchor.style.opacity = ''
+  }
+  popAnchorMap.delete(rPop)
+  rPop.style.clipPath = ''
+  rPop.classList.add('is-morphing-out')
+  return setTimeout(() => {
+    if (popAnimTokens.get(rPop) !== tok) return
+    rPop.classList.remove('open', 'sub-open', 'is-morphing-out')
+    rPop.style.visibility = 'hidden'
+    rPop.style.opacity = '0'
+    rPop.style.pointerEvents = 'none'
+  }, durationMs)
+}
+
 function closePopovers(instant = false) {
   const token = ++popOpenToken
   clearTimeout(popMorphTimer)
+  const reduced = prefersReducedMotion()
   for (const sel of ALL_POPS) {
     const p = $(sel)
     if (!p) continue
+    if (p.classList.contains('lg-popover')) {
+      const isOpen = p.classList.contains('open')
+      const hasAnim = popAnims.has(p)
+      if (!isOpen && !hasAnim) continue
+      const tok = (popAnimTokens.get(p) || 0) + 1
+      popAnimTokens.set(p, tok)
+      const meta = popAnchorMap.get(p)
+      if (instant || reduced || !p.animate || !isOpen) {
+        cancelLgPopAnims(p, true)
+        if (meta?.hidAnchor && meta.anchor) {
+          meta.anchor.style.pointerEvents = ''
+          meta.anchor.style.opacity = ''
+        }
+        popAnchorMap.delete(p)
+        p.style.visibility = 'hidden'
+        p.style.opacity = '0'
+        p.style.pointerEvents = 'none'
+        p.style.clipPath = ''
+        p.classList.remove('open', 'sub-open', 'is-morphing-out')
+      } else {
+        const { closedClip, openClip } = computeClosedClip(p, meta?.anchor)
+        cancelLgPopAnims(p, false)
+        p.style.pointerEvents = 'none'
+        const { content } = ensureLgLayers(p)
+        const contentAnim = content.animate(
+          [
+            { opacity: 1, transform: 'translate3d(0,0,0)' },
+            { opacity: 0, transform: 'translate3d(0,-4px,0)' },
+          ],
+          { duration: 100, delay: 0, easing: 'cubic-bezier(0.4, 0, 1, 1)', fill: 'forwards' },
+        )
+        const shellAnim = p.animate(
+          [
+            { clipPath: openClip, transform: 'translate3d(0,0,0) scale(1)' },
+            { clipPath: closedClip, transform: 'translate3d(0,0,0) scale(0.97)' },
+          ],
+          { duration: 300, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'forwards' },
+        )
+        shellAnim.onfinish = () => {
+          if (popAnimTokens.get(p) !== tok) return
+          p.style.visibility = 'hidden'
+          p.style.opacity = '0'
+          p.style.pointerEvents = 'none'
+          p.style.clipPath = ''
+          p.classList.remove('open', 'sub-open', 'is-morphing-out')
+          try { shellAnim.cancel() } catch {}
+          try { contentAnim.cancel() } catch {}
+          const cur = popAnims.get(p)
+          if (cur && cur.shell === shellAnim) cur.shell = null
+          if (cur && cur.content === contentAnim) cur.content = null
+          if (cur && !cur.shell && !cur.content && !cur.btnAnim) popAnims.delete(p)
+        }
+        let btnAnim = null
+        if (meta?.hidAnchor && meta.anchor) {
+          const anchorBtn = meta.anchor
+          btnAnim = anchorBtn.animate(
+            [
+              { opacity: 0, transform: 'scale(0.88)' },
+              { opacity: 1, transform: 'scale(1)' },
+            ],
+            { duration: 180, delay: 110, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'both' },
+          )
+          btnAnim.onfinish = () => {
+            try { btnAnim.cancel() } catch {}
+            if (popAnimTokens.get(p) !== tok) return
+            anchorBtn.style.pointerEvents = ''
+            anchorBtn.style.opacity = ''
+            const cur = popAnims.get(p)
+            if (cur && cur.btnAnim === btnAnim) cur.btnAnim = null
+            if (cur && !cur.shell && !cur.content && !cur.btnAnim) popAnims.delete(p)
+          }
+        }
+        popAnchorMap.delete(p)
+        popAnims.set(p, { shell: shellAnim, content: contentAnim, anchor: meta?.hidAnchor ? meta.anchor : null, btnAnim })
+      }
+      continue
+    }
     if (instant) {
       p.classList.add('instant-hide')
       p.classList.remove('open', 'sub-open')
@@ -7191,6 +7385,63 @@ function openPopover(pop, anchor, opts = {}) {
   clearTimeout(popMorphTimer)
   document.querySelectorAll('.is-morphed').forEach(n => { if (n !== anchor) n.classList.remove('is-morphed') })
   const token = ++popOpenToken
+  if (pop.classList.contains('lg-popover')) {
+    const tok = (popAnimTokens.get(pop) || 0) + 1
+    popAnimTokens.set(pop, tok)
+    cancelLgPopAnims(pop, true)
+    pop.classList.remove('is-morphing-out')
+    positionPopover(pop, anchor, !!opts.above, opts.alignRight !== false, !!opts.alignCenter, !!opts.overlayAnchor, !!opts.overlayTop, opts.gap ?? 8, opts.sidePad ?? 12, opts.topOffset ?? 0, opts.centerOffset ?? 0, opts.rightOffset ?? 0, opts.bottomOffset ?? 0)
+    const { closedClip, openClip } = computeClosedClip(pop, anchor)
+    const hidAnchor = Boolean((opts.overlayAnchor || opts.overlayTop) && anchor)
+    openPopEl = pop
+    openPopAnchor = anchor
+    popAnchorMap.set(pop, { anchor, hidAnchor })
+    if (anchor?.matches?.('#turnBtn, #appearBtn')) anchor.classList.add('is-open-trigger')
+    pop.style.visibility = 'visible'
+    pop.style.opacity = '1'
+    pop.style.pointerEvents = 'auto'
+    pop.style.clipPath = ''
+    pop.classList.add('open')
+    if (prefersReducedMotion() || !pop.animate) {
+      if (hidAnchor) {
+        anchor.style.opacity = '0'
+        anchor.style.pointerEvents = 'none'
+      }
+      return
+    }
+    const { content } = ensureLgLayers(pop)
+    const shellAnim = pop.animate(
+      [
+        { clipPath: closedClip, transform: 'translate3d(0,-4px,0) scale(0.96)' },
+        { clipPath: openClip, transform: 'translate3d(0,0,0) scale(1)' },
+      ],
+      { duration: 420, easing: SPRING_OPEN, fill: 'none' },
+    )
+    let btnAnim = null
+    if (hidAnchor) {
+      anchor.style.pointerEvents = 'none'
+      btnAnim = anchor.animate(
+        [
+          { opacity: 1, transform: 'scale(1)' },
+          { opacity: 0, transform: 'scale(0.86)' },
+        ],
+        { duration: 140, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'forwards' },
+      )
+    }
+    const contentAnim = content.animate(
+      [
+        { opacity: 0, transform: 'translate3d(0,-6px,0)' },
+        { opacity: 1, transform: 'translate3d(0,0,0)' },
+      ],
+      { duration: 220, delay: 90, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'both' },
+    )
+    contentAnim.onfinish = () => {
+      if (popAnimTokens.get(pop) !== tok) return
+      try { contentAnim.cancel() } catch {}
+    }
+    popAnims.set(pop, { shell: shellAnim, content: contentAnim, anchor: hidAnchor ? anchor : null, btnAnim })
+    return
+  }
   positionPopover(pop, anchor, !!opts.above, opts.alignRight !== false, !!opts.alignCenter, !!opts.overlayAnchor, !!opts.overlayTop, opts.gap ?? 8, opts.sidePad ?? 12, opts.topOffset ?? 0, opts.centerOffset ?? 0, opts.rightOffset ?? 0, opts.bottomOffset ?? 0)
   openPopEl = pop
   openPopAnchor = anchor
@@ -7231,10 +7482,7 @@ function openOptionsSheet() {
     openPopAnchor = null
     document.querySelectorAll('.is-open-trigger').forEach(n => n.classList.remove('is-open-trigger'))
     document.querySelectorAll('.is-morphed').forEach(n => n.classList.remove('is-morphed'))
-    rPop.classList.add('is-morphing-out')
-    optMorphPopTimer = setTimeout(() => {
-      rPop.classList.remove('open', 'sub-open', 'is-morphing-out')
-    }, 230)
+    optMorphPopTimer = morphOutReaderPop(rPop, 230)
   } else {
     closePopovers(true)
   }
@@ -7373,10 +7621,7 @@ function openSolid(sel) {
     openPopAnchor = null
     document.querySelectorAll('.is-open-trigger').forEach(n => n.classList.remove('is-open-trigger'))
     document.querySelectorAll('.is-morphed').forEach(n => n.classList.remove('is-morphed'))
-    rPop.classList.add('is-morphing-out')
-    solidMorphPopTimer = setTimeout(() => {
-      rPop.classList.remove('open', 'sub-open', 'is-morphing-out')
-    }, 220)
+    solidMorphPopTimer = morphOutReaderPop(rPop, 220)
   } else {
     closePopovers(false)
   }
@@ -8545,7 +8790,7 @@ function openBookPopover(b, anchor) {
       },
     }),
   )
-  pop.replaceChildren(...popItems)
+  setPopContent(pop, ...popItems)
   openPopover(pop, anchor, { alignCenter: true, overlayTop: true, sidePad: 32, topOffset: 5, centerOffset: 4 })
 }
 
@@ -8997,7 +9242,7 @@ function openLibMenuPopover(anchor) {
   )
   const subWrap = el('div', { className: 'lm-sub' }, exportTrigger, exportBody)
 
-  pop.replaceChildren(mainWrap, subWrap)
+  setPopContent(pop, mainWrap, subWrap)
   openPopover(pop, anchor, { alignRight: true, overlayTop: true, sidePad: 27, topOffset: 0 })
 }
 
@@ -11465,7 +11710,8 @@ $('#menu').onclick = e => {
   })
   shareBtn.innerHTML = `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 9.5H6.7A2.2 2.2 0 0 0 4.5 11.7v7.6a2.2 2.2 0 0 0 2.2 2.2h10.6a2.2 2.2 0 0 0 2.2-2.2v-7.6a2.2 2.2 0 0 0-2.2-2.2h-1.8"/><path d="M12 15V2.8"/><path d="M8.2 6.5 12 2.7l3.8 3.8"/></svg><span>Compartilhar</span>`
 
-  pop.replaceChildren(
+  setPopContent(
+    pop,
     el('div', { className: 'pop-shortcuts' }, tradBtn, shareBtn),
     el('div', { className: 'popover-sep' }),
     popItem('Índice', { icon: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="2.5" width="15" height="19" rx="2.3"/><path d="M8.2 2.5v6.4l2.1-1.5 2.1 1.5V2.5Z" fill="currentColor" stroke="none"/><path d="M8.2 13.6h7.6M8.2 17.2h5.2" stroke-width="1.65"/></svg>', onclick: openTocSheet }),
@@ -11507,7 +11753,7 @@ $('#turnBtn').onclick = e => {
     ['fade', 'Esmaecimento\nRápido'],
     ['scroll', 'Rolar'],
   ]
-  pop.replaceChildren(...modes.map(([k, lbl]) => popItem(lbl, {
+  setPopContent(pop, ...modes.map(([k, lbl]) => popItem(lbl, {
     icon: TURN_ICONS[k],
     checkLeft: true,
     checked: curTurn === k,
@@ -11534,7 +11780,7 @@ $('#appearBtn').onclick = e => {
     ['system', 'Igual à do\nDispositivo', iconDevice(21)],
     ['ambient', 'Igual à do\nAmbiente', iconAmbient(22)],
   ]
-  pop.replaceChildren(...modes.map(([k, lbl, ic]) => popItem(lbl, {
+  setPopContent(pop, ...modes.map(([k, lbl, ic]) => popItem(lbl, {
     icon: ic,
     checkLeft: true,
     checked: prefs.appearance === k,
