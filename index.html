@@ -6333,6 +6333,7 @@ async function syncNow(manual = false) {
     setSbStatus('Falha ao sincronizar', 'err', err?.message || 'Erro de rede')
   } finally {
     sbSyncBusy = false
+    if ($('#accountSheet')?.classList.contains('open')) renderAccountSheet()
   }
 }
 
@@ -6504,6 +6505,8 @@ function renderAccountSheet() {
 
   // Logado
   const localCount = libBooksCache.length
+  const totalFonts = (prefs.customFonts || []).length
+  const syncedFonts = (prefs.customFonts || []).filter(f => f && f.path).length
   const statusLabel = sbSyncBusy
     ? 'Sincronizando…'
     : (navigator.onLine === false ? 'Offline — alterações salvas localmente' : (sbStatusText || 'Conectado'))
@@ -6519,6 +6522,7 @@ function renderAccountSheet() {
       el('div', { className: 'acc-row' }, el('span', { textContent: 'Última sincronização' }), el('span', { className: 'acc-val', textContent: formatHHMM(sbLastSyncAt) })),
       el('div', { className: 'acc-row' }, el('span', { textContent: 'Livros neste aparelho' }), el('span', { className: 'acc-val', textContent: String(localCount) })),
       el('div', { className: 'acc-row' }, el('span', { textContent: 'Livros na nuvem' }), el('span', { className: 'acc-val', textContent: String(sbCloudCount) })),
+      el('div', { className: 'acc-row' }, el('span', { textContent: 'Fontes sincronizadas' }), el('span', { className: 'acc-val', textContent: totalFonts === syncedFonts ? String(syncedFonts) : `${syncedFonts} de ${totalFonts}` })),
     ),
     ...(sbLastSyncErr ? [el('p', { className: 'acc-msg err', textContent: sbLastSyncErr })] : []),
     el('div', { className: 'acc-card' },
@@ -11532,7 +11536,7 @@ scrollBox.addEventListener('click', e => {
 let wheelAcc = 0, wheelLock = false, wheelIdle = 0
 addEventListener('wheel', e => {
   if (readerEl.classList.contains('hidden-view') || isScrolling() || openPopEl || optSheet.classList.contains('open')) return
-  if ($('#toc').classList.contains('open') || $('#customize').classList.contains('open') || $('#fontSheet').classList.contains('open') || $('#tradLangSheet').classList.contains('open') || $('#tradSheet').classList.contains('open') || $('#searchSheet').classList.contains('open') || $('#collectionsSheet').classList.contains('open') || $('#accountSheet').classList.contains('open') || !$('#modalBackdrop').hidden) return
+  if ($('#toc').classList.contains('open') || $('#customize').classList.contains('open') || $('#fontSheet').classList.contains('open') || $('#tradLangSheet').classList.contains('open') || $('#tradSheet').classList.contains('open') || $('#searchSheet').classList.contains('open') || $('#collectionsSheet').classList.contains('open') || $('#accountSheet').classList.contains('open') || !$('#modalBackdrop').hidden || !$('#gemModalBackdrop').hidden) return
   clearTimeout(wheelIdle)
   wheelIdle = setTimeout(() => { wheelAcc = 0; wheelLock = false }, 220)
   wheelAcc += Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY
@@ -11557,7 +11561,7 @@ addEventListener('keydown', e => {
     return
   }
   if (readerEl.classList.contains('hidden-view')) return
-  if ($('#searchSheet').classList.contains('open') || $('#toc').classList.contains('open') || $('#customize').classList.contains('open') || $('#tradLangSheet').classList.contains('open') || $('#tradSheet').classList.contains('open') || $('#fontSheet').classList.contains('open') || !$('#modalBackdrop').hidden || !$('#gemModalBackdrop').hidden) return
+  if ($('#searchSheet').classList.contains('open') || $('#toc').classList.contains('open') || $('#customize').classList.contains('open') || $('#tradLangSheet').classList.contains('open') || $('#tradSheet').classList.contains('open') || $('#fontSheet').classList.contains('open') || $('#collectionsSheet').classList.contains('open') || $('#accountSheet').classList.contains('open') || !$('#modalBackdrop').hidden || !$('#gemModalBackdrop').hidden) return
   const d = ['ArrowRight', 'PageDown', ' '].includes(e.key) ? 1 : ['ArrowLeft', 'PageUp'].includes(e.key) ? -1 : 0
   if (d) { e.preventDefault(); turnPage(d) }
 })
@@ -12659,13 +12663,13 @@ function openSearchSheet() {
 }
 let searchResetTimer = 0
 let searchClosing = false
-function closeSearchSheet(startY = null) {
+function closeSearchSheet() {
   if (searchClosing) return
   searchClosing = true
   clearTimeout(searchFocusTimer)
   const inp = $('#searchInput')
   inp.blur()
-  closeSolid('#searchSheet', startY)
+  closeSolid('#searchSheet')
   clearTimeout(searchResetTimer)
   searchResetTimer = setTimeout(() => {
     searchClosing = false
@@ -12677,9 +12681,9 @@ function closeSearchSheet(startY = null) {
     sheet.style.height = ''
     $('#searchDock').style.bottom = ''
     $('#searchBody').style.paddingBottom = ''
-  }, typeof startY === 'number' ? 300 : 380)
+  }, 380)
 }
-$('#searchClose').onclick = () => closeSearchSheet(null)
+$('#searchClose').onclick = () => closeSearchSheet()
 $('#searchClearBtn').onclick = () => {
   $('#searchInput').value = ''
   syncSearchClear()
@@ -15194,20 +15198,17 @@ const SPEECH_RATE_SLOW = 0.55
 const NOVELTY_VOICE_RE = /\b(fred|albert|bad news|bahh|bells|boing|bubbles|cellos|eddy|flo|good news|grandma|grandpa|jester|junior|kathy|organ|ralph|reed|rocko|sandy|shelley|superstar|trinoids|whisper|wobble|zarvox|eloquence)\b/i
 const APPLE_NATURAL_EN_RE = /\b(samantha|nicky|ava|allison|zoe|aaron|daniel|serena|martha)\b/i
 const APPLE_NATURAL_PT_RE = /\b(luciana|joana|felipe|fernanda)\b/i
+const FULL_BCP47_MAP = {
+  en: 'en-US', pt: 'pt-BR', de: 'de-DE', es: 'es-ES',
+  fr: 'fr-FR', it: 'it-IT', ja: 'ja-JP', ko: 'ko-KR', zh: 'zh-CN',
+}
+const IS_IOS_SPEECH = /iPad|iPhone|iPod/.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1)
 let cachedSpeechVoices = []
 function loadSpeechVoices() {
   if (typeof speechSynthesis === 'undefined') return []
   try { cachedSpeechVoices = speechSynthesis.getVoices() || [] } catch { cachedSpeechVoices = [] }
   if (typeof refreshTradVoiceInfo === 'function') refreshTradVoiceInfo()
   return cachedSpeechVoices
-}
-if (typeof speechSynthesis !== 'undefined') {
-  loadSpeechVoices()
-  try { speechSynthesis.onvoiceschanged = loadSpeechVoices } catch {}
-}
-const FULL_BCP47_MAP = {
-  en: 'en-US', pt: 'pt-BR', de: 'de-DE', es: 'es-ES',
-  fr: 'fr-FR', it: 'it-IT', ja: 'ja-JP', ko: 'ko-KR', zh: 'zh-CN',
 }
 function toFullBcp47(langCode) {
   const raw = String(langCode || '').trim().replace(/_/g, '-')
@@ -15262,7 +15263,6 @@ function pickBestVoice(langCode) {
   }
   return best || null
 }
-const IS_IOS_SPEECH = /iPad|iPhone|iPod/.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1)
 function describeSpeechVoice(langCode) {
   const resolved = toFullBcp47((langCode && String(langCode).trim()) || currentBookLang())
   if (IS_IOS_SPEECH) return `Voz (${resolved}): padrão do sistema`
@@ -15280,7 +15280,12 @@ function refreshTradVoiceInfo() {
   if (!elInfo) return
   elInfo.textContent = describeSpeechVoice(currentBookLang())
 }
-refreshTradVoiceInfo()
+if (typeof speechSynthesis !== 'undefined') {
+  loadSpeechVoices()
+  try { speechSynthesis.onvoiceschanged = loadSpeechVoices } catch {}
+} else {
+  refreshTradVoiceInfo()
+}
 let speakSeq = 0
 let _activeUtterance = null
 const _utteranceRefs = []
