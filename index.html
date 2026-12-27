@@ -11605,28 +11605,101 @@ function warmGemini() {
 // =========================================================
 // Tradução contextual offline (IndexedDB 'trads') + fila de modelos Gemini
 // =========================================================
-const GEM_MODELS_QUEUE = ['gemini-2.5-flash-lite', 'gemini-2.5-flash', 'gemini-2.0-flash-lite', 'gemini-2.0-flash']
+const GEM_MODELS_FALLBACK = ['gemini-2.5-flash-lite', 'gemini-2.5-flash']
+const GEM_MODELS_CACHE_KEY = 'gemModelsCache'
+const GEM_MODELS_CACHE_TTL = 24 * 60 * 60 * 1000
+const GEM_MODELS_EXCLUDE_RE = /(?:2\.0|1\.5|1\.0|tts|image|audio|live|embedding|robotics|computer-use|vision)/i
 const gemModelCooldown = new Map()
+const gemInvalidModels = new Set()
 let userTradActiveCount = 0
 let lastUserTradAt = 0
-function clearSavedGemModelIf(model) {
+function isRetiredGemModel(name) {
+  return !name || GEM_MODELS_EXCLUDE_RE.test(String(name))
+}
+function clearSavedGemModelIf(model, allowedList = null) {
   try {
-    const cur = localStorage.getItem('gemModel') || ''
-    if (!model || cur === model || !GEM_MODELS_QUEUE.includes(cur)) localStorage.removeItem('gemModel')
+    const cur = (localStorage.getItem('gemModel') || '').trim()
+    if (!model || cur === model || isRetiredGemModel(cur) || (allowedList && !allowedList.includes(cur))) {
+      localStorage.removeItem('gemModel')
+    }
   } catch {}
 }
-function availableGemModels() {
+function markGemModelInvalid(model) {
+  if (!model) return
+  gemInvalidModels.add(model)
+  clearSavedGemModelIf(model)
+  try { localStorage.removeItem(GEM_MODELS_CACHE_KEY) } catch {}
+}
+function parseGemModelVer(name) {
+  const m = String(name || '').match(/gemini-(\d+)(?:\.(\d+))?/i)
+  if (!m) return 0
+  return parseFloat(`${m[1]}.${m[2] || 0}`)
+}
+function mergeGemModels(list) {
+  const out = []
+  const seen = new Set()
+  for (const m of [...(Array.isArray(list) ? list : []), ...GEM_MODELS_FALLBACK]) {
+    const name = String(m || '').replace(/^models\//, '').trim()
+    if (!name || seen.has(name) || gemInvalidModels.has(name) || isRetiredGemModel(name)) continue
+    seen.add(name)
+    out.push(name)
+  }
+  return out
+}
+async function getActiveGemModels(key) {
+  try {
+    const raw = JSON.parse(localStorage.getItem(GEM_MODELS_CACHE_KEY) || 'null')
+    if (raw && typeof raw === 'object' && Array.isArray(raw.models) && raw.models.length && (Date.now() - Number(raw.ts || 0)) < GEM_MODELS_CACHE_TTL) {
+      const cached = mergeGemModels(raw.models)
+      if (cached.length) return cached
+    }
+  } catch {}
+  if (!key) return mergeGemModels([])
+  try {
+    const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`)
+    if (!res.ok) return mergeGemModels([])
+    const data = await res.json()
+    const rawModels = Array.isArray(data?.models) ? data.models : []
+    const filtered = rawModels
+      .filter(m => Array.isArray(m?.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+      .map(m => String(m?.name || '').replace(/^models\//, '').trim())
+      .filter(name => {
+        const low = name.toLowerCase()
+        return low.includes('gemini-') && low.includes('flash') && !GEM_MODELS_EXCLUDE_RE.test(low) && !gemInvalidModels.has(name)
+      })
+    filtered.sort((a, b) => {
+      const al = a.toLowerCase(), bl = b.toLowerCase()
+      const aLite = al.includes('flash-lite') ? 0 : 1
+      const bLite = bl.includes('flash-lite') ? 0 : 1
+      if (aLite !== bLite) return aLite - bLite
+      const aVer = parseGemModelVer(al), bVer = parseGemModelVer(bl)
+      if (aVer !== bVer) return bVer - aVer
+      const aPre = /(?:preview|exp|beta)/i.test(al) ? 1 : 0
+      const bPre = /(?:preview|exp|beta)/i.test(bl) ? 1 : 0
+      if (aPre !== bPre) return aPre - bPre
+      return al.localeCompare(bl)
+    })
+    const merged = mergeGemModels(filtered)
+    if (merged.length) {
+      try { localStorage.setItem(GEM_MODELS_CACHE_KEY, JSON.stringify({ ts: Date.now(), models: merged })) } catch {}
+      return merged
+    }
+  } catch {}
+  return mergeGemModels([])
+}
+function availableGemModels(activeList = GEM_MODELS_FALLBACK) {
   const now = Date.now()
+  const list = mergeGemModels(activeList)
   let savedM = ''
   try { savedM = (localStorage.getItem('gemModel') || '').trim() } catch {}
-  if (savedM && !GEM_MODELS_QUEUE.includes(savedM)) {
+  if (savedM && (!list.includes(savedM) || gemInvalidModels.has(savedM) || isRetiredGemModel(savedM))) {
     try { localStorage.removeItem('gemModel') } catch {}
     savedM = ''
   }
   const base = savedM
-    ? [savedM, ...GEM_MODELS_QUEUE.filter(m => m !== savedM)]
-    : [...GEM_MODELS_QUEUE]
-  return base.filter(m => (gemModelCooldown.get(m) || 0) <= now)
+    ? [savedM, ...list.filter(m => m !== savedM)]
+    : list
+  return base.filter(m => !gemInvalidModels.has(m) && (gemModelCooldown.get(m) || 0) <= now)
 }
 function markGemModelCooldown(model, ms = 60000) {
   gemModelCooldown.set(model, Date.now() + ms)
@@ -11663,36 +11736,60 @@ async function gemTranslateChunk(sentences, targetLangCode, opts = {}) {
   const langLabel = TRAD_LANG_LABELS[targetLangCode] || 'português do Brasil'
   const numbered = sentences.map((s, i) => `${i}: ${s}`).join('\n')
   const prompt = `Traduza cada frase numerada para ${langLabel}. Retorne APENAS JSON estrito no formato {"s":[{"t":"tradução natural da frase","w":{"palavra_ou_expressao_em_minusculas":"tradução contextual curta"}}]}. Em "w", inclua todas as palavras de conteúdo e expressões idiomáticas daquela frase (evitando nomes próprios e números), traduzidas conforme o sentido exato na frase. Mantenha a mesma quantidade e ordem das frases.\n\n${numbered}`
-  const models = availableGemModels()
+  const activeList = await getActiveGemModels(key)
+  if (signal?.aborted) return null
+  const models = availableGemModels(activeList)
   if (!models.length) return { quotaExhausted: true }
   let saw429 = false
+  let firstErrStatus = 0
   for (const model of models) {
     if (signal?.aborted) return null
-    const cfg = { temperature: 0, responseMimeType: 'application/json' }
-    if (model.includes('2.5')) cfg.thinkingConfig = { thinkingBudget: 0 }
-    try {
+    const runChunkReq = async useThinking => {
+      const cfg = { temperature: 0, responseMimeType: 'application/json' }
+      if (useThinking && model.includes('2.5')) cfg.thinkingConfig = { thinkingBudget: 0 }
       const fetchOpts = {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
         body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: cfg }),
       }
       if (signal) fetchOpts.signal = signal
-      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, fetchOpts)
+      return fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, fetchOpts)
+    }
+    try {
+      let res = await runChunkReq(true)
       if (signal?.aborted) return null
+      if (res.status === 400 && model.includes('2.5')) {
+        let errTxt = ''
+        try {
+          const ej = await res.clone().json()
+          errTxt = String(ej?.error?.message || ej?.error?.status || '')
+        } catch {}
+        if (/thinkingConfig/i.test(errTxt)) {
+          res = await runChunkReq(false)
+          if (signal?.aborted) return null
+        }
+      }
       if (res.status === 429) {
         saw429 = true
+        if (!firstErrStatus) firstErrStatus = 429
         markGemModelCooldown(model, 60000)
         continue
       }
-      if (res.status === 401 || res.status === 403) return null
-      if (res.status === 400 || res.status === 404) {
+      if (res.status === 401 || res.status === 403) {
+        if (!firstErrStatus) firstErrStatus = res.status
+        return null
+      }
+      if (res.status === 404) {
+        markGemModelInvalid(model)
+        continue
+      }
+      if (res.status === 400) {
+        if (!firstErrStatus) firstErrStatus = 400
         clearSavedGemModelIf(model)
-        if (res.status === 400) {
-          try {
-            const ej = await res.json()
-            if (/api[_ ]?key/i.test(String(ej?.error?.message || ej?.error?.status || ''))) return null
-          } catch {}
-        }
+        try {
+          const ej = await res.json()
+          if (/api[_ ]?key/i.test(String(ej?.error?.message || ej?.error?.status || ''))) return null
+        } catch {}
         continue
       }
       if (!res.ok) continue
@@ -11709,7 +11806,7 @@ async function gemTranslateChunk(sentences, targetLangCode, opts = {}) {
       continue
     }
   }
-  return saw429 ? { quotaExhausted: true } : null
+  return (saw429 || firstErrStatus === 429) ? { quotaExhausted: true } : null
 }
 async function mergeChunkIntoStore(bookId, lang, ci, chunkIdx, origSentences, parsed) {
   if (!bookId || !Array.isArray(parsed?.s)) return
@@ -12756,15 +12853,17 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
     ? `Traduza <<<>>> para ${langLabel} no contexto (só a tradução, sem aspas):\n${markedSentence}`
     : `Traduza "${cleanText}" para ${langLabel} (só a tradução, sem aspas).`
 
-  const order = availableGemModels()
-  const buildBody = model => {
+  const activeList = await getActiveGemModels(key)
+  if (state._cancelled || state._seq !== mySeq) return
+  const order = availableGemModels(activeList)
+  const buildBody = (model, useThinking = true) => {
     const cfg = { temperature: 0, maxOutputTokens: wordCount <= 2 ? 32 : (wordCount > 12 ? 180 : 96) }
-    if (model.includes('2.5')) cfg.thinkingConfig = { thinkingBudget: 0 }
+    if (useThinking && model.includes('2.5')) cfg.thinkingConfig = { thinkingBudget: 0 }
     return JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: cfg })
   }
-  const callModel = (model, stream = false) => fetch(
+  const callModel = (model, stream = false, useThinking = true) => fetch(
     `https://generativelanguage.googleapis.com/v1beta/models/${model}:${stream ? 'streamGenerateContent?alt=sse' : 'generateContent'}`,
-    { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: buildBody(model) }
+    { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: buildBody(model, useThinking) }
   )
 
   // Prioridade absoluta ao toque do usuário: ativa sessão e aborta prefetch em andamento
@@ -12801,6 +12900,8 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
     let okRes = null
     let lastStatus = 0
     let lastDetail = ''
+    let firstErrStatus = 0
+    let firstErrDetail = ''
     let saw429 = false
     let sawAuth = false
     let sawNetErr = false
@@ -12810,12 +12911,29 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
       const model = order[i]
       let r = null
       try {
-        r = await callModel(model, useStream)
+        r = await callModel(model, useStream, true)
       } catch (err) {
         sawNetErr = true
         lastDetail = String(err?.message || '').trim().slice(0, 64)
         if (navigator.onLine === false) break
         continue
+      }
+      if (r.status === 400 && model.includes('2.5')) {
+        let chkMsg = ''
+        try {
+          const ej = await r.clone().json()
+          chkMsg = String(ej?.error?.message || ej?.error?.status || '')
+        } catch {}
+        if (/thinkingConfig/i.test(chkMsg)) {
+          try {
+            r = await callModel(model, useStream, false)
+          } catch (err) {
+            sawNetErr = true
+            lastDetail = String(err?.message || '').trim().slice(0, 64)
+            if (navigator.onLine === false) break
+            continue
+          }
+        }
       }
       if (r.ok) {
         try { localStorage.setItem('gemModel', model) } catch {}
@@ -12827,22 +12945,31 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
         const ej = await r.json()
         errMsg = String(ej?.error?.message || ej?.error?.status || '').trim()
       } catch {}
-      lastStatus = r.status
-      lastDetail = errMsg.slice(0, 64)
+      const detail = errMsg.slice(0, 64)
       if (r.status === 401 || r.status === 403 || (r.status === 400 && /api[_ ]?key/i.test(errMsg))) {
         sawAuth = true
+        if (!firstErrStatus) { firstErrStatus = r.status; firstErrDetail = detail }
         clearSavedGemModelIf(model)
         break
       }
       if (r.status === 429) {
         saw429 = true
+        if (!firstErrStatus) { firstErrStatus = 429; firstErrDetail = detail }
         markGemModelCooldown(model, 60000)
         continue
       }
-      if (r.status === 400 || r.status === 404) {
+      if (r.status === 404) {
+        markGemModelInvalid(model)
+        if (!lastStatus) { lastStatus = 404; lastDetail = detail }
+        continue
+      }
+      if (r.status === 400) {
+        if (!firstErrStatus) { firstErrStatus = 400; firstErrDetail = detail }
         clearSavedGemModelIf(model)
         continue
       }
+      lastStatus = r.status
+      lastDetail = detail
       if (r.status === 503 || r.status >= 500) continue
     }
 
@@ -12853,15 +12980,17 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
         renderActiveTranslation(state, effectiveMode, offlineHit, false, isPopPhrase)
         return
       }
+      const errStatus = firstErrStatus || lastStatus
+      const errDetail = firstErrStatus ? firstErrDetail : lastDetail
       let msg
-      if (sawAuth || lastStatus === 401 || lastStatus === 403) {
+      if (sawAuth || errStatus === 401 || errStatus === 403) {
         msg = 'Chave do Gemini inválida ou sem permissão.'
-      } else if (saw429 || lastStatus === 429) {
+      } else if (saw429 || errStatus === 429) {
         msg = 'Limite da API atingido. Tente em alguns segundos.'
-      } else if (navigator.onLine === false || (sawNetErr && !lastStatus)) {
+      } else if (navigator.onLine === false || (sawNetErr && !errStatus)) {
         msg = 'Sem conexão para traduzir.'
       } else {
-        const info = lastStatus ? (lastDetail ? `${lastStatus} · ${lastDetail}` : `HTTP ${lastStatus}`) : (lastDetail || 'tente novamente')
+        const info = errStatus ? (errDetail ? `${errStatus} · ${errDetail}` : `HTTP ${errStatus}`) : (errDetail || 'tente novamente')
         msg = `Erro na tradução (${info}).`
       }
       renderActiveTranslation(state, 'popover', msg, true, isPopPhrase)
@@ -13605,16 +13734,64 @@ function pickBestVoice(langCode) {
   }
   return best || null
 }
+let speakSeq = 0
+let speakDelayTimer = 0
+let speakWatchdogTimer = 0
+let activeUtterance = null
 function speakWord(text, langCode, slow = false) {
-  if (!text || typeof speechSynthesis === 'undefined') return
-  speechSynthesis.cancel()
-  const u = new SpeechSynthesisUtterance(String(text))
-  const voice = pickBestVoice(langCode)
-  if (voice) u.voice = voice
-  u.lang = u.voice?.lang || langCode || 'en-US'
-  u.rate = slow ? 0.65 : 0.96
-  u.pitch = 1
-  speechSynthesis.speak(u)
+  if (!('speechSynthesis' in window) || !text) {
+    showToast('Voz indisponível neste aparelho')
+    return
+  }
+  const mySeq = ++speakSeq
+  clearTimeout(speakDelayTimer)
+  clearTimeout(speakWatchdogTimer)
+  const synth = window.speechSynthesis
+  try { if (synth.paused) synth.resume() } catch {}
+
+  const launch = useCustomVoice => {
+    if (mySeq !== speakSeq) return
+    clearTimeout(speakWatchdogTimer)
+    const u = new SpeechSynthesisUtterance(String(text))
+    u.lang = langCode || 'en-US'
+    u.rate = slow ? 0.65 : 0.96
+    u.pitch = 1
+    if (useCustomVoice) {
+      const voice = pickBestVoice(u.lang)
+      if (voice) u.voice = voice
+    }
+    activeUtterance = u
+    if (useCustomVoice) {
+      let started = false
+      let fellBack = false
+      const triggerFallback = () => {
+        if (fellBack || started || mySeq !== speakSeq) return
+        fellBack = true
+        clearTimeout(speakWatchdogTimer)
+        try { synth.cancel() } catch {}
+        launch(false)
+      }
+      u.onstart = () => {
+        started = true
+        clearTimeout(speakWatchdogTimer)
+      }
+      u.onend = () => {
+        clearTimeout(speakWatchdogTimer)
+      }
+      u.onerror = triggerFallback
+      speakWatchdogTimer = setTimeout(triggerFallback, 450)
+    }
+    try { synth.speak(u) } catch {
+      if (useCustomVoice) launch(false)
+    }
+  }
+
+  if (synth.speaking || synth.pending) {
+    try { synth.cancel() } catch {}
+    speakDelayTimer = setTimeout(() => launch(true), 60)
+  } else {
+    launch(true)
+  }
 }
 function speak(text, lang, slow = false) {
   return speakWord(text, lang, slow)
