@@ -9603,9 +9603,10 @@ ${sp.justify ? '.c p:not([class*="chap" i]):not([class*="title" i]):not([class*=
   display:inline-block!important;
   background:#26B480!important;
   color:#FFFFFF!important;
-  border-radius:5px!important;
-  padding:0 6px!important;
-  line-height:1.2!important;
+  border-radius:6px!important;
+  padding:2px 6px 3px!important;
+  margin:-2px 0 -3px!important;
+  line-height:1.22!important;
 }
 .rl-wrap.rl-hl .rl-orig::before{
   content:"";
@@ -9656,27 +9657,28 @@ ${sp.justify ? '.c p:not([class*="chap" i]):not([class*="title" i]):not([class*=
   text-indent:0!important;
   background:#26B480!important;
   color:#FFFFFF!important;
-  border-radius:5px!important;
-  padding:1px 6px!important;
-  margin:0 1px!important;
+  border-radius:6px!important;
+  padding:2px 6px 3px!important;
+  margin:-2px 0 -3px!important;
+  line-height:1.22!important;
   -webkit-box-decoration-break:clone;
   box-decoration-break:clone;
 }
-/* Micro-shimmer verde direto na pílula enquanto carrega */
-@keyframes rlShimmer{
-  0%{background-position:200% 0}
-  100%{background-position:-200% 0}
+/* Pulsação discreta no mesmo verde sólido enquanto carrega */
+@keyframes rlPulse{
+  0%,100%{opacity:1}
+  50%{opacity:.74}
 }
 .rl-wrap.rl-loading{
   display:inline!important;
   text-indent:0!important;
-  background:linear-gradient(90deg,#26B480 0%,#48D49E 50%,#1E996B 100%)!important;
-  background-size:200% 100%!important;
-  animation:rlShimmer 1.05s ease-in-out infinite!important;
+  background:#26B480!important;
   color:#FFFFFF!important;
-  border-radius:5px!important;
-  padding:1px 6px!important;
-  margin:0 1px!important;
+  animation:rlPulse 1.1s ease-in-out infinite!important;
+  border-radius:6px!important;
+  padding:2px 6px 3px!important;
+  margin:-2px 0 -3px!important;
+  line-height:1.22!important;
   -webkit-box-decoration-break:clone;
   box-decoration-break:clone;
 }
@@ -10774,10 +10776,11 @@ function handleTap(x, y, totalMove = 0, duration = 0) {
   if (openPopEl) { closePopovers(); return }
   if (optSheet.classList.contains('open')) { closeOptionsSheet(); return }
   // 1) Se tocar em uma tradução aberta, fecha APENAS aquela tradução;
-  //    se houver cápsula de seleção aberta, fecha a cápsula. Não fecha outras traduções.
+  //    se houver cápsula de seleção aberta, traduz nova palavra direto se tocou em uma.
   const hitWrap = activeWrapAt(x, y)
   if (hitWrap) { onActiveWrapTap(hitWrap); return }
-  if (hasSelCap()) { hideSelCap(); return }
+  const hadSelCap = hasSelCap()
+  if (hadSelCap) hideSelCap()
   // 2) Se há seleção nativa de texto ativa, não interfere com as alças do iOS
   if (hasNativeSelection()) return
   // 3) Links internos do EPUB
@@ -10785,8 +10788,8 @@ function handleTap(x, y, totalMove = 0, duration = 0) {
   while (n?.shadowRoot) { const m = n.shadowRoot.elementFromPoint(x, y); if (!m || m === n) break; n = m }
   const a = n?.closest?.('a[href]')
   if (a) { hideTrad(); return followLink(a, anchor.chapterIndex) }
-  // 4) Toque rápido (< 14px movimento, < 280ms, sem seleção nativa)
-  if (totalMove >= 14 || duration >= 280) return
+  // 4) Toque rápido (<= 14px movimento, < 450ms, tolera micro-deslize natural de 12px no iPhone)
+  if (totalMove > 14 || duration >= 450) return
   if (!isScrolling()) {
     if (x < W * 0.15) { turnPage(-1, y); return }
     if (x > W * 0.85) { turnPage(1, y); return }
@@ -10795,6 +10798,7 @@ function handleTap(x, y, totalMove = 0, duration = 0) {
     const w = wordAt(x, y)
     if (w) { translate(w, w); return }
   }
+  if (hadSelCap) return
   readerEl.classList.toggle('show-ui')
   updateUIReadout(anchor)
 }
@@ -10950,13 +10954,15 @@ scrollBox.addEventListener('click', e => {
   if (e.target.closest('button, a, #vscroll, #selCap, #trad')) return
   const hitWrap = activeWrapAt(e.clientX, e.clientY)
   if (hitWrap) { e.stopPropagation(); onActiveWrapTap(hitWrap); return }
-  if (hasSelCap()) { e.stopPropagation(); hideSelCap(); return }
+  const hadSelCap = hasSelCap()
+  if (hadSelCap) hideSelCap()
   if (e.composedPath().some(n => n.localName === 'a' && n.getAttribute?.('href'))) { hideTrad(); return }
   if (hasNativeSelection()) return
   if (prefs.trad?.tapEnabled) {
     const w = wordAt(e.clientX, e.clientY)
     if (w) { e.stopPropagation(); translate(w, w); return }
   }
+  if (hadSelCap) { e.stopPropagation(); return }
   if (openPopEl) { closePopovers(); return }
   readerEl.classList.toggle('show-ui')
   updateUIReadout(anchor)
@@ -13225,22 +13231,69 @@ function onActiveWrapTap(wrap) {
   if (wrap && activeTrads.has(wrap)) removeTrad(wrap)
 }
 
-function wordAt(x, y) {
+function wordAtSinglePoint(x, y) {
+  let root = document
   let n = document.elementFromPoint(x, y)
-  while (n?.shadowRoot) { const m = n.shadowRoot.elementFromPoint(x, y); if (!m || m === n) break; n = m }
+  while (n?.shadowRoot) {
+    const sr = n.shadowRoot
+    const m = sr.elementFromPoint(x, y)
+    if (!m || m === n) break
+    root = sr
+    n = m
+  }
   if (n?.closest?.('.rl-wrap')) return null
+  const wordRe = /[\p{L}\p{N}’'-]+/gu
+  const tryCaret = src => {
+    let t = null, off = -1
+    try {
+      if (typeof src.caretPositionFromPoint === 'function') {
+        const cp = src.caretPositionFromPoint(x, y)
+        if (cp?.offsetNode?.nodeType === 3) { t = cp.offsetNode; off = cp.offset }
+      } else if (typeof src.caretRangeFromPoint === 'function') {
+        const cr = src.caretRangeFromPoint(x, y)
+        if (cr?.startContainer?.nodeType === 3) { t = cr.startContainer; off = cr.startOffset }
+      }
+    } catch {}
+    if (!t || t.parentElement?.closest?.('.rl-wrap')) return null
+    const block = t.parentElement?.closest?.('p,li,h1,h2,h3,h4,blockquote,div')
+    if (!block || block.classList.contains('c') || !block.closest('.c')) return null
+    const r = document.createRange()
+    for (const m of t.data.matchAll(wordRe)) {
+      const s = m.index, e = m.index + m[0].length
+      if (off >= s - 1 && off <= e + 1) {
+        r.setStart(t, s)
+        r.setEnd(t, e)
+        if ([...r.getClientRects()].some(c => x >= c.left - 6 && x <= c.right + 6 && y >= c.top - 6 && y <= c.bottom + 6)) {
+          return { t, s, e, block }
+        }
+      }
+    }
+    return null
+  }
+  const caretHit = tryCaret(root) || (root !== document ? tryCaret(document) : null)
+  if (caretHit) return caretHit
   const block = n?.closest?.('p,li,h1,h2,h3,h4,blockquote,div')
   if (!block || block.classList.contains('c') || !block.closest('.c')) return null
   const walk = document.createTreeWalker(block, NodeFilter.SHOW_TEXT), r = document.createRange()
   for (let t; (t = walk.nextNode());) {
     if (t.parentElement?.closest?.('.rl-wrap')) continue
-    for (const m of t.data.matchAll(/[\p{L}\p{N}’'-]+/gu)) {
+    for (const m of t.data.matchAll(wordRe)) {
       r.setStart(t, m.index)
       r.setEnd(t, m.index + m[0].length)
-      if ([...r.getClientRects()].some(c => x >= c.left && x <= c.right && y >= c.top - 3 && y <= c.bottom + 3)) {
+      if ([...r.getClientRects()].some(c => x >= c.left - 3 && x <= c.right + 3 && y >= c.top - 4 && y <= c.bottom + 4)) {
         return { t, s: m.index, e: m.index + m[0].length, block }
       }
     }
+  }
+  return null
+}
+
+function wordAt(x, y) {
+  if (activeWrapAt(x, y)) return null
+  const offsets = [[0, 0], [0, -4], [0, 4], [-5, 0], [5, 0]]
+  for (const [dx, dy] of offsets) {
+    const hit = wordAtSinglePoint(x + dx, y + dy)
+    if (hit) return hit
   }
   return null
 }
@@ -13353,6 +13406,35 @@ function positionTradPopover(targetOrRect, text, isError = false, isPhrase = fal
   }
 }
 
+function resolveInlineTradCollisions(root, activeWrap) {
+  if (!root || !activeWrap || !activeWrap.isConnected) return
+  const activeTarget = activeWrap.querySelector('.rl-tr') || activeWrap
+  const ar = activeTarget.getBoundingClientRect()
+  if (!ar || (ar.width < 1 && ar.height < 1)) return
+  const padX = 6, padY = 4
+  const others = [...root.querySelectorAll('.rl-wrap')]
+  for (const other of others) {
+    if (other === activeWrap || !other.isConnected) continue
+    const otherTarget = other.querySelector('.rl-tr') || other
+    const or = otherTarget.getBoundingClientRect()
+    if (!or || (or.width < 1 && or.height < 1)) continue
+    const overlapsX = (ar.left - padX) < or.right && (ar.right + padX) > or.left
+    const overlapsY = (ar.top - padY) < or.bottom && (ar.bottom + padY) > or.top
+    if (overlapsX && overlapsY) {
+      if (activeTrads.has(other)) {
+        removeTrad(other)
+      } else {
+        const origTxt = other.querySelector('.rl-orig')?.textContent ?? other.textContent ?? ''
+        const parent = other.parentNode
+        if (parent) {
+          other.replaceWith(document.createTextNode(origTxt))
+          try { parent.normalize() } catch {}
+        }
+      }
+    }
+  }
+}
+
 function updateStreamingTrad(state, mode, translation) {
   if (!state || state._cancelled) return
   const { wrap, origText } = state
@@ -13381,10 +13463,15 @@ function updateStreamingTrad(state, mode, translation) {
       if (r.left < pad) dx = pad - r.left
       else if (r.right > window.innerWidth - pad) dx = (window.innerWidth - pad) - r.right
       if (Math.abs(dx) > 1) trEl.style.setProperty('transform', `translateX(calc(-50% + ${dx.toFixed(1)}px))`, 'important')
+      resolveInlineTradCollisions(wrap.getRootNode(), wrap)
     })
   } else if (mode === 'replace') {
     wrap.className = 'rl-wrap rl-rep is-translated'
     wrap.textContent = translation
+    requestAnimationFrame(() => {
+      if (state._cancelled || !wrap.isConnected) return
+      resolveInlineTradCollisions(wrap.getRootNode(), wrap)
+    })
   }
 }
 
@@ -13421,7 +13508,7 @@ function renderActiveTranslation(state, mode, translation, isError = false, isPh
     const trEl = el('span', { className: 'rl-tr', textContent: translation })
     const origEl = el('span', { className: 'rl-orig', textContent: origText })
     wrap.replaceChildren(origEl, trEl)
-    // Reserva exatamente a altura real da tradução acima da linha e evita corte lateral
+    // Reserva exatamente a altura real da tradução acima da linha, evita corte lateral e resolve colisões vizinhas
     requestAnimationFrame(() => {
       if (state._cancelled || !trEl.isConnected || !wrap.isConnected) return
       const r = trEl.getBoundingClientRect()
@@ -13430,6 +13517,7 @@ function renderActiveTranslation(state, mode, translation, isError = false, isPh
       if (r.left < pad) dx = pad - r.left
       else if (r.right > window.innerWidth - pad) dx = (window.innerWidth - pad) - r.right
       if (Math.abs(dx) > 1) trEl.style.setProperty('transform', `translateX(calc(-50% + ${dx.toFixed(1)}px))`, 'important')
+      resolveInlineTradCollisions(wrap.getRootNode(), wrap)
     })
   } else if (mode === 'replace') {
     if (activePopState === state) {
@@ -13439,6 +13527,10 @@ function renderActiveTranslation(state, mode, translation, isError = false, isPh
     }
     wrap.classList.add('rl-rep', 'is-translated')
     wrap.textContent = translation
+    requestAnimationFrame(() => {
+      if (state._cancelled || !wrap.isConnected) return
+      resolveInlineTradCollisions(wrap.getRootNode(), wrap)
+    })
   } else {
     // Balão (popover) ou fallback entre múltiplos parágrafos
     wrap.classList.add('rl-pop')
@@ -13520,6 +13612,11 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
   }
   hideSelCap()
   marks.replaceChildren()
+  if (activePopState) removeTrad(activePopState)
+  else if (!tradBox.hidden) {
+    tradBox.hidden = true
+    tradBox.classList.remove('is-below', 'is-error', 'is-phrase', 'is-shown')
+  }
 
   const useCtx = prefs.trad?.context !== false
   const targetLang = prefs.trad?.targetLang || 'pt-BR'
@@ -14327,7 +14424,7 @@ addEventListener('pointerdown', e => {
 addEventListener('pointermove', e => {
   if (swX === null || isScrolling()) return
   const dx = Math.abs(e.clientX - swX)
-  if (dx > 10 && dx > Math.abs(e.clientY - swY)) { document.body.classList.add('swiping'); clearNativeSelection() }
+  if (dx > 12 && dx > Math.abs(e.clientY - swY)) { document.body.classList.add('swiping'); clearNativeSelection() }
 }, true)
 for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => { swX = null; document.body.classList.remove('swiping') }, true)
 // barra lateral do modo Rolar
@@ -14446,7 +14543,7 @@ addEventListener('pointerdown', e => {
   }, 280)
 }, true)
 addEventListener('pointermove', e => {
-  if (!lpA) { if (lpDown && Math.hypot(e.clientX - lpDown.x, e.clientY - lpDown.y) > 9) clearTimeout(lpT); return }
+  if (!lpA) { if (lpDown && Math.hypot(e.clientX - lpDown.x, e.clientY - lpDown.y) > 12) clearTimeout(lpT); return }
   e.stopPropagation()
   const w = wordAt(e.clientX, e.clientY)
   if (w) { lpB = w; mark(rangeOf(lpA, lpB)) }
