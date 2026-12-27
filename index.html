@@ -15316,8 +15316,10 @@ function pickBestVoice(langCode) {
   }
   return best || null
 }
+const IS_IOS_SPEECH = /iPad|iPhone|iPod/.test(navigator.userAgent || '') || (navigator.platform === 'MacIntel' && (navigator.maxTouchPoints || 0) > 1)
 function describeSpeechVoice(langCode) {
-  const resolved = (langCode && String(langCode).trim()) || currentBookLang()
+  const resolved = toFullBcp47((langCode && String(langCode).trim()) || currentBookLang())
+  if (IS_IOS_SPEECH) return `Voz (${resolved}): padrão do sistema`
   const v = pickBestVoice(resolved)
   if (!v) return 'Voz: padrão do sistema'
   const hay = `${v.name || ''} ${v.voiceURI || ''}`.toLowerCase()
@@ -15334,23 +15336,8 @@ function refreshTradVoiceInfo() {
 }
 refreshTradVoiceInfo()
 let speakSeq = 0
-let speakWatchdogTimer = 0
 let _activeUtterance = null
 const _utteranceRefs = []
-let _iosAudioCtx = null
-function unlockIosAudio() {
-  try {
-    const AC = window.AudioContext || window.webkitAudioContext
-    if (!AC) return
-    if (!_iosAudioCtx) _iosAudioCtx = new AC()
-    if (_iosAudioCtx.state === 'suspended') _iosAudioCtx.resume().catch(() => {})
-    const buf = _iosAudioCtx.createBuffer(1, 1, 22050)
-    const src = _iosAudioCtx.createBufferSource()
-    src.buffer = buf
-    src.connect(_iosAudioCtx.destination)
-    src.start(0)
-  } catch {}
-}
 function speakWord(text, langCode, optsOrSlow) {
   const cleanText = String(text || '').trim()
   if (!('speechSynthesis' in window) || !cleanText) {
@@ -15363,84 +15350,40 @@ function speakWord(text, langCode, optsOrSlow) {
   const fullLang = toFullBcp47((langCode && String(langCode).trim()) || currentBookLang())
   const rate = clamp(useSlow ? SPEECH_RATE_SLOW : SPEECH_RATE_NORMAL, 0.5, 1.5)
   const mySeq = ++speakSeq
-  clearTimeout(speakWatchdogTimer)
-  unlockIosAudio()
   const synth = window.speechSynthesis
-  if (synth.paused) {
-    try { synth.resume() } catch {}
-  }
-  if (synth.speaking || synth.pending) {
-    try { synth.cancel() } catch {}
-  }
+  try { if (synth.paused) synth.resume() } catch {}
+  try { synth.cancel() } catch {}
 
-  const launch = useCustomVoice => {
-    if (mySeq !== speakSeq) return
-    clearTimeout(speakWatchdogTimer)
-    const u = new SpeechSynthesisUtterance(cleanText)
-    const voice = useCustomVoice ? pickBestVoice(fullLang) : null
-    u.voice = voice || null
-    u.lang = voice ? toFullBcp47(voice.lang) : fullLang
-    u.volume = 1
-    u.pitch = 1
-    u.rate = rate
-    _activeUtterance = u
-    _utteranceRefs.push(u)
-    if (_utteranceRefs.length > 4) _utteranceRefs.shift()
+  const u = new SpeechSynthesisUtterance(cleanText)
+  if (!IS_IOS_SPEECH) {
+    const voice = pickBestVoice(fullLang)
+    if (voice) u.voice = voice
+  }
+  u.lang = u.voice ? toFullBcp47(u.voice.lang) : fullLang
+  u.volume = 1
+  u.pitch = 1
+  u.rate = rate
+  _activeUtterance = u
+  _utteranceRefs.push(u)
+  if (_utteranceRefs.length > 4) _utteranceRefs.shift()
 
-    let started = false
-    u.onstart = () => {
-      started = true
-      clearTimeout(speakWatchdogTimer)
-      if (isTest && mySeq === speakSeq) {
-        const info = $('#tradVoiceInfo')
-        if (info) info.textContent = 'Falando…'
-      }
-    }
-    u.onend = () => {
-      clearTimeout(speakWatchdogTimer)
-      if (_activeUtterance === u) _activeUtterance = null
-      if (isTest && mySeq === speakSeq) refreshTradVoiceInfo()
-    }
-    u.onerror = ev => {
-      clearTimeout(speakWatchdogTimer)
-      if (_activeUtterance === u) _activeUtterance = null
-      const err = String(ev?.error || '')
-      if (err === 'canceled' || err === 'interrupted') return
-      if (useCustomVoice && voice && mySeq === speakSeq) {
-        launch(false)
-      } else if (isTest && mySeq === speakSeq) {
-        const info = $('#tradVoiceInfo')
-        if (info) info.textContent = 'Sem áudio — verifique o Modo Silencioso do iPhone'
-      }
-    }
-    try {
-      synth.speak(u)
-    } catch {
-      if (useCustomVoice && voice) { launch(false); return }
-      if (isTest && mySeq === speakSeq) {
-        const info = $('#tradVoiceInfo')
-        if (info) info.textContent = 'Sem áudio — verifique o Modo Silencioso do iPhone'
-      }
-      return
-    }
-    if (useCustomVoice && voice) {
-      speakWatchdogTimer = setTimeout(() => {
-        if (!started && mySeq === speakSeq && _activeUtterance === u) {
-          try { synth.cancel() } catch {}
-          launch(false)
-        }
-      }, 450)
-    } else if (isTest) {
-      speakWatchdogTimer = setTimeout(() => {
-        if (!started && mySeq === speakSeq && _activeUtterance === u) {
-          const info = $('#tradVoiceInfo')
-          if (info) info.textContent = 'Sem áudio — verifique o Modo Silencioso do iPhone'
-        }
-      }, 700)
+  u.onstart = () => {
+    if (isTest && mySeq === speakSeq) {
+      const info = $('#tradVoiceInfo')
+      if (info) info.textContent = 'Falando…'
     }
   }
-
-  launch(true)
+  u.onend = () => {
+    if (_activeUtterance === u) _activeUtterance = null
+    if (isTest && mySeq === speakSeq) refreshTradVoiceInfo()
+  }
+  u.onerror = () => {
+    if (_activeUtterance === u) _activeUtterance = null
+    if (isTest && mySeq === speakSeq) refreshTradVoiceInfo()
+  }
+  try {
+    synth.speak(u)
+  } catch {}
 }
 function speak(text, lang, slow) {
   return speakWord(text, lang, slow)
