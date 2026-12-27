@@ -3749,6 +3749,9 @@ html[data-ui="dark"] .gem-input-wrap{background:rgba(255,255,255,0.12)}
 /* Folha dedicada "Traduções" (Apple Books / iOS) */
 #tradSheet{
   z-index:132;
+  top:calc(var(--sat) + 6px);
+  border-radius:34px 34px 0 0;
+  overflow:hidden;
   background:var(--sheet-grouped-bg);
   color:var(--ui-fg);
 }
@@ -7776,7 +7779,7 @@ function openSolid(sel) {
     closePopovers(false)
   }
   hideToast()
-  if (sel === '#toc' || sel === '#searchSheet' || sel === '#customize' || sel === '#tradSheet' || sel === '#accountSheet') closeOptionsSheet()
+  if (optSheet.classList.contains('open') && (sel === '#toc' || sel === '#searchSheet' || sel === '#customize' || sel === '#tradSheet' || sel === '#accountSheet')) closeOptionsSheet()
   if (sel === '#toc' || sel === '#searchSheet' || sel === '#customize' || sel === '#tradSheet' || sel === '#collectionsSheet' || sel === '#accountSheet') sheetBackdrop.classList.add('open')
   const el = $(sel)
   if (!el) return
@@ -11883,8 +11886,8 @@ $('#menu').onclick = e => {
   const tradBtn = el('button', {
     className: 'pop-shortcut',
     type: 'button',
-    onclick: () => {
-      closePopovers(true)
+    onclick: ev => {
+      ev.stopPropagation()
       openTradSheet()
     },
   })
@@ -11893,7 +11896,8 @@ $('#menu').onclick = e => {
   const shareBtn = el('button', {
     className: 'pop-shortcut',
     type: 'button',
-    onclick: () => {
+    onclick: ev => {
+      ev.stopPropagation()
       closePopovers(false)
       const selInfo = typeof getActiveSelectionRange === 'function' ? getActiveSelectionRange() : null
       const sel = selInfo?.text || window.getSelection?.()?.toString?.()?.trim() || ''
@@ -11907,9 +11911,9 @@ $('#menu').onclick = e => {
     pop,
     el('div', { className: 'pop-shortcuts' }, tradBtn, shareBtn),
     el('div', { className: 'popover-sep' }),
-    popItem('Índice', { icon: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="2.5" width="15" height="19" rx="2.3"/><path d="M8.2 2.5v6.4l2.1-1.5 2.1 1.5V2.5Z" fill="currentColor" stroke="none"/><path d="M8.2 13.6h7.6M8.2 17.2h5.2" stroke-width="1.65"/></svg>', onclick: openTocSheet }),
-    popItem('Buscar no Livro', { icon: '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.6" cy="10.6" r="6.8"/><path d="m15.8 15.8 4.8 4.8"/></svg>', onclick: openSearchSheet }),
-    popItem('Temas e Ajustes', { icon: '<svg width="23" height="18" viewBox="0 0 26 20" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.2 17.2 5.6 8.2 9 17.2"/><path d="M3.4 14.3h4.4"/><path d="M12.2 17.2 17.3 3.2 22.4 17.2"/><path d="M13.9 12.8h6.8"/></svg>', onclick: openOptionsSheet }),
+    popItem('Índice', { icon: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="2.5" width="15" height="19" rx="2.3"/><path d="M8.2 2.5v6.4l2.1-1.5 2.1 1.5V2.5Z" fill="currentColor" stroke="none"/><path d="M8.2 13.6h7.6M8.2 17.2h5.2" stroke-width="1.65"/></svg>', onclick: ev => { ev.stopPropagation(); openTocSheet() } }),
+    popItem('Buscar no Livro', { icon: '<svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="10.6" cy="10.6" r="6.8"/><path d="m15.8 15.8 4.8 4.8"/></svg>', onclick: ev => { ev.stopPropagation(); openSearchSheet() } }),
+    popItem('Temas e Ajustes', { icon: '<svg width="23" height="18" viewBox="0 0 26 20" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2.2 17.2 5.6 8.2 9 17.2"/><path d="M3.4 14.3h4.4"/><path d="M12.2 17.2 17.3 3.2 22.4 17.2"/><path d="M13.9 12.8h6.8"/></svg>', onclick: ev => { ev.stopPropagation(); openOptionsSheet() } }),
   )
   openPopover(pop, e.currentTarget, { above: true, alignRight: true, overlayAnchor: true })
 }
@@ -14745,7 +14749,7 @@ function renderTradSheet() {
   $$('#tradVoiceRateSeg button').forEach(btn => {
     btn.setAttribute('aria-checked', String(btn.dataset.vrate === vRate))
   })
-  if (typeof refreshTradVoiceInfo === 'function') refreshTradVoiceInfo()
+  try { if (typeof refreshTradVoiceInfo === 'function') refreshTradVoiceInfo() } catch {}
 
   // Switch Tradução por Toque
   $('#tradTapSwitch').classList.toggle('on', !!draftTrad.tapEnabled)
@@ -14755,7 +14759,7 @@ function renderTradSheet() {
   $('#tradLangVal').textContent = TRAD_LANG_DISPLAY[draftTrad.targetLang] || 'Português (BR)'
 
   // Chave do Gemini status
-  refreshTradKeyStatus()
+  try { refreshTradKeyStatus() } catch {}
 
   // Prévia ao vivo
   renderTradPreview()
@@ -14803,10 +14807,10 @@ function closeTradLangSheet() {
 }
 
 function openTradSheet() {
-  hideTrad()
+  try { hideTrad() } catch {}
   draftTrad = { ...DEFAULT_TRAD_PREFS, ...(prefs.trad || {}) }
   previewReplaceTranslated = true
-  renderTradSheet()
+  try { renderTradSheet() } catch (err) { console.error('renderTradSheet:', err) }
   openSolid('#tradSheet')
 }
 
@@ -14816,7 +14820,7 @@ function closeTradSheet(commit = false) {
     prefs.trad = {
       ...draftTrad,
       speechRate: draftTrad.speechRate === 'slow' ? 'slow' : 'normal',
-      manualLang: true,
+      manualLang: Boolean(draftTrad.manualLang || langChanged),
     }
     if (langChanged) tradCache.clear()
     savePrefs()
@@ -14842,8 +14846,6 @@ function closeTradSheet(commit = false) {
   closeSolid('#tradSheet')
 }
 
-const tradOpenBtnEl = $('#tradOpenBtn')
-if (tradOpenBtnEl) tradOpenBtnEl.onclick = openTradSheet
 $('#tradClose').onclick = () => closeTradSheet(false)
 $('#tradApply').onclick = () => closeTradSheet(true)
 $('#tradLangBtn').onclick = openTradLangSheet
@@ -15363,7 +15365,7 @@ function speakWord(text, langCode, optsOrSlow) {
   const mySeq = ++speakSeq
   const synth = window.speechSynthesis
   try { if (synth.paused) synth.resume() } catch {}
-  try { synth.cancel() } catch {}
+  try { if (synth.speaking || synth.pending) synth.cancel() } catch {}
 
   const u = new SpeechSynthesisUtterance(cleanText)
   if (!IS_IOS_SPEECH) {
