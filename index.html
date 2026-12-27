@@ -3792,18 +3792,22 @@ html[data-ui="dark"] .gem-input-wrap{background:rgba(255,255,255,0.12)}
   position:relative;
   display:inline-block;
   vertical-align:baseline;
-  line-height:1.25;
+  line-height:1.05;
   margin:0 1px;
 }
 .tp-tr{
   position:absolute;
   left:50%;
-  bottom:calc(100% + 8px);
+  bottom:calc(100% + 2px);
   transform:translateX(-50%);
   display:block;
-  font-size:12.5px;
-  line-height:1.2;
-  padding:0 4px;
+  font-size:0.58em;
+  line-height:1.02;
+  letter-spacing:-0.01em;
+  padding:0 2.5px;
+  border-radius:3px;
+  background:var(--sheet-card-bg);
+  text-shadow:0 0 3px var(--sheet-card-bg),0 0 5px var(--sheet-card-bg);
   color:var(--rl-text);
   white-space:nowrap;
   pointer-events:none;
@@ -3822,25 +3826,26 @@ html[data-ui="dark"] .gem-input-wrap{background:rgba(255,255,255,0.12)}
 }
 .tp-orig{
   display:inline-block;
-  line-height:1.22;
+  line-height:1.05;
 }
 /* Preview: Destaque */
 .tp-word.is-hl .tp-orig{
   position:relative;
   background:var(--rl-green);
   color:#FFFFFF;
-  border-radius:5px;
-  padding:2px 7px;
+  border-radius:4px;
+  padding:0.5px 4px;
+  line-height:1.05;
 }
 .tp-word.is-hl .tp-orig::before{
   content:"";
   position:absolute;
-  top:-5px;
+  top:-3px;
   left:50%;
   transform:translateX(-50%);
-  border-left:5px solid transparent;
-  border-right:5px solid transparent;
-  border-bottom:5px solid var(--rl-green);
+  border-left:3.5px solid transparent;
+  border-right:3.5px solid transparent;
+  border-bottom:3.5px solid var(--rl-green);
 }
 /* Preview: Sublinhado */
 .tp-word.is-ul .tp-orig{
@@ -3848,9 +3853,9 @@ html[data-ui="dark"] .gem-input-wrap{background:rgba(255,255,255,0.12)}
   padding:0 2px;
 }
 .tp-word.is-ul .tp-tr{
-  bottom:calc(100% + 5px);
-  border-bottom:2px solid var(--rl-underline);
-  padding:0 4px 1px;
+  bottom:calc(100% + 1px);
+  border-bottom:1.5px solid var(--rl-underline);
+  padding:0 2.5px 0.5px;
 }
 /* Preview: Substituir */
 .tp-rep-btn{
@@ -5128,7 +5133,7 @@ html[data-ui="dark"] #wbar{background:rgba(32,32,36,.74)!important;border-color:
     </div>
     <div class="trad-voice-meta">
       <span id="tradVoiceInfo" class="trad-voice-info">Voz: padrão do sistema</span>
-      <button id="tradVoiceTestBtn" type="button" class="trad-voice-test pressable" aria-label="Testar voz na velocidade selecionada">Testar voz</button>
+      <button id="tradVoiceTestBtn" type="button" class="trad-voice-test pressable" data-no-swipe aria-label="Testar voz na velocidade selecionada">Testar voz</button>
     </div>
 
     <div class="trad-sec-lbl">GERAL</div>
@@ -9683,7 +9688,7 @@ ${sp.justify ? '.c p:not([class*="chap" i]):not([class*="title" i]):not([class*=
   display:inline-block!important;
   position:relative!important;
   vertical-align:baseline!important;
-  line-height:inherit!important;
+  line-height:1.05!important;
   padding-top:0!important;
   margin:0 1px!important;
   text-indent:0!important;
@@ -9691,12 +9696,13 @@ ${sp.justify ? '.c p:not([class*="chap" i]):not([class*="title" i]):not([class*=
 .rl-orig{
   display:inline-block!important;
   text-indent:0!important;
+  line-height:1.05!important;
 }
 .rl-tr{
   position:absolute!important;
   left:50%!important;
   top:auto!important;
-  bottom:calc(100% + 4px)!important;
+  bottom:calc(100% + 2px)!important;
   z-index:6!important;
   transform:translateX(-50%)!important;
   display:block!important;
@@ -9704,16 +9710,16 @@ ${sp.justify ? '.c p:not([class*="chap" i]):not([class*="title" i]):not([class*=
   font-family:${rlFontCss}!important;
   font-style:${rlFontStyle}!important;
   font-weight:${rlFontWeight}!important;
-  font-size:12.5px!important;
-  line-height:1.2!important;
-  padding:0 4px!important;
-  border-radius:0!important;
-  letter-spacing:0!important;
+  font-size:0.58em!important;
+  line-height:1.02!important;
+  padding:0 2.5px!important;
+  border-radius:3px!important;
+  letter-spacing:-0.01em!important;
   word-spacing:0!important;
   color:${rlTextColor}!important;
-  background:transparent!important;
+  background:${sp.pal.bg}!important;
   box-shadow:none!important;
-  text-shadow:0 0 6px ${sp.pal.bg},0 0 2px ${sp.pal.bg}!important;
+  text-shadow:0 0 3px ${sp.pal.bg},0 0 5px ${sp.pal.bg}!important;
   text-align:center!important;
   width:max-content!important;
   max-width:175px!important;
@@ -9725,42 +9731,53 @@ ${sp.justify ? '.c p:not([class*="chap" i]):not([class*="title" i]):not([class*=
 /* Destaque (Highlight) */
 .rl-wrap.rl-hl .rl-tr{
   top:auto!important;
-  bottom:calc(100% + 5px)!important;
+  bottom:calc(100% + 2px)!important;
 }
 .rl-wrap.rl-hl .rl-orig{
   position:relative!important;
   display:inline-block!important;
   background:#26B480!important;
   color:#FFFFFF!important;
-  border-radius:6px!important;
-  padding:2px 6px 3px!important;
-  margin:-2px 0 -3px!important;
-  line-height:1.22!important;
+  border-radius:4px!important;
+  padding:0.5px 4px!important;
+  margin:-0.5px 0!important;
+  line-height:1.05!important;
 }
 .rl-wrap.rl-hl .rl-orig::before{
   content:"";
   position:absolute;
-  top:-5px;
+  top:-3px;
   left:50%;
   transform:translateX(-50%);
   width:0;
   height:0;
-  border-left:5px solid transparent;
-  border-right:5px solid transparent;
-  border-bottom:5px solid #26B480;
+  border-left:3.5px solid transparent;
+  border-right:3.5px solid transparent;
+  border-bottom:3.5px solid #26B480;
   pointer-events:none;
 }
 /* Sublinhado (Underline) */
 .rl-wrap.rl-ul .rl-tr{
   top:auto!important;
-  bottom:calc(100% + 3px)!important;
-  border-bottom:2px solid rgba(38,180,128,.45)!important;
-  padding:0 4px 1px!important;
+  bottom:calc(100% + 1px)!important;
+  border-bottom:1.5px solid rgba(38,180,128,.45)!important;
+  padding:0 2.5px 0.5px!important;
 }
 .rl-wrap.rl-ul .rl-orig{
   color:${rlTextColor}!important;
   padding:0 2px!important;
-  line-height:1.2!important;
+  line-height:1.05!important;
+}
+/* Primeira linha da página: exibe tradução abaixo da palavra para não cortar no topo */
+.rl-wrap.rl-below .rl-tr{
+  top:calc(100% + 2px)!important;
+  bottom:auto!important;
+}
+.rl-wrap.rl-hl.rl-below .rl-orig::before{
+  top:auto;
+  bottom:-3px;
+  border-bottom:0;
+  border-top:3.5px solid #26B480;
 }
 /* Substituir (Replace) */
 .rl-wrap.rl-rep{
@@ -13617,6 +13634,12 @@ function updateStreamingTrad(state, mode, translation) {
     }
     requestAnimationFrame(() => {
       if (state._cancelled || !trEl.isConnected || !wrap.isConnected) return
+      const hostEl = wrap.getRootNode()?.host
+      if (hostEl) {
+        const wr = wrap.getBoundingClientRect()
+        const hr = hostEl.getBoundingClientRect()
+        wrap.classList.toggle('rl-below', (wr.top - hr.top) < 18)
+      }
       const r = trEl.getBoundingClientRect()
       const pad = 12
       let dx = 0
@@ -13668,9 +13691,15 @@ function renderActiveTranslation(state, mode, translation, isError = false, isPh
     const trEl = el('span', { className: 'rl-tr', textContent: translation })
     const origEl = el('span', { className: 'rl-orig', textContent: origText })
     wrap.replaceChildren(origEl, trEl)
-    // Reserva exatamente a altura real da tradução acima da linha, evita corte lateral e resolve colisões vizinhas
+    // Evita corte no topo da primeira linha, corte lateral e resolve colisões vizinhas
     requestAnimationFrame(() => {
       if (state._cancelled || !trEl.isConnected || !wrap.isConnected) return
+      const hostEl = wrap.getRootNode()?.host
+      if (hostEl) {
+        const wr = wrap.getBoundingClientRect()
+        const hr = hostEl.getBoundingClientRect()
+        wrap.classList.toggle('rl-below', (wr.top - hr.top) < 18)
+      }
       const r = trEl.getBoundingClientRect()
       const pad = 12
       let dx = 0
@@ -13783,6 +13812,9 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
   const langLabel = TRAD_LANG_LABELS[targetLang] || 'português do Brasil'
   const cleanSentence = block ? extractSentence(block, cleanText) : extractSentence(sentence || '', cleanText)
   const wordCount = cleanText.split(/\s+/).filter(Boolean).length
+  if (wordCount <= 5 && typeof speakWord === 'function') {
+    try { speakWord(cleanText, currentBookLang()) } catch {}
+  }
   const prefStyle = prefs.trad?.style || 'highlight'
   const canInline = !!(block && startOff != null && endOff != null)
   const effectiveMode = canInline ? prefStyle : 'popover'
@@ -13835,18 +13867,12 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
   const mySeq = state._seq
 
   if (cached) {
-    if (wordCount <= 5 && typeof speak === 'function') {
-      setTimeout(() => { try { speak(cleanText, currentBookLang()) } catch {} }, 0)
-    }
     renderActiveTranslation(state, resolveRenderMode(cached), cached, false, isPopPhrase)
     markWordsDirtyAndSync()
     return
   }
 
   if (hasInstantOffline) {
-    if (wordCount <= 5 && typeof speak === 'function') {
-      setTimeout(() => { try { speak(cleanText, currentBookLang()) } catch {} }, 0)
-    }
     renderActiveTranslation(state, resolveRenderMode(offlineHit), offlineHit, false, isPopPhrase)
     markWordsDirtyAndSync()
     return
@@ -13905,9 +13931,6 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
       }
       renderActiveTranslation(state, 'popover', 'Limite da API atingido. Tente em alguns segundos.', true, isPopPhrase)
       return
-    }
-    if (wordCount <= 5 && typeof speak === 'function') {
-      setTimeout(() => { try { speak(cleanText, currentBookLang()) } catch {} }, 0)
     }
 
     let okRes = null
@@ -14372,11 +14395,13 @@ $$('#tradVoiceRateSeg button').forEach(btn => {
 })
 const tradVoiceTestBtnEl = $('#tradVoiceTestBtn')
 if (tradVoiceTestBtnEl) {
-  tradVoiceTestBtnEl.onclick = () => {
-    const lang = typeof currentBookLang === 'function' ? currentBookLang() : 'en-US'
+  tradVoiceTestBtnEl.onclick = e => {
+    e?.stopPropagation?.()
+    const hasBook = !!book
+    const lang = hasBook && typeof currentBookLang === 'function' ? currentBookLang() : 'en-US'
     const base = String(lang || 'en-US').toLowerCase().split('-')[0]
     const samples = {
-      en: 'Scott strode over to Kip.',
+      en: 'Hello, this is a voice test.',
       pt: 'A leitura flui melhor em voz clara.',
       es: 'La lectura fluye mejor con voz clara.',
       fr: 'La lecture est plus claire à voix haute.',
@@ -14384,7 +14409,8 @@ if (tradVoiceTestBtnEl) {
       it: 'La lettura scorre meglio ad alta voce.',
     }
     const useSlow = (draftTrad?.speechRate || prefs.trad?.speechRate) === 'slow'
-    if (typeof speakWord === 'function') speakWord(samples[base] || samples.en, lang, useSlow)
+    const phrase = hasBook ? (samples[base] || samples.en) : samples.en
+    if (typeof speakWord === 'function') speakWord(phrase, lang, useSlow)
   }
 }
 $('#tradCtxInfoBtn').onclick = () => {
@@ -14752,7 +14778,9 @@ const readWords = () => { try { return JSON.parse(localStorage.getItem('words'))
 const writeWords = list => { try { localStorage.setItem('words', JSON.stringify(list)) } catch { showToast('Sem espaço para salvar') } }
 const SPEECH_RATE_NORMAL = 1.0
 const SPEECH_RATE_SLOW = 0.55
-const NOVELTY_VOICE_RE = /\b(zarvox|trinoids|whisper|bells|bubbles|cellos|albert|bad news|bahh|boing|good news|hysterical|jester|organ|superstar|wobble|eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley)\b/i
+const NOVELTY_VOICE_RE = /\b(fred|albert|bad news|bahh|bells|boing|bubbles|cellos|eddy|flo|good news|grandma|grandpa|jester|junior|kathy|organ|ralph|reed|rocko|sandy|shelley|superstar|trinoids|whisper|wobble|zarvox|eloquence)\b/i
+const APPLE_NATURAL_EN_RE = /\b(samantha|nicky|ava|allison|zoe|aaron|daniel|serena|martha)\b/i
+const APPLE_NATURAL_PT_RE = /\b(luciana|joana|felipe|fernanda)\b/i
 let cachedSpeechVoices = []
 function loadSpeechVoices() {
   if (typeof speechSynthesis === 'undefined') return []
@@ -14793,35 +14821,37 @@ function pickBestVoice(langCode) {
   })
   if (!matches.length) return null
   const clean = matches.filter(v => !NOVELTY_VOICE_RE.test(`${v?.name || ''} ${v?.voiceURI || ''}`))
-  const pool = clean.length ? clean : matches
+  if (!clean.length) return null
   const scoreVoice = v => {
     const hay = `${v?.name || ''} ${v?.voiceURI || ''}`.toLowerCase()
     const vl = String(v?.lang || '').toLowerCase().replace(/_/g, '-')
     let s = 0
-    if (hay.includes('premium')) s += 6
-    if (hay.includes('enhanced') || hay.includes('aprimorada')) s += 4
-    if (hay.includes('siri') || hay.includes('neural')) s += 3
-    if (hay.includes('compact')) s -= 3
-    if (vl === target) s += 2
+    if (hay.includes('premium')) s += 40
+    else if (hay.includes('enhanced') || hay.includes('aprimorada')) s += 32
+    else if (hay.includes('siri') || hay.includes('neural')) s += 28
+    if (prefix === 'en' && APPLE_NATURAL_EN_RE.test(hay)) s += 16
+    if (prefix === 'pt' && APPLE_NATURAL_PT_RE.test(hay)) s += 16
+    if (hay.includes('compact')) s -= 6
+    if (vl === target) s += 4
     if (v?.localService) s += 1
     return s
   }
-  let best = pool[0], bestScore = scoreVoice(pool[0])
-  for (let i = 1; i < pool.length; i++) {
-    const sc = scoreVoice(pool[i])
-    if (sc > bestScore) { best = pool[i]; bestScore = sc }
+  let best = clean[0], bestScore = scoreVoice(clean[0])
+  for (let i = 1; i < clean.length; i++) {
+    const sc = scoreVoice(clean[i])
+    if (sc > bestScore) { best = clean[i]; bestScore = sc }
   }
   return best || null
 }
 function describeSpeechVoice(langCode) {
   const resolved = (langCode && String(langCode).trim()) || currentBookLang()
   const v = pickBestVoice(resolved)
-  if (!v) return `Voz (${resolved}): padrão do Safari`
+  if (!v) return 'Voz: padrão do sistema'
   const hay = `${v.name || ''} ${v.voiceURI || ''}`.toLowerCase()
   const tier = hay.includes('premium') ? 'Premium'
     : (hay.includes('enhanced') || hay.includes('aprimorada')) ? 'Aprimorada'
     : (hay.includes('siri') || hay.includes('neural')) ? 'Siri'
-    : 'Compacta'
+    : 'Padrão'
   return `Voz (${resolved}): ${v.name} · ${tier}`
 }
 function refreshTradVoiceInfo() {
@@ -14832,8 +14862,7 @@ function refreshTradVoiceInfo() {
 refreshTradVoiceInfo()
 let speakSeq = 0
 let speakDelayTimer = 0
-let speakWatchdogTimer = 0
-let activeUtterance = null
+let _activeUtterance = null
 function speakWord(text, langCode, slow) {
   if (!('speechSynthesis' in window) || !text) {
     showToast('Voz indisponível neste aparelho')
@@ -14841,52 +14870,44 @@ function speakWord(text, langCode, slow) {
   }
   const useSlow = typeof slow === 'boolean' ? slow : (prefs.trad?.speechRate === 'slow')
   const resolvedLang = (langCode && String(langCode).trim()) || currentBookLang()
+  const rate = clamp(useSlow ? SPEECH_RATE_SLOW : SPEECH_RATE_NORMAL, 0.5, 1.5)
   const mySeq = ++speakSeq
   clearTimeout(speakDelayTimer)
-  clearTimeout(speakWatchdogTimer)
   const synth = window.speechSynthesis
-  try { if (synth.paused) synth.resume() } catch {}
+  if (synth.paused) {
+    try { synth.resume() } catch {}
+  }
 
   const launch = useCustomVoice => {
     if (mySeq !== speakSeq) return
-    clearTimeout(speakWatchdogTimer)
     const u = new SpeechSynthesisUtterance(String(text))
-    u.lang = resolvedLang
-    u.rate = useSlow ? SPEECH_RATE_SLOW : SPEECH_RATE_NORMAL
+    const voice = useCustomVoice ? pickBestVoice(resolvedLang) : null
+    if (voice) u.voice = voice
+    u.lang = voice ? voice.lang : resolvedLang
+    u.volume = 1
     u.pitch = 1
-    if (useCustomVoice) {
-      const voice = pickBestVoice(u.lang)
-      if (voice) u.voice = voice
+    u.rate = rate
+    _activeUtterance = u
+    u.onend = () => {
+      if (_activeUtterance === u) _activeUtterance = null
     }
-    activeUtterance = u
-    if (useCustomVoice) {
-      let started = false
-      let fellBack = false
-      const triggerFallback = () => {
-        if (fellBack || started || mySeq !== speakSeq) return
-        fellBack = true
-        clearTimeout(speakWatchdogTimer)
-        try { synth.cancel() } catch {}
+    u.onerror = ev => {
+      if (_activeUtterance === u) _activeUtterance = null
+      const err = String(ev?.error || '')
+      if (useCustomVoice && voice && err !== 'canceled' && err !== 'interrupted' && mySeq === speakSeq) {
         launch(false)
       }
-      u.onstart = () => {
-        started = true
-        clearTimeout(speakWatchdogTimer)
-      }
-      u.onend = () => {
-        clearTimeout(speakWatchdogTimer)
-      }
-      u.onerror = triggerFallback
-      speakWatchdogTimer = setTimeout(triggerFallback, 900)
     }
-    try { synth.speak(u) } catch {
-      if (useCustomVoice) launch(false)
+    try {
+      synth.speak(u)
+    } catch {
+      if (useCustomVoice && voice) launch(false)
     }
   }
 
   if (synth.speaking || synth.pending) {
     try { synth.cancel() } catch {}
-    speakDelayTimer = setTimeout(() => launch(true), 60)
+    speakDelayTimer = setTimeout(() => launch(true), 45)
   } else {
     launch(true)
   }
