@@ -66,9 +66,9 @@ A CSP no <head> usa nonce="biblioteca": mantenha o nonce no <script>.
   --tap-glow-dark-hold:0.52;
   --tap-ease-in:cubic-bezier(0.22,1,0.36,1);
   --tap-ease-out:cubic-bezier(0.20,1.18,0.34,1);
-  --menu-open:340ms;
-  --menu-close:235ms;
-  --menu-ease-open:cubic-bezier(0.20,1.10,0.28,1);
+  --menu-open:360ms;
+  --menu-close:230ms;
+  --menu-ease-open:cubic-bezier(0.20,1.08,0.28,1);
   --menu-ease-close:cubic-bezier(0.32,0.72,0,1);
   --pop-bg:rgba(255,255,255,0.46);
   --pop-sheen:linear-gradient(160deg,rgba(255,255,255,0.36) 0%,rgba(255,255,255,0.05) 44%,rgba(255,255,255,0.16) 100%);
@@ -267,10 +267,10 @@ html[data-ui="dark"] .seg-thumb{
   transform-origin:bottom right;
   opacity:0;
   visibility:hidden;
-  transform:scale(var(--pop-sx,0.22),var(--pop-sy,0.16));
+  transform:scale(0.38);
   pointer-events:none;
   will-change:transform,opacity;
-  transition:transform 255ms cubic-bezier(0.32,0.72,0,1),opacity 95ms ease-out 155ms,visibility 0s linear 255ms;
+  transition:transform var(--menu-close) var(--menu-ease-close),opacity 180ms ease-in 20ms,visibility 0s linear var(--menu-close);
 }
 .popover.instant-hide{transition:none!important;opacity:0!important;visibility:hidden!important;pointer-events:none!important}
 .popover.open{
@@ -278,21 +278,7 @@ html[data-ui="dark"] .seg-thumb{
   visibility:visible;
   transform:scale(1);
   pointer-events:auto;
-  transition:transform 390ms cubic-bezier(0.20,1.12,0.28,1),opacity 110ms ease-out 0ms,visibility 0s linear 0s;
-  transition:transform 390ms linear(0, 0.012, 0.048 2.4%, 0.185 5.4%, 0.562 11.2%, 0.865 17.6%, 1.012 23.4%, 1.054 28.6%, 1.048 34.2%, 1.024 41.5%, 1.005 50.2%, 0.997 60.5%, 0.999 75%, 1),opacity 110ms ease-out 0ms,visibility 0s linear 0s;
-}
-.popover .pop-shortcuts,.popover .popover-sep,.popover .popover-head{
-  opacity:0;
-  transition:opacity 115ms ease-out 0ms;
-}
-.popover.open .pop-shortcuts,.popover.open .popover-sep,.popover.open .popover-head{
-  opacity:1;
-  transition:opacity 150ms cubic-bezier(0.23,1,0.32,1) 30ms;
-}
-@media (prefers-reduced-motion:reduce){
-  .popover{transform:scale(0.96);transition:opacity 150ms ease,visibility 0s linear 150ms}
-  .popover.open{transform:scale(1);transition:opacity 150ms ease,visibility 0s linear 0s}
-  .popover .pop-item,.popover .pop-shortcuts,.popover .popover-sep,.popover .popover-head{opacity:1;transition:none}
+  transition:transform var(--menu-open) var(--menu-ease-open),opacity 170ms ease-out 0ms,visibility 0s linear 0s;
 }
 .popover.is-morphing-out{
   opacity:0!important;
@@ -323,12 +309,7 @@ html[data-ui="dark"] .popover-sep{background:rgba(255,255,255,0.10)}
   color:var(--glass-fg);
   touch-action:manipulation;
   -webkit-tap-highlight-color:transparent;
-  opacity:0;
-  transition:background-color 160ms cubic-bezier(0.32,0.72,0,1),opacity 115ms ease-out 0ms;
-}
-.popover.open .pop-item{
-  opacity:1;
-  transition:background-color 160ms cubic-bezier(0.32,0.72,0,1),opacity 150ms cubic-bezier(0.23,1,0.32,1) 30ms;
+  transition:background-color 160ms cubic-bezier(0.32,0.72,0,1);
 }
 .pop-item .ico-left{display:inline-flex;align-items:center;gap:10px;min-width:0}
 .pop-item .ico-left span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -369,12 +350,6 @@ html[data-ui="dark"] .pop-shortcut:active,html[data-ui="dark"] .pop-shortcut.is-
   max-width:960px;
   margin:0 auto;
   overflow-x:clip;
-  transform-origin:center top;
-  transition:transform 420ms cubic-bezier(0.32,0.72,0,1),border-radius 420ms cubic-bezier(0.32,0.72,0,1);
-}
-body:not(.reading).col-sheet-open #lib{
-  transform:scale(0.96);
-  border-radius:18px;
 }
 #libView{padding-top:29px}
 .lib-top{
@@ -2394,7 +2369,6 @@ html[data-ui="dark"] .opt-customize{background:rgba(255,255,255,0.14);color:#F5F
   color:var(--ui-fg);
   display:flex;
   flex-direction:column;
-  contain:layout style paint;
   opacity:0;
   visibility:hidden;
   pointer-events:none;
@@ -2410,43 +2384,26 @@ html[data-ui="dark"] .opt-customize{background:rgba(255,255,255,0.14);color:#F5F
   transform:translate3d(0,0,0) scale(1);
   transition:transform 560ms cubic-bezier(0.22,1.02,0.32,1),opacity 340ms var(--ease-fluid),visibility 0s linear 0s;
 }
-#toc,#customize,#fontSheet,#tradSheet,#tradLangSheet,#collectionsSheet,#accountSheet,#searchSheet{
+#toc,#customize,#fontSheet,#tradSheet,#tradLangSheet,#collectionsSheet,#accountSheet{
   opacity:1;
-  will-change:transform;
   transform:translate3d(0,100%,0);
-  transition:transform 400ms cubic-bezier(0.32,0.72,0,1),visibility 0s linear 400ms;
+  transition:transform 480ms cubic-bezier(0.28,0.78,0.12,1),opacity 320ms ease-out 100ms,visibility 0s linear 480ms;
 }
-#toc.open,#customize.open,#fontSheet.open,#tradSheet.open,#tradLangSheet.open,#collectionsSheet.open,#accountSheet.open,#searchSheet.open{
+#toc.open,#customize.open,#fontSheet.open,#tradSheet.open,#tradLangSheet.open,#collectionsSheet.open,#accountSheet.open{
   opacity:1;
   transform:translate3d(0,0,0);
-  transition:transform 420ms cubic-bezier(0.32,0.72,0,1),visibility 0s linear 0s;
+  transition:transform 640ms cubic-bezier(0.18,1.02,0.25,1),opacity 280ms var(--ease-fluid),visibility 0s linear 0s;
 }
-body.sheet-sliding #searchSheet .search-capsule,
-body.sheet-sliding #searchSheet #searchClose,
-body.sheet-sliding #tabbar,
-body.sheet-sliding #lib .glass-circle{
-  -webkit-backdrop-filter:none!important;
-  backdrop-filter:none!important;
+#searchSheet{
+  opacity:0;
+  transform-origin:center 72%;
+  transform:translate3d(0,62%,0) scale(0.92);
+  transition:transform 460ms cubic-bezier(0.28,0.78,0.12,1),opacity 320ms ease-out 60ms,visibility 0s linear 460ms;
 }
-body.sheet-sliding #searchSheet .search-capsule,
-body.sheet-sliding #searchSheet #searchClose{
-  background-color:rgba(255,255,255,0.92);
-}
-html[data-ui="dark"] body.sheet-sliding #searchSheet .search-capsule,
-html[data-ui="dark"] body.sheet-sliding #searchSheet #searchClose{
-  background-color:rgba(44,44,48,0.92);
-}
-body.sheet-sliding #tabbar{
-  background-color:rgba(246,246,249,0.88)!important;
-}
-html[data-ui="dark"] body.sheet-sliding #tabbar{
-  background-color:rgba(36,36,40,0.88)!important;
-}
-body.sheet-sliding #lib .glass-circle{
-  background-color:rgba(255,255,255,0.82);
-}
-html[data-ui="dark"] body.sheet-sliding #lib .glass-circle{
-  background-color:rgba(38,38,42,0.88);
+#searchSheet.open{
+  opacity:1;
+  transform:translate3d(0,0,0) scale(1);
+  transition:transform 620ms cubic-bezier(0.18,1.02,0.25,1),opacity 260ms var(--ease-fluid),visibility 0s linear 0s;
 }
 html.theme-morphing #reader,
 html.theme-morphing .page,
@@ -2530,23 +2487,15 @@ html[data-ui="dark"] #tocPageLbl{color:#F5F5F7}
 html[data-ui="dark"] #tocPageLbl .toc-pg-word{color:rgba(245,245,247,0.56)}
 #toc .toc-top{
   position:absolute;top:0;left:0;right:0;z-index:5;
-  background:rgba(246,246,246,0.96);
-  -webkit-backdrop-filter:none;
-  backdrop-filter:none;
+  background:rgba(246,246,246,0.82);
+  -webkit-backdrop-filter:blur(26px) saturate(185%);
+  backdrop-filter:blur(26px) saturate(185%);
   border-bottom:0;
   touch-action:none;
 }
-#toc.open.is-settled .toc-top{
-  background:rgba(246,246,246,0.84);
-  -webkit-backdrop-filter:blur(20px) saturate(175%);
-  backdrop-filter:blur(20px) saturate(175%);
-}
 html[data-ui="dark"] #toc .toc-top{
-  background:rgba(28,28,30,0.96);
+  background:rgba(28,28,30,0.82);
   border-bottom:0;
-}
-html[data-ui="dark"] #toc.open.is-settled .toc-top{
-  background:rgba(28,28,30,0.84);
 }
 #toc .solid-body{
   padding-top:112px;
@@ -3438,8 +3387,7 @@ html[data-ui="dark"] .modal-actions button.primary{background:#FFFFFF;color:#1C1
   .search-row:hover{background:var(--ui-surface)}
   .col-row:hover,.font-row:hover{background:var(--ui-surface)}
 }
-#options:not(.open){visibility:hidden;box-shadow:none;pointer-events:none}
-.solid-sheet:not(.open){visibility:hidden;pointer-events:none}
+#options:not(.open),.solid-sheet:not(.open){visibility:hidden;box-shadow:none;pointer-events:none}
 html:has(body.reading),body.reading{background:var(--chrome-bg,var(--bg))!important;transition:background-color 180ms cubic-bezier(0.32,0.72,0,1)}
 #guide{z-index:35}#guide[hidden]{display:none!important}
 #light{height:6px;border-radius:999px;-webkit-appearance:none;appearance:none;background:linear-gradient(to right,var(--slider-fill) var(--pct,100%),var(--slider-track) var(--pct,100%));transition:height 180ms var(--ease-fluid)}
@@ -3534,22 +3482,21 @@ html[data-ui="dark"]{
 }
 #selCap .sel-cap-ico:active{background:rgba(128,128,128,.20)}
 
-/* Cápsula flutuante Liquid Glass iOS 26 (sem setinha separada; sempre abaixo de #rTop/#rBot, menus, sheets e modais) */
+/* Card/Balão compacto Readlang (Liquid Glass do tema ativo; sempre abaixo de #rTop/#rBot, menus, sheets e modais) */
 #trad{
   position:fixed!important;
   z-index:28;
   max-width:min(324px,calc(100vw - 28px));
   max-height:38vh;
   overflow:visible;
-  isolation:isolate;
-  padding:8px 16px;
-  border-radius:999px;
-  background-color:var(--pop-bg);
-  background-image:var(--pop-sheen);
-  -webkit-backdrop-filter:var(--pop-blur);
-  backdrop-filter:var(--pop-blur);
+  padding:9px 14px;
+  border-radius:16px;
+  background-color:var(--lg-bg);
+  background-image:var(--glass-sheen);
+  -webkit-backdrop-filter:var(--lg-blur);
+  backdrop-filter:var(--lg-blur);
   border:0;
-  box-shadow:var(--pop-shadow);
+  box-shadow:var(--lg-shadow);
   color:var(--fg);
   font-size:13.5px;
   line-height:1.35;
@@ -3557,31 +3504,17 @@ html[data-ui="dark"]{
   word-wrap:break-word;
   overflow-wrap:break-word;
   transform-origin:bottom center;
-  opacity:0;
-  transform:translate3d(0,5px,0) scale(0.90);
-  will-change:transform,opacity;
-  transition:opacity 160ms cubic-bezier(0.23,1,0.32,1),transform 260ms cubic-bezier(0.20,1.10,0.28,1);
-}
-#trad.is-below{
-  transform-origin:top center;
-  transform:translate3d(0,-5px,0) scale(0.90);
-}
-#trad.is-shown{
-  opacity:1;
-  transform:translate3d(0,0,0) scale(1);
-}
-#trad.is-phrase{
-  border-radius:22px;
-  padding:11px 16px;
+  transition:opacity 180ms var(--ease-settle),transform 240ms var(--ease-fluid);
 }
 html[data-ui="dark"] #trad{
-  background-color:var(--pop-bg);
-  background-image:var(--pop-sheen);
+  background-color:var(--lg-bg);
+  background-image:var(--glass-sheen);
   border:0;
-  box-shadow:var(--pop-shadow);
+  box-shadow:var(--lg-shadow);
   color:var(--fg);
 }
 #trad[hidden]{display:none!important}
+#trad.is-below{transform-origin:top center}
 #trad .trad-pop-txt{
   display:block;
   max-height:calc(38vh - 20px);
@@ -3589,7 +3522,7 @@ html[data-ui="dark"] #trad{
   -webkit-overflow-scrolling:touch;
   overscroll-behavior-y:contain;
   color:var(--rl-text);
-  font-size:13.5px;
+  font-size:13px;
   line-height:1.32;
   padding:0 2px;
 }
@@ -3612,6 +3545,31 @@ html[data-ui="dark"] #trad.is-phrase .trad-pop-txt{
   font-style:normal;
   font-weight:500;
 }
+#trad .trad-arrow{
+  position:absolute;
+  left:50%;
+  width:0;
+  height:0;
+  border-left:5px solid transparent;
+  border-right:5px solid transparent;
+  pointer-events:none;
+}
+#trad:not(.is-below) .trad-arrow{
+  bottom:-5px;
+  margin-left:-5px;
+  border-top:5px solid var(--lg-bg);
+}
+#trad.is-below .trad-arrow{
+  top:-5px;
+  margin-left:-5px;
+  border-bottom:5px solid var(--lg-bg);
+}
+html[data-ui="light"][data-theme="Relaxante"] #trad:not(.is-below) .trad-arrow{
+  border-top-color:rgba(243,230,207,0.78);
+}
+html[data-ui="light"][data-theme="Relaxante"] #trad.is-below .trad-arrow{
+  border-bottom-color:rgba(243,230,207,0.78);
+}
 #trad.is-error .trad-pop-txt{
   font-family:-apple-system,"SF Pro Text",system-ui,sans-serif;
   font-style:normal;
@@ -3620,11 +3578,10 @@ html[data-ui="dark"] #trad.is-phrase .trad-pop-txt{
   opacity:.92;
 }
 #trad.is-error{
-  border-radius:20px;
   background-color:rgba(255,251,244,0.94)!important;
-  -webkit-backdrop-filter:blur(24px) saturate(160%)!important;
-  backdrop-filter:blur(24px) saturate(160%)!important;
-  box-shadow:var(--pop-shadow),0 0 0 1px rgba(255,69,58,.48);
+  -webkit-backdrop-filter:blur(28px) saturate(160%)!important;
+  backdrop-filter:blur(28px) saturate(160%)!important;
+  box-shadow:var(--lg-shadow),0 0 0 1px rgba(255,69,58,.48);
 }
 html[data-ui="dark"] #trad.is-error{
   background-color:rgba(36,36,40,0.94)!important;
@@ -3884,28 +3841,25 @@ html[data-ui="dark"] .gem-input-wrap{background:rgba(255,255,255,0.12)}
   font-style:normal;
   font-weight:500;
 }
-/* Preview: Balão Liquid Glass (sem setinha separada) */
+/* Preview: Balão */
 .tp-word.is-pop .tp-orig{
   position:relative;
   background:var(--rl-green);
   color:#FFFFFF;
-  border-radius:6px;
+  border-radius:5px;
   padding:2px 7px;
 }
 .tp-pop-bubble{
   position:absolute;
   left:50%;
-  bottom:calc(100% + 9px);
+  bottom:calc(100% + 8px);
   transform:translateX(-50%);
   display:block;
-  padding:6px 13px;
-  border-radius:999px;
-  background-color:rgba(255,255,255,0.78);
-  background-image:linear-gradient(160deg,rgba(255,255,255,0.52) 0%,rgba(255,255,255,0.06) 46%,rgba(255,255,255,0.22) 100%);
-  -webkit-backdrop-filter:blur(18px) saturate(170%);
-  backdrop-filter:blur(18px) saturate(170%);
-  border:0;
-  box-shadow:0 8px 22px rgba(0,0,0,0.11),0 1px 4px rgba(0,0,0,0.05),0 0 0 0.5px rgba(0,0,0,0.08),inset 0 1px 0.75px rgba(255,255,255,0.96);
+  padding:5px 10px;
+  border-radius:10px;
+  background:#FFFFFF;
+  border:1px solid rgba(0,0,0,.10);
+  box-shadow:0 4px 14px rgba(0,0,0,.12);
   font-size:12.5px;
   line-height:1.2;
   color:#1FA270;
@@ -3913,10 +3867,20 @@ html[data-ui="dark"] .gem-input-wrap{background:rgba(255,255,255,0.12)}
   pointer-events:none;
 }
 html[data-ui="dark"] .tp-pop-bubble{
-  background-color:rgba(44,44,48,0.82);
-  background-image:linear-gradient(160deg,rgba(255,255,255,0.14) 0%,rgba(255,255,255,0.02) 48%,rgba(255,255,255,0.06) 100%);
-  box-shadow:0 10px 26px rgba(0,0,0,0.50),0 0 0 0.5px rgba(255,255,255,0.16),inset 0 1px 0.5px rgba(255,255,255,0.24);
-  color:#3FD09B;
+  background:#2C2C2E;
+  border-color:rgba(255,255,255,.18);
+  box-shadow:0 6px 18px rgba(0,0,0,.50);
+  color:#FFFFFF;
+}
+.tp-pop-bubble::after{
+  content:"";
+  position:absolute;
+  bottom:-5px;
+  left:50%;
+  transform:translateX(-50%);
+  border-left:5px solid transparent;
+  border-right:5px solid transparent;
+  border-top:5px solid var(--rl-green);
 }
 
 .trad-body{padding:4px 0 calc(var(--sab) + 32px)}
@@ -4038,19 +4002,19 @@ html[data-ui="dark"] .trad-style-item.on .trad-style-name{
   color:var(--ui-fg);
   line-height:1.2;
 }
-.tm-pop{
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  gap:5px;
+.tm-pop .tm-pill{margin-bottom:6px}
+.tm-pop .tm-pill::after{
+  content:"";
+  position:absolute;
+  bottom:-5px;
+  left:50%;
+  transform:translateX(-50%);
+  border-left:5px solid transparent;
+  border-right:5px solid transparent;
+  border-top:5px solid var(--rl-green);
 }
 .tm-pop .tm-bot{
-  display:inline-block;
-  padding:3px 9px;
-  border-radius:999px;
-  background:rgba(255,255,255,0.88);
-  box-shadow:0 3px 10px rgba(0,0,0,0.10),0 0 0 0.5px rgba(0,0,0,0.08),inset 0 1px 0.5px rgba(255,255,255,0.96);
-  font-size:10.5px;
+  font-size:11px;
   line-height:1.18;
   color:var(--rl-text);
   font-family:-apple-system,"SF Pro Text",system-ui,sans-serif;
@@ -4058,54 +4022,7 @@ html[data-ui="dark"] .trad-style-item.on .trad-style-name{
   font-weight:600;
 }
 html[data-ui="dark"] .tm-pop .tm-bot{
-  background:rgba(52,52,56,0.92);
-  box-shadow:0 4px 12px rgba(0,0,0,0.42),0 0 0 0.5px rgba(255,255,255,0.16),inset 0 0.75px 0.5px rgba(255,255,255,0.22);
-  color:#3FD09B;
-}
-.trad-voice-meta{
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:10px;
-  margin:8px 20px 0;
-  min-height:28px;
-}
-.trad-voice-info{
-  flex:1;
-  min-width:0;
-  font-size:12px;
-  line-height:1.3;
-  color:var(--ui-muted);
-  white-space:nowrap;
-  overflow:hidden;
-  text-overflow:ellipsis;
-}
-.trad-voice-test{
-  flex:none;
-  height:28px;
-  padding:0 12px;
-  border-radius:999px;
-  background:rgba(38,180,128,0.12);
-  color:var(--rl-text);
-  font-size:12.5px;
-  font-weight:600;
-  line-height:1;
-  display:inline-flex;
-  align-items:center;
-  gap:5px;
-  touch-action:manipulation;
-  -webkit-tap-highlight-color:transparent;
-  transition:transform 140ms cubic-bezier(0.23,1,0.32,1),background-color 140ms ease;
-}
-.trad-voice-test:active{
-  transform:scale(0.96);
-  background:rgba(38,180,128,0.22);
-}
-html[data-ui="dark"] .trad-voice-test{
-  background:rgba(63,208,155,0.16);
-}
-html[data-ui="dark"] .trad-voice-test:active{
-  background:rgba(63,208,155,0.26);
+  color:#FFFFFF;
 }
 
 /* Controle segmentado estilo iOS */
@@ -4190,12 +4107,7 @@ html[data-ui="dark"] .trad-voice-test:active{
   color:var(--ui-fg);
   touch-action:manipulation;
   -webkit-tap-highlight-color:transparent;
-  opacity:0;
-  transition:background-color 160ms cubic-bezier(0.32,0.72,0,1),opacity 105ms cubic-bezier(0.23,1,0.32,1);
-}
-.popover.open .pop-item{
-  opacity:1;
-  transition:background-color 160ms cubic-bezier(0.32,0.72,0,1),opacity 150ms cubic-bezier(0.23,1,0.32,1) 30ms;
+  transition:background-color 160ms cubic-bezier(0.32,0.72,0,1);
 }
 .trad-lang-row:last-child{border-bottom:0}
 .trad-lang-row:active{background-color:rgba(120,120,128,0.18);transition-duration:40ms}
@@ -4267,11 +4179,13 @@ html[data-ui="dark"] .popover{background-color:var(--pop-bg)!important;backgroun
   min-width:250px;width:250px;
   border-radius:32px;
   padding:10px 8px 12px;
-  transform:scale(var(--pop-sx,0.22),var(--pop-sy,0.16));
+  transform:scale(0.38);
+  transition:transform var(--menu-close) var(--menu-ease-close),opacity 180ms ease-in 20ms,visibility 0s linear var(--menu-close);
 }
 #readerPop.open{
   border-radius:32px;
   transform:scale(1);
+  transition:transform var(--menu-open) var(--menu-ease-open),opacity 170ms ease-out 0ms,visibility 0s linear 0s;
 }
 #readerPop .pop-shortcuts{padding:4px 2px 10px;gap:0}
 #readerPop .pop-shortcut{padding:6px 4px;gap:10px;font-size:14px;font-weight:500;line-height:16px;letter-spacing:-0.01em;border-radius:18px;color:var(--glass-fg);white-space:nowrap}
@@ -4289,9 +4203,8 @@ html[data-ui="light"][data-theme="Papel"] #readerPop .pop-item.is-touching,
 html[data-ui="light"][data-theme="Papel"] #readerPop .pop-item:active{background-color:rgba(0,0,0,0.06)}
 html[data-ui="dark"] #readerPop .pop-item.is-touching,
 html[data-ui="dark"] #readerPop .pop-item:active{background-color:rgba(255,255,255,0.16)}
-#menu.is-morphed,#libMenuBtn.is-morphed,.book-more.is-morphed{opacity:0!important;transform:scale(0.88)!important;pointer-events:none!important;transition:opacity 180ms ease-out,transform 240ms var(--ease-fluid)!important}
-#turnBtn.is-morphed,#appearBtn.is-morphed{opacity:0!important;transform:scale(0.88)!important;pointer-events:none!important;transition:opacity 180ms var(--ease-fluid),transform 240ms var(--ease-fluid)!important}
-#reader.show-ui #menu.is-pop-catch,#menu.is-pop-catch,#libMenuBtn.is-pop-catch,.book-more.is-pop-catch,#turnBtn.is-pop-catch,#appearBtn.is-pop-catch{opacity:1;transform:scale(1);transition:transform 320ms cubic-bezier(0.22,1.58,0.36,1),opacity 110ms ease-out!important;transition:transform 320ms linear(0, 0.28 12%, 1.18 34%, 1.58 50%, 1.28 68%, 1.03 85%, 1),opacity 110ms ease-out!important}
+#menu.is-morphed,#libMenuBtn.is-morphed,.book-more.is-morphed{opacity:0!important;transform:scale(0.86)!important;pointer-events:none!important;transition:opacity 180ms ease-out,transform 240ms var(--ease-fluid)!important}
+#turnBtn.is-morphed,#appearBtn.is-morphed{opacity:0!important;pointer-events:none!important;transition:opacity 180ms var(--ease-fluid)!important}
 #bookPop{
   width:251px;min-width:251px;max-width:calc(100vw - 24px);
   border-radius:34px;
@@ -4801,7 +4714,7 @@ html[data-ui="dark"] #wbar{background:rgba(32,32,36,.74)!important;border-color:
       <span>Personalizar</span>
     </button>
   </div>
-  <button id="appVerBtn" class="opt-ver" type="button" aria-label="Versão do aplicativo">v44 · Biblioteca</button>
+  <button id="appVerBtn" class="opt-ver" type="button" aria-label="Versão do aplicativo">v42 · Biblioteca</button>
 </div>
 
 <!-- ==================== ÍNDICE (OPACO, 3 ABAS) ==================== -->
@@ -5022,10 +4935,6 @@ html[data-ui="dark"] #wbar{background:rgba(32,32,36,.74)!important;border-color:
         <button type="button" role="radio" data-vrate="normal" aria-checked="true">Normal</button>
         <button type="button" role="radio" data-vrate="slow" aria-checked="false">Lenta</button>
       </div>
-    </div>
-    <div class="trad-voice-meta">
-      <span id="tradVoiceInfo" class="trad-voice-info">Voz: padrão do sistema</span>
-      <button id="tradVoiceTestBtn" type="button" class="trad-voice-test pressable" aria-label="Testar voz na velocidade selecionada">Testar voz</button>
     </div>
 
     <div class="trad-sec-lbl">GERAL</div>
@@ -6427,7 +6336,7 @@ const DEFAULT_TRAD_PREFS = {
   style: 'highlight',   // highlight | underline | replace | popover
   typography: 'italic', // italic | normal
   context: true,        // true = Com Contexto | false = Sem Contexto
-  speechRate: 'normal', // normal (1.0) | slow (0.55)
+  speechRate: 'normal', // normal (0.96) | slow (0.65)
   tapEnabled: true,     // Tradução por Toque
   targetLang: detectSystemTradLang(), // pt-BR | pt-PT | en | es-419 | es-ES | de | fr | it | ja | ko | zh-CN
   manualLang: false,
@@ -6994,14 +6903,11 @@ let openPopEl = null
 let openPopAnchor = null
 let popOpenToken = 0
 let popMorphTimer = 0
-let popCatchTimer = 0
 let optOpenToken = 0
 
 function closePopovers(instant = false) {
   const token = ++popOpenToken
   clearTimeout(popMorphTimer)
-  clearTimeout(popCatchTimer)
-  document.querySelectorAll('.is-pop-catch').forEach(n => n.classList.remove('is-pop-catch'))
   for (const sel of ALL_POPS) {
     const p = $(sel)
     if (!p) continue
@@ -7021,14 +6927,8 @@ function closePopovers(instant = false) {
   } else {
     popMorphTimer = setTimeout(() => {
       if (token !== popOpenToken) return
-      morphed.forEach(n => {
-        n.classList.remove('is-morphed')
-        n.classList.add('is-pop-catch')
-      })
-      popCatchTimer = setTimeout(() => {
-        morphed.forEach(n => n.classList.remove('is-pop-catch'))
-      }, 320)
-    }, 195)
+      morphed.forEach(n => n.classList.remove('is-morphed'))
+    }, 110)
   }
   openPopEl = null
   openPopAnchor = null
@@ -7043,10 +6943,6 @@ function positionPopover(pop, anchor, preferAbove = false, alignRight = true, al
   const pr = pop.getBoundingClientRect()
   const vw = window.innerWidth, vh = window.innerHeight
   const pw = pop.offsetWidth || pr.width || 240, ph = pop.offsetHeight || pr.height || 180
-  const sx = clamp(ar.width / Math.max(1, pw), 0.16, 0.42)
-  const sy = clamp(ar.height / Math.max(1, ph), 0.10, 0.36)
-  pop.style.setProperty('--pop-sx', sx.toFixed(3))
-  pop.style.setProperty('--pop-sy', sy.toFixed(3))
   let left = alignCenter ? (ar.left + ar.width / 2 + centerOffset - pw / 2) : (alignRight ? ar.right + rightOffset - pw : ar.left)
   left = clamp(left, sidePad, Math.max(sidePad, vw - pw - sidePad))
   let top
@@ -7085,8 +6981,6 @@ function openPopover(pop, anchor, opts = {}) {
   }
   closePopovers()
   clearTimeout(popMorphTimer)
-  clearTimeout(popCatchTimer)
-  document.querySelectorAll('.is-pop-catch').forEach(n => n.classList.remove('is-pop-catch'))
   document.querySelectorAll('.is-morphed').forEach(n => { if (n !== anchor) n.classList.remove('is-morphed') })
   const token = ++popOpenToken
   positionPopover(pop, anchor, !!opts.above, opts.alignRight !== false, !!opts.alignCenter, !!opts.overlayAnchor, !!opts.overlayTop, opts.gap ?? 8, opts.sidePad ?? 12, opts.topOffset ?? 0, opts.centerOffset ?? 0, opts.rightOffset ?? 0, opts.bottomOffset ?? 0)
@@ -7096,10 +6990,7 @@ function openPopover(pop, anchor, opts = {}) {
   if (anchor?.matches?.('#turnBtn, #appearBtn')) anchor.classList.add('is-open-trigger')
   requestAnimationFrame(() => {
     if (token !== popOpenToken) return
-    requestAnimationFrame(() => {
-      if (token !== popOpenToken) return
-      pop.classList.add('open')
-    })
+    pop.classList.add('open')
   })
 }
 
@@ -7253,74 +7144,35 @@ optSheet.addEventListener('pointerup', endOptDrag)
 optSheet.addEventListener('pointercancel', endOptDrag)
 
 let solidMorphPopTimer = 0
-let sheetSlideTimer = 0
-const solidOpenTokens = new Map()
-const solidSettleTimers = new Map()
-function markSheetSliding() {
-  clearTimeout(sheetSlideTimer)
-  document.body.classList.add('sheet-sliding')
-  sheetSlideTimer = setTimeout(() => {
-    document.body.classList.remove('sheet-sliding')
-  }, 430)
-}
 function openSolid(sel) {
   if (typeof hideTrad === 'function') hideTrad()
   const rPop = $('#readerPop')
   if (rPop && rPop.classList.contains('open')) {
     clearTimeout(solidMorphPopTimer)
     clearTimeout(popMorphTimer)
-    clearTimeout(popCatchTimer)
     popOpenToken++
     openPopEl = null
     openPopAnchor = null
     document.querySelectorAll('.is-open-trigger').forEach(n => n.classList.remove('is-open-trigger'))
     document.querySelectorAll('.is-morphed').forEach(n => n.classList.remove('is-morphed'))
-    document.querySelectorAll('.is-pop-catch').forEach(n => n.classList.remove('is-pop-catch'))
     rPop.classList.add('is-morphing-out')
     solidMorphPopTimer = setTimeout(() => {
       rPop.classList.remove('open', 'sub-open', 'is-morphing-out')
     }, 220)
   } else {
-    closePopovers(false)
+    closePopovers(true)
   }
   hideToast()
   if (sel === '#toc' || sel === '#searchSheet' || sel === '#customize' || sel === '#tradSheet' || sel === '#accountSheet') closeOptionsSheet()
   if (sel === '#toc' || sel === '#searchSheet' || sel === '#customize' || sel === '#tradSheet' || sel === '#collectionsSheet' || sel === '#accountSheet') sheetBackdrop.classList.add('open')
   const el = $(sel)
   if (!el) return
-  clearTimeout(solidSettleTimers.get(sel))
-  el.classList.remove('is-settled')
-  const tok = (solidOpenTokens.get(sel) || 0) + 1
-  solidOpenTokens.set(sel, tok)
-  markSheetSliding()
-  requestAnimationFrame(() => {
-    if (solidOpenTokens.get(sel) !== tok) return
-    requestAnimationFrame(() => {
-      if (solidOpenTokens.get(sel) !== tok) return
-      markSheetSliding()
-      el.classList.add('open')
-      if (sel === '#collectionsSheet' && !document.body.classList.contains('reading')) {
-        document.body.classList.add('col-sheet-open')
-      }
-      solidSettleTimers.set(sel, setTimeout(() => {
-        if (solidOpenTokens.get(sel) !== tok || !el.classList.contains('open')) return
-        el.classList.add('is-settled')
-      }, 430))
-    })
-  })
+  requestAnimationFrame(() => el.classList.add('open'))
 }
 function closeSolid(sel) {
-  closePopovers(false)
-  clearTimeout(solidSettleTimers.get(sel))
-  solidOpenTokens.set(sel, (solidOpenTokens.get(sel) || 0) + 1)
+  closePopovers(true)
   const el = $(sel)
-  const wasOpen = Boolean(el && el.classList.contains('open'))
-  if (wasOpen) markSheetSliding()
-  if (sel === '#collectionsSheet') document.body.classList.remove('col-sheet-open')
-  if (el) {
-    el.classList.remove('is-settled')
-    el.classList.remove('open')
-  }
+  if (el) el.classList.remove('open')
   const anySheetOpen = ['#options', '#collectionsSheet', '#accountSheet', '#toc', '#searchSheet', '#customize', '#tradSheet'].some(s => $(s)?.classList.contains('open'))
   if (!anySheetOpen) sheetBackdrop.classList.remove('open')
   if (sel === '#searchSheet' && typeof syncSearchDock === 'function') syncSearchDock()
@@ -7341,16 +7193,15 @@ function bindSheetSwipeClose(sheetSel, onClose) {
         sheet.style.transform = ''
         onClose()
       } else {
-        sheet.style.transition = 'transform 400ms cubic-bezier(0.32,0.72,0,1)'
+        sheet.style.transition = 'transform 520ms cubic-bezier(0.18,1.05,0.28,1)'
         sheet.style.transform = 'translate3d(0,0,0)'
         clearTimeout(returnTimer)
         returnTimer = setTimeout(() => {
           if (!drag && sheet.classList.contains('open')) {
             sheet.style.transition = ''
             sheet.style.transform = ''
-            sheet.classList.add('is-settled')
           }
-        }, 420)
+        }, 540)
       }
     }
   }
@@ -8280,7 +8131,7 @@ function openBookPopover(b, anchor) {
     popItem('Adicionar à\u00A0Coleção', {
       icon: bookIconListPlus(),
       onclick: async () => {
-        closePopovers(false)
+        closePopovers(true)
         const name = await openModalPrompt({
           title: 'Adicionar à Coleção',
           msg: 'Escolha uma coleção existente ou digite um novo nome.',
@@ -8315,7 +8166,7 @@ function openBookPopover(b, anchor) {
     popItem('Renomear...', {
       icon: bookIconRename(),
       onclick: async () => {
-        closePopovers(false)
+        closePopovers(true)
         const t = await openModalPrompt({
           title: 'Renomear Livro',
           value: b.title || '',
@@ -8332,7 +8183,7 @@ function openBookPopover(b, anchor) {
     popItem('Alterar Capa...', {
       icon: bookIconCover(),
       onclick: () => {
-        closePopovers(false)
+        closePopovers(true)
         coverTargetBook = b
         $('#coverFile').click()
       },
@@ -8366,7 +8217,7 @@ function openBookPopover(b, anchor) {
             label: 'Traduções Offline Prontas ✓',
             sub: 'Toque para apagar deste aparelho',
             action: async () => {
-              closePopovers(false)
+              closePopovers(true)
               const ok = await openModalConfirm({
                 title: 'Apagar traduções offline?',
                 msg: `As traduções offline de “${b.title}” serão removidas deste aparelho.`,
@@ -8845,8 +8696,8 @@ function openLibMenuPopover(anchor) {
     )
   }
   mainItems.push(
-    libMenuItem('Conta e Sincronização', { sub: sbStatusSummary(), onclick: () => { closePopovers(false); openAccountSheet() } }),
-    libMenuItem('Palavras salvas', { onclick: () => { closePopovers(false); openWords() } }),
+    libMenuItem('Conta e Sincronização', { sub: sbStatusSummary(), onclick: () => { closePopovers(true); openAccountSheet() } }),
+    libMenuItem('Palavras salvas', { onclick: () => { closePopovers(true); openWords() } }),
     el('div', { className: 'popover-sep lm-sub-sep' }),
   )
 
@@ -8875,8 +8726,8 @@ function openLibMenuPopover(anchor) {
   const exportBody = el('div', { className: 'lm-sub-body' },
     el('div', { className: 'lm-sub-body-inner' },
       el('div', { className: 'popover-sep' }),
-      libMenuItem('HTML único', { className: 'lm-sub-opt', checkLeft: false, onclick: () => { closePopovers(false); downloadSingleHtml() } }),
-      libMenuItem('HTML + SW', { className: 'lm-sub-opt', checkLeft: false, onclick: () => { closePopovers(false); downloadHtmlAndSw() } }),
+      libMenuItem('HTML único', { className: 'lm-sub-opt', checkLeft: false, onclick: () => { closePopovers(true); downloadSingleHtml() } }),
+      libMenuItem('HTML + SW', { className: 'lm-sub-opt', checkLeft: false, onclick: () => { closePopovers(true); downloadHtmlAndSw() } }),
     ),
   )
   const subWrap = el('div', { className: 'lm-sub' }, exportTrigger, exportBody)
@@ -9567,7 +9418,7 @@ ${sp.justify ? '.c p:not([class*="chap" i]):not([class*="title" i]):not([class*=
   position:absolute!important;
   left:50%!important;
   top:auto!important;
-  bottom:calc(100% + 4px)!important;
+  bottom:calc(100% + 2px)!important;
   z-index:6!important;
   transform:translateX(-50%)!important;
   display:block!important;
@@ -9577,14 +9428,13 @@ ${sp.justify ? '.c p:not([class*="chap" i]):not([class*="title" i]):not([class*=
   font-weight:${rlFontWeight}!important;
   font-size:12.5px!important;
   line-height:1.2!important;
-  padding:0 4px!important;
-  border-radius:0!important;
+  padding:1px 5px!important;
+  border-radius:5px!important;
   letter-spacing:0!important;
   word-spacing:0!important;
   color:${rlTextColor}!important;
-  background:transparent!important;
-  box-shadow:none!important;
-  text-shadow:0 0 6px ${sp.pal.bg},0 0 2px ${sp.pal.bg}!important;
+  background:${sp.pal.bg}!important;
+  box-shadow:0 1px 4px rgba(0,0,0,0.12)!important;
   text-align:center!important;
   width:max-content!important;
   max-width:175px!important;
@@ -9596,17 +9446,16 @@ ${sp.justify ? '.c p:not([class*="chap" i]):not([class*="title" i]):not([class*=
 /* Destaque (Highlight) */
 .rl-wrap.rl-hl .rl-tr{
   top:auto!important;
-  bottom:calc(100% + 5px)!important;
+  bottom:calc(100% + 4px)!important;
 }
 .rl-wrap.rl-hl .rl-orig{
   position:relative!important;
   display:inline-block!important;
   background:#26B480!important;
   color:#FFFFFF!important;
-  border-radius:6px!important;
-  padding:2px 6px 3px!important;
-  margin:-2px 0 -3px!important;
-  line-height:1.22!important;
+  border-radius:5px!important;
+  padding:1px 6px!important;
+  line-height:1.25!important;
 }
 .rl-wrap.rl-hl .rl-orig::before{
   content:"";
@@ -9624,24 +9473,24 @@ ${sp.justify ? '.c p:not([class*="chap" i]):not([class*="title" i]):not([class*=
 /* Sublinhado (Underline) */
 .rl-wrap.rl-ul .rl-tr{
   top:auto!important;
-  bottom:calc(100% + 3px)!important;
+  bottom:calc(100% + 2px)!important;
   border-bottom:2px solid rgba(38,180,128,.45)!important;
-  padding:0 4px 1px!important;
+  padding:1px 5px!important;
 }
 .rl-wrap.rl-ul .rl-orig{
   color:${rlTextColor}!important;
-  padding:0 2px!important;
-  line-height:1.2!important;
+  padding:0 1px!important;
+  line-height:1.25!important;
 }
 /* Substituir (Replace) */
 .rl-wrap.rl-rep{
   display:inline!important;
   text-indent:0!important;
-  padding:0 6px!important;
+  padding:0 5px!important;
   margin:0 1px!important;
   border:1px solid #26B480!important;
-  background:rgba(38,180,128,.07)!important;
-  border-radius:5px!important;
+  background:rgba(38,180,128,.06)!important;
+  border-radius:4px!important;
   color:${sp.pal.fg}!important;
   -webkit-box-decoration-break:clone;
   box-decoration-break:clone;
@@ -9657,28 +9506,27 @@ ${sp.justify ? '.c p:not([class*="chap" i]):not([class*="title" i]):not([class*=
   text-indent:0!important;
   background:#26B480!important;
   color:#FFFFFF!important;
-  border-radius:6px!important;
-  padding:2px 6px 3px!important;
-  margin:-2px 0 -3px!important;
-  line-height:1.22!important;
+  border-radius:5px!important;
+  padding:1px 6px!important;
+  margin:0 1px!important;
   -webkit-box-decoration-break:clone;
   box-decoration-break:clone;
 }
-/* Pulsação discreta no mesmo verde sólido enquanto carrega */
-@keyframes rlPulse{
-  0%,100%{opacity:1}
-  50%{opacity:.74}
+/* Micro-shimmer verde direto na pílula enquanto carrega */
+@keyframes rlShimmer{
+  0%{background-position:200% 0}
+  100%{background-position:-200% 0}
 }
 .rl-wrap.rl-loading{
   display:inline!important;
   text-indent:0!important;
-  background:#26B480!important;
+  background:linear-gradient(90deg,#26B480 0%,#48D49E 50%,#1E996B 100%)!important;
+  background-size:200% 100%!important;
+  animation:rlShimmer 1.05s ease-in-out infinite!important;
   color:#FFFFFF!important;
-  animation:rlPulse 1.1s ease-in-out infinite!important;
-  border-radius:6px!important;
-  padding:2px 6px 3px!important;
-  margin:-2px 0 -3px!important;
-  line-height:1.22!important;
+  border-radius:5px!important;
+  padding:1px 6px!important;
+  margin:0 1px!important;
   -webkit-box-decoration-break:clone;
   box-decoration-break:clone;
 }
@@ -10776,11 +10624,10 @@ function handleTap(x, y, totalMove = 0, duration = 0) {
   if (openPopEl) { closePopovers(); return }
   if (optSheet.classList.contains('open')) { closeOptionsSheet(); return }
   // 1) Se tocar em uma tradução aberta, fecha APENAS aquela tradução;
-  //    se houver cápsula de seleção aberta, traduz nova palavra direto se tocou em uma.
+  //    se houver cápsula de seleção aberta, fecha a cápsula. Não fecha outras traduções.
   const hitWrap = activeWrapAt(x, y)
   if (hitWrap) { onActiveWrapTap(hitWrap); return }
-  const hadSelCap = hasSelCap()
-  if (hadSelCap) hideSelCap()
+  if (hasSelCap()) { hideSelCap(); return }
   // 2) Se há seleção nativa de texto ativa, não interfere com as alças do iOS
   if (hasNativeSelection()) return
   // 3) Links internos do EPUB
@@ -10788,8 +10635,8 @@ function handleTap(x, y, totalMove = 0, duration = 0) {
   while (n?.shadowRoot) { const m = n.shadowRoot.elementFromPoint(x, y); if (!m || m === n) break; n = m }
   const a = n?.closest?.('a[href]')
   if (a) { hideTrad(); return followLink(a, anchor.chapterIndex) }
-  // 4) Toque rápido (<= 14px movimento, < 450ms, tolera micro-deslize natural de 12px no iPhone)
-  if (totalMove > 14 || duration >= 450) return
+  // 4) Toque rápido (< 14px movimento, < 280ms, sem seleção nativa)
+  if (totalMove >= 14 || duration >= 280) return
   if (!isScrolling()) {
     if (x < W * 0.15) { turnPage(-1, y); return }
     if (x > W * 0.85) { turnPage(1, y); return }
@@ -10798,7 +10645,6 @@ function handleTap(x, y, totalMove = 0, duration = 0) {
     const w = wordAt(x, y)
     if (w) { translate(w, w); return }
   }
-  if (hadSelCap) return
   readerEl.classList.toggle('show-ui')
   updateUIReadout(anchor)
 }
@@ -10954,15 +10800,13 @@ scrollBox.addEventListener('click', e => {
   if (e.target.closest('button, a, #vscroll, #selCap, #trad')) return
   const hitWrap = activeWrapAt(e.clientX, e.clientY)
   if (hitWrap) { e.stopPropagation(); onActiveWrapTap(hitWrap); return }
-  const hadSelCap = hasSelCap()
-  if (hadSelCap) hideSelCap()
+  if (hasSelCap()) { e.stopPropagation(); hideSelCap(); return }
   if (e.composedPath().some(n => n.localName === 'a' && n.getAttribute?.('href'))) { hideTrad(); return }
   if (hasNativeSelection()) return
   if (prefs.trad?.tapEnabled) {
     const w = wordAt(e.clientX, e.clientY)
     if (w) { e.stopPropagation(); translate(w, w); return }
   }
-  if (hadSelCap) { e.stopPropagation(); return }
   if (openPopEl) { closePopovers(); return }
   readerEl.classList.toggle('show-ui')
   updateUIReadout(anchor)
@@ -11275,7 +11119,7 @@ $('#menu').onclick = e => {
     className: 'pop-shortcut',
     type: 'button',
     onclick: () => {
-      closePopovers(false)
+      closePopovers(true)
       const selInfo = typeof getActiveSelectionRange === 'function' ? getActiveSelectionRange() : null
       const sel = selInfo?.text || window.getSelection?.()?.toString?.()?.trim() || ''
       if (sel) shareText(rec?.title || 'Livro', sel)
@@ -12066,29 +11910,32 @@ let searchGen = 0
 function syncSearchClear() {
   $('#searchClearBtn').hidden = !$('#searchInput').value.length
 }
-let searchFocusTimer = 0
 function openSearchSheet() {
   clearTimeout(searchResetTimer)
-  clearTimeout(searchFocusTimer)
   searchClosing = false
   const sheet = $('#searchSheet')
   const inp = $('#searchInput')
+  // Remove delay de visibility para tornar o input focável de forma 100% síncrona no gesto de toque (abre o teclado do iOS imediatamente)
+  sheet.style.transition = 'none'
+  sheet.style.visibility = 'visible'
+  void sheet.offsetHeight
+  inp.focus({ preventScroll: true })
+  window.scrollTo(0, 0)
+  sheet.style.transition = ''
+  openSolid('#searchSheet')
   syncSearchClear()
   if (inp.value.trim()) runBookSearch(inp.value)
   else renderRecentSearches()
-  openSolid('#searchSheet')
-  searchFocusTimer = setTimeout(() => {
-    if (searchClosing || !sheet.classList.contains('open')) return
-    try { inp.focus({ preventScroll: true }) } catch {}
+  requestAnimationFrame(() => {
+    sheet.style.visibility = ''
     syncSearchDock()
-  }, 390)
+  })
 }
 let searchResetTimer = 0
 let searchClosing = false
 $('#searchClose').onclick = () => {
   if (searchClosing) return
   searchClosing = true
-  clearTimeout(searchFocusTimer)
   const inp = $('#searchInput')
   inp.blur()
   closeSolid('#searchSheet')
@@ -12103,7 +11950,7 @@ $('#searchClose').onclick = () => {
     sheet.style.height = ''
     $('#searchDock').style.bottom = ''
     $('#searchBody').style.paddingBottom = ''
-  }, 400)
+  }, 480)
 }
 $('#searchClearBtn').onclick = () => {
   $('#searchInput').value = ''
@@ -12294,7 +12141,8 @@ document.addEventListener('visibilitychange', async () => {
 // =========================================================
 const tradBox = el('div', { id: 'trad', hidden: true, role: 'status', ariaLive: 'polite' })
 const tradPopTxt = el('span', { className: 'trad-pop-txt' })
-tradBox.append(tradPopTxt)
+const tradArrow = el('span', { className: 'trad-arrow', ariaHidden: 'true' })
+tradBox.append(tradPopTxt, tradArrow)
 const marks = el('div', { id: 'marks' })
 
 // Cápsula discreta Liquid Glass para seleção nativa multi-palavra
@@ -13028,7 +12876,7 @@ tradBox.onclick = e => {
   if (activePopState) removeTrad(activePopState)
   else {
     tradBox.hidden = true
-    tradBox.classList.remove('is-below', 'is-error', 'is-phrase', 'is-shown')
+    tradBox.classList.remove('is-below', 'is-error', 'is-phrase')
   }
 }
 
@@ -13188,7 +13036,7 @@ function removeTrad(target) {
   }
   if (activePopState && (activePopState === state || (wrap && activePopState.wrap === wrap))) {
     tradBox.hidden = true
-    tradBox.classList.remove('is-below', 'is-error', 'is-phrase', 'is-shown')
+    tradBox.classList.remove('is-below', 'is-error', 'is-phrase')
     activePopState = null
   }
 }
@@ -13231,69 +13079,22 @@ function onActiveWrapTap(wrap) {
   if (wrap && activeTrads.has(wrap)) removeTrad(wrap)
 }
 
-function wordAtSinglePoint(x, y) {
-  let root = document
+function wordAt(x, y) {
   let n = document.elementFromPoint(x, y)
-  while (n?.shadowRoot) {
-    const sr = n.shadowRoot
-    const m = sr.elementFromPoint(x, y)
-    if (!m || m === n) break
-    root = sr
-    n = m
-  }
+  while (n?.shadowRoot) { const m = n.shadowRoot.elementFromPoint(x, y); if (!m || m === n) break; n = m }
   if (n?.closest?.('.rl-wrap')) return null
-  const wordRe = /[\p{L}\p{N}’'-]+/gu
-  const tryCaret = src => {
-    let t = null, off = -1
-    try {
-      if (typeof src.caretPositionFromPoint === 'function') {
-        const cp = src.caretPositionFromPoint(x, y)
-        if (cp?.offsetNode?.nodeType === 3) { t = cp.offsetNode; off = cp.offset }
-      } else if (typeof src.caretRangeFromPoint === 'function') {
-        const cr = src.caretRangeFromPoint(x, y)
-        if (cr?.startContainer?.nodeType === 3) { t = cr.startContainer; off = cr.startOffset }
-      }
-    } catch {}
-    if (!t || t.parentElement?.closest?.('.rl-wrap')) return null
-    const block = t.parentElement?.closest?.('p,li,h1,h2,h3,h4,blockquote,div')
-    if (!block || block.classList.contains('c') || !block.closest('.c')) return null
-    const r = document.createRange()
-    for (const m of t.data.matchAll(wordRe)) {
-      const s = m.index, e = m.index + m[0].length
-      if (off >= s - 1 && off <= e + 1) {
-        r.setStart(t, s)
-        r.setEnd(t, e)
-        if ([...r.getClientRects()].some(c => x >= c.left - 6 && x <= c.right + 6 && y >= c.top - 6 && y <= c.bottom + 6)) {
-          return { t, s, e, block }
-        }
-      }
-    }
-    return null
-  }
-  const caretHit = tryCaret(root) || (root !== document ? tryCaret(document) : null)
-  if (caretHit) return caretHit
   const block = n?.closest?.('p,li,h1,h2,h3,h4,blockquote,div')
   if (!block || block.classList.contains('c') || !block.closest('.c')) return null
   const walk = document.createTreeWalker(block, NodeFilter.SHOW_TEXT), r = document.createRange()
   for (let t; (t = walk.nextNode());) {
     if (t.parentElement?.closest?.('.rl-wrap')) continue
-    for (const m of t.data.matchAll(wordRe)) {
+    for (const m of t.data.matchAll(/[\p{L}\p{N}’'-]+/gu)) {
       r.setStart(t, m.index)
       r.setEnd(t, m.index + m[0].length)
-      if ([...r.getClientRects()].some(c => x >= c.left - 3 && x <= c.right + 3 && y >= c.top - 4 && y <= c.bottom + 4)) {
+      if ([...r.getClientRects()].some(c => x >= c.left && x <= c.right && y >= c.top - 3 && y <= c.bottom + 3)) {
         return { t, s: m.index, e: m.index + m[0].length, block }
       }
     }
-  }
-  return null
-}
-
-function wordAt(x, y) {
-  if (activeWrapAt(x, y)) return null
-  const offsets = [[0, 0], [0, -4], [0, 4], [-5, 0], [5, 0]]
-  for (const [dx, dy] of offsets) {
-    const hit = wordAtSinglePoint(x + dx, y + dy)
-    if (hit) return hit
   }
   return null
 }
@@ -13369,7 +13170,6 @@ function markSnippetInSentence(sentence, target) {
 
 function positionTradPopover(targetOrRect, text, isError = false, isPhrase = false) {
   const typo = prefs.trad?.typography === 'normal' ? 'normal' : 'italic'
-  const wasHidden = tradBox.hidden
   tradBox.classList.remove('rl-font-italic', 'rl-font-normal', 'is-error', 'is-below', 'is-phrase')
   tradBox.classList.add(typo === 'normal' ? 'rl-font-normal' : 'rl-font-italic')
   if (isError) tradBox.classList.add('is-error')
@@ -13394,45 +13194,9 @@ function positionTradPopover(targetOrRect, text, isError = false, isPhrase = fal
   tradBox.style.left = `${left.toFixed(1)}px`
   tradBox.style.top = `${top.toFixed(1)}px`
   tradBox.classList.toggle('is-below', placeBelow)
-  const ox = clamp(cx - left, 16, Math.max(16, pw - 16))
-  tradBox.style.transformOrigin = `${ox.toFixed(1)}px ${placeBelow ? '0px' : '100%'}`
-  if (wasHidden) {
-    tradBox.classList.remove('is-shown')
-    requestAnimationFrame(() => {
-      if (!tradBox.hidden) tradBox.classList.add('is-shown')
-    })
-  } else {
-    tradBox.classList.add('is-shown')
-  }
-}
-
-function resolveInlineTradCollisions(root, activeWrap) {
-  if (!root || !activeWrap || !activeWrap.isConnected) return
-  const activeTarget = activeWrap.querySelector('.rl-tr') || activeWrap
-  const ar = activeTarget.getBoundingClientRect()
-  if (!ar || (ar.width < 1 && ar.height < 1)) return
-  const padX = 6, padY = 4
-  const others = [...root.querySelectorAll('.rl-wrap')]
-  for (const other of others) {
-    if (other === activeWrap || !other.isConnected) continue
-    const otherTarget = other.querySelector('.rl-tr') || other
-    const or = otherTarget.getBoundingClientRect()
-    if (!or || (or.width < 1 && or.height < 1)) continue
-    const overlapsX = (ar.left - padX) < or.right && (ar.right + padX) > or.left
-    const overlapsY = (ar.top - padY) < or.bottom && (ar.bottom + padY) > or.top
-    if (overlapsX && overlapsY) {
-      if (activeTrads.has(other)) {
-        removeTrad(other)
-      } else {
-        const origTxt = other.querySelector('.rl-orig')?.textContent ?? other.textContent ?? ''
-        const parent = other.parentNode
-        if (parent) {
-          other.replaceWith(document.createTextNode(origTxt))
-          try { parent.normalize() } catch {}
-        }
-      }
-    }
-  }
+  const arrowLeft = clamp(cx - left, 16, Math.max(16, pw - 16))
+  tradArrow.style.left = `${arrowLeft.toFixed(1)}px`
+  tradArrow.style.marginLeft = '-5px'
 }
 
 function updateStreamingTrad(state, mode, translation) {
@@ -13463,15 +13227,10 @@ function updateStreamingTrad(state, mode, translation) {
       if (r.left < pad) dx = pad - r.left
       else if (r.right > window.innerWidth - pad) dx = (window.innerWidth - pad) - r.right
       if (Math.abs(dx) > 1) trEl.style.setProperty('transform', `translateX(calc(-50% + ${dx.toFixed(1)}px))`, 'important')
-      resolveInlineTradCollisions(wrap.getRootNode(), wrap)
     })
   } else if (mode === 'replace') {
     wrap.className = 'rl-wrap rl-rep is-translated'
     wrap.textContent = translation
-    requestAnimationFrame(() => {
-      if (state._cancelled || !wrap.isConnected) return
-      resolveInlineTradCollisions(wrap.getRootNode(), wrap)
-    })
   }
 }
 
@@ -13501,14 +13260,14 @@ function renderActiveTranslation(state, mode, translation, isError = false, isPh
     const isHl = mode === 'highlight'
     if (activePopState === state) {
       tradBox.hidden = true
-      tradBox.classList.remove('is-below', 'is-error', 'is-phrase', 'is-shown')
+      tradBox.classList.remove('is-below', 'is-error', 'is-phrase')
       activePopState = null
     }
     wrap.classList.add(isHl ? 'rl-hl' : 'rl-ul')
     const trEl = el('span', { className: 'rl-tr', textContent: translation })
     const origEl = el('span', { className: 'rl-orig', textContent: origText })
     wrap.replaceChildren(origEl, trEl)
-    // Reserva exatamente a altura real da tradução acima da linha, evita corte lateral e resolve colisões vizinhas
+    // Reserva exatamente a altura real da tradução acima da linha e evita corte lateral
     requestAnimationFrame(() => {
       if (state._cancelled || !trEl.isConnected || !wrap.isConnected) return
       const r = trEl.getBoundingClientRect()
@@ -13517,20 +13276,15 @@ function renderActiveTranslation(state, mode, translation, isError = false, isPh
       if (r.left < pad) dx = pad - r.left
       else if (r.right > window.innerWidth - pad) dx = (window.innerWidth - pad) - r.right
       if (Math.abs(dx) > 1) trEl.style.setProperty('transform', `translateX(calc(-50% + ${dx.toFixed(1)}px))`, 'important')
-      resolveInlineTradCollisions(wrap.getRootNode(), wrap)
     })
   } else if (mode === 'replace') {
     if (activePopState === state) {
       tradBox.hidden = true
-      tradBox.classList.remove('is-below', 'is-error', 'is-phrase', 'is-shown')
+      tradBox.classList.remove('is-below', 'is-error', 'is-phrase')
       activePopState = null
     }
     wrap.classList.add('rl-rep', 'is-translated')
     wrap.textContent = translation
-    requestAnimationFrame(() => {
-      if (state._cancelled || !wrap.isConnected) return
-      resolveInlineTradCollisions(wrap.getRootNode(), wrap)
-    })
   } else {
     // Balão (popover) ou fallback entre múltiplos parágrafos
     wrap.classList.add('rl-pop')
@@ -13612,11 +13366,6 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
   }
   hideSelCap()
   marks.replaceChildren()
-  if (activePopState) removeTrad(activePopState)
-  else if (!tradBox.hidden) {
-    tradBox.hidden = true
-    tradBox.classList.remove('is-below', 'is-error', 'is-phrase', 'is-shown')
-  }
 
   const useCtx = prefs.trad?.context !== false
   const targetLang = prefs.trad?.targetLang || 'pt-BR'
@@ -14085,7 +13834,6 @@ function renderTradSheet() {
   $$('#tradVoiceRateSeg button').forEach(btn => {
     btn.setAttribute('aria-checked', String(btn.dataset.vrate === vRate))
   })
-  if (typeof refreshTradVoiceInfo === 'function') refreshTradVoiceInfo()
 
   // Switch Tradução por Toque
   $('#tradTapSwitch').classList.toggle('on', !!draftTrad.tapEnabled)
@@ -14153,11 +13901,7 @@ function openTradSheet() {
 function closeTradSheet(commit = false) {
   if (commit && draftTrad) {
     const langChanged = prefs.trad?.targetLang !== draftTrad.targetLang
-    prefs.trad = {
-      ...draftTrad,
-      speechRate: draftTrad.speechRate === 'slow' ? 'slow' : 'normal',
-      manualLang: true,
-    }
+    prefs.trad = { ...draftTrad, manualLang: true }
     if (langChanged) tradCache.clear()
     savePrefs()
     syncTradBadge()
@@ -14210,23 +13954,6 @@ $$('#tradVoiceRateSeg button').forEach(btn => {
     renderTradSheet()
   }
 })
-const tradVoiceTestBtnEl = $('#tradVoiceTestBtn')
-if (tradVoiceTestBtnEl) {
-  tradVoiceTestBtnEl.onclick = () => {
-    const lang = typeof currentBookLang === 'function' ? currentBookLang() : 'en-US'
-    const base = String(lang || 'en-US').toLowerCase().split('-')[0]
-    const samples = {
-      en: 'Scott strode over to Kip.',
-      pt: 'A leitura flui melhor em voz clara.',
-      es: 'La lectura fluye mejor con voz clara.',
-      fr: 'La lecture est plus claire à voix haute.',
-      de: 'Das Lesen klingt laut viel klarer.',
-      it: 'La lettura scorre meglio ad alta voce.',
-    }
-    const useSlow = (draftTrad?.speechRate || prefs.trad?.speechRate) === 'slow'
-    if (typeof speakWord === 'function') speakWord(samples[base] || samples.en, lang, useSlow)
-  }
-}
 $('#tradCtxInfoBtn').onclick = () => {
   openModalConfirm({
     title: 'Precisão da Tradução',
@@ -14424,7 +14151,7 @@ addEventListener('pointerdown', e => {
 addEventListener('pointermove', e => {
   if (swX === null || isScrolling()) return
   const dx = Math.abs(e.clientX - swX)
-  if (dx > 12 && dx > Math.abs(e.clientY - swY)) { document.body.classList.add('swiping'); clearNativeSelection() }
+  if (dx > 10 && dx > Math.abs(e.clientY - swY)) { document.body.classList.add('swiping'); clearNativeSelection() }
 }, true)
 for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => { swX = null; document.body.classList.remove('swiping') }, true)
 // barra lateral do modo Rolar
@@ -14543,7 +14270,7 @@ addEventListener('pointerdown', e => {
   }, 280)
 }, true)
 addEventListener('pointermove', e => {
-  if (!lpA) { if (lpDown && Math.hypot(e.clientX - lpDown.x, e.clientY - lpDown.y) > 12) clearTimeout(lpT); return }
+  if (!lpA) { if (lpDown && Math.hypot(e.clientX - lpDown.x, e.clientY - lpDown.y) > 9) clearTimeout(lpT); return }
   e.stopPropagation()
   const w = wordAt(e.clientX, e.clientY)
   if (w) { lpB = w; mark(rangeOf(lpA, lpB)) }
@@ -14590,14 +14317,11 @@ resetStageStyles = () => { oldReset(); xflap.hidden = xshade.hidden = true }
 // palavras salvas e pronúncia
 const readWords = () => { try { return JSON.parse(localStorage.getItem('words')) || [] } catch { return [] } }
 const writeWords = list => { try { localStorage.setItem('words', JSON.stringify(list)) } catch { showToast('Sem espaço para salvar') } }
-const SPEECH_RATE_NORMAL = 1.0
-const SPEECH_RATE_SLOW = 0.55
-const NOVELTY_VOICE_RE = /\b(zarvox|trinoids|whisper|bells|bubbles|cellos|albert|bad news|bahh|boing|good news|hysterical|jester|organ|superstar|wobble|eddy|flo|grandma|grandpa|reed|rocko|sandy|shelley)\b/i
+const NOVELTY_VOICE_RE = /\b(zarvox|trinoids|whisper|bells|bubbles|cellos|albert|bad news|bahh|boing|good news|hysterical|jester|organ|superstar|wobble)\b/i
 let cachedSpeechVoices = []
 function loadSpeechVoices() {
   if (typeof speechSynthesis === 'undefined') return []
   try { cachedSpeechVoices = speechSynthesis.getVoices() || [] } catch { cachedSpeechVoices = [] }
-  if (typeof refreshTradVoiceInfo === 'function') refreshTradVoiceInfo()
   return cachedSpeechVoices
 }
 if (typeof speechSynthesis !== 'undefined') {
@@ -14641,7 +14365,6 @@ function pickBestVoice(langCode) {
     if (hay.includes('premium')) s += 6
     if (hay.includes('enhanced') || hay.includes('aprimorada')) s += 4
     if (hay.includes('siri') || hay.includes('neural')) s += 3
-    if (hay.includes('compact')) s -= 3
     if (vl === target) s += 2
     if (v?.localService) s += 1
     return s
@@ -14653,23 +14376,6 @@ function pickBestVoice(langCode) {
   }
   return best || null
 }
-function describeSpeechVoice(langCode) {
-  const resolved = (langCode && String(langCode).trim()) || currentBookLang()
-  const v = pickBestVoice(resolved)
-  if (!v) return `Voz (${resolved}): padrão do Safari`
-  const hay = `${v.name || ''} ${v.voiceURI || ''}`.toLowerCase()
-  const tier = hay.includes('premium') ? 'Premium'
-    : (hay.includes('enhanced') || hay.includes('aprimorada')) ? 'Aprimorada'
-    : (hay.includes('siri') || hay.includes('neural')) ? 'Siri'
-    : 'Compacta'
-  return `Voz (${resolved}): ${v.name} · ${tier}`
-}
-function refreshTradVoiceInfo() {
-  const elInfo = $('#tradVoiceInfo')
-  if (!elInfo) return
-  elInfo.textContent = describeSpeechVoice(currentBookLang())
-}
-refreshTradVoiceInfo()
 let speakSeq = 0
 let speakDelayTimer = 0
 let speakWatchdogTimer = 0
@@ -14692,7 +14398,7 @@ function speakWord(text, langCode, slow) {
     clearTimeout(speakWatchdogTimer)
     const u = new SpeechSynthesisUtterance(String(text))
     u.lang = resolvedLang
-    u.rate = useSlow ? SPEECH_RATE_SLOW : SPEECH_RATE_NORMAL
+    u.rate = useSlow ? 0.65 : 0.96
     u.pitch = 1
     if (useCustomVoice) {
       const voice = pickBestVoice(u.lang)
@@ -14717,7 +14423,7 @@ function speakWord(text, langCode, slow) {
         clearTimeout(speakWatchdogTimer)
       }
       u.onerror = triggerFallback
-      speakWatchdogTimer = setTimeout(triggerFallback, 900)
+      speakWatchdogTimer = setTimeout(triggerFallback, 450)
     }
     try { synth.speak(u) } catch {
       if (useCustomVoice) launch(false)
@@ -14769,8 +14475,8 @@ function openWords() {
       el('b', { textContent: x.w }), el('span', { textContent: x.t }),
       el('p', { textContent: x.s }), el('small', { textContent: x.book }),
       el('div', {},
-        el('button', { type: 'button', textContent: '🔊 Ouvir', onclick: () => speakWord(x.w, x.lang || currentBookLang()) }),
-        el('button', { type: 'button', textContent: 'Lento', ariaLabel: 'Ouvir devagar (0.55x)', onclick: () => speakWord(x.w, x.lang || currentBookLang(), true) }),
+        el('button', { type: 'button', textContent: '🔊 Ouvir', onclick: () => speakWord(x.w, x.lang || currentBookLang(), false) }),
+        el('button', { type: 'button', textContent: 'Lento', ariaLabel: 'Ouvir devagar (0.65x)', onclick: () => speakWord(x.w, x.lang || currentBookLang(), true) }),
         el('button', { type: 'button', textContent: 'Apagar', onclick: () => { writeWords(list.filter((_, k) => k !== i)); markWordsDirtyAndSync(); openWords() } }))))
       : [el('p', { textContent: 'Traduza uma palavra no livro e toque em Salvar.' })]))
   wsheet.hidden = false
