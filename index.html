@@ -2125,7 +2125,7 @@ html[data-ui="dark"] #toast{
   opacity:0;
   pointer-events:none;
   will-change:opacity;
-  transition:opacity 320ms var(--ease-settle);
+  transition:opacity 380ms cubic-bezier(0.32,0.72,0,1);
 }
 html[data-ui="dark"] #sheetBackdrop{background:rgba(0,0,0,0.40)}
 #sheetBackdrop.open{opacity:1;pointer-events:auto;transition:opacity 440ms var(--ease-fluid)}
@@ -2403,7 +2403,7 @@ html[data-ui="dark"] .opt-customize{background:rgba(255,255,255,0.14);color:#F5F
 #toc,#customize,#fontSheet,#tradSheet,#tradLangSheet,#collectionsSheet,#accountSheet,#searchSheet{
   opacity:1;
   will-change:transform;
-  transform:translate3d(0,100%,0);
+  transform:translate3d(0,calc(100% + 56px),0);
   transition:transform 400ms cubic-bezier(0.32,0.72,0,1),visibility 0s linear 400ms;
 }
 #toc.open,#customize.open,#fontSheet.open,#tradSheet.open,#tradLangSheet.open,#collectionsSheet.open,#accountSheet.open,#searchSheet.open{
@@ -2526,7 +2526,7 @@ html[data-ui="dark"] #tocPageLbl .toc-pg-word{color:rgba(245,245,247,0.56)}
   border-bottom:0;
   touch-action:none;
 }
-#toc.open.is-settled .toc-top{
+#toc.is-settled .toc-top{
   background:rgba(246,246,246,0.84);
   -webkit-backdrop-filter:blur(20px) saturate(175%);
   backdrop-filter:blur(20px) saturate(175%);
@@ -2535,7 +2535,7 @@ html[data-ui="dark"] #toc .toc-top{
   background:rgba(28,28,30,0.96);
   border-bottom:0;
 }
-html[data-ui="dark"] #toc.open.is-settled .toc-top{
+html[data-ui="dark"] #toc.is-settled .toc-top{
   background:rgba(28,28,30,0.84);
 }
 #toc .solid-body{
@@ -7386,6 +7386,8 @@ function openSolid(sel) {
   const el = $(sel)
   if (!el) return
   clearTimeout(solidSettleTimers.get(sel))
+  el.style.transition = ''
+  el.style.transform = ''
   el.classList.remove('is-settled')
   const tok = (solidOpenTokens.get(sel) || 0) + 1
   solidOpenTokens.set(sel, tok)
@@ -7409,18 +7411,19 @@ function openSolid(sel) {
 function closeSolid(sel) {
   closePopovers(false)
   clearTimeout(solidSettleTimers.get(sel))
-  solidOpenTokens.set(sel, (solidOpenTokens.get(sel) || 0) + 1)
+  const tok = (solidOpenTokens.get(sel) || 0) + 1
+  solidOpenTokens.set(sel, tok)
   const el = $(sel)
-  const wasOpen = Boolean(el && el.classList.contains('open'))
-  if (wasOpen) markSheetSliding()
   if (sel === '#collectionsSheet') document.body.classList.remove('col-sheet-open')
   if (el) {
-    el.classList.remove('is-settled')
     el.classList.remove('open')
+    solidSettleTimers.set(sel, setTimeout(() => {
+      if (solidOpenTokens.get(sel) !== tok || el.classList.contains('open')) return
+      el.classList.remove('is-settled')
+    }, 410))
   }
   const anySheetOpen = ['#options', '#collectionsSheet', '#accountSheet', '#toc', '#searchSheet', '#customize', '#tradSheet'].some(s => $(s)?.classList.contains('open'))
   if (!anySheetOpen) sheetBackdrop.classList.remove('open')
-  if (sel === '#searchSheet' && typeof syncSearchDock === 'function') syncSearchDock()
 }
 
 function bindSheetSwipeClose(sheetSel, onClose) {
@@ -7434,9 +7437,17 @@ function bindSheetSwipeClose(sheetSel, onClose) {
     drag = null
     if (locked) {
       if (e && e.type === 'touchend' && (dy > 88 || (dy > 32 && vy > 0.42))) {
-        sheet.style.transition = ''
-        sheet.style.transform = ''
+        const targetY = Math.round(Math.max(window.innerHeight, sheet.offsetHeight || 0) + 56)
+        sheet.style.transition = 'transform 280ms cubic-bezier(0.32,0.72,0,1)'
+        sheet.style.transform = `translate3d(0,${targetY}px,0)`
         onClose()
+        clearTimeout(returnTimer)
+        returnTimer = setTimeout(() => {
+          if (!drag && !sheet.classList.contains('open')) {
+            sheet.style.transition = ''
+            sheet.style.transform = ''
+          }
+        }, 300)
       } else {
         sheet.style.transition = 'transform 400ms cubic-bezier(0.32,0.72,0,1)'
         sheet.style.transform = 'translate3d(0,0,0)'
@@ -12280,7 +12291,7 @@ $('#searchClose').onclick = () => {
     sheet.style.height = ''
     $('#searchDock').style.bottom = ''
     $('#searchBody').style.paddingBottom = ''
-  }, 400)
+  }, 420)
 }
 $('#searchClearBtn').onclick = () => {
   $('#searchInput').value = ''
@@ -12368,10 +12379,20 @@ async function runBookSearch(rawQ) {
       onclick: () => {
         showReturnBtn(anchor)
         saveRecentSearch(q)
+        searchClosing = true
         $('#searchInput').blur()
         closeSolid('#searchSheet')
         clearTimeout(searchResetTimer)
-        searchResetTimer = setTimeout(() => { const s = $('#searchSheet'); if (!s.classList.contains('open')) { s.style.top = ''; s.style.height = ''; $('#searchDock').style.bottom = ''; $('#searchBody').style.paddingBottom = '' } }, 480)
+        searchResetTimer = setTimeout(() => {
+          searchClosing = false
+          const s = $('#searchSheet')
+          if (!s.classList.contains('open')) {
+            s.style.top = ''
+            s.style.height = ''
+            $('#searchDock').style.bottom = ''
+            $('#searchBody').style.paddingBottom = ''
+          }
+        }, 420)
         jumpToAnchor(makeAnchor(h.ci, h.offset))
       },
     }, el('div', { className: 'sr-top' }, el('span', { textContent: chapterTitleFor(h.ci) }), el('span', { textContent: `Pág. ${pg}` })), txtEl))
@@ -12392,6 +12413,7 @@ $('#searchInput').addEventListener('focus', () => {
   requestAnimationFrame(syncSearchDock)
 })
 $('#searchInput').addEventListener('blur', () => {
+  if (searchClosing) return
   if (window.scrollY) window.scrollTo(0, 0)
   requestAnimationFrame(syncSearchDock)
 })
@@ -12409,7 +12431,7 @@ function syncSearchDock() {
   const sheet = $('#searchSheet')
   const dock = $('#searchDock')
   const body = $('#searchBody')
-  if (!window.visualViewport || !sheet.classList.contains('open')) return
+  if (!window.visualViewport || searchClosing || !sheet.classList.contains('open')) return
   const vv = window.visualViewport
   if (window.scrollY) window.scrollTo(0, 0)
   const { sat } = measureSafeInsets()
