@@ -21,6 +21,8 @@ A CSP no <head> usa nonce="biblioteca": mantenha o nonce no <script>.
 :root{
   --sat:env(safe-area-inset-top,0px);
   --sab:env(safe-area-inset-bottom,0px);
+  --sal:env(safe-area-inset-left,0px);
+  --sar:env(safe-area-inset-right,0px);
   --ui-bg:#FFFFFF;
   --ui-fg:#111111;
   --ui-muted:rgba(17,17,17,.55);
@@ -362,10 +364,12 @@ html[data-ui="dark"] .pop-shortcut:active,html[data-ui="dark"] .pop-shortcut.is-
    BIBLIOTECA (APPLE BOOKS)
    ========================================================= */
 #lib{
+  --lib-pl:max(32px,calc(var(--sal) + 16px));
+  --lib-pr:max(32px,calc(var(--sar) + 16px));
   min-height:100vh;
   background:var(--ui-bg);
   color:var(--ui-fg);
-  padding:var(--sat) 32px calc(var(--sab) + 104px);
+  padding:var(--sat) var(--lib-pr) calc(var(--sab) + 104px) var(--lib-pl);
   max-width:960px;
   margin:0 auto;
   overflow-x:clip;
@@ -456,8 +460,8 @@ html[data-ui="dark"] .lib-pill-btn{
   position:sticky;
   top:0;
   z-index:30;
-  margin:0 -32px;
-  padding:var(--sat) 16px 16px;
+  margin:0 calc(var(--lib-pr) * -1) 0 calc(var(--lib-pl) * -1);
+  padding:var(--sat) max(16px,calc(var(--sar) + 12px)) 16px max(16px,calc(var(--sal) + 12px));
   min-height:calc(var(--sat) + 60px);
   gap:0;
   background:linear-gradient(180deg,rgba(255,255,255,1) 0%,rgba(255,255,255,0.98) 84%,rgba(255,255,255,0) 100%);
@@ -1191,8 +1195,8 @@ html[data-ui="dark"] .list-info .list-author{color:rgba(245,245,247,0.55)}
 .list-info .list-prog{display:block;font-size:14px;color:rgba(17,17,17,0.50);margin:2px 0 0;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 html[data-ui="dark"] .list-info .list-prog{color:rgba(245,245,247,0.55)}
 .home-top-band{
-  margin:0 -32px;
-  padding:32px 32px 19px;
+  margin:0 calc(var(--lib-pr) * -1) 0 calc(var(--lib-pl) * -1);
+  padding:32px var(--lib-pr) 19px var(--lib-pl);
   background:linear-gradient(180deg,rgba(0,0,0,0) 0%,rgba(0,0,0,0.022) 44%,rgba(0,0,0,0.058) 100%);
 }
 html[data-ui="dark"] .home-top-band{
@@ -1208,10 +1212,10 @@ html[data-ui="dark"] .home-top-band{
 .home-continue-rail{
   display:flex;
   gap:16px;
-  margin:0 -32px;
-  padding:0 32px 16px;
-  scroll-padding-left:32px;
-  scroll-padding-right:32px;
+  margin:0 calc(var(--lib-pr) * -1) 0 calc(var(--lib-pl) * -1);
+  padding:0 var(--lib-pr) 16px var(--lib-pl);
+  scroll-padding-left:var(--lib-pl);
+  scroll-padding-right:var(--lib-pr);
   overflow-x:auto;
   scroll-snap-type:x proximity;
   -webkit-overflow-scrolling:touch;
@@ -1312,10 +1316,10 @@ html[data-ui="dark"] .home-sec-sub{color:rgba(235,235,245,0.58)}
 .home-want-rail{
   display:flex;
   gap:18px;
-  margin:0 -32px;
-  padding:4px 32px 24px;
-  scroll-padding-left:32px;
-  scroll-padding-right:32px;
+  margin:0 calc(var(--lib-pr) * -1) 0 calc(var(--lib-pl) * -1);
+  padding:4px var(--lib-pr) 24px var(--lib-pl);
+  scroll-padding-left:var(--lib-pl);
+  scroll-padding-right:var(--lib-pr);
   overflow-x:auto;
   scroll-snap-type:x proximity;
   -webkit-overflow-scrolling:touch;
@@ -1729,9 +1733,9 @@ body:not(.reading) #dim{display:none}
 }
 
 /* Controles flutuantes do leitor (ocultos em estado ocioso) */
-#rTop,#rBot{position:fixed;left:14px;right:14px;display:flex;align-items:center;gap:10px;z-index:32;pointer-events:none}
+#rTop,#rBot{position:fixed;left:max(14px,calc(var(--sal) + 8px));right:max(14px,calc(var(--sar) + 8px));display:flex;align-items:center;gap:10px;z-index:32;pointer-events:none}
 #rTop{top:var(--sat);justify-content:space-between;opacity:0;visibility:hidden;transition:opacity 220ms cubic-bezier(0.32,0.12,0.25,1),visibility 0s linear 220ms}
-#rBot{left:28px;right:28px;bottom:max(22px,calc(var(--sab) - 6px));align-items:center;justify-content:space-between;opacity:1;transition:left 260ms var(--ease-fluid),right 260ms var(--ease-fluid),gap 260ms var(--ease-fluid)}
+#rBot{left:max(28px,calc(var(--sal) + 14px));right:max(28px,calc(var(--sar) + 14px));bottom:max(22px,calc(var(--sab) - 6px));align-items:center;justify-content:space-between;opacity:1;transition:left 260ms var(--ease-fluid),right 260ms var(--ease-fluid),gap 260ms var(--ease-fluid)}
 .rbot-slot{width:48px;height:48px;flex:none;display:flex;align-items:center;justify-content:center;transition:width 260ms var(--ease-fluid),opacity 210ms cubic-bezier(0.25,0.1,0.25,1),transform 220ms var(--ease-fluid)}
 #reader.show-ui #rTop{opacity:1;visibility:visible;transition:opacity 235ms cubic-bezier(0.22,0.86,0.32,1),visibility 0s linear 0s}
 #close,#bookmarkBtn,#menu{width:48px;height:48px;transition:transform 220ms cubic-bezier(0.25,0.1,0.25,1),opacity 220ms cubic-bezier(0.32,0.12,0.25,1),visibility 0s linear 220ms,width 240ms var(--ease-fluid)}
@@ -1757,7 +1761,7 @@ body:not(.reading) #dim{display:none}
 #reader.show-ui .page-chrome-top,#reader.show-ui .page-chrome-bot{opacity:0}
 #reader.is-scrubbing #rTop{opacity:0;visibility:hidden;pointer-events:none;transition:opacity 200ms var(--ease-settle),visibility 0s linear 200ms}
 #reader.is-scrubbing .page-chrome-top{opacity:.56;transition:opacity 220ms var(--ease-fluid)}
-#reader.is-scrubbing #rBot{left:20px;right:20px;gap:0}
+#reader.is-scrubbing #rBot{left:max(20px,calc(var(--sal) + 12px));right:max(20px,calc(var(--sar) + 12px));gap:0}
 #reader.is-scrubbing .rbot-slot{width:0;opacity:0;transform:scale(0.6);pointer-events:none;overflow:hidden}
 #reader.is-scrubbing #returnBtn{opacity:0!important;visibility:hidden!important;pointer-events:none!important;transform:scale(0.6)!important}
 #reader.is-scrubbing #menu{width:0;min-width:0;padding:0;margin:0;opacity:0!important;visibility:hidden!important;pointer-events:none!important;transform:scale(0.6)!important;overflow:hidden}
@@ -1794,8 +1798,8 @@ html[data-ui="dark"] #reader.is-scroll .rem-pill{background-color:rgba(44,44,48,
 #bmNotice{
   position:fixed;
   top:calc(var(--sat) + 8px);
-  left:70px;
-  right:70px;
+  left:calc(var(--sal) + 70px);
+  right:calc(var(--sar) + 70px);
   height:44px;
   display:flex;
   align-items:center;
@@ -2478,7 +2482,7 @@ html.theme-morphing .glass-btn{
 }
 .solid-hdr{
   display:flex;align-items:center;gap:12px;
-  padding:calc(var(--sat) + 12px) 16px 10px;
+  padding:calc(var(--sat) + 12px) max(16px,calc(var(--sar) + 12px)) 10px max(16px,calc(var(--sal) + 12px));
   flex:none;
 }
 .solid-hdr-mid{flex:1;min-width:0;text-align:center}
@@ -2497,7 +2501,7 @@ html.theme-morphing .glass-btn{
   overflow-y:auto;
   -webkit-overflow-scrolling:touch;
   overscroll-behavior-y:contain;
-  padding:6px 0 calc(var(--sab) + 28px);
+  padding:6px var(--sar) calc(var(--sab) + 28px) var(--sal);
 }
 
 /* Índice com 3 abas segmentadas + cabeçalho translúcido */
@@ -3318,7 +3322,7 @@ html[data-ui="dark"] .search-row{border-bottom-color:rgba(255,255,255,0.14)}
 @keyframes spin{to{transform:rotate(360deg)}}
 .search-dock{
   position:absolute;
-  left:8px;right:8px;
+  left:max(8px,calc(var(--sal) + 8px));right:max(8px,calc(var(--sar) + 8px));
   bottom:calc(var(--sab) + 10px);
   display:flex;align-items:center;gap:11px;
   z-index:145;
@@ -3374,7 +3378,7 @@ html[data-ui="dark"] .search-clear{background:rgba(255,255,255,0.18);color:#F5F5
   position:fixed;inset:0;z-index:880;
   background:rgba(0,0,0,0.34);
   display:flex;align-items:center;justify-content:center;
-  padding:20px;
+  padding:20px max(20px,calc(var(--sar) + 12px)) 20px max(20px,calc(var(--sal) + 12px));
   opacity:0;visibility:hidden;pointer-events:none;
   will-change:opacity;
   transition:opacity 220ms var(--ease-settle),visibility 0s linear 220ms;
@@ -3639,7 +3643,7 @@ html[data-ui="dark"] #trad.is-error{
   display:flex;
   align-items:center;
   justify-content:center;
-  padding:20px;
+  padding:20px max(20px,calc(var(--sar) + 12px)) 20px max(20px,calc(var(--sal) + 12px));
   opacity:0;
   pointer-events:none;
   will-change:opacity;
@@ -4578,7 +4582,7 @@ html[data-ui="dark"] #wbar{background:rgba(32,32,36,.74)!important;border-color:
   position:fixed;inset:0;z-index:600;
   overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;
   background:var(--ui-bg);color:var(--ui-fg);
-  padding:calc(var(--sat) + 14px) 20px calc(var(--sab) + 28px);
+  padding:calc(var(--sat) + 14px) max(20px,calc(var(--sar) + 16px)) calc(var(--sab) + 28px) max(20px,calc(var(--sal) + 16px));
   font:15.5px/1.45 -apple-system,"SF Pro Text",system-ui,sans-serif;
 }
 #wsheet header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}
@@ -4600,6 +4604,94 @@ html[data-ui="dark"] #wbar{background:rgba(32,32,36,.74)!important;border-color:
   touch-action:manipulation;-webkit-tap-highlight-color:transparent;
 }
 .opt-cap,.opt-cap button,.lib-pill-btn,.search-capsule,.pop-shortcut,.solid-hdr-btn{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+/* =========================================================
+   MODO PAISAGEM (CELULAR DEITADO / IPHONE 16 PRO LANDSCAPE)
+   ========================================================= */
+@media (orientation: landscape) and (min-width: 680px){
+  .solid-sheet .solid-hdr{max-width:680px;width:100%;margin-inline:auto}
+  .solid-sheet .solid-body > *{max-width:680px;margin-inline:auto}
+  #searchSheet .search-dock{max-width:680px;margin-inline:auto}
+  #wsheet > *{max-width:680px;margin-inline:auto}
+}
+@media (orientation: landscape) and (max-height: 540px){
+  /* Biblioteca & barra inferior compacta */
+  #lib{padding-bottom:calc(var(--sab) + 84px)}
+  #grid.done-view{margin-left:0;margin-right:0}
+  #tabbar{bottom:max(10px,var(--sab));height:54px}
+  .tab-lens{height:46px}
+  #tabbar button.tab-item{height:46px}
+  #libSelDock{bottom:max(10px,var(--sab))}
+
+  /* Popovers com altura segura em paisagem */
+  .popover,#libMenuPop{max-height:calc(100dvh - 24px)}
+
+  /* Leitor: cabeçalho, rodapé, área de texto e scrollbar */
+  .page-chrome-top{
+    top:max(10px,calc(var(--sat) + 6px));
+    font-size:13.5px;
+    line-height:16px;
+    padding:0 max(24px,calc(var(--sar) + 20px)) 0 max(24px,calc(var(--sal) + 20px));
+  }
+  .page-chrome-bot{
+    bottom:max(12px,calc(var(--sab) + 4px));
+    font-size:14.5px;
+    line-height:18px;
+  }
+  .page-host{
+    top:calc(var(--sat) + 34px);
+    bottom:max(36px,calc(var(--sab) + 24px));
+  }
+  #scroll{
+    padding-top:calc(var(--sat) + 46px);
+    padding-bottom:calc(var(--sab) + 56px);
+  }
+  #vscroll{
+    right:var(--sar);
+    height:220px!important;
+    top:calc(50% - 110px)!important;
+  }
+  #vtrack{top:28px;height:164px}
+  #vscroll.dragging #vtrack{top:0;height:220px}
+  #vpill{right:calc(var(--sar) + 46px)}
+  #scrubberBubble{
+    bottom:calc(var(--sab) + 28px);
+    padding:9px 18px 18px;
+  }
+
+  /* Painel Temas e Ajustes (#options) compacto em 1 linha de 6 temas */
+  #options{
+    left:max(12px,calc(var(--sal) + 8px));
+    right:max(12px,calc(var(--sar) + 8px));
+    bottom:max(8px,var(--sab));
+    max-width:min(560px,calc(100vw - var(--sal) - var(--sar) - 24px));
+    max-height:calc(100dvh - max(10px,var(--sat)) - max(8px,var(--sab)));
+    overflow-y:auto;
+    -webkit-overflow-scrolling:touch;
+    border-radius:32px;
+    padding:10px 20px 10px;
+  }
+  .opt-drag{margin:0 -6px 8px}
+  .opt-x{width:36px;height:36px}
+  .opt-title{font-size:16px}
+  .opt-capsules{height:40px;margin-bottom:10px}
+  .opt-cap{height:40px}
+  .opt-light{height:24px;margin-bottom:14px}
+  #themes{grid-template-columns:repeat(6,1fr);gap:8px;margin-bottom:10px}
+  .theme-card{height:62px;border-radius:15px}
+  .theme-card b{font-size:21px}
+  .theme-card span{font-size:11px}
+  .opt-actions .opt-customize{height:42px;font-size:15.5px}
+  .opt-ver{margin-top:8px}
+
+  /* Folhas compactas no modo deitado */
+  .solid-hdr{padding-top:max(10px,calc(var(--sat) + 6px));padding-bottom:6px}
+  .cust-preview{max-height:86px;padding:6px 20px 10px}
+  .cust-preview-aa{font-size:22px;margin-bottom:4px}
+  .trad-preview-card{min-height:66px;padding:26px 16px 12px;font-size:16px}
+  #collectionsSheet,#toc,#searchSheet{border-radius:26px 26px 0 0}
+  #collectionsSheet .solid-hdr,#toc .solid-hdr,#searchSheet .solid-hdr{padding-top:10px;padding-bottom:6px}
+  #searchSheet{top:max(8px,var(--sat));height:calc(100dvh - max(8px,var(--sat)))}
+}
 @media (prefers-reduced-motion: reduce){
   #options,.solid-sheet,.popover,#toast,#bmNotice,#appModal,#gemModal,#sheetBackdrop,#modalBackdrop,#gemModalBackdrop,#rTop,#rBot,#vscroll,#vthumb,.seg-thumb,.tab-lens,#tabbar,#tabbar button.tab-item,.glass-btn,.opt-x,.theme-card,.book-card,.cover-btn,.opt-customize,.home-hero,.cust-switch::after,#libSelDock .sel-dock-item,.list-row,.book-meta,#tocList.toc-fade{
     transition-property:opacity!important;
@@ -7047,8 +7139,11 @@ function positionPopover(pop, anchor, preferAbove = false, alignRight = true, al
   const sy = clamp(ar.height / Math.max(1, ph), 0.10, 0.36)
   pop.style.setProperty('--pop-sx', sx.toFixed(3))
   pop.style.setProperty('--pop-sy', sy.toFixed(3))
+  const { sal, sar } = measureSafeInsets()
+  const padL = Math.max(sidePad, sal + 8)
+  const padR = Math.max(sidePad, sar + 8)
   let left = alignCenter ? (ar.left + ar.width / 2 + centerOffset - pw / 2) : (alignRight ? ar.right + rightOffset - pw : ar.left)
-  left = clamp(left, sidePad, Math.max(sidePad, vw - pw - sidePad))
+  left = clamp(left, padL, Math.max(padL, vw - pw - padR))
   let top
   if (overlayTop) {
     top = ar.top + topOffset
@@ -9480,8 +9575,9 @@ function chapterContent(i) {
 
 function getColMetrics() {
   const sp = activeThemeSpec()
-  const useTwo = sp.cols === '2' || (sp.cols === 'auto' && textW >= 680)
-  const colGap = useTwo ? (W < 520 ? 24 : 36) : 2 * marginX
+  const useTwo = sp.cols === '2' || (sp.cols === 'auto' && W >= 960 && H >= 600)
+  const isPhoneLand = W > H && H <= 540
+  const colGap = useTwo ? (isPhoneLand ? 36 : (W < 520 ? 24 : 36)) : 2 * marginX
   const colWidth = useTwo ? Math.max(120, Math.floor((textW - colGap) / 2)) : textW
   const shift = useTwo ? textW + colGap : textW + 2 * marginX
   return { useTwo, colGap, colWidth, shift }
@@ -9732,24 +9828,40 @@ let _safeProbe = null
 function measureSafeInsets() {
   if (!_safeProbe) {
     _safeProbe = document.createElement('div')
-    _safeProbe.style.cssText = 'position:fixed;top:0;left:0;width:0;height:0;visibility:hidden;pointer-events:none;padding-top:var(--sat);padding-bottom:var(--sab);'
+    _safeProbe.style.cssText = 'position:fixed;top:0;left:0;width:0;height:0;visibility:hidden;pointer-events:none;padding-top:var(--sat);padding-bottom:var(--sab);padding-left:var(--sal);padding-right:var(--sar);'
     document.body.append(_safeProbe)
   }
   const cs = getComputedStyle(_safeProbe)
-  return { sat: parseFloat(cs.paddingTop) || 0, sab: parseFloat(cs.paddingBottom) || 0 }
+  return {
+    sat: parseFloat(cs.paddingTop) || 0,
+    sab: parseFloat(cs.paddingBottom) || 0,
+    sal: parseFloat(cs.paddingLeft) || 0,
+    sar: parseFloat(cs.paddingRight) || 0,
+  }
 }
 
 function calcLayoutDims() {
   const sp = activeThemeSpec()
   W = stage.clientWidth || window.innerWidth
   H = stage.clientHeight || window.innerHeight
-  const { sat, sab } = measureSafeInsets()
+  const { sat, sab, sal, sar } = measureSafeInsets()
+  const safeX = Math.max(sal, sar)
+  const isPhoneLand = W > H && H <= 540
   const tmpHostH = curLayer?._host?.clientHeight
-  hostH = tmpHostH && tmpHostH > 100 ? tmpHostH : Math.max(200, H - (sat + 53) - Math.max(64, sab + 42))
-  const useTwo = sp.cols === '2' || (sp.cols === 'auto' && W >= 720)
-  const maxMeasure = useTwo ? 920 : 680
+  const fallbackHostH = isPhoneLand
+    ? Math.max(160, H - (sat + 34) - Math.max(36, sab + 24))
+    : Math.max(200, H - (sat + 53) - Math.max(64, sab + 42))
+  hostH = tmpHostH && tmpHostH > 100 ? tmpHostH : fallbackHostH
+  const useTwo = sp.cols === '2' || (sp.cols === 'auto' && W >= 960 && H >= 600)
+  const maxMeasure = useTwo ? 920 : (isPhoneLand ? 640 : 680)
   const effBase = useTwo && W < 520 ? Math.min(sp.baseMargin, 16) : sp.baseMargin
-  marginX = Math.max(effBase, Math.round((W - maxMeasure) / 2))
+  if (isPhoneLand) {
+    marginX = useTwo
+      ? Math.max(safeX + 20, effBase)
+      : Math.max(safeX + 32, effBase, Math.round((W - maxMeasure) / 2))
+  } else {
+    marginX = Math.max(safeX + 16, effBase, Math.round((W - maxMeasure) / 2))
+  }
   textW = Math.max(220, W - 2 * marginX)
   layoutKey = makeLayoutKey(sp)
   layoutVer++
@@ -11002,16 +11114,19 @@ addEventListener('keydown', e => {
 })
 
 let resizeTimer = 0
-addEventListener('resize', () => {
+const handleViewportResize = () => {
   clearTimeout(resizeTimer)
   resizeTimer = setTimeout(() => {
+    if (openPopEl) closePopovers(true)
     if (book && curLayer) {
       const savedA = anchor
       calcLayoutDims()
       jumpToAnchor(savedA)
     }
   }, 220)
-})
+}
+addEventListener('resize', handleViewportResize)
+addEventListener('orientationchange', handleViewportResize)
 
 // Links internos nos capítulos
 for (const target of [stage, scrollBox]) {
