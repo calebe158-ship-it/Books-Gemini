@@ -3758,6 +3758,7 @@ html[data-ui="dark"] .gem-input-wrap{background:rgba(255,255,255,0.12)}
   background:var(--sheet-grouped-bg);
   color:var(--ui-fg);
 }
+#tradSheet .solid-hdr{padding:14px 16px 10px}
 .trad-top-zone{
   background:var(--sheet-grouped-bg);
   padding-bottom:14px;
@@ -4157,12 +4158,16 @@ html[data-ui="dark"] .trad-voice-test:active{
 }
 .trad-info-btn.is-touching{opacity:.7}
 
-/* Folha dedicada "Idioma de Destino" (iOS Settings) */
+/* Folha dedicada "Idioma de Destino" / "Idioma do App" (iOS Settings) */
 #tradLangSheet{
   z-index:134;
+  top:calc(var(--sat) + 6px);
+  border-radius:34px 34px 0 0;
+  overflow:hidden;
   background:var(--sheet-grouped-bg);
   color:var(--ui-fg);
 }
+#tradLangSheet .solid-hdr{padding:14px 16px 10px}
 .trad-lang-list{
   margin:6px 16px calc(var(--sab) + 28px);
   border-radius:20px;
@@ -5210,6 +5215,16 @@ html[data-ui="dark"] #wbar{background:rgba(32,32,36,.74)!important;border-color:
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
         </span>
       </button>
+      <button id="tradUiLangBtn" class="cust-row" type="button" aria-label="Escolher Idioma do App">
+        <span class="cust-row-l">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m5 8 6 6"/><path d="m4 14 6-6 2-3"/><path d="M2 5h12"/><path d="M7 2h1"/><path d="m22 22-5-10-5 10"/><path d="M14 18h6"/></svg>
+          <span>Idioma do App</span>
+        </span>
+        <span class="cust-row-r">
+          <span id="tradUiLangVal">Automático</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+        </span>
+      </button>
       <button id="tradKeyBtn" class="cust-row" type="button" aria-label="Configurar Chave do Gemini">
         <span class="cust-row-l">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6"/><path d="m15.5 7.5 3 3L22 7l-3-3"/></svg>
@@ -5367,7 +5382,7 @@ function detectSystemUiLang() {
   if (raw === 'zh' || raw.startsWith('zh-')) return 'zh-CN'
   return 'pt-BR'
 }
-const UI_LANG = detectSystemUiLang()
+let UI_LANG = detectSystemUiLang()
 document.documentElement.lang = UI_LANG
 
 const I18N = {
@@ -5437,7 +5452,7 @@ const I18N = {
     trad_hl: 'Destaque', trad_ul: 'Sublinhado', trad_rep: 'Substituir', trad_pop: 'Balão',
     trad_italic: 'Cursiva', trad_normal: 'Normal', trad_noctx: 'Sem Contexto', trad_ctx: 'Com Contexto',
     trad_slow: 'Lenta', trad_test_voice: 'Testar voz', trad_tap: 'Tradução por Toque',
-    trad_target_lang: 'Idioma de Destino', trad_gem_key: 'Chave do Gemini',
+    trad_target_lang: 'Idioma de Destino', trad_app_lang: 'Idioma do App', trad_app_lang_auto: 'Automático', trad_app_lang_auto_opt: 'Automático (Sistema)', trad_gem_key: 'Chave do Gemini',
     trad_key_ok: 'Configurada ✓', trad_key_none: 'Não configurada',
     trad_ctx_title: 'Precisão da Tradução',
     trad_ctx_msg: 'Com Contexto envia a frase inteira para o Gemini acertar o tempo verbal e o sentido exato da palavra (mais preciso). Sem Contexto traduz a palavra isolada (mais rápido).',
@@ -5553,7 +5568,7 @@ const I18N = {
     trad_hl: 'Highlight', trad_ul: 'Underline', trad_rep: 'Replace', trad_pop: 'Popover',
     trad_italic: 'Italic', trad_normal: 'Regular', trad_noctx: 'No Context', trad_ctx: 'With Context',
     trad_slow: 'Slow', trad_test_voice: 'Test Voice', trad_tap: 'Tap to Translate',
-    trad_target_lang: 'Target Language', trad_gem_key: 'Gemini API Key',
+    trad_target_lang: 'Target Language', trad_app_lang: 'App Language', trad_app_lang_auto: 'Automatic', trad_app_lang_auto_opt: 'Automatic (System)', trad_gem_key: 'Gemini API Key',
     trad_key_ok: 'Configured ✓', trad_key_none: 'Not configured',
     trad_ctx_title: 'Translation Accuracy',
     trad_ctx_msg: 'With Context sends the full sentence to Gemini so it picks the right tense and meaning (more accurate). No Context translates the word alone (faster).',
@@ -5657,7 +5672,7 @@ const I18N = {
     trad_hl: 'Resaltar', trad_ul: 'Subrayar', trad_rep: 'Reemplazar', trad_pop: 'Globo',
     trad_italic: 'Cursiva', trad_normal: 'Normal', trad_noctx: 'Sin contexto', trad_ctx: 'Con contexto',
     trad_slow: 'Lenta', trad_test_voice: 'Probar voz', trad_tap: 'Traducir al tocar',
-    trad_target_lang: 'Idioma de destino', trad_gem_key: 'Clave de Gemini',
+    trad_target_lang: 'Idioma de destino', trad_app_lang: 'Idioma de la app', trad_app_lang_auto: 'Automático', trad_app_lang_auto_opt: 'Automático (Sistema)', trad_gem_key: 'Clave de Gemini',
     trad_key_ok: 'Configurada ✓', trad_key_none: 'No configurada',
     trad_ctx_title: 'Precisión de la traducción',
     trad_ctx_msg: 'Con contexto envía la frase completa a Gemini para acertar el tiempo verbal y el sentido exacto. Sin contexto traduce la palabra aislada (más rápido).',
@@ -5767,7 +5782,7 @@ const I18N = {
     trad_hl: 'Markieren', trad_ul: 'Unterstr.', trad_rep: 'Ersetzen', trad_pop: 'Blase',
     trad_italic: 'Kursiv', trad_normal: 'Normal', trad_noctx: 'Ohne Kontext', trad_ctx: 'Mit Kontext',
     trad_slow: 'Langsam', trad_test_voice: 'Stimme testen', trad_tap: 'Tippen zum Übersetzen',
-    trad_target_lang: 'Zielsprache', trad_gem_key: 'Gemini-Schlüssel',
+    trad_target_lang: 'Zielsprache', trad_app_lang: 'App-Sprache', trad_app_lang_auto: 'Automatisch', trad_app_lang_auto_opt: 'Automatisch (System)', trad_gem_key: 'Gemini-Schlüssel',
     trad_key_ok: 'Konfiguriert ✓', trad_key_none: 'Nicht konfiguriert',
     trad_ctx_title: 'Übersetzungsgenauigkeit',
     trad_ctx_msg: 'Mit Kontext sendet den ganzen Satz an Gemini für genaue Bedeutung und Zeitform. Ohne Kontext übersetzt nur das Wort (schneller).',
@@ -5871,7 +5886,7 @@ const I18N = {
     trad_hl: 'Surligner', trad_ul: 'Souligner', trad_rep: 'Remplacer', trad_pop: 'Bulle',
     trad_italic: 'Italique', trad_normal: 'Normal', trad_noctx: 'Sans contexte', trad_ctx: 'Avec contexte',
     trad_slow: 'Lente', trad_test_voice: 'Tester la voix', trad_tap: 'Traduire au toucher',
-    trad_target_lang: 'Langue cible', trad_gem_key: 'Clé Gemini',
+    trad_target_lang: 'Langue cible', trad_app_lang: 'Langue de l’app', trad_app_lang_auto: 'Automatique', trad_app_lang_auto_opt: 'Automatique (Système)', trad_gem_key: 'Clé Gemini',
     trad_key_ok: 'Configurée ✓', trad_key_none: 'Non configurée',
     trad_ctx_title: 'Précision de la traduction',
     trad_ctx_msg: 'Avec contexte envoie la phrase entière à Gemini pour un sens précis. Sans contexte traduit le mot seul (plus rapide).',
@@ -5975,7 +5990,7 @@ const I18N = {
     trad_hl: 'Evidenzia', trad_ul: 'Sottolinea', trad_rep: 'Sostituisci', trad_pop: 'Fumetto',
     trad_italic: 'Corsivo', trad_normal: 'Normale', trad_noctx: 'Senza contesto', trad_ctx: 'Con contesto',
     trad_slow: 'Lenta', trad_test_voice: 'Prova voce', trad_tap: 'Traduci al tocco',
-    trad_target_lang: 'Lingua di destinazione', trad_gem_key: 'Chiave Gemini',
+    trad_target_lang: 'Lingua di destinazione', trad_app_lang: 'Lingua dell’app', trad_app_lang_auto: 'Automatico', trad_app_lang_auto_opt: 'Automatico (Sistema)', trad_gem_key: 'Chiave Gemini',
     trad_key_ok: 'Configurata ✓', trad_key_none: 'Non configurata',
     trad_ctx_title: 'Precisione della traduzione',
     trad_ctx_msg: 'Con contesto invia l’intera frase a Gemini per il senso esatto. Senza contesto traduce la singola parola (più veloce).',
@@ -6079,7 +6094,7 @@ const I18N = {
     trad_hl: 'ハイライト', trad_ul: '下線', trad_rep: '置換', trad_pop: '吹き出し',
     trad_italic: '斜体', trad_normal: '標準', trad_noctx: '文脈なし', trad_ctx: '文脈あり',
     trad_slow: '遅い', trad_test_voice: '音声テスト', trad_tap: 'タップで翻訳',
-    trad_target_lang: '翻訳先の言語', trad_gem_key: 'Geminiキー',
+    trad_target_lang: '翻訳先の言語', trad_app_lang: 'アプリの言語', trad_app_lang_auto: '自動', trad_app_lang_auto_opt: '自動（システム）', trad_gem_key: 'Geminiキー',
     trad_key_ok: '設定済み ✓', trad_key_none: '未設定',
     trad_ctx_title: '翻訳精度',
     trad_ctx_msg: '「文脈あり」は文全体をGeminiに送り正確な意味と時制を訳します。「文脈なし」は単語のみを高速に訳します。',
@@ -6183,7 +6198,7 @@ const I18N = {
     trad_hl: '강조', trad_ul: '밑줄', trad_rep: '대체', trad_pop: '말풍선',
     trad_italic: '기울임꼴', trad_normal: '보통', trad_noctx: '문맥 없음', trad_ctx: '문맥 포함',
     trad_slow: '느리게', trad_test_voice: '음성 테스트', trad_tap: '탭하여 번역',
-    trad_target_lang: '대상 언어', trad_gem_key: 'Gemini 키',
+    trad_target_lang: '대상 언어', trad_app_lang: '앱 언어', trad_app_lang_auto: '자동', trad_app_lang_auto_opt: '자동(시스템)', trad_gem_key: 'Gemini 키',
     trad_key_ok: '설정됨 ✓', trad_key_none: '설정 안 됨',
     trad_ctx_title: '번역 정확도',
     trad_ctx_msg: '문맥 포함은 전체 문장을 Gemini에 보내 정확한 의미와 시제를 번역합니다. 문맥 없음은 단어만 빠르게 번역합니다.',
@@ -6287,7 +6302,7 @@ const I18N = {
     trad_hl: '高亮', trad_ul: '下划线', trad_rep: '替换', trad_pop: '气泡',
     trad_italic: '斜体', trad_normal: '常规', trad_noctx: '无上下文', trad_ctx: '结合上下文',
     trad_slow: '慢速', trad_test_voice: '试听语音', trad_tap: '点按翻译',
-    trad_target_lang: '目标语言', trad_gem_key: 'Gemini 密钥',
+    trad_target_lang: '目标语言', trad_app_lang: '应用语言', trad_app_lang_auto: '自动', trad_app_lang_auto_opt: '自动（系统）', trad_gem_key: 'Gemini 密钥',
     trad_key_ok: '已配置 ✓', trad_key_none: '未配置',
     trad_ctx_title: '翻译准确度',
     trad_ctx_msg: '“结合上下文”会将整句发给 Gemini 以准确把握语境和时态；“无上下文”仅翻译单词，速度更快。',
@@ -6328,6 +6343,18 @@ const I18N = {
 }
 
 const I18N_FALLBACK = { 'pt-PT': 'pt-BR', 'es-ES': 'es-419' }
+function resolveUiLang(prefVal) {
+  let v = prefVal
+  if (v === undefined) {
+    try { v = prefs?.uiLang } catch {}
+    if (v === undefined) {
+      try { v = JSON.parse(localStorage.getItem('prefs') || 'null')?.uiLang } catch {}
+    }
+  }
+  return (v && v !== 'auto' && I18N[v]) ? v : detectSystemUiLang()
+}
+UI_LANG = resolveUiLang()
+document.documentElement.lang = UI_LANG
 function t(key, vars = {}) {
   const dict = I18N[UI_LANG]
   const fb = I18N[I18N_FALLBACK[UI_LANG]]
@@ -6361,7 +6388,7 @@ function applyStaticI18n() {
   setTxt('#libSelAllBtn', 'select_all')
   setTxt('#libSelAddCol span', 'add_to')
   setTxt('#options .opt-title', 'themes_settings')
-  setTxt('#optCust span', 'customize')
+  setTxt('#customizeBtn span', 'customize')
   setTxt('#appVerBtn', 'app_title')
   const appVer = $('#appVerBtn'); if (appVer) appVer.textContent = `v49 · ${t('app_title')}`
   setAttr('#toc', 'aria-label', 'toc')
@@ -6420,6 +6447,8 @@ function applyStaticI18n() {
   const tradGenRows = $$('#tradSheet .cust-group .cust-row')
   if (tradGenRows[0]) { const sp = tradGenRows[0].querySelector('.cust-row-l span'); if (sp) sp.textContent = t('trad_tap') }
   setTxt('#tradLangBtn .cust-row-l span', 'trad_target_lang')
+  setTxt('#tradUiLangBtn .cust-row-l span', 'trad_app_lang')
+  setAttr('#tradUiLangBtn', 'aria-label', 'trad_app_lang')
   setTxt('#tradKeyBtn .cust-row-l span', 'trad_gem_key')
   setTxt('#tradKeyStatus', 'trad_key_none')
   setAttr('#tradLangSheet', 'aria-label', 'trad_target_lang')
@@ -7150,6 +7179,7 @@ async function syncNow(manual = false) {
       mergedWordsForPush = mergedWords
 
       if (remSt && remStTs > localStTs && remSt.prefs && typeof remSt.prefs === 'object') {
+        const prevUiLang = UI_LANG
         const safePrefs = { ...remSt.prefs }
         delete safePrefs.gemKey
         delete safePrefs.gemKeyUpdatedAt
@@ -7158,9 +7188,16 @@ async function syncNow(manual = false) {
         delete safePrefs.deletedFonts
         delete safePrefs.wordsClearedAt
         Object.assign(prefs, safePrefs)
+        prefs.uiLang = (typeof prefs.uiLang === 'string' && (prefs.uiLang === 'auto' || I18N[prefs.uiLang])) ? prefs.uiLang : 'auto'
+        if (!Array.isArray(prefs.collections) || !prefs.collections.includes('Quero Ler')) {
+          prefs.collections = ['Quero Ler', ...(Array.isArray(prefs.collections) ? prefs.collections.filter(c => c !== 'Quero Ler') : [])]
+        }
         if (prefs.trad && !prefs.trad.manualLang) {
           prefs.trad.targetLang = detectSystemTradLang()
           prefs.trad.manualLang = false
+        }
+        if (resolveUiLang() !== prevUiLang && typeof applyUiLangChange === 'function') {
+          applyUiLangChange()
         }
         changed = true
       }
@@ -7835,16 +7872,14 @@ const DEFAULT_TRAD_PREFS = {
   style: 'highlight',   // highlight | underline | replace | popover
   typography: 'italic', // italic | normal
   context: true,        // true = Com Contexto | false = Sem Contexto
-  speechRate: 'normal', // normal (1.0) | slow (0.55)
+  speechRate: 'normal', // normal (1.0) | slow (0.35)
   tapEnabled: true,     // Tradução por Toque
   targetLang: detectSystemTradLang(), // pt-BR | pt-PT | en | es-419 | es-ES | de | fr | it | ja | ko | zh-CN
   manualLang: false,
 }
-const TRAD_STYLE_LABELS = {
-  highlight: t('trad_hl'),
-  underline: t('trad_ul'),
-  replace: t('trad_rep'),
-  popover: t('trad_pop'),
+function tradStyleLabel(key) {
+  const map = { highlight: 'trad_hl', underline: 'trad_ul', replace: 'trad_rep', popover: 'trad_pop' }
+  return t(map[key] || 'trad_hl')
 }
 const TRAD_LANGS = [
   { code: 'pt-BR', label: 'Português (Brasil)', prompt: 'português do Brasil' },
@@ -7879,6 +7914,7 @@ const DEFAULT_PREFS = {
   guideIntensity: 'medium', // high | medium | low | none
   guideY: 0.45,
   hidePageNum: false,
+  uiLang: 'auto',
   custom: {}, // per-theme overrides
   trad: { ...DEFAULT_TRAD_PREFS },
 }
@@ -7900,6 +7936,7 @@ try {
     prefs.light = clamp(Number(prefs.light) || 1, 0.28, 1)
     prefs.size = clamp(Number(prefs.size) || 18, 15, 35)
     prefs.hidePageNum = !!prefs.hidePageNum
+    prefs.uiLang = (typeof saved.uiLang === 'string' && (saved.uiLang === 'auto' || I18N[saved.uiLang])) ? saved.uiLang : 'auto'
     const st = saved.trad && typeof saved.trad === 'object' ? saved.trad : {}
     const isManualLang = st.manualLang === true
     const savedLang = st.targetLang === 'es' ? 'es-419' : (TRAD_LANG_LABELS[st.targetLang] ? st.targetLang : detectSystemTradLang())
@@ -12862,7 +12899,10 @@ function syncOptionsDark() {
       bEl.style.color = sw.cardFg
       bEl.style.fontFamily = prioritizeFontStack(spec.font)
     }
-    if (lbl) lbl.style.color = sw.labelFg || sw.cardFg
+    if (lbl) {
+      lbl.textContent = themeLabel(tName)
+      lbl.style.color = sw.labelFg || sw.cardFg
+    }
     card.classList.toggle('on', tName === prefs.theme)
   }
   syncAppearBtnIcon()
@@ -12872,7 +12912,7 @@ function syncOptionsDark() {
   if (smBtn) smBtn.disabled = prefs.size <= 15
   if (bgBtn) bgBtn.disabled = prefs.size >= 35
   const badge = $('#tradStyleBadge')
-  if (badge) badge.textContent = TRAD_STYLE_LABELS[prefs.trad?.style] || 'Destaque'
+  if (badge) badge.textContent = tradStyleLabel(prefs.trad?.style)
 }
 
 function syncNativeChrome() {
@@ -13566,7 +13606,9 @@ function openTocSheet() {
 // Folha "Personalizar Tema" (prévia ao vivo -> confirma em ✓)
 // =========================================================
 let draftCust = null
-const COLS_LABELS = { auto: t('cols_auto'), '1': '1', '2': '2' }
+function colsLabel(k) {
+  return k === '1' ? '1' : k === '2' ? '2' : t('cols_auto')
+}
 function getPreviewParagraph() {
   const txt = (chapTextCache.get(anchor.chapterIndex) || '').replace(/\s+/g, ' ').trim()
   if (txt.length > 90) {
@@ -13776,7 +13818,7 @@ function renderCustPreview() {
   $('#custWsVal').textContent = `${draftCust.ws > 0 ? '+' : ''}${draftCust.ws}%`
   $('#custMg').value = String(draftCust.mg)
   $('#custMgVal').textContent = `${draftCust.mg > 0 ? '+' : ''}${draftCust.mg}%`
-  $('#custColsVal').textContent = COLS_LABELS[draftCust.cols || 'auto'] || 'Definir Automaticamente'
+  $('#custColsVal').textContent = colsLabel(draftCust.cols || 'auto')
   const themeFontNames = { Relaxante: 'Canela', Original: 'New York', Silencioso: 'New York', Papel: 'Charter', Negrito: 'San Francisco', Foco: 'San Francisco' }
   $('#custFontVal').textContent = (!draftCust.fontName || draftCust.fontName === 'Original') ? (themeFontNames[prefs.theme] || 'Original') : draftCust.fontName
   syncCustLh(); syncCustCs(); syncCustWs(); syncCustMg()
@@ -14857,7 +14899,7 @@ function refreshTradKeyStatus() {
 
 function syncTradBadge() {
   const b = $('#tradStyleBadge')
-  if (b) b.textContent = TRAD_STYLE_LABELS[prefs.trad?.style] || 'Destaque'
+  if (b) b.textContent = tradStyleLabel(prefs.trad?.style)
 }
 
 // Libera o menu nativo "Colar" do Safari iOS em qualquer input/textarea mesmo durante leitura
@@ -15574,10 +15616,11 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
     : (wordCount <= 2
       ? `Contexto: ${markedSentence}\nTraduza para ${langLabel} apenas "${cleanText}" nesse contexto (só a tradução curta, sem aspas):`
       : `Contexto: ${cleanSentence}\nTraduza para ${langLabel} TODO o trecho abaixo completo, sem omitir nada e sem traduzir fora dele (só a tradução):\n${cleanText}`)
-  const isContextLeak = tr => useCtx && wordCount <= 3 && tr.length > Math.max(48, cleanText.length * 4) && tr.split(/\s+/).filter(Boolean).length > wordCount * 3 + 4
+  const countRealWords = s => (String(s || '').match(/[\p{L}\p{N}]+/gu) || []).length
+  const isContextLeak = tr => useCtx && wordCount <= 3 && tr.length > Math.max(48, cleanText.length * 4) && countRealWords(tr) > wordCount * 3 + 4
   const isTruncatedTrad = tr => {
     if (!useCtx || wordCount < 3) return false
-    const outWords = String(tr || '').split(/\s+/).filter(w => /[\p{L}\p{N}]/u.test(w)).length
+    const outWords = countRealWords(tr)
     return (wordCount === 3 && outWords <= 1 && cleanText.length >= 10)
       || (wordCount >= 4 && outWords <= Math.max(2, Math.floor(wordCount * 0.45)) && String(tr || '').length < cleanText.length * 0.42)
   }
@@ -15916,26 +15959,27 @@ async function translate(a, b) {
 // =========================================================
 let draftTrad = null
 let previewReplaceTranslated = true
+let tradLangSheetMode = 'target' // 'target' | 'ui'
 
 const TRAD_STYLE_CARDS = [
   {
     key: 'highlight',
-    label: t('trad_hl'),
+    labelKey: 'trad_hl',
     miniHtml: `<div class="tm-hl"><div class="tm-top">house</div><div><span class="tm-pill">casa</span></div></div>`,
   },
   {
     key: 'underline',
-    label: t('trad_ul'),
+    labelKey: 'trad_ul',
     miniHtml: `<div class="tm-ul"><div class="tm-top">house</div><div class="tm-sub">casa</div></div>`,
   },
   {
     key: 'replace',
-    label: t('trad_rep'),
+    labelKey: 'trad_rep',
     miniHtml: `<div class="tm-rep-box">house</div>`,
   },
   {
     key: 'popover',
-    label: t('trad_pop'),
+    labelKey: 'trad_pop',
     miniHtml: `<div class="tm-pop"><div><span class="tm-pill">house</span></div><div class="tm-bot">casa</div></div>`,
   },
 ]
@@ -15992,11 +16036,12 @@ function renderTradSheet() {
   const grid = $('#tradStyleGrid')
   grid.replaceChildren(...TRAD_STYLE_CARDS.map(item => {
     const selected = draftTrad.style === item.key
+    const lbl = t(item.labelKey)
     const cardBtn = el('button', {
       type: 'button',
       role: 'radio',
       className: 'trad-style-card pressable' + (selected ? ' on' : ''),
-      ariaLabel: item.label,
+      ariaLabel: lbl,
       onclick: () => {
         draftTrad.style = item.key
         previewReplaceTranslated = true
@@ -16007,7 +16052,7 @@ function renderTradSheet() {
     cardBtn.innerHTML = item.miniHtml
     return el('div', { className: 'trad-style-item' + (selected ? ' on' : '') },
       cardBtn,
-      el('span', { className: 'trad-style-name', textContent: item.label }),
+      el('span', { className: 'trad-style-name', textContent: lbl }),
     )
   }))
 
@@ -16040,6 +16085,15 @@ function renderTradSheet() {
   // Botão Idioma de Destino (exibe rótulo completo da língua atual)
   $('#tradLangVal').textContent = TRAD_LANG_DISPLAY[draftTrad.targetLang] || 'Português (BR)'
 
+  // Botão Idioma do App
+  const uiValEl = $('#tradUiLangVal')
+  if (uiValEl) {
+    const curUi = prefs.uiLang && prefs.uiLang !== 'auto' && TRAD_LANG_DISPLAY[prefs.uiLang]
+      ? TRAD_LANG_DISPLAY[prefs.uiLang]
+      : t('trad_app_lang_auto')
+    uiValEl.textContent = curUi
+  }
+
   // Chave do Gemini status
   try { refreshTradKeyStatus() } catch {}
 
@@ -16047,9 +16101,58 @@ function renderTradSheet() {
   renderTradPreview()
 }
 
+function applyUiLangChange() {
+  UI_LANG = resolveUiLang()
+  document.documentElement.lang = UI_LANG
+  applyStaticI18n()
+  syncTradBadge()
+  refreshTradKeyStatus()
+  if (typeof renderThemeCards === 'function') renderThemeCards()
+  if (typeof syncOptionsDark === 'function') syncOptionsDark()
+  if (typeof renderTradSheet === 'function' && draftTrad) renderTradSheet()
+  if (typeof renderLibrary === 'function') renderLibrary(false)
+  if (typeof updateUIReadout === 'function' && book && curLayer) updateUIReadout(anchor)
+}
+
 function renderTradLangSheet() {
-  const curCode = draftTrad?.targetLang || prefs.trad?.targetLang || 'pt-BR'
+  const isUiMode = tradLangSheetMode === 'ui'
+  const titleEl = $('#tradLangSheet .solid-hdr-mid strong')
+  const sheetEl = $('#tradLangSheet')
+  const titleText = isUiMode ? t('trad_app_lang') : t('trad_target_lang')
+  if (titleEl) titleEl.textContent = titleText
+  if (sheetEl) sheetEl.setAttribute('aria-label', titleText)
+
   const list = $('#tradLangList')
+  const checkSvg = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>'
+
+  if (isUiMode) {
+    const curUi = (prefs.uiLang && prefs.uiLang !== 'auto' && I18N[prefs.uiLang]) ? prefs.uiLang : 'auto'
+    const opts = [{ code: 'auto', label: t('trad_app_lang_auto_opt') }, ...TRAD_LANGS]
+    list.replaceChildren(...opts.map(lang => {
+      const selected = lang.code === curUi
+      const row = el('button', {
+        type: 'button',
+        role: 'radio',
+        className: 'trad-lang-row' + (selected ? ' on' : ''),
+        onclick: () => {
+          prefs.uiLang = lang.code
+          savePrefs()
+          applyUiLangChange()
+          closeTradLangSheet()
+        },
+      }, el('span', { textContent: lang.label }))
+      row.setAttribute('aria-checked', String(selected))
+      if (selected) {
+        const ck = el('span', { className: 'tl-check', ariaHidden: 'true' })
+        ck.innerHTML = checkSvg
+        row.append(ck)
+      }
+      return row
+    }))
+    return
+  }
+
+  const curCode = draftTrad?.targetLang || prefs.trad?.targetLang || 'pt-BR'
   list.replaceChildren(...TRAD_LANGS.map(lang => {
     const selected = lang.code === curCode
     const row = el('button', {
@@ -16073,14 +16176,15 @@ function renderTradLangSheet() {
     row.setAttribute('aria-checked', String(selected))
     if (selected) {
       const ck = el('span', { className: 'tl-check', ariaHidden: 'true' })
-      ck.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>'
+      ck.innerHTML = checkSvg
       row.append(ck)
     }
     return row
   }))
 }
 
-function openTradLangSheet() {
+function openTradLangSheet(mode = 'target') {
+  tradLangSheetMode = mode === 'ui' ? 'ui' : 'target'
   renderTradLangSheet()
   openSolid('#tradLangSheet')
 }
@@ -16130,7 +16234,8 @@ function closeTradSheet(commit = false) {
 
 $('#tradClose').onclick = () => closeTradSheet(false)
 $('#tradApply').onclick = () => closeTradSheet(true)
-$('#tradLangBtn').onclick = openTradLangSheet
+$('#tradLangBtn').onclick = () => openTradLangSheet('target')
+$('#tradUiLangBtn').onclick = () => openTradLangSheet('ui')
 $('#tradLangClose').onclick = closeTradLangSheet
 
 $$('#tradTypoSeg button').forEach(btn => {
@@ -16547,7 +16652,7 @@ resetStageStyles = () => { oldReset(); xflap.hidden = xshade.hidden = true }
 const readWords = () => { try { return JSON.parse(localStorage.getItem('words')) || [] } catch { return [] } }
 const writeWords = list => { try { localStorage.setItem('words', JSON.stringify(list)) } catch { showToast('Sem espaço para salvar') } }
 const SPEECH_RATE_NORMAL = 1.0
-const SPEECH_RATE_SLOW = 0.55
+const SPEECH_RATE_SLOW = 0.35
 const NOVELTY_VOICE_RE = /\b(fred|albert|bad news|bahh|bells|boing|bubbles|cellos|eddy|flo|good news|grandma|grandpa|jester|junior|kathy|organ|ralph|reed|rocko|sandy|shelley|superstar|trinoids|whisper|wobble|zarvox|eloquence)\b/i
 const APPLE_NATURAL_EN_RE = /\b(samantha|nicky|ava|allison|zoe|aaron|daniel|serena|martha)\b/i
 const APPLE_NATURAL_PT_RE = /\b(luciana|joana|felipe|fernanda)\b/i
@@ -16652,7 +16757,7 @@ function speakWord(text, langCode, optsOrSlow) {
   const useSlow = typeof opts.slow === 'boolean' ? opts.slow : (prefs.trad?.speechRate === 'slow')
   const isTest = !!opts.isTest
   const fullLang = toFullBcp47((langCode && String(langCode).trim()) || currentBookLang())
-  const rate = clamp(useSlow ? SPEECH_RATE_SLOW : SPEECH_RATE_NORMAL, 0.5, 1.5)
+  const rate = clamp(useSlow ? SPEECH_RATE_SLOW : SPEECH_RATE_NORMAL, 0.25, 1.5)
   const mySeq = ++speakSeq
   const synth = window.speechSynthesis
   try { if (synth.paused) synth.resume() } catch {}
