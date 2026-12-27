@@ -2393,7 +2393,6 @@ html[data-ui="dark"] .opt-customize{background:rgba(255,255,255,0.14);color:#F5F
   overflow:hidden;
 }
 .solid-sheet.is-animating{will-change:transform}
-.solid-sheet.is-closing{visibility:visible!important;pointer-events:none!important}
 .solid-sheet.open{
   opacity:1;
   visibility:visible;
@@ -2403,13 +2402,17 @@ html[data-ui="dark"] .opt-customize{background:rgba(255,255,255,0.14);color:#F5F
 }
 #toc,#customize,#fontSheet,#tradSheet,#tradLangSheet,#collectionsSheet,#accountSheet,#searchSheet{
   opacity:1;
+  visibility:hidden;
+  pointer-events:none;
   transform:translate3d(0,calc(100% + 56px),0);
-  transition:transform 400ms cubic-bezier(0.32,0.72,0,1),visibility 0s linear 400ms;
+  transition:transform 340ms cubic-bezier(0.32,0.72,0,1),visibility 0s linear 340ms;
 }
 #toc.open,#customize.open,#fontSheet.open,#tradSheet.open,#tradLangSheet.open,#collectionsSheet.open,#accountSheet.open,#searchSheet.open{
   opacity:1;
+  visibility:visible;
+  pointer-events:auto;
   transform:translate3d(0,0,0);
-  transition:transform 420ms cubic-bezier(0.32,0.72,0,1),visibility 0s linear 0s;
+  transition:transform 400ms cubic-bezier(0.32,0.72,0,1),visibility 0s linear 0s;
 }
 .solid-sheet.is-animating .toc-top,
 .solid-sheet.is-animating #tocClose,
@@ -3417,7 +3420,7 @@ html[data-ui="dark"] .modal-actions button.primary{background:#FFFFFF;color:#1C1
   .col-row:hover,.font-row:hover{background:var(--ui-surface)}
 }
 #options:not(.open){visibility:hidden;box-shadow:none;pointer-events:none}
-.solid-sheet:not(.open):not(.is-closing){visibility:hidden;pointer-events:none}
+.solid-sheet:not(.open){pointer-events:none}
 html:has(body.reading),body.reading{background:var(--chrome-bg,var(--bg))!important;transition:background-color 180ms cubic-bezier(0.32,0.72,0,1)}
 #guide{z-index:35}#guide[hidden]{display:none!important}
 #light{height:6px;border-radius:999px;-webkit-appearance:none;appearance:none;background:linear-gradient(to right,var(--slider-fill) var(--pct,100%),var(--slider-track) var(--pct,100%));transition:height 180ms var(--ease-fluid)}
@@ -7699,15 +7702,6 @@ optSheet.addEventListener('pointercancel', endOptDrag)
 let solidMorphPopTimer = 0
 const solidOpenTokens = new Map()
 const solidSettleTimers = new Map()
-const solidAnims = new Map()
-const SLIDE_SHEETS = new Set(['#toc', '#customize', '#fontSheet', '#tradSheet', '#tradLangSheet', '#collectionsSheet', '#accountSheet', '#searchSheet'])
-
-function cancelSolidAnim(sel) {
-  const anim = solidAnims.get(sel)
-  if (!anim) return
-  try { anim.cancel() } catch {}
-  solidAnims.delete(sel)
-}
 
 const ALL_BACKDROP_SHEETS = ['#options', '#collectionsSheet', '#accountSheet', '#toc', '#searchSheet', '#customize', '#tradSheet', '#fontSheet', '#tradLangSheet']
 function syncSheetBackdrop() {
@@ -7736,20 +7730,19 @@ function openSolid(sel) {
   const el = $(sel)
   if (!el) return
   clearTimeout(solidSettleTimers.get(sel))
-  cancelSolidAnim(sel)
-  try { el.getAnimations?.().forEach(a => a.cancel()) } catch {}
   el.style.transition = ''
   el.style.transform = ''
   el.style.visibility = ''
   el.style.pointerEvents = ''
-  el.classList.remove('is-settled', 'is-closing', 'is-animating')
+  el.classList.remove('is-settled')
+  el.classList.add('is-animating')
   const tok = (solidOpenTokens.get(sel) || 0) + 1
   solidOpenTokens.set(sel, tok)
   requestAnimationFrame(() => {
     if (solidOpenTokens.get(sel) !== tok) return
     requestAnimationFrame(() => {
       if (solidOpenTokens.get(sel) !== tok) return
-      el.classList.add('is-animating', 'open')
+      el.classList.add('open')
       if (sel === '#collectionsSheet' && !document.body.classList.contains('reading')) {
         document.body.classList.add('col-sheet-open')
       }
@@ -7757,81 +7750,31 @@ function openSolid(sel) {
         if (solidOpenTokens.get(sel) !== tok || !el.classList.contains('open')) return
         el.classList.remove('is-animating')
         el.classList.add('is-settled')
-      }, 430))
+      }, 410))
     })
   })
 }
-function closeSolid(sel, startY = null) {
+function closeSolid(sel) {
   if (openPopEl) closePopovers(false)
   clearTimeout(solidSettleTimers.get(sel))
-  cancelSolidAnim(sel)
   const tok = (solidOpenTokens.get(sel) || 0) + 1
   solidOpenTokens.set(sel, tok)
   const el = $(sel)
   if (sel === '#collectionsSheet') document.body.classList.remove('col-sheet-open')
-  if (!el || (!el.classList.contains('open') && !el.classList.contains('is-closing') && typeof startY !== 'number')) {
-    if (el) {
-      try { el.getAnimations?.().forEach(a => a.cancel()) } catch {}
-      el.classList.remove('open', 'is-animating', 'is-closing', 'is-settled')
-      el.style.transform = ''
-      el.style.transition = ''
-      el.style.visibility = ''
-      el.style.pointerEvents = ''
-    }
+  if (!el || !el.classList.contains('open')) {
     syncSheetBackdrop()
     return
   }
-  const isSlide = SLIDE_SHEETS.has(sel)
-  if (isSlide) {
-    if (sel === '#searchSheet') $('#searchInput')?.blur()
-    try { el.getAnimations?.().forEach(a => a.cancel()) } catch {}
-    const endY = Math.round((el.offsetHeight || window.innerHeight) + 64)
-    const fromY = typeof startY === 'number' && Number.isFinite(startY) ? startY : 0
-    const dur = typeof startY === 'number' ? 260 : 340
-    el.classList.add('is-animating', 'is-closing')
-    el.classList.remove('is-settled', 'open')
-    el.style.transition = ''
-    syncSheetBackdrop()
-    if (el.animate && !prefersReducedMotion()) {
-      const anim = el.animate(
-        [
-          { transform: `translate3d(0,${fromY.toFixed(1)}px,0)` },
-          { transform: `translate3d(0,${endY}px,0)` },
-        ],
-        { duration: dur, easing: 'cubic-bezier(0.32, 0.72, 0, 1)', fill: 'forwards' },
-      )
-      solidAnims.set(sel, anim)
-      const finishClose = () => {
-        if (solidOpenTokens.get(sel) !== tok) return
-        clearTimeout(solidSettleTimers.get(sel))
-        el.classList.remove('is-animating', 'is-closing')
-        el.style.transform = ''
-        el.style.transition = ''
-        el.style.visibility = ''
-        el.style.pointerEvents = ''
-        try { anim.cancel() } catch {}
-        if (solidAnims.get(sel) === anim) solidAnims.delete(sel)
-        syncSheetBackdrop()
-      }
-      anim.onfinish = finishClose
-      solidSettleTimers.set(sel, setTimeout(finishClose, dur + 60))
-    } else {
-      el.classList.remove('is-animating', 'is-closing')
-      el.style.transform = ''
-      el.style.transition = ''
-      el.style.visibility = ''
-      el.style.pointerEvents = ''
-      syncSheetBackdrop()
-    }
-  } else {
-    try { el.getAnimations?.().forEach(a => a.cancel()) } catch {}
-    el.classList.remove('open', 'is-animating', 'is-closing', 'is-settled')
-    el.style.transform = ''
-    el.style.transition = ''
-    el.style.visibility = ''
-    el.style.pointerEvents = ''
-    syncSheetBackdrop()
-  }
+  if (sel === '#searchSheet') $('#searchInput')?.blur()
+  el.classList.add('is-animating')
+  el.classList.remove('is-settled', 'open')
+  el.style.transition = ''
+  el.style.transform = ''
+  syncSheetBackdrop()
+  solidSettleTimers.set(sel, setTimeout(() => {
+    if (solidOpenTokens.get(sel) !== tok || el.classList.contains('open')) return
+    el.classList.remove('is-animating')
+  }, 350))
 }
 
 function bindSheetSwipeClose(sheetSel, onClose) {
@@ -7845,7 +7788,10 @@ function bindSheetSwipeClose(sheetSel, onClose) {
     drag = null
     if (locked) {
       if (e && e.type === 'touchend' && (dy > 88 || (dy > 32 && vy > 0.42))) {
-        onClose(dy)
+        sheet.style.transition = ''
+        void sheet.offsetWidth
+        sheet.style.transform = ''
+        onClose()
       } else {
         sheet.style.transition = 'transform 400ms cubic-bezier(0.32,0.72,0,1)'
         sheet.style.transform = 'translate3d(0,0,0)'
@@ -7928,14 +7874,14 @@ function bindSheetSwipeClose(sheetSel, onClose) {
   sheet.addEventListener('touchcancel', finish, { passive: true })
 }
 
-bindSheetSwipeClose('#accountSheet', dy => closeSolid('#accountSheet', dy))
-bindSheetSwipeClose('#collectionsSheet', dy => { colEditing = false; colRevealedKey = null; closeSolid('#collectionsSheet', dy) })
-bindSheetSwipeClose('#toc', dy => closeSolid('#toc', dy))
-bindSheetSwipeClose('#customize', dy => closeSolid('#customize', dy))
-bindSheetSwipeClose('#fontSheet', dy => closeSolid('#fontSheet', dy))
-bindSheetSwipeClose('#searchSheet', dy => closeSearchSheet(dy))
-bindSheetSwipeClose('#tradSheet', dy => { draftTrad = null; closeSolid('#tradLangSheet'); closeSolid('#tradSheet', dy) })
-bindSheetSwipeClose('#tradLangSheet', dy => closeSolid('#tradLangSheet', dy))
+bindSheetSwipeClose('#accountSheet', () => closeSolid('#accountSheet'))
+bindSheetSwipeClose('#collectionsSheet', () => { colEditing = false; colRevealedKey = null; closeSolid('#collectionsSheet') })
+bindSheetSwipeClose('#toc', () => closeSolid('#toc'))
+bindSheetSwipeClose('#customize', () => closeSolid('#customize'))
+bindSheetSwipeClose('#fontSheet', () => closeSolid('#fontSheet'))
+bindSheetSwipeClose('#searchSheet', () => closeSearchSheet())
+bindSheetSwipeClose('#tradSheet', () => { draftTrad = null; closeSolid('#tradLangSheet'); closeSolid('#tradSheet') })
+bindSheetSwipeClose('#tradLangSheet', () => closeSolid('#tradLangSheet'))
 
 // =========================================================
 // Exportação limpa do código-fonte (NUNCA outerHTML, sem livros)
