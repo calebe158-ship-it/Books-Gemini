@@ -5044,7 +5044,7 @@ html[data-ui="dark"] #tradClose,html[data-ui="dark"] #tradLangClose,html[data-ui
       <span>Personalizar</span>
     </button>
   </div>
-  <button id="appVerBtn" class="opt-ver" type="button" aria-label="Versão do aplicativo">v57</button>
+  <button id="appVerBtn" class="opt-ver" type="button" aria-label="Versão do aplicativo">v58</button>
 </div>
 
 <!-- ==================== ÍNDICE (OPACO, 3 ABAS) ==================== -->
@@ -6472,7 +6472,7 @@ function applyStaticI18n() {
   setTxt('#libSelAddCol span', 'add_to')
   setTxt('#options .opt-title', 'themes_settings')
   setTxt('#customizeBtn span', 'customize')
-  const appVer = $('#appVerBtn'); if (appVer) appVer.textContent = 'v57'
+  const appVer = $('#appVerBtn'); if (appVer) appVer.textContent = 'v58'
   setAttr('#toc', 'aria-label', 'toc')
   setTxt('#tocTitle', 'book_word')
   const tocTabs = $$('#tocSeg button')
@@ -6736,8 +6736,21 @@ const saveBook = (b, opts = {}) => {
   clearTimeout(pendT); pendBook = b; pendT = setTimeout(flushBook, 2000)
   return Promise.resolve()
 }
+function coverToBlob(b) {
+  const c = b?.cover
+  if (!c) return null
+  if (c instanceof Blob) return c
+  if (c instanceof ArrayBuffer || ArrayBuffer.isView(c)) {
+    return new Blob([c], { type: b.coverType || 'image/jpeg' })
+  }
+  return null
+}
 const writeBook = async (b, opts = {}) => {
   if (b.file instanceof Blob) b.file = await b.file.arrayBuffer()
+  if (b.cover instanceof Blob) {
+    b.coverType = b.cover.type || b.coverType || 'image/jpeg'
+    b.cover = await b.cover.arrayBuffer()
+  }
   if (!opts.fromSync && !b.updatedAt) b.updatedAt = Date.now()
   return db('readwrite', s => s.put(b))
 }
@@ -6981,7 +6994,7 @@ async function sbSignOut() {
 async function resizeCoverJpeg(cover, maxW = 400, quality = 0.8) {
   if (!cover) return null
   try {
-    const blob = cover instanceof Blob ? cover : new Blob([cover])
+    const blob = cover instanceof Blob ? cover : new Blob([cover], { type: 'image/jpeg' })
     const bmp = await createImageBitmap(blob)
     const scale = bmp.width > maxW ? maxW / bmp.width : 1
     const w = Math.max(1, Math.round(bmp.width * scale))
@@ -7036,17 +7049,19 @@ async function uploadBookAssets(uid, b) {
   }
   return out
 }
-async function downloadCoverLocal(b) {
-  if (!b?.coverPath || b.cover || navigator.onLine === false) return false
+async function downloadCoverLocal(b, force = false) {
+  if (!b?.coverPath || (!force && b.cover) || navigator.onLine === false) return false
   try {
     const res = await sbFetch(`/storage/v1/object/authenticated/library/${b.coverPath}`)
     if (!res.ok) return false
     const blob = await res.blob()
     const full = await db('readonly', s => s.get(b.id))
     if (!full) return false
-    full.cover = blob
+    full.coverType = blob.type || 'image/jpeg'
+    full.cover = await blob.arrayBuffer()
     await writeBook(full, { fromSync: true })
     if (typeof revokeCoverUrl === 'function') revokeCoverUrl(b.id)
+    lastHomeSig = lastLibSig = lastSearchSig = null
     return true
   } catch { return false }
 }
@@ -7882,6 +7897,30 @@ requestAnimationFrame(() => setTimeout(() => {
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState === 'visible' && getSbCfg() && getSbSession() && navigator.onLine !== false && Date.now() - sbLastSyncAt > 5000) {
     syncNow().catch(() => {})
+  }
+  if (!document.hidden && !document.body.classList.contains('reading')) {
+    const imgs = document.querySelectorAll('img.cover')
+    let needRefresh = false
+    for (const img of imgs) {
+      if (img.complete && img.naturalWidth === 0) {
+        const id = img.dataset.bookId || img.closest('[data-book-id]')?.dataset.bookId
+        if (!id) continue
+        revokeCoverUrl(id)
+        const book = libBooksCache.find(x => x.id === id)
+        const nextUrl = book ? getCoverUrl(book) : ''
+        if (nextUrl) {
+          img.src = nextUrl
+          const heroBg = img.closest('.home-hero')?.querySelector('.home-hero-bg')
+          if (heroBg) heroBg.style.backgroundImage = `url("${nextUrl}")`
+        } else {
+          needRefresh = true
+        }
+      }
+    }
+    if (needRefresh && typeof renderLibrary === 'function') {
+      lastHomeSig = lastLibSig = lastSearchSig = null
+      renderLibrary(true)
+    }
   }
 })
 window.addEventListener('online', () => {
@@ -9777,11 +9816,13 @@ function sortedBooks(books) {
 }
 
 const coverUrlCache = new Map() // bookId -> objectURL persistente (revogada apenas ao deletar o livro)
+const migratedCoverIds = new Set()
 function getCoverUrl(b) {
-  if (!b?.cover) return ''
+  const blob = coverToBlob(b)
+  if (!blob) return ''
   let url = coverUrlCache.get(b.id)
   if (!url) {
-    url = URL.createObjectURL(b.cover)
+    url = URL.createObjectURL(blob)
     coverUrlCache.set(b.id, url)
   }
   return url
@@ -9798,29 +9839,71 @@ function makeCoverFallback(b) {
   return el('div', { className: 'cover' }, el('span', { textContent: b.title || t('book_untitled') }), el('small', { textContent: b.author || 'EPUB' }))
 }
 
+function migrateLegacyCoverBlob(book) {
+  if (!book?.id || !(book.cover instanceof Blob) || migratedCoverIds.has(book.id)) return
+  migratedCoverIds.add(book.id)
+  writeBook(book, { fromSync: true }).catch(() => { migratedCoverIds.delete(book.id) })
+}
+
 function makeCoverNode(b) {
   const wrap = el('div', { className: 'cover-wrap' })
-  if (b.cover) {
-    const img = el('img', { className: 'cover', src: getCoverUrl(b), alt: b.title || 'Capa', draggable: false })
-    let retried = false
-    img.onerror = async () => {
-      if (retried) {
-        img.replaceWith(makeCoverFallback(b))
-        return
+  const initialUrl = getCoverUrl(b)
+  if (initialUrl) {
+    const img = el('img', { className: 'cover', src: initialUrl, alt: b.title || 'Capa', draggable: false })
+    img.dataset.bookId = b.id
+    if (b.cover instanceof Blob) {
+      img.onload = () => {
+        if (b.cover instanceof Blob) migrateLegacyCoverBlob(b)
       }
-      retried = true
+    }
+    let retriedIdb = false
+    let retriedCloud = false
+    img.onerror = async () => {
       try {
         revokeCoverUrl(b.id)
-        const fresh = await db('readonly', s => s.get(b.id))
-        if (fresh?.cover) {
-          b.cover = fresh.cover
-          img.src = getCoverUrl(fresh)
-        } else {
-          img.replaceWith(makeCoverFallback(b))
+        if (!retriedIdb) {
+          retriedIdb = true
+          let fresh = await db('readonly', s => s.get(b.id))
+          let blob = coverToBlob(fresh)
+          if (!blob && fresh?.coverPath && !retriedCloud && navigator.onLine !== false) {
+            retriedCloud = true
+            const ok = await downloadCoverLocal(fresh, true)
+            if (ok) {
+              fresh = await db('readonly', s => s.get(b.id))
+              blob = coverToBlob(fresh)
+            }
+          }
+          if (blob && fresh) {
+            b.cover = fresh.cover
+            b.coverType = fresh.coverType || b.coverType
+            if (fresh.cover instanceof Blob) migrateLegacyCoverBlob(fresh)
+            const nextUrl = getCoverUrl(fresh)
+            if (nextUrl) {
+              img.src = nextUrl
+              return
+            }
+          }
+        } else if (!retriedCloud && navigator.onLine !== false) {
+          retriedCloud = true
+          let fresh = await db('readonly', s => s.get(b.id))
+          if (fresh?.coverPath) {
+            const ok = await downloadCoverLocal(fresh, true)
+            if (ok) {
+              fresh = await db('readonly', s => s.get(b.id))
+              if (coverToBlob(fresh)) {
+                b.cover = fresh.cover
+                b.coverType = fresh.coverType || b.coverType
+                const nextUrl = getCoverUrl(fresh)
+                if (nextUrl) {
+                  img.src = nextUrl
+                  return
+                }
+              }
+            }
+          }
         }
-      } catch {
-        img.replaceWith(makeCoverFallback(b))
-      }
+      } catch {}
+      img.replaceWith(makeCoverFallback(b))
     }
     wrap.append(img)
   } else {
@@ -10227,7 +10310,7 @@ function libBooksSignature(books) {
   return books.map(b => [
     b.id, b.title || '', JSON.stringify(b.author || ''),
     Math.round((b.fraction || 0) * 1000), b.done ? 1 : 0, b.doneAt || 0, b.wantToRead ? 1 : 0,
-    (b.collections || []).join('\x1f'), b.opened || 0, b.cloudOnly ? 1 : 0, b.cover ? (b.cover.size || 1) : 0,
+    (b.collections || []).join('\x1f'), b.opened || 0, b.cloudOnly ? 1 : 0, b.cover ? (b.cover.byteLength || b.cover.size || 1) : 0,
   ].join('\x1e')).join('\x1d')
 }
 function renderLibPanelDom(books, booksSig, isSel, selKey) {
