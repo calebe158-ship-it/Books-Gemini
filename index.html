@@ -2134,14 +2134,14 @@ html[data-ui="dark"] #sheetBackdrop{background:rgba(0,0,0,0.40)}
 #reader.sheet-open #rBot{opacity:0!important;pointer-events:none!important;transition:opacity 180ms ease}
 #options{
   position:fixed;
-  left:8px;right:8px;
-  bottom:8px;
+  left:10px;right:10px;
+  bottom:max(10px,calc(var(--sab) * 0.45 + 6px));
   max-width:460px;
   margin:0 auto;
   z-index:120;
   isolation:isolate;
-  border-radius:38px 38px 46px 46px;
-  padding:14px 24px 12px;
+  border-radius:44px;
+  padding:14px 29px 15px;
   background-color:color-mix(in srgb,rgba(255,255,255,0.50) 54%,rgba(var(--bg-rgb),0.56))!important;
   background-image:linear-gradient(180deg,rgba(255,255,255,0.34) 0%,rgba(255,255,255,0.06) 44%,rgba(255,255,255,0.16) 100%)!important;
   -webkit-backdrop-filter:blur(28px) saturate(148%) brightness(1.03)!important;
@@ -2192,18 +2192,18 @@ html[data-ui="dark"] #options{
   transition:none!important;
   box-shadow:0 26px 64px rgba(0,0,0,0.19),0 4px 16px rgba(0,0,0,0.08),0 0 0 0.5px rgba(49,34,18,0.15),inset 0 1.25px 1px rgba(255,255,255,0.94),inset 0 -1px 1.2px rgba(255,255,255,0.48)!important;
 }
-.opt-drag{display:flex;align-items:center;gap:12px;margin:0 -10px 12px;cursor:grab}
+.opt-drag{display:flex;align-items:center;gap:12px;margin:0 -14px 13px;cursor:grab}
 .opt-x{
   position:relative;isolation:isolate;
   width:44px;height:44px;border-radius:50%;
   display:inline-flex;align-items:center;justify-content:center;
-  background-color:var(--lg-bg)!important;
+  background-color:rgba(255,252,246,0.74)!important;
   background-image:var(--glass-sheen)!important;
   -webkit-backdrop-filter:var(--lg-blur)!important;
   backdrop-filter:var(--lg-blur)!important;
   border:0!important;
-  box-shadow:var(--btn-shadow)!important;
-  color:var(--reader-btn-fg,var(--glass-fg));flex:none;
+  box-shadow:0 2px 10px rgba(0,0,0,0.06),0 0 0 0.5px rgba(49,34,18,0.14),inset 0 1px 1px rgba(255,255,255,0.96)!important;
+  color:#000000;flex:none;
   touch-action:none;
   -webkit-tap-highlight-color:transparent;
   will-change:transform,opacity;
@@ -2230,9 +2230,9 @@ html[data-ui="dark"] .opt-x{
 html[data-ui="dark"] .opt-x.is-pressed::after,html[data-ui="dark"] .opt-x:active::after{opacity:var(--tap-glow-dark)}
 html[data-ui="dark"] .opt-x.is-pressed.is-held::after{opacity:var(--tap-glow-dark-hold)}
 .opt-ver{
-  display:block;width:100%;margin-top:7px;padding:0;
-  font-size:9px;font-weight:500;letter-spacing:.02em;line-height:11px;
-  color:var(--glass-fg);opacity:.26;text-align:center;
+  display:block;width:100%;margin-top:10px;padding:0;
+  font-size:9.5px;font-weight:500;letter-spacing:.02em;line-height:14px;
+  color:var(--glass-fg);opacity:.28;text-align:center;
   touch-action:manipulation;-webkit-tap-highlight-color:transparent;
 }
 #motionPanelBackdrop{
@@ -3320,6 +3320,7 @@ html[data-ui="dark"] .search-row{border-bottom-color:rgba(255,255,255,0.14)}
   display:flex;align-items:center;gap:11px;
   z-index:145;
   transform:translate3d(0,0,0);
+  transition:transform 180ms cubic-bezier(0.22,1,0.36,1);
 }
 #searchSheet .search-capsule{
   position:relative;isolation:isolate;
@@ -4655,12 +4656,6 @@ html[data-ui="dark"] #tradClose,html[data-ui="dark"] #tradLangClose,html[data-ui
   background-image:var(--glass-sheen);
   box-shadow:var(--btn-shadow);
   color:#F5F5F7;
-}
-@supports (corner-shape: squircle){
-  #options{corner-shape:superellipse(1.55);border-radius:46px 46px 56px 56px}
-  .theme-card{corner-shape:superellipse(1.5);border-radius:24px}
-  #toc,#collectionsSheet,#searchSheet,#customize,#tradSheet,#tradLangSheet,#accountSheet{corner-shape:superellipse(1.5)}
-  #appModal,#gemModal{corner-shape:superellipse(1.5)}
 }
 #wsheet header button.ws-clear-btn{
   width:auto;height:36px;padding:0 13px;
@@ -13960,8 +13955,12 @@ function closeSearchSheet() {
   if (searchClosing) return
   searchClosing = true
   clearTimeout(searchFocusTimer)
+  cancelAnimationFrame(searchDockRaf)
+  searchDockRaf = 0
   const inp = $('#searchInput')
   inp.blur()
+  $('#searchDock').style.transform = ''
+  $('#searchBody').style.paddingBottom = ''
   closeSolid('#searchSheet')
   clearTimeout(searchResetTimer)
   searchResetTimer = setTimeout(() => {
@@ -13969,10 +13968,7 @@ function closeSearchSheet() {
     if ($('#searchSheet').classList.contains('open')) return
     inp.value = ''
     syncSearchClear()
-    const sheet = $('#searchSheet')
-    sheet.style.top = ''
-    sheet.style.height = ''
-    $('#searchDock').style.bottom = ''
+    $('#searchDock').style.transform = ''
     $('#searchBody').style.paddingBottom = ''
   }, 380)
 }
@@ -14064,16 +14060,18 @@ async function runBookSearch(rawQ) {
         showReturnBtn(anchor)
         saveRecentSearch(q)
         searchClosing = true
+        cancelAnimationFrame(searchDockRaf)
+        searchDockRaf = 0
         $('#searchInput').blur()
+        $('#searchDock').style.transform = ''
+        $('#searchBody').style.paddingBottom = ''
         closeSolid('#searchSheet')
         clearTimeout(searchResetTimer)
         searchResetTimer = setTimeout(() => {
           searchClosing = false
           const s = $('#searchSheet')
           if (!s.classList.contains('open')) {
-            s.style.top = ''
-            s.style.height = ''
-            $('#searchDock').style.bottom = ''
+            $('#searchDock').style.transform = ''
             $('#searchBody').style.paddingBottom = ''
           }
         }, 420)
@@ -14093,13 +14091,11 @@ $('#searchForm')?.addEventListener('submit', e => {
   runBookSearch($('#searchInput').value)
 })
 $('#searchInput').addEventListener('focus', () => {
-  if (window.scrollY) window.scrollTo(0, 0)
-  requestAnimationFrame(syncSearchDock)
+  syncSearchDock()
 })
 $('#searchInput').addEventListener('blur', () => {
   if (searchClosing) return
-  if (window.scrollY) window.scrollTo(0, 0)
-  requestAnimationFrame(syncSearchDock)
+  syncSearchDock()
 })
 $('#searchInput').addEventListener('input', e => {
   syncSearchClear()
@@ -14110,33 +14106,25 @@ $('#searchInput').addEventListener('keydown', e => {
   if (e.key === 'Enter') { clearTimeout(searchDebounce); saveRecentSearch(e.target.value); runBookSearch(e.target.value) }
 })
 
-// Mantém "Buscar no Livro" fixo no topo da safe-area (sem perder os cantos arredondados) e estende o fundo sob o teclado
+// Move apenas #searchDock acima do teclado via transform, mantendo #searchSheet fixo (sem pulo/piscada no Safari iOS)
+let searchDockRaf = 0
 function syncSearchDock() {
-  const sheet = $('#searchSheet')
-  const dock = $('#searchDock')
-  const body = $('#searchBody')
-  if (!window.visualViewport || searchClosing || !sheet.classList.contains('open')) return
-  const vv = window.visualViewport
-  if (window.scrollY) window.scrollTo(0, 0)
-  const { sat } = measureSafeInsets()
-  const layoutH = Math.max(window.innerHeight, document.documentElement.clientHeight)
-  const kbOpen = vv.height < layoutH - 120
-  if (kbOpen) {
-    const visualTop = Math.round(vv.offsetTop + sat)
-    const extendedH = Math.round(layoutH - sat + 180)
-    const kbLift = Math.max(0, Math.round((visualTop + extendedH) - (vv.offsetTop + vv.height)))
-    sheet.style.top = `${visualTop}px`
-    sheet.style.height = `${extendedH}px`
-    dock.style.bottom = `${kbLift + 8}px`
-    dock.style.transform = 'translate3d(0,0,0)'
-    if (body) body.style.paddingBottom = `${kbLift + 76}px`
-  } else {
-    sheet.style.top = ''
-    sheet.style.height = ''
-    dock.style.bottom = ''
-    dock.style.transform = 'translate3d(0,0,0)'
-    if (body) body.style.paddingBottom = ''
-  }
+  if (searchDockRaf) return
+  searchDockRaf = requestAnimationFrame(() => {
+    searchDockRaf = 0
+    const sheet = $('#searchSheet')
+    const dock = $('#searchDock')
+    const body = $('#searchBody')
+    if (!window.visualViewport || searchClosing || !sheet.classList.contains('open')) return
+    const vv = window.visualViewport
+    const layoutH = window.innerHeight
+    const kbH = Math.max(0, Math.round(layoutH - (vv.offsetTop + vv.height)))
+    const kbOpen = kbH > 100
+    const { sab } = measureSafeInsets()
+    const sabSafe = Math.max(0, sab - 2)
+    dock.style.transform = `translate3d(0, ${kbOpen ? -(kbH - sabSafe) : 0}px, 0)`
+    if (body) body.style.paddingBottom = kbOpen ? `${kbH + 76}px` : ''
+  })
 }
 window.visualViewport?.addEventListener('resize', syncSearchDock)
 window.visualViewport?.addEventListener('scroll', syncSearchDock)
