@@ -2192,6 +2192,7 @@ html[data-ui="dark"] #options{
   transition:none!important;
   box-shadow:0 26px 64px rgba(0,0,0,0.19),0 4px 16px rgba(0,0,0,0.08),0 0 0 0.5px rgba(49,34,18,0.15),inset 0 1.25px 1px rgba(255,255,255,0.94),inset 0 -1px 1.2px rgba(255,255,255,0.48)!important;
 }
+#options::after,.popover::after{display:none!important}
 .opt-drag{display:flex;align-items:center;gap:12px;margin:0 -14px 13px;cursor:grab}
 .opt-x{
   position:relative;isolation:isolate;
@@ -5035,7 +5036,7 @@ html[data-ui="dark"] #tradClose,html[data-ui="dark"] #tradLangClose,html[data-ui
       <span>Personalizar</span>
     </button>
   </div>
-  <button id="appVerBtn" class="opt-ver" type="button" aria-label="Versão do aplicativo">v53</button>
+  <button id="appVerBtn" class="opt-ver" type="button" aria-label="Versão do aplicativo">v54</button>
 </div>
 
 <!-- ==================== ÍNDICE (OPACO, 3 ABAS) ==================== -->
@@ -6463,7 +6464,7 @@ function applyStaticI18n() {
   setTxt('#libSelAddCol span', 'add_to')
   setTxt('#options .opt-title', 'themes_settings')
   setTxt('#customizeBtn span', 'customize')
-  const appVer = $('#appVerBtn'); if (appVer) appVer.textContent = 'v53'
+  const appVer = $('#appVerBtn'); if (appVer) appVer.textContent = 'v54'
   setAttr('#toc', 'aria-label', 'toc')
   setTxt('#tocTitle', 'book_word')
   const tocTabs = $$('#tocSeg button')
@@ -8184,6 +8185,7 @@ let activePressPending = null
 let activeTouchEl = null
 let activeSwitchEl = null
 let touchStartY = 0
+let popScrub = null
 function resetMagnetic(el) {
   if (!el) return
   el.style.setProperty('--bx', '0px')
@@ -8257,6 +8259,17 @@ function clearTouch(e) {
       release()
     }
   }
+  if (popScrub) {
+    const scrub = popScrub
+    if (!e || scrub.id == null || e.pointerId == null || e.pointerId === scrub.id) {
+      popScrub = null
+      const { curItem, startItem, pop, startScrollTop } = scrub
+      if (curItem) curItem.classList.remove('is-touching')
+      if (e && e.type === 'pointerup' && curItem && curItem !== startItem && Math.abs(pop.scrollTop - startScrollTop) < 5) {
+        curItem.click()
+      }
+    }
+  }
   if (activeTouchEl) { activeTouchEl.classList.remove('is-touching'); activeTouchEl = null }
   if (activeSwitchEl) { activeSwitchEl.classList.remove('is-pressing'); activeSwitchEl = null }
 }
@@ -8295,6 +8308,9 @@ document.addEventListener('pointerdown', e => {
     touchStartY = e.clientY
     t.classList.add('is-touching')
     activeTouchEl = t
+    if (openPopEl && openPopEl.contains(t) && t.matches?.('.pop-item:not(:disabled), .pop-shortcut')) {
+      popScrub = { pop: openPopEl, startItem: t, curItem: t, startScrollTop: openPopEl.scrollTop, moved: false, id: e.pointerId ?? null }
+    }
   }
 }, { passive: true })
 document.addEventListener('touchstart', e => {
@@ -8302,24 +8318,53 @@ document.addEventListener('touchstart', e => {
   if (sw) { sw.classList.add('is-pressing'); activeSwitchEl = sw }
 }, { passive: true })
 document.addEventListener('pointermove', e => {
-  if (activePressEl && activePressRect && activePressOrigin && (activePressId == null || e.pointerId == null || e.pointerId === activePressId) && activePressEl.matches?.(ELASTIC_BTN_SEL)) {
+  if (activePressEl && activePressRect && activePressOrigin && (activePressId == null || e.pointerId == null || e.pointerId === activePressId)) {
     const dx = e.clientX - activePressOrigin.x
     const dy = e.clientY - activePressOrigin.y
     const dist = Math.hypot(dx, dy)
-    if (dist > 2.5) {
-      activePressDragged = true
-      activePressEl.classList.add('is-dragging-btn')
-    }
-    if (dist > 4 && !activePressCaptured && e.pointerId != null) {
-      activePressCaptured = true
-      try { activePressEl.setPointerCapture(e.pointerId) } catch {}
-    }
-    activePressPending = { x: e.clientX, y: e.clientY }
-    if (!activePressRaf) {
-      activePressRaf = requestAnimationFrame(flushElasticDrag)
+    if (activePressEl.matches?.(ELASTIC_BTN_SEL)) {
+      if (dist > 2.5) {
+        activePressDragged = true
+        activePressEl.classList.add('is-dragging-btn')
+      }
+      if (dist > 4 && !activePressCaptured && e.pointerId != null) {
+        activePressCaptured = true
+        try { activePressEl.setPointerCapture(e.pointerId) } catch {}
+      }
+      activePressPending = { x: e.clientX, y: e.clientY }
+      if (!activePressRaf) {
+        activePressRaf = requestAnimationFrame(flushElasticDrag)
+      }
+    } else if (activePressEl.classList.contains('glass')) {
+      if (dist > 10) {
+        activePressEl.classList.remove('is-pressed', 'is-held')
+        activePressEl = null
+        activePressRect = null
+        activePressOrigin = null
+        activePressId = null
+      } else {
+        activePressEl.style.setProperty('--tx', `${clamp(e.clientX - activePressRect.left, 0, activePressRect.width).toFixed(1)}px`)
+        activePressEl.style.setProperty('--ty', `${clamp(e.clientY - activePressRect.top, 0, activePressRect.height).toFixed(1)}px`)
+      }
     }
   }
-  if (activeTouchEl && Math.abs(e.clientY - touchStartY) > 8) {
+  if (popScrub && (popScrub.id == null || e.pointerId == null || e.pointerId === popScrub.id)) {
+    if (Math.abs(popScrub.pop.scrollTop - popScrub.startScrollTop) >= 5) {
+      if (popScrub.curItem) popScrub.curItem.classList.remove('is-touching')
+      popScrub = null
+      activeTouchEl = null
+    } else {
+      const hitRaw = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('.pop-item:not(:disabled), .pop-shortcut') || null
+      const hit = hitRaw && popScrub.pop.contains(hitRaw) ? hitRaw : null
+      if (hit !== popScrub.curItem) {
+        if (popScrub.curItem) popScrub.curItem.classList.remove('is-touching')
+        if (hit) hit.classList.add('is-touching')
+        popScrub.curItem = hit
+        popScrub.moved = true
+        activeTouchEl = hit
+      }
+    }
+  } else if (activeTouchEl && Math.abs(e.clientY - touchStartY) > 8) {
     activeTouchEl.classList.remove('is-touching')
     activeTouchEl = null
   }
@@ -8568,9 +8613,14 @@ function restorePopAnchor(btn) {
 }
 
 function applyLgPopFrame(pop, st, p, now = performance.now()) {
-  const scale = Math.max(0.14, 0.24 + 0.76 * p)
-  const shellOp = st.target === 1 ? clamp(p / 0.22, 0, 1) : clamp(p / 0.34, 0, 1)
-  pop.style.transform = `translate3d(0,0,0) scale(${scale.toFixed(4)})`
+  const minSx = st.minSx ?? 0.24
+  const minSy = st.minSy ?? 0.24
+  const sx = Math.max(0.10, minSx + (1 - minSx) * p)
+  const sy = Math.max(0.06, minSy + (1 - minSy) * p)
+  const shellOp = st.target === 1
+    ? clamp(p / 0.22, 0, 1)
+    : clamp(Math.pow(clamp(p, 0, 1), 1.3) / 0.65, 0, 1)
+  pop.style.transform = `translate3d(0,0,0) scale(${sx.toFixed(4)},${sy.toFixed(4)})`
   pop.style.opacity = shellOp.toFixed(4)
   const content = st.content || ensureLgContent(pop)
   if (content) {
@@ -8629,7 +8679,7 @@ function stepLgPopSpring(pop, st, now) {
   applyLgPopFrame(pop, st, st.value, now)
   const settled = opening
     ? (Math.abs(st.value - 1) < 0.003 && Math.abs(st.velocity) < 0.025)
-    : (st.value <= 0.035 && st.velocity <= 0.05)
+    : (st.value <= 0.02 && st.velocity <= 0.04)
   if (!settled) {
     st.raf = requestAnimationFrame(t => stepLgPopSpring(pop, st, t))
     return
@@ -8671,10 +8721,15 @@ function driveLgPopSpring(pop, target, anchor, hidAnchor) {
   let st = popAnims.get(pop)
   const content = ensureLgContent(pop)
   const now = performance.now()
+  const ar = anchor?.getBoundingClientRect?.()
+  const popW = pop.offsetWidth || 240
+  const popH = pop.offsetHeight || 180
+  const minSx = clamp((ar?.width || 44) / Math.max(1, popW), 0.14, 0.30)
+  const minSy = clamp((ar?.height || 44) / Math.max(1, popH), 0.08, 0.30)
   if (!st || typeof st.value !== 'number') {
     cancelLgPopAnims(pop, false)
     const startVal = target === 1 ? 0 : 1
-    st = { value: startVal, velocity: 0, target, anchor, hidAnchor, content, raf: 0, lastT: now, startT: now }
+    st = { value: startVal, velocity: 0, target, anchor, hidAnchor, content, minSx, minSy, raf: 0, lastT: now, startT: now }
     popAnims.set(pop, st)
   } else {
     // Interrompível no meio do voo: preserva posição (st.value) e velocidade (st.velocity) atuais!
@@ -8682,6 +8737,8 @@ function driveLgPopSpring(pop, target, anchor, hidAnchor) {
     st.content = content
     if (anchor) st.anchor = anchor
     if (hidAnchor !== undefined) st.hidAnchor = hidAnchor
+    if (!st.minSx) st.minSx = minSx
+    if (!st.minSy) st.minSy = minSy
     st.lastT = now
     st.startT = now
   }
@@ -8936,6 +8993,17 @@ function stopOptSpring() {
   }
 }
 
+function hasOtherBackdropSheetOpen() {
+  return ALL_BACKDROP_SHEETS.some(s => {
+    if (s === '#options') return false
+    const node = $(s)
+    if (!node) return false
+    const st = solidSprings.get(node)
+    if (st && st.active) return st.openTarget
+    return node.classList.contains('open')
+  })
+}
+
 function applyOptSpringFrame() {
   const closedY = optClosedY()
   const prog = clamp(1 - optSpring.y / closedY, 0, 1)
@@ -8944,7 +9012,9 @@ function applyOptSpringFrame() {
     optSheet.style.opacity = String(clamp(0.18 + prog * 1.15, 0, 1).toFixed(4))
   } else {
     optSheet.style.opacity = String(clamp(prog * 1.15, 0, 1).toFixed(4))
-    sheetBackdrop.style.opacity = String(clamp(prog, 0, 1).toFixed(3))
+    if (!hasOtherBackdropSheetOpen()) {
+      sheetBackdrop.style.opacity = String(clamp(prog, 0, 1).toFixed(3))
+    }
   }
 }
 
@@ -8989,7 +9059,7 @@ function runOptSpring(now) {
   sheetBackdrop.style.opacity = ''
   if (!optSpring.openTarget) {
     optSheet.classList.remove('open', 'is-dragging', 'morph-from-pop')
-    sheetBackdrop.classList.remove('open')
+    syncSheetBackdrop()
   }
 }
 
@@ -9106,7 +9176,7 @@ function closeOptionsSheet(initVyPxPerSec = 0) {
     optSheet.style.pointerEvents = ''
     sheetBackdrop.style.transition = ''
     sheetBackdrop.style.opacity = ''
-    sheetBackdrop.classList.remove('open')
+    syncSheetBackdrop()
     return
   }
 
@@ -9636,10 +9706,13 @@ function formatMonthYear(ts) {
   }
 }
 
-const doneDateFmt = (() => {
-  try { return new Intl.DateTimeFormat(UI_LANG, { day: 'numeric', month: 'short' }) } catch { return null }
-})()
+let doneDateFmtLang = ''
+let doneDateFmt = null
 function formatDoneDate(ts) {
+  if (doneDateFmtLang !== UI_LANG) {
+    doneDateFmtLang = UI_LANG
+    try { doneDateFmt = new Intl.DateTimeFormat(UI_LANG, { day: 'numeric', month: 'short' }) } catch { doneDateFmt = null }
+  }
   const d = new Date(ts || Date.now())
   const nowY = new Date().getFullYear()
   const y = d.getFullYear()
@@ -10519,9 +10592,9 @@ const colIconBooks = () => `<svg width="25" height="24" viewBox="0 0 26 24" fill
 const colIconChevron = () => `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m9 18 6-6-6-6"/></svg>`
 const colIconPlus = () => `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 4.5v15M4.5 12h15"/></svg>`
 const BUILTIN_COLS = [
-  { key: 'want', label: t('col_want'), icon: colIconWant },
-  { key: 'done', label: t('col_done'), icon: colIconDone },
-  { key: 'books', label: t('col_books'), icon: colIconBooks },
+  { key: 'want', labelKey: 'col_want', icon: colIconWant },
+  { key: 'done', labelKey: 'col_done', icon: colIconDone },
+  { key: 'books', labelKey: 'col_books', icon: colIconBooks },
 ]
 function countBooksForFilter(f) {
   if (f === 'all' || f === 'books') return libBooksCache.length
@@ -10720,7 +10793,7 @@ function renderCollectionsSheet() {
   const visibleBuiltins = BUILTIN_COLS.filter(c => !hidden.includes(c.key))
   const customCols = prefs.collections.filter(c => c !== 'Quero Ler')
   const mainRows = [
-    ...visibleBuiltins.map(c => makeColRow(c.label, c.key, c.icon())),
+    ...visibleBuiltins.map(c => makeColRow(t(c.labelKey), c.key, c.icon())),
     ...customCols.map(c => makeColRow(c, `col:${c}`, iconFolder().replace('width="16" height="16"', 'width="22" height="22"').replace('stroke-width="1.9"', 'stroke-width="1.75"'), true, c)),
   ]
   const nodes = []
@@ -10762,7 +10835,7 @@ function renderCollectionsSheet() {
         const ico = document.createElement('span')
         ico.className = 'col-ico'
         ico.innerHTML = c.icon()
-        l.append(ico, el('span', { textContent: c.label }))
+        l.append(ico, el('span', { textContent: t(c.labelKey) }))
         const b = el('button', {
           type: 'button',
           className: 'col-restore-btn',
@@ -16506,12 +16579,15 @@ function renderTradSheet() {
 function applyUiLangChange() {
   UI_LANG = resolveUiLang()
   document.documentElement.lang = UI_LANG
+  lastHomeSig = lastLibSig = lastSearchSig = null
   applyStaticI18n()
   syncTradBadge()
   refreshTradKeyStatus()
+  if (typeof selCapTrBtn !== 'undefined' && selCapTrBtn) selCapTrBtn.textContent = t('translate_btn')
   if (typeof renderThemeCards === 'function') renderThemeCards()
   if (typeof syncOptionsDark === 'function') syncOptionsDark()
   if (typeof renderTradSheet === 'function' && draftTrad) renderTradSheet()
+  if ($('#collectionsSheet')?.classList.contains('open') && typeof renderCollectionsSheet === 'function') renderCollectionsSheet()
   if (typeof renderLibrary === 'function') renderLibrary(false)
   if (typeof updateUIReadout === 'function' && book && curLayer) updateUIReadout(anchor)
 }
