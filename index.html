@@ -5433,12 +5433,50 @@ const getFontLocal = id => dbFonts('readonly', s => s.get(id)).catch(() => null)
 const getAllFontsLocal = () => dbFonts('readonly', s => s.getAll()).catch(() => [])
 const deleteFontLocal = id => dbFonts('readwrite', s => s.delete(id)).catch(() => {})
 const loadedCustomFontIds = new Set()
+function customFontAlias(id) {
+  return `__cf_${String(id || '').replace(/[^a-zA-Z0-9_-]/g, '')}`
+}
+function findCustomFontByName(name) {
+  const key = String(name || '').trim().toLowerCase()
+  if (!key || typeof prefs === 'undefined') return null
+  return (prefs.customFonts || []).find(f => f && String(f.name || '').trim().toLowerCase() === key) || null
+}
+function prioritizeFontStack(stackCss) {
+  const raw = String(stackCss || '').trim()
+  if (!raw || typeof prefs === 'undefined' || !Array.isArray(prefs?.customFonts) || !prefs.customFonts.length) return raw
+  const parts = raw.split(',').map(p => p.trim()).filter(Boolean)
+  const out = []
+  const seenAliases = new Set()
+  for (const part of parts) {
+    const unquoted = part.replace(/^["']|["']$/g, '').trim()
+    const low = unquoted.toLowerCase()
+    const lookup = (low === 'ui-serif' || low === 'new york') ? 'New York'
+      : (low === '-apple-system' || low === 'ui-sans-serif' || low === 'sf pro text' || low === 'blinkmacsystemfont') ? 'San Francisco'
+      : unquoted
+    const cf = findCustomFontByName(lookup)
+    if (cf) {
+      const alias = customFontAlias(cf.id)
+      const safeName = String(cf.name || '').replace(/"/g, '')
+      if (!seenAliases.has(alias)) {
+        seenAliases.add(alias)
+        out.push(`"${alias}"`, `"${safeName}"`)
+      }
+      if (low !== safeName.toLowerCase()) out.push(part)
+    } else {
+      out.push(part)
+    }
+  }
+  return out.join(', ')
+}
 async function registerCustomFont(rec) {
   if (!rec?.name || !rec?.data || loadedCustomFontIds.has(rec.id)) return false
   const buf = rec.data instanceof Blob ? await rec.data.arrayBuffer() : rec.data
-  const face = new FontFace(rec.name, buf)
-  await face.load()
-  document.fonts.add(face)
+  const alias = customFontAlias(rec.id)
+  const aliasFace = new FontFace(alias, buf.slice(0))
+  const nameFace = new FontFace(rec.name, buf.slice(0))
+  await Promise.all([aliasFace.load(), nameFace.load()])
+  document.fonts.add(aliasFace)
+  document.fonts.add(nameFace)
   loadedCustomFontIds.add(rec.id)
   return true
 }
@@ -5452,8 +5490,12 @@ async function loadSavedCustomFonts() {
       console.error('Falha ao carregar fonte salva:', f?.name, err)
     }
   }
-  if (any && typeof book !== 'undefined' && book && typeof curLayer !== 'undefined' && curLayer) {
-    applyTheme(true, false, true)
+  if (any) {
+    if (typeof syncOptionsDark === 'function') syncOptionsDark()
+    if (typeof applyTheme === 'function') {
+      const hasOpenBook = typeof book !== 'undefined' && !!book && typeof curLayer !== 'undefined' && !!curLayer
+      applyTheme(hasOpenBook, false, true)
+    }
   }
 }
 // ArrayBuffer em vez de Blob: o Safari pode perder um Blob regravado no IndexedDB
@@ -6798,12 +6840,17 @@ function isDarkUI() {
   return THEMES[prefs.theme].forceDark || resolveAppearanceDark()
 }
 function resolveFontCss(fontName, fallback) {
-  if (!fontName || fontName === 'Original') return fallback
-  const fontObj = LOCAL_FONTS.find(f => f[0] === fontName)
-  if (fontObj && fontObj[1]) return fontObj[1]
-  const customObj = (prefs.customFonts || []).find(f => f && f.name === fontName)
-  if (customObj) return `"${customObj.name.replace(/"/g, '')}", Georgia, serif`
-  return fallback
+  if (!fontName || fontName === 'Original') return prioritizeFontStack(fallback)
+  const cf = findCustomFontByName(fontName)
+  if (cf) {
+    const localMatch = LOCAL_FONTS.find(f => f[0].toLowerCase() === String(fontName).trim().toLowerCase())
+    if (localMatch && localMatch[1]) return prioritizeFontStack(localMatch[1])
+    const safeName = String(cf.name || '').replace(/"/g, '')
+    return `"${customFontAlias(cf.id)}", "${safeName}", Georgia, serif`
+  }
+  const fontObj = LOCAL_FONTS.find(f => f[0].toLowerCase() === String(fontName).trim().toLowerCase())
+  if (fontObj && fontObj[1]) return prioritizeFontStack(fontObj[1])
+  return prioritizeFontStack(fallback)
 }
 function activeThemeSpec(name = prefs.theme) {
   const base = THEMES[name] || THEMES.Relaxante
@@ -11669,7 +11716,10 @@ function syncOptionsDark() {
     card.style.background = sw.card
     const bEl = card.querySelector('b')
     const lbl = card.querySelector('span')
-    if (bEl) bEl.style.color = sw.cardFg
+    if (bEl) {
+      bEl.style.color = sw.cardFg
+      bEl.style.fontFamily = prioritizeFontStack(spec.font)
+    }
     if (lbl) lbl.style.color = sw.labelFg || sw.cardFg
     card.classList.toggle('on', tName === prefs.theme)
   }
@@ -11772,7 +11822,7 @@ function renderThemeCards() {
       dataset: { theme: name },
       onclick: () => { triggerThemeMorph(); prefs.theme = name; applyTheme(true, true) },
     },
-      el('b', { textContent: 'Aa', style: `font-family:${t.font};font-weight:${t.cardWeight || t.weight};letter-spacing:${t.ls}em` }),
+      el('b', { textContent: 'Aa', style: `font-family:${prioritizeFontStack(t.font)};font-weight:${t.cardWeight || t.weight};letter-spacing:${t.ls}em` }),
       el('span', { textContent: name }),
     )
     box.append(btn)
@@ -12389,19 +12439,23 @@ function getPreviewParagraph() {
 function renderFontSheet() {
   const body = $('#fontListBody')
   const nodes = []
+  const customs = Array.isArray(prefs.customFonts) ? prefs.customFonts : []
+  const customNameSet = new Set(customs.map(f => String(f?.name || '').trim().toLowerCase()).filter(Boolean))
+  const curFontLow = String(draftCust?.fontName || 'Original').trim().toLowerCase()
+  const visibleLocalFonts = LOCAL_FONTS.filter(([name]) => name === 'Original' || !customNameSet.has(name.trim().toLowerCase()))
   const list = el('div', { className: 'font-list' },
-    ...LOCAL_FONTS.map(([name, css]) => {
+    ...visibleLocalFonts.map(([name, css]) => {
       const row = el('button', {
         type: 'button',
         className: 'font-row',
-        style: css ? `font-family:${css}` : '',
+        style: css ? `font-family:${prioritizeFontStack(css)}` : '',
         onclick: () => {
           draftCust.fontName = name
           renderCustPreview()
           closeSolid('#fontSheet')
         },
       }, el('span', { textContent: name }))
-      if ((draftCust.fontName || 'Original') === name) {
+      if (curFontLow === name.trim().toLowerCase()) {
         const ck = document.createElement('span')
         ck.innerHTML = iconCheck()
         ck.style.color = 'var(--ui-fg)'
@@ -12413,23 +12467,23 @@ function renderFontSheet() {
   )
   nodes.push(list)
 
-  const customs = Array.isArray(prefs.customFonts) ? prefs.customFonts : []
   if (customs.length > 0) {
     nodes.push(el('div', { className: 'font-sec-lbl', textContent: 'MINHAS FONTES' }))
     const customList = el('div', { className: 'font-list' },
       ...customs.map(f => {
         const safeName = String(f.name || '').replace(/"/g, '')
+        const alias = customFontAlias(f.id)
         const row = el('button', {
           type: 'button',
           className: 'font-row',
-          style: `font-family:"${safeName}", Georgia, serif`,
+          style: `font-family:"${alias}","${safeName}",Georgia,serif`,
           onclick: () => {
             draftCust.fontName = f.name
             renderCustPreview()
             closeSolid('#fontSheet')
           },
         }, el('span', { textContent: f.name }))
-        if ((draftCust.fontName || 'Original') === f.name) {
+        if (curFontLow === String(f.name || '').trim().toLowerCase()) {
           const ck = document.createElement('span')
           ck.innerHTML = iconCheck()
           ck.style.color = 'var(--ui-fg)'
@@ -12449,6 +12503,9 @@ function renderFontSheet() {
               danger: true,
             })
             if (!ok) return
+            const fNameLow = String(f.name || '').trim().toLowerCase()
+            const activeBefore = activeThemeSpec(prefs.theme).font
+            const wasActiveInCurTheme = activeBefore.includes(`"${alias}"`) || String(prefs.custom?.[prefs.theme]?.fontName || '').trim().toLowerCase() === fNameLow
             await deleteFontLocal(f.id)
             loadedCustomFontIds.delete(f.id)
             prefs.customFonts = (prefs.customFonts || []).filter(x => x.id !== f.id)
@@ -12460,11 +12517,13 @@ function renderFontSheet() {
                 body: JSON.stringify({ prefixes: [f.path] }),
               }).catch(() => {})
             }
-            if (draftCust?.fontName === f.name) draftCust.fontName = 'Original'
+            if (String(draftCust?.fontName || '').trim().toLowerCase() === fNameLow) draftCust.fontName = 'Original'
             for (const k of Object.keys(prefs.custom || {})) {
-              if (prefs.custom[k]?.fontName === f.name) prefs.custom[k].fontName = 'Original'
+              if (String(prefs.custom[k]?.fontName || '').trim().toLowerCase() === fNameLow) prefs.custom[k].fontName = 'Original'
             }
             savePrefs()
+            syncOptionsDark()
+            if (wasActiveInCurTheme && book && curLayer) applyTheme(true, false)
             renderCustPreview()
             renderFontSheet()
             showToast('Fonte removida', f.name)
@@ -12518,14 +12577,15 @@ $('#fontFile').onchange = async e => {
   }
   await saveFontLocal({ id, name, ext, data: buf })
   if (!Array.isArray(prefs.customFonts)) prefs.customFonts = []
-  const prevSame = prefs.customFonts.find(x => x.name === name)
+  const prevSame = prefs.customFonts.find(x => String(x?.name || '').trim().toLowerCase() === name.toLowerCase())
   if (prevSame && prevSame.id !== id) {
     await deleteFontLocal(prevSame.id)
     loadedCustomFontIds.delete(prevSame.id)
   }
-  prefs.customFonts = prefs.customFonts.filter(x => x.name !== name)
+  prefs.customFonts = prefs.customFonts.filter(x => String(x?.name || '').trim().toLowerCase() !== name.toLowerCase())
   prefs.customFonts.push({ id, name, ext, path: null, updatedAt: Date.now() })
   savePrefs()
+  syncOptionsDark()
   if (draftCust) {
     draftCust.fontName = name
     renderCustPreview()
