@@ -55,19 +55,29 @@ A CSP no <head> usa nonce="biblioteca": mantenha o nonce no <script>.
   --ease-settle:cubic-bezier(0.32,0.72,0,1);
   --spring:cubic-bezier(0.22,1,0.36,1);
   --ease-out:cubic-bezier(0.22,1,0.36,1);
-  --tap-scale:1.16;
-  --tap-in:120ms;
-  --tap-out:380ms;
-  --tap-glow:0.72;
-  --tap-glow-dark:0.42;
+  --tap-scale:1.15;
+  --tap-scale-hold:1.19;
+  --tap-in:130ms;
+  --tap-out:480ms;
+  --tap-out-quick:340ms;
+  --tap-glow:0.62;
+  --tap-glow-hold:0.80;
+  --tap-glow-dark:0.38;
+  --tap-glow-dark-hold:0.52;
   --tap-ease-in:cubic-bezier(0.22,1,0.36,1);
-  --tap-ease-out:cubic-bezier(0.22,1.16,0.36,1);
-  --menu-open:380ms;
-  --menu-close:200ms;
+  --tap-ease-out:cubic-bezier(0.20,1.18,0.34,1);
+  --menu-open:660ms;
+  --menu-close:360ms;
+  --menu-ease-open:cubic-bezier(0.19,1.03,0.22,1);
+  --menu-ease-close:cubic-bezier(0.36,0.04,0.22,1);
+  --pop-bg:rgba(255,255,255,0.46);
+  --pop-sheen:linear-gradient(160deg,rgba(255,255,255,0.36) 0%,rgba(255,255,255,0.05) 44%,rgba(255,255,255,0.16) 100%);
+  --pop-blur:blur(24px) saturate(160%) brightness(1.03);
+  --pop-shadow:0 16px 42px rgba(0,0,0,0.14),0 2px 10px rgba(0,0,0,0.05),0 0 0 0.5px rgba(0,0,0,0.09),inset 0 1.25px 1px rgba(255,255,255,0.96),inset 0 -1px 1.5px rgba(255,255,255,0.62);
   --sheet-open:450ms;
   --sheet-ease:cubic-bezier(0.32,0.72,0,1);
   --btn-shadow:0 4px 16px rgba(0,0,0,0.08),0 1px 3px rgba(0,0,0,0.05),0 0 0 0.5px rgba(0,0,0,0.10),inset 0 1.5px 1px rgba(255,255,255,0.96),inset 0 -1.5px 1.5px rgba(255,255,255,0.54);
-  --btn-bloom:radial-gradient(125% 125% at var(--tx,50%) var(--ty,50%),rgba(255,255,255,0.95) 0%,rgba(255,255,255,0.68) 54%,rgba(255,255,255,0.32) 100%);
+  --btn-bloom:radial-gradient(125% 125% at var(--tx,50%) var(--ty,50%),rgba(255,255,255,0.92) 0%,rgba(255,255,255,0.60) 54%,rgba(255,255,255,0.22) 100%);
 }
 html[data-ui="light"]{color-scheme:light}
 html[data-ui="dark"]{color-scheme:dark}
@@ -95,10 +105,14 @@ html[data-ui="dark"]{
   --glass-press:rgba(255,255,255,.22);
   --slider-track:rgba(255,255,255,0.22);
   --slider-fill:#FFFFFF;
-  --lg-bg:color-mix(in srgb,rgba(var(--bg-rgb),0.52) 52%,rgba(42,42,46,0.48));
-  --lg-blur:blur(22px) saturate(180%) brightness(0.92);
-  --lg-shadow:0 12px 34px rgba(0,0,0,0.52),0 0 0 0.5px rgba(255,255,255,0.08),inset 0 0.75px 0.5px rgba(255,255,255,0.16),inset 0 -0.75px 0.5px rgba(255,255,255,0.08);
-  --lg-rim:linear-gradient(155deg,rgba(255,255,255,0.18) 0%,rgba(255,255,255,0.04) 36%,rgba(255,255,255,0.02) 64%,rgba(255,255,255,0.14) 100%);
+  --lg-bg:color-mix(in srgb,rgba(var(--bg-rgb),0.46) 48%,rgba(38,38,42,0.50));
+  --lg-blur:blur(24px) saturate(188%) brightness(0.95);
+  --lg-shadow:0 16px 42px rgba(0,0,0,0.54),0 0 0 0.75px rgba(255,255,255,0.16),inset 0 1px 0.75px rgba(255,255,255,0.26),inset 0 -0.75px 0.75px rgba(255,255,255,0.10);
+  --lg-rim:linear-gradient(150deg,rgba(255,255,255,0.30) 0%,rgba(255,255,255,0.08) 34%,rgba(255,255,255,0.04) 64%,rgba(255,255,255,0.22) 100%);
+  --pop-bg:rgba(28,28,32,0.56);
+  --pop-sheen:linear-gradient(160deg,rgba(255,255,255,0.11) 0%,rgba(255,255,255,0.01) 46%,rgba(255,255,255,0.06) 100%);
+  --pop-blur:blur(24px) saturate(190%) brightness(0.96);
+  --pop-shadow:0 18px 46px rgba(0,0,0,0.56),0 2px 10px rgba(0,0,0,0.28),0 0 0 0.75px rgba(255,255,255,0.18),inset 0 1px 0.75px rgba(255,255,255,0.28),inset 0 -0.75px 0.75px rgba(255,255,255,0.10);
   --scrollbar:rgba(255,255,255,.45);
   --curl-back:#2A2A2D;
   --curl-back-rgb:42,42,45;
@@ -166,9 +180,13 @@ svg{display:block;flex:none}
   color:var(--glass-fg);
   isolation:isolate;
   border:0;
+  touch-action:none;
   will-change:transform,opacity;
-  transform:translate3d(var(--bx,0px),var(--by,0px),0) scale(1);
-  transition:transform var(--tap-out) var(--tap-ease-out),opacity 180ms var(--ease-settle);
+  transform:translate3d(var(--bx,0px),var(--by,0px),0) rotate(var(--ba,0deg)) scale(var(--bsx,1),var(--bsy,1)) rotate(calc(var(--ba,0deg) * -1));
+  transition:transform var(--tap-out) var(--tap-ease-out),opacity 220ms var(--ease-settle);
+}
+.glass-btn.is-quick-release{
+  transition:transform var(--tap-out-quick) var(--tap-ease-out),opacity 180ms var(--ease-settle);
 }
 .glass-btn::after{
   content:"";
@@ -180,16 +198,33 @@ svg{display:block;flex:none}
   opacity:0;
   transition:opacity var(--tap-out) var(--ease-settle);
 }
+.glass-btn.is-quick-release::after{
+  transition:opacity var(--tap-out-quick) var(--ease-settle);
+}
 .glass-btn.is-pressed,.glass-btn:active{
-  transform:translate3d(var(--bx,0px),var(--by,0px),0) scale(var(--tap-scale));
+  transform:translate3d(var(--bx,0px),var(--by,0px),0) rotate(var(--ba,0deg)) scale(calc(var(--tap-scale) * var(--bsx,1)),calc(var(--tap-scale) * var(--bsy,1))) rotate(calc(var(--ba,0deg) * -1));
   transition:transform var(--tap-in) var(--tap-ease-in),opacity 120ms ease;
+}
+.glass-btn.is-pressed.is-held{
+  transform:translate3d(var(--bx,0px),var(--by,0px),0) rotate(var(--ba,0deg)) scale(calc(var(--tap-scale-hold) * var(--bsx,1)),calc(var(--tap-scale-hold) * var(--bsy,1))) rotate(calc(var(--ba,0deg) * -1));
+  transition:transform 200ms var(--tap-ease-in),opacity 160ms ease;
+}
+.glass-btn.is-dragging-btn{
+  transition:transform 32ms linear,opacity 120ms ease!important;
 }
 .glass-btn.is-pressed::after,.glass-btn:active::after{
   opacity:var(--tap-glow);
   transition:opacity var(--tap-in) var(--tap-ease-in);
 }
+.glass-btn.is-pressed.is-held::after{
+  opacity:var(--tap-glow-hold);
+  transition:opacity 200ms var(--tap-ease-in);
+}
 html[data-ui="dark"] .glass-btn.is-pressed::after,html[data-ui="dark"] .glass-btn:active::after{
   opacity:var(--tap-glow-dark);
+}
+html[data-ui="dark"] .glass-btn.is-pressed.is-held::after{
+  opacity:var(--tap-glow-dark-hold);
 }
 .glass-circle{width:44px;height:44px;border-radius:50%;isolation:isolate;border:0;box-shadow:var(--btn-shadow)}
 .seg-thumb{
@@ -229,10 +264,10 @@ html[data-ui="dark"] .seg-thumb{
   transform-origin:bottom right;
   opacity:0;
   visibility:hidden;
-  transform:scale(0.62);
+  transform:scale(0.46);
   pointer-events:none;
   will-change:transform,opacity;
-  transition:transform var(--menu-close) var(--ease-settle),opacity 170ms ease-out,visibility 0s linear var(--menu-close);
+  transition:transform var(--menu-close) var(--menu-ease-close),opacity 250ms cubic-bezier(0.45,0,0.9,1) 70ms,visibility 0s linear var(--menu-close);
 }
 .popover.instant-hide{transition:none!important;opacity:0!important;visibility:hidden!important;pointer-events:none!important}
 .popover.open{
@@ -240,7 +275,7 @@ html[data-ui="dark"] .seg-thumb{
   visibility:visible;
   transform:scale(1);
   pointer-events:auto;
-  transition:transform var(--menu-open) var(--ease-fluid),opacity 170ms ease-out,visibility 0s linear 0s;
+  transition:transform var(--menu-open) var(--menu-ease-open),opacity 160ms ease-out 0ms,visibility 0s linear 0s;
 }
 .popover.origin-bottom-right{transform-origin:bottom right}
 .popover.origin-top-right{transform-origin:top right}
@@ -943,7 +978,7 @@ html[data-ui="dark"] #lib.search-active .lib-search-close{
   box-shadow:var(--btn-shadow);
 }
 #lib.search-active .lib-search-close.is-pressed,#lib.search-active .lib-search-close:active{
-  transform:scale(var(--tap-scale));
+  transform:translate3d(var(--bx,0px),var(--by,0px),0) rotate(var(--ba,0deg)) scale(calc(var(--tap-scale) * var(--bsx,1)),calc(var(--tap-scale) * var(--bsy,1))) rotate(calc(var(--ba,0deg) * -1));
   transition:transform var(--tap-in) var(--tap-ease-in),opacity 120ms ease;
 }
 #empty,#homeEmpty,#searchEmpty{color:var(--ui-muted);font-size:16px;padding:48px 0;text-align:center}
@@ -1003,7 +1038,9 @@ div.cover small{font:400 12px/1.3 -apple-system,system-ui,sans-serif;opacity:.65
   background:rgba(255,255,255,0.22);
   box-shadow:0 1px 4px rgba(0,0,0,0.24),inset 0 0 0 0.5px rgba(0,0,0,0.16);
   display:flex;align-items:center;justify-content:center;color:#FFFFFF;z-index:2;
+  transition:transform var(--tap-out-quick) var(--tap-ease-out),background-color 180ms ease,border-color 180ms ease,box-shadow 180ms ease;
 }
+.sel-badge.is-pressed,.sel-badge:active{transform:scale(var(--tap-scale));transition:transform var(--tap-in) var(--tap-ease-in)}
 .sel-badge.on{background:#1C1C1E;border-color:#FFFFFF;color:#FFFFFF;box-shadow:0 2px 6px rgba(0,0,0,0.28)}
 .list-sel-badge{position:static;flex:none;margin-right:2px;border-color:rgba(120,120,128,0.42);background:transparent;box-shadow:none;cursor:pointer}
 html[data-ui="dark"] .list-sel-badge{border-color:rgba(255,255,255,0.36)}
@@ -1545,10 +1582,20 @@ body:not(.reading) #dim{display:none}
 #reader.show-ui #rTop{opacity:1;visibility:visible;transition:opacity 300ms var(--ease-fluid),visibility 0s linear 0s}
 #close,#bookmarkBtn,#menu{width:48px;height:48px;transition:transform var(--tap-out) var(--tap-ease-out),opacity 250ms var(--ease-settle),visibility 0s linear 250ms,width 260ms var(--ease-fluid)}
 #scrubberWrap{transition:transform 250ms var(--ease-settle),opacity 250ms var(--ease-settle),visibility 0s linear 250ms}
-#reader.show-ui #close,#reader.show-ui #bookmarkBtn,#reader.show-ui #menu,#reader.show-ui #scrubberWrap{opacity:1;visibility:visible;transform:translate3d(var(--bx,0px),var(--by,0px),0) scale(1);transition:transform var(--tap-out) var(--tap-ease-out),opacity 300ms var(--ease-fluid),visibility 0s linear 0s,width 260ms var(--ease-fluid)}
+#reader.show-ui #close,#reader.show-ui #bookmarkBtn,#reader.show-ui #menu{opacity:1;visibility:visible;transform:translate3d(var(--bx,0px),var(--by,0px),0) rotate(var(--ba,0deg)) scale(var(--bsx,1),var(--bsy,1)) rotate(calc(var(--ba,0deg) * -1));transition:transform var(--tap-out) var(--tap-ease-out),opacity 300ms var(--ease-fluid),visibility 0s linear 0s,width 260ms var(--ease-fluid)}
+#reader.show-ui #scrubberWrap{opacity:1;visibility:visible;transform:translate3d(var(--bx,0px),var(--by,0px),0) scale(1);transition:transform var(--tap-out) var(--tap-ease-out),opacity 300ms var(--ease-fluid),visibility 0s linear 0s,width 260ms var(--ease-fluid)}
+#reader.show-ui #close.is-quick-release,
+#reader.show-ui #bookmarkBtn.is-quick-release,
+#reader.show-ui #menu.is-quick-release{transition:transform var(--tap-out-quick) var(--tap-ease-out),opacity 220ms var(--ease-fluid),visibility 0s linear 0s,width 260ms var(--ease-fluid)}
 #reader.show-ui #close:is(:active,.is-pressed),
 #reader.show-ui #bookmarkBtn:is(:active,.is-pressed),
-#reader.show-ui #menu:is(:active,.is-pressed){transform:translate3d(var(--bx,0px),var(--by,0px),0) scale(var(--tap-scale));transition:transform var(--tap-in) var(--tap-ease-in),opacity 120ms ease}
+#reader.show-ui #menu:is(:active,.is-pressed){transform:translate3d(var(--bx,0px),var(--by,0px),0) rotate(var(--ba,0deg)) scale(calc(var(--tap-scale) * var(--bsx,1)),calc(var(--tap-scale) * var(--bsy,1))) rotate(calc(var(--ba,0deg) * -1));transition:transform var(--tap-in) var(--tap-ease-in),opacity 120ms ease}
+#reader.show-ui #close.is-pressed.is-held,
+#reader.show-ui #bookmarkBtn.is-pressed.is-held,
+#reader.show-ui #menu.is-pressed.is-held{transform:translate3d(var(--bx,0px),var(--by,0px),0) rotate(var(--ba,0deg)) scale(calc(var(--tap-scale-hold) * var(--bsx,1)),calc(var(--tap-scale-hold) * var(--bsy,1))) rotate(calc(var(--ba,0deg) * -1));transition:transform 200ms var(--tap-ease-in),opacity 160ms ease}
+#reader.show-ui #close.is-dragging-btn,
+#reader.show-ui #bookmarkBtn.is-dragging-btn,
+#reader.show-ui #menu.is-dragging-btn{transition:transform 32ms linear,opacity 120ms ease!important}
 #reader.show-ui #rBot{opacity:1}
 #reader.show-ui #rTop button,#reader.show-ui #rBot button,
 #reader.show-ui #rBot #scrubberWrap{pointer-events:auto}
@@ -1980,12 +2027,13 @@ html[data-ui="dark"] #options{
   border:0!important;
   box-shadow:0 2px 10px rgba(0,0,0,0.06),0 0 0 0.5px rgba(49,34,18,0.14),inset 0 1px 1px rgba(255,255,255,0.96)!important;
   color:#000000;flex:none;
-  touch-action:manipulation;
+  touch-action:none;
   -webkit-tap-highlight-color:transparent;
   will-change:transform,opacity;
-  transform:translate3d(var(--bx,0px),var(--by,0px),0) scale(1);
-  transition:transform var(--tap-out) var(--tap-ease-out),opacity 180ms var(--ease-settle);
+  transform:translate3d(var(--bx,0px),var(--by,0px),0) rotate(var(--ba,0deg)) scale(var(--bsx,1),var(--bsy,1)) rotate(calc(var(--ba,0deg) * -1));
+  transition:transform var(--tap-out) var(--tap-ease-out),opacity 200ms var(--ease-settle);
 }
+.opt-x.is-quick-release{transition:transform var(--tap-out-quick) var(--tap-ease-out),opacity 180ms var(--ease-settle)}
 html[data-ui="dark"] .opt-x{
   background-color:var(--lg-bg)!important;
   box-shadow:var(--btn-shadow)!important;
@@ -1996,9 +2044,14 @@ html[data-ui="dark"] .opt-x{
   background:var(--btn-bloom);
   opacity:0;transition:opacity var(--tap-out) var(--ease-settle);
 }
-.opt-x.is-pressed,.opt-x:active{transform:translate3d(var(--bx,0px),var(--by,0px),0) scale(var(--tap-scale));transition:transform var(--tap-in) var(--tap-ease-in),opacity 120ms ease}
+.opt-x.is-quick-release::after{transition:opacity var(--tap-out-quick) var(--ease-settle)}
+.opt-x.is-pressed,.opt-x:active{transform:translate3d(var(--bx,0px),var(--by,0px),0) rotate(var(--ba,0deg)) scale(calc(var(--tap-scale) * var(--bsx,1)),calc(var(--tap-scale) * var(--bsy,1))) rotate(calc(var(--ba,0deg) * -1));transition:transform var(--tap-in) var(--tap-ease-in),opacity 120ms ease}
+.opt-x.is-pressed.is-held{transform:translate3d(var(--bx,0px),var(--by,0px),0) rotate(var(--ba,0deg)) scale(calc(var(--tap-scale-hold) * var(--bsx,1)),calc(var(--tap-scale-hold) * var(--bsy,1))) rotate(calc(var(--ba,0deg) * -1));transition:transform 200ms var(--tap-ease-in),opacity 160ms ease}
+.opt-x.is-dragging-btn{transition:transform 32ms linear,opacity 120ms ease!important}
 .opt-x.is-pressed::after,.opt-x:active::after{opacity:var(--tap-glow);transition:opacity var(--tap-in) var(--tap-ease-in)}
+.opt-x.is-pressed.is-held::after{opacity:var(--tap-glow-hold);transition:opacity 200ms var(--tap-ease-in)}
 html[data-ui="dark"] .opt-x.is-pressed::after,html[data-ui="dark"] .opt-x:active::after{opacity:var(--tap-glow-dark)}
+html[data-ui="dark"] .opt-x.is-pressed.is-held::after{opacity:var(--tap-glow-dark-hold)}
 .opt-ver{
   display:block;width:100%;margin-top:14px;padding:0;
   font-size:10px;font-weight:500;letter-spacing:.02em;line-height:14px;
@@ -3836,38 +3889,45 @@ html[data-ui="dark"] .trad-lang-row:active{background-color:rgba(255,255,255,0.1
   border:0!important;
   box-shadow:var(--btn-shadow)!important;
   opacity:0;visibility:hidden;pointer-events:none;
+  touch-action:none;
   will-change:transform,opacity;
-  transform:translate3d(var(--bx,0px),var(--by,0px),0) scale(1);
+  transform:translate3d(var(--bx,0px),var(--by,0px),0) rotate(var(--ba,0deg)) scale(var(--bsx,1),var(--bsy,1)) rotate(calc(var(--ba,0deg) * -1));
   transition:opacity 220ms var(--ease-settle),visibility 0s linear 220ms,transform var(--tap-out) var(--tap-ease-out);
 }
+#returnBtn.is-quick-release{transition:opacity 200ms var(--ease-settle),visibility 0s linear 0s,transform var(--tap-out-quick) var(--tap-ease-out)}
 #returnBtn::after{
   content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
   background:var(--btn-bloom);
   opacity:0;transition:opacity var(--tap-out) var(--ease-settle);
 }
+#returnBtn.is-quick-release::after{transition:opacity var(--tap-out-quick) var(--ease-settle)}
 #returnBtn.is-shown{opacity:1;visibility:visible;pointer-events:auto;transition:opacity 220ms var(--ease-fluid),visibility 0s linear 0s,transform var(--tap-out) var(--tap-ease-out)}
 #returnBtn.is-shown.faded{opacity:0;visibility:hidden;pointer-events:none}
 #reader.show-ui #returnBtn.is-shown.faded{opacity:1;visibility:visible;pointer-events:auto}
-#returnBtn:active,#returnBtn.is-pressed{transform:translate3d(var(--bx,0px),var(--by,0px),0) scale(var(--tap-scale));transition:transform var(--tap-in) var(--tap-ease-in),opacity 120ms ease}
+#returnBtn:active,#returnBtn.is-pressed{transform:translate3d(var(--bx,0px),var(--by,0px),0) rotate(var(--ba,0deg)) scale(calc(var(--tap-scale) * var(--bsx,1)),calc(var(--tap-scale) * var(--bsy,1))) rotate(calc(var(--ba,0deg) * -1));transition:transform var(--tap-in) var(--tap-ease-in),opacity 120ms ease}
+#returnBtn.is-pressed.is-held{transform:translate3d(var(--bx,0px),var(--by,0px),0) rotate(var(--ba,0deg)) scale(calc(var(--tap-scale-hold) * var(--bsx,1)),calc(var(--tap-scale-hold) * var(--bsy,1))) rotate(calc(var(--ba,0deg) * -1));transition:transform 200ms var(--tap-ease-in),opacity 160ms ease}
+#returnBtn.is-dragging-btn{transition:transform 32ms linear,opacity 120ms ease!important}
 #returnBtn:active::after,#returnBtn.is-pressed::after{opacity:var(--tap-glow);transition:opacity var(--tap-in) var(--tap-ease-in)}
+#returnBtn.is-pressed.is-held::after{opacity:var(--tap-glow-hold);transition:opacity 200ms var(--tap-ease-in)}
 html[data-ui="dark"] #returnBtn:active::after,html[data-ui="dark"] #returnBtn.is-pressed::after{opacity:var(--tap-glow-dark)}
-.popover{background-color:var(--glass-bg)!important;background-image:var(--glass-sheen)!important;-webkit-backdrop-filter:var(--glass-blur)!important;backdrop-filter:var(--glass-blur)!important;border:0!important;box-shadow:var(--glass-shadow)!important;isolation:isolate}
-html[data-ui="dark"] .popover{background-color:var(--glass-bg)!important;background-image:var(--glass-sheen)!important;border:0!important;box-shadow:var(--glass-shadow)!important}
+html[data-ui="dark"] #returnBtn.is-pressed.is-held::after{opacity:var(--tap-glow-dark-hold)}
+.popover{background-color:var(--pop-bg)!important;background-image:var(--pop-sheen)!important;-webkit-backdrop-filter:var(--pop-blur)!important;backdrop-filter:var(--pop-blur)!important;border:0!important;box-shadow:var(--pop-shadow)!important;isolation:isolate}
+html[data-ui="dark"] .popover{background-color:var(--pop-bg)!important;background-image:var(--pop-sheen)!important;-webkit-backdrop-filter:var(--pop-blur)!important;backdrop-filter:var(--pop-blur)!important;border:0!important;box-shadow:var(--pop-shadow)!important}
 #readerPop{
   background-color:var(--lg-bg)!important;
-  background-image:var(--glass-sheen)!important;
+  background-image:var(--pop-sheen)!important;
   -webkit-backdrop-filter:var(--lg-blur)!important;
   backdrop-filter:var(--lg-blur)!important;
   box-shadow:var(--lg-shadow)!important;
   min-width:250px;width:250px;
   border-radius:32px;
   padding:10px 8px 12px;
-  transform:scale(0.62);
-  transition:transform var(--menu-close) var(--ease-settle),opacity 170ms ease-out,visibility 0s linear var(--menu-close);
+  transform:scale(0.46);
+  transition:transform var(--menu-close) var(--menu-ease-close),opacity 250ms cubic-bezier(0.45,0,0.9,1) 70ms,visibility 0s linear var(--menu-close);
 }
 #readerPop.open{
   transform:scale(1);
-  transition:transform var(--menu-open) var(--ease-fluid),opacity 170ms ease-out,visibility 0s linear 0s;
+  transition:transform var(--menu-open) var(--menu-ease-open),opacity 160ms ease-out 0ms,visibility 0s linear 0s;
 }
 #readerPop .pop-shortcuts{padding:4px 2px 10px;gap:0}
 #readerPop .pop-shortcut{padding:6px 4px;gap:10px;font-size:14px;font-weight:500;line-height:16px;letter-spacing:-0.01em;border-radius:18px;color:var(--glass-fg);white-space:nowrap}
@@ -3891,18 +3951,18 @@ html[data-ui="dark"] #readerPop .pop-item:active{background-color:rgba(255,255,2
   width:251px;min-width:251px;max-width:calc(100vw - 24px);
   border-radius:34px;
   padding:10px 8px 11px;
-  background-color:rgba(255,255,255,0.52)!important;
-  background-image:linear-gradient(165deg,rgba(255,255,255,0.34) 0%,rgba(255,255,255,0.08) 48%,rgba(255,255,255,0.22) 100%)!important;
-  -webkit-backdrop-filter:blur(26px) saturate(185%) brightness(1.08)!important;
-  backdrop-filter:blur(26px) saturate(185%) brightness(1.08)!important;
-  box-shadow:0 14px 40px rgba(0,0,0,0.16),0 2px 8px rgba(0,0,0,0.06),0 0 0 0.5px rgba(0,0,0,0.12),inset 0 1.5px 1px rgba(255,255,255,0.96),inset 0 -1.5px 2px rgba(255,255,255,0.68)!important;
+  background-color:var(--pop-bg)!important;
+  background-image:var(--pop-sheen)!important;
+  -webkit-backdrop-filter:var(--pop-blur)!important;
+  backdrop-filter:var(--pop-blur)!important;
+  box-shadow:var(--pop-shadow)!important;
 }
 html[data-ui="dark"] #bookPop{
-  background-color:var(--glass-bg)!important;
-  background-image:var(--glass-sheen)!important;
-  -webkit-backdrop-filter:var(--glass-blur)!important;
-  backdrop-filter:var(--glass-blur)!important;
-  box-shadow:var(--glass-shadow)!important;
+  background-color:var(--pop-bg)!important;
+  background-image:var(--pop-sheen)!important;
+  -webkit-backdrop-filter:var(--pop-blur)!important;
+  backdrop-filter:var(--pop-blur)!important;
+  box-shadow:var(--pop-shadow)!important;
 }
 #bookPop .pop-shortcuts{padding:8px 4px 10px;gap:2px}
 #bookPop .pop-shortcut{font-size:13.5px;font-weight:500;padding:4px 6px 6px;gap:9px;color:#000000;border-radius:16px}
@@ -3930,22 +3990,22 @@ html[data-ui="dark"] #bookPop .pop-item.danger{color:#FF453A}
   -webkit-overflow-scrolling:touch;
   scrollbar-width:thin;
   scrollbar-color:rgba(128,128,128,0.38) transparent;
-  background-color:rgba(255,255,255,0.52)!important;
-  background-image:linear-gradient(165deg,rgba(255,255,255,0.34) 0%,rgba(255,255,255,0.08) 48%,rgba(255,255,255,0.22) 100%)!important;
-  -webkit-backdrop-filter:blur(26px) saturate(185%) brightness(1.08)!important;
-  backdrop-filter:blur(26px) saturate(185%) brightness(1.08)!important;
-  box-shadow:0 14px 40px rgba(0,0,0,0.16),0 2px 8px rgba(0,0,0,0.06),0 0 0 0.5px rgba(0,0,0,0.12),inset 0 1.5px 1px rgba(255,255,255,0.96),inset 0 -1.5px 2px rgba(255,255,255,0.68)!important;
+  background-color:var(--pop-bg)!important;
+  background-image:var(--pop-sheen)!important;
+  -webkit-backdrop-filter:var(--pop-blur)!important;
+  backdrop-filter:var(--pop-blur)!important;
+  box-shadow:var(--pop-shadow)!important;
 }
 #libMenuPop::-webkit-scrollbar{width:5px}
 #libMenuPop::-webkit-scrollbar-thumb{background:rgba(128,128,128,0.38);border-radius:999px}
 #libMenuPop::-webkit-scrollbar-track{background:transparent;margin:18px 0}
 #libMenuPop::before{display:none}
 html[data-ui="dark"] #libMenuPop{
-  background-color:var(--glass-bg)!important;
-  background-image:var(--glass-sheen)!important;
-  -webkit-backdrop-filter:var(--glass-blur)!important;
-  backdrop-filter:var(--glass-blur)!important;
-  box-shadow:var(--glass-shadow)!important;
+  background-color:var(--pop-bg)!important;
+  background-image:var(--pop-sheen)!important;
+  -webkit-backdrop-filter:var(--pop-blur)!important;
+  backdrop-filter:var(--pop-blur)!important;
+  box-shadow:var(--pop-shadow)!important;
 }
 #libMenuPop .lm-main{transition:transform .26s cubic-bezier(.22,1,.36,1),opacity .22s ease,padding .22s ease}
 #libMenuPop .lm-sub{transition:transform .26s cubic-bezier(.22,1,.36,1),box-shadow .26s ease,background-color .22s ease}
@@ -3971,18 +4031,18 @@ html[data-ui="dark"] #libMenuPop{
   margin:0 auto;
   padding:10px 8px 34px;
   border-radius:34px;
-  background-color:rgba(255,255,255,0.52);
-  background-image:linear-gradient(165deg,rgba(255,255,255,0.34) 0%,rgba(255,255,255,0.08) 48%,rgba(255,255,255,0.22) 100%);
-  -webkit-backdrop-filter:blur(26px) saturate(185%) brightness(1.08);
-  backdrop-filter:blur(26px) saturate(185%) brightness(1.08);
-  box-shadow:0 12px 34px rgba(0,0,0,0.12),0 0 0 0.5px rgba(0,0,0,0.10),inset 0 1.5px 1px rgba(255,255,255,0.92),inset 0 -1.5px 2px rgba(255,255,255,0.62);
+  background-color:var(--pop-bg);
+  background-image:var(--pop-sheen);
+  -webkit-backdrop-filter:var(--pop-blur);
+  backdrop-filter:var(--pop-blur);
+  box-shadow:var(--pop-shadow);
 }
 html[data-ui="dark"] #libMenuPop.sub-open .lm-main{
-  background-color:var(--glass-bg);
-  background-image:var(--glass-sheen);
-  -webkit-backdrop-filter:var(--glass-blur);
-  backdrop-filter:var(--glass-blur);
-  box-shadow:var(--glass-shadow);
+  background-color:var(--pop-bg);
+  background-image:var(--pop-sheen);
+  -webkit-backdrop-filter:var(--pop-blur);
+  backdrop-filter:var(--pop-blur);
+  box-shadow:var(--pop-shadow);
 }
 #libMenuPop.sub-open .lm-main>*{opacity:0.42;transition:opacity .22s ease}
 #libMenuPop.sub-open .lm-main>.lm-sub-sep{opacity:0;margin:0;height:0}
@@ -3992,18 +4052,18 @@ html[data-ui="dark"] #libMenuPop.sub-open .lm-main{
   margin-top:-52px;
   padding:10px 8px 12px;
   border-radius:34px;
-  background-color:rgba(255,255,255,0.62);
-  background-image:linear-gradient(165deg,rgba(255,255,255,0.40) 0%,rgba(255,255,255,0.10) 48%,rgba(255,255,255,0.26) 100%);
-  -webkit-backdrop-filter:blur(28px) saturate(190%) brightness(1.09);
-  backdrop-filter:blur(28px) saturate(190%) brightness(1.09);
-  box-shadow:0 14px 40px rgba(0,0,0,0.18),0 2px 8px rgba(0,0,0,0.07),0 0 0 0.5px rgba(0,0,0,0.12),inset 0 1.5px 1px rgba(255,255,255,0.98),inset 0 -1.5px 2px rgba(255,255,255,0.72);
+  background-color:rgba(255,255,255,0.56);
+  background-image:var(--pop-sheen);
+  -webkit-backdrop-filter:var(--pop-blur);
+  backdrop-filter:var(--pop-blur);
+  box-shadow:var(--pop-shadow);
 }
 html[data-ui="dark"] #libMenuPop.sub-open .lm-sub{
-  background-color:var(--glass-bg-strong);
-  background-image:var(--glass-sheen);
-  -webkit-backdrop-filter:var(--glass-blur);
-  backdrop-filter:var(--glass-blur);
-  box-shadow:var(--glass-shadow);
+  background-color:rgba(32,32,36,0.66);
+  background-image:var(--pop-sheen);
+  -webkit-backdrop-filter:var(--pop-blur);
+  backdrop-filter:var(--pop-blur);
+  box-shadow:var(--pop-shadow);
 }
 #libMenuPop.sub-open .lm-sub-body{display:block}
 #libMenuPop.sub-open .lm-sub-trigger{font-weight:600;padding-left:24px}
@@ -4048,19 +4108,19 @@ html[data-ui="dark"] #libMenuPop .pop-item .pop-lbl-stack small{color:rgba(235,2
 #libMenuPop .pop-shortcut svg{width:22px;height:22px}
 #turnPop,#appearPop{
   width:250px;min-width:250px;border-radius:34px;padding:10px 12px;
-  background-color:rgba(255,253,248,0.74)!important;
-  background-image:linear-gradient(180deg,rgba(255,255,255,0.44) 0%,rgba(255,255,255,0.06) 44%,rgba(255,255,255,0.18) 100%)!important;
-  -webkit-backdrop-filter:blur(34px) saturate(145%) brightness(1.06)!important;
-  backdrop-filter:blur(34px) saturate(145%) brightness(1.06)!important;
+  background-color:var(--pop-bg)!important;
+  background-image:var(--pop-sheen)!important;
+  -webkit-backdrop-filter:var(--pop-blur)!important;
+  backdrop-filter:var(--pop-blur)!important;
   border:0!important;
-  box-shadow:0 14px 36px rgba(0,0,0,0.14),0 2px 8px rgba(0,0,0,0.06),0 0 0 0.5px rgba(49,34,18,0.11),inset 0 1px 1px rgba(255,255,255,0.92)!important;
+  box-shadow:var(--pop-shadow)!important;
 }
 html[data-ui="dark"] #turnPop,html[data-ui="dark"] #appearPop{
-  background-color:var(--lg-bg)!important;
-  background-image:var(--glass-sheen)!important;
-  -webkit-backdrop-filter:var(--lg-blur)!important;
-  backdrop-filter:var(--lg-blur)!important;
-  box-shadow:var(--lg-shadow)!important;
+  background-color:var(--pop-bg)!important;
+  background-image:var(--pop-sheen)!important;
+  -webkit-backdrop-filter:var(--pop-blur)!important;
+  backdrop-filter:var(--pop-blur)!important;
+  box-shadow:var(--pop-shadow)!important;
 }
 #turnPop .pop-item,#appearPop .pop-item{
   padding:12px 10px;font-size:18px;font-weight:400;letter-spacing:-0.015em;
@@ -4077,11 +4137,11 @@ html[data-ui="dark"] #turnPop .pop-item,html[data-ui="dark"] #appearPop .pop-ite
   white-space:pre-line;overflow:visible;text-overflow:clip;line-height:1.22;
 }
 #colsPop,#tocModePop{
-  background-color:var(--glass-bg-strong)!important;
-  background-image:var(--glass-sheen)!important;
-  -webkit-backdrop-filter:var(--glass-blur)!important;
-  backdrop-filter:var(--glass-blur)!important;
-  box-shadow:var(--glass-shadow)!important;
+  background-color:var(--pop-bg)!important;
+  background-image:var(--pop-sheen)!important;
+  -webkit-backdrop-filter:var(--pop-blur)!important;
+  backdrop-filter:var(--pop-blur)!important;
+  box-shadow:var(--pop-shadow)!important;
 }
 /* Borda especular direcional (Fresnel) nas cascas principais de Liquid Glass */
 #options::before,.popover::before,#tabbar::before,.glass-circle::before,.lib-pill-btn::before,.opt-x::before,#toast::before,#appModal::before,#gemModal::before,#motionPanel::before,#libSelDock .sel-dock-item::before,#wbar::before,#returnBtn::before,#selCap::before,.search-capsule::before{
@@ -4097,8 +4157,12 @@ html[data-ui="dark"] #turnPop .pop-item,html[data-ui="dark"] #appearPop .pop-ite
   -webkit-user-select:none;user-select:none;-webkit-touch-callout:none;
 }
 .cover-wrap img,img.cover{-webkit-user-drag:none;user-drag:none;pointer-events:none;-webkit-touch-callout:none}
-#libSelExitBtn.confirm{background:#1C1C1E!important;color:#FFFFFF!important;border:0!important;box-shadow:0 8px 22px rgba(0,0,0,0.22)!important}
-html[data-ui="dark"] #libSelExitBtn.confirm{background:#FFFFFF!important;color:#1C1C1E!important;border:0!important;box-shadow:0 8px 22px rgba(0,0,0,0.38)!important}
+#libSelExitBtn.confirm{background:#1C1C1E!important;color:#FFFFFF!important;border:0!important;box-shadow:0 8px 22px rgba(0,0,0,0.22),inset 0 1px 0.75px rgba(255,255,255,0.24)!important}
+#libSelExitBtn.confirm::after{background:radial-gradient(120% 120% at var(--tx,50%) var(--ty,50%),rgba(255,255,255,0.26) 0%,rgba(255,255,255,0.10) 52%,rgba(255,255,255,0) 100%)!important}
+#libSelExitBtn.confirm.is-pressed::after,#libSelExitBtn.confirm:active::after{opacity:0.78!important}
+#libSelExitBtn.confirm.is-pressed.is-held::after{opacity:1!important}
+html[data-ui="dark"] #libSelExitBtn.confirm{background:#FFFFFF!important;color:#1C1C1E!important;border:0!important;box-shadow:0 8px 22px rgba(0,0,0,0.38),inset 0 1px 0.75px rgba(255,255,255,0.92)!important}
+html[data-ui="dark"] #libSelExitBtn.confirm::after{background:radial-gradient(120% 120% at var(--tx,50%) var(--ty,50%),rgba(0,0,0,0.14) 0%,rgba(0,0,0,0.06) 54%,rgba(0,0,0,0) 100%)!important}
 #libSelDock{
   position:fixed;
   left:50%;
@@ -4133,21 +4197,29 @@ html[data-ui="dark"] #libSelExitBtn.confirm{background:#FFFFFF!important;color:#
   border:0!important;
   box-shadow:var(--glass-shadow)!important;
   pointer-events:auto;
-  touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+  touch-action:none;-webkit-tap-highlight-color:transparent;
+  will-change:transform,opacity;
+  transform:translate3d(var(--bx,0px),var(--by,0px),0) rotate(var(--ba,0deg)) scale(var(--bsx,1),var(--bsy,1)) rotate(calc(var(--ba,0deg) * -1));
   transition:opacity 180ms var(--ease-settle),transform var(--tap-out) var(--tap-ease-out);
 }
+#libSelDock .sel-dock-item.is-quick-release{transition:opacity 180ms var(--ease-settle),transform var(--tap-out-quick) var(--tap-ease-out)}
 #libSelDock .sel-dock-item::after{
   content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
   background:var(--btn-bloom);
   opacity:0;transition:opacity var(--tap-out) var(--ease-settle);
 }
+#libSelDock .sel-dock-item.is-quick-release::after{transition:opacity var(--tap-out-quick) var(--ease-settle)}
 #libSelDock .sel-dock-circle{width:52px;height:52px;flex:none;padding:0}
 #libSelDock .sel-dock-pill{flex:0 1 auto;gap:8px;padding:0 22px}
 #libSelDock .sel-dock-item.danger:not(:disabled){color:#FF3B30}
 #libSelDock .sel-dock-item:disabled{opacity:0.38;pointer-events:none;color:var(--glass-fg)!important}
-#libSelDock .sel-dock-item.is-pressed,#libSelDock .sel-dock-item:active{transform:scale(var(--tap-scale));transition:transform var(--tap-in) var(--tap-ease-in),opacity 120ms ease}
+#libSelDock .sel-dock-item.is-pressed,#libSelDock .sel-dock-item:active{transform:translate3d(var(--bx,0px),var(--by,0px),0) rotate(var(--ba,0deg)) scale(calc(var(--tap-scale) * var(--bsx,1)),calc(var(--tap-scale) * var(--bsy,1))) rotate(calc(var(--ba,0deg) * -1));transition:transform var(--tap-in) var(--tap-ease-in),opacity 120ms ease}
+#libSelDock .sel-dock-item.is-pressed.is-held{transform:translate3d(var(--bx,0px),var(--by,0px),0) rotate(var(--ba,0deg)) scale(calc(var(--tap-scale-hold) * var(--bsx,1)),calc(var(--tap-scale-hold) * var(--bsy,1))) rotate(calc(var(--ba,0deg) * -1));transition:transform 200ms var(--tap-ease-in),opacity 160ms ease}
+#libSelDock .sel-dock-item.is-dragging-btn{transition:transform 32ms linear,opacity 120ms ease!important}
 #libSelDock .sel-dock-item.is-pressed::after,#libSelDock .sel-dock-item:active::after{opacity:var(--tap-glow);transition:opacity var(--tap-in) var(--tap-ease-in)}
+#libSelDock .sel-dock-item.is-pressed.is-held::after{opacity:var(--tap-glow-hold);transition:opacity 200ms var(--tap-ease-in)}
 html[data-ui="dark"] #libSelDock .sel-dock-item.is-pressed::after,html[data-ui="dark"] #libSelDock .sel-dock-item:active::after{opacity:var(--tap-glow-dark)}
+html[data-ui="dark"] #libSelDock .sel-dock-item.is-pressed.is-held::after{opacity:var(--tap-glow-dark-hold)}
 body.reading #libSelDock{display:none!important}
 #reader,#reader *{-webkit-user-select:none!important;user-select:none!important;-webkit-touch-callout:none!important}
 input,textarea{-webkit-user-select:text!important;user-select:text!important;-webkit-touch-callout:default!important}
@@ -4710,13 +4782,13 @@ html[data-ui="dark"] #wbar{background:rgba(32,32,36,.74)!important;border-color:
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M5 5 19 19M19 5 5 19"/></svg>
     </button>
   </div>
-  <div class="mp-row"><div class="mp-lbl"><span>Escala no toque</span><span id="mpValScale">1.16</span></div><input id="mpScale" class="ios-slider" type="range" min="1.04" max="1.32" step="0.01" value="1.16"></div>
-  <div class="mp-row"><div class="mp-lbl"><span>Toque — ida (ms)</span><span id="mpValIn">120ms</span></div><input id="mpIn" class="ios-slider" type="range" min="60" max="260" step="10" value="120"></div>
-  <div class="mp-row"><div class="mp-lbl"><span>Toque — volta (ms)</span><span id="mpValOut">380ms</span></div><input id="mpOut" class="ios-slider" type="range" min="180" max="600" step="20" value="380"></div>
-  <div class="mp-row"><div class="mp-lbl"><span>Mola (overshoot)</span><span id="mpValSpring">1.16</span></div><input id="mpSpring" class="ios-slider" type="range" min="1.00" max="1.35" step="0.02" value="1.16"></div>
-  <div class="mp-row"><div class="mp-lbl"><span>Brilho no toque</span><span id="mpValGlow">0.72</span></div><input id="mpGlow" class="ios-slider" type="range" min="0.20" max="1.00" step="0.05" value="0.72"></div>
-  <div class="mp-row"><div class="mp-lbl"><span>Menu abrir (ms)</span><span id="mpValMenuOpen">380ms</span></div><input id="mpMenuOpen" class="ios-slider" type="range" min="200" max="520" step="10" value="380"></div>
-  <div class="mp-row"><div class="mp-lbl"><span>Menu fechar (ms)</span><span id="mpValMenuClose">200ms</span></div><input id="mpMenuClose" class="ios-slider" type="range" min="120" max="320" step="10" value="200"></div>
+  <div class="mp-row"><div class="mp-lbl"><span>Escala no toque</span><span id="mpValScale">1.15</span></div><input id="mpScale" class="ios-slider" type="range" min="1.04" max="1.32" step="0.01" value="1.15"></div>
+  <div class="mp-row"><div class="mp-lbl"><span>Toque — ida (ms)</span><span id="mpValIn">130ms</span></div><input id="mpIn" class="ios-slider" type="range" min="60" max="260" step="10" value="130"></div>
+  <div class="mp-row"><div class="mp-lbl"><span>Toque — volta (ms)</span><span id="mpValOut">480ms</span></div><input id="mpOut" class="ios-slider" type="range" min="180" max="680" step="20" value="480"></div>
+  <div class="mp-row"><div class="mp-lbl"><span>Mola (overshoot)</span><span id="mpValSpring">1.18</span></div><input id="mpSpring" class="ios-slider" type="range" min="1.00" max="1.35" step="0.02" value="1.18"></div>
+  <div class="mp-row"><div class="mp-lbl"><span>Brilho no toque</span><span id="mpValGlow">0.62</span></div><input id="mpGlow" class="ios-slider" type="range" min="0.20" max="1.00" step="0.05" value="0.62"></div>
+  <div class="mp-row"><div class="mp-lbl"><span>Menu abrir (ms)</span><span id="mpValMenuOpen">660ms</span></div><input id="mpMenuOpen" class="ios-slider" type="range" min="200" max="800" step="10" value="660"></div>
+  <div class="mp-row"><div class="mp-lbl"><span>Menu fechar (ms)</span><span id="mpValMenuClose">360ms</span></div><input id="mpMenuClose" class="ios-slider" type="range" min="120" max="520" step="10" value="360"></div>
   <div class="mp-row"><div class="mp-lbl"><span>Painel (ms)</span><span id="mpValSheet">450ms</span></div><input id="mpSheet" class="ios-slider" type="range" min="260" max="600" step="10" value="450"></div>
   <div class="mp-actions">
     <button id="mpReset" type="button">Redefinir</button>
@@ -6227,12 +6299,17 @@ function popItem(label, opts = {}) {
 }
 
 // =========================================================
-// Reação física ao toque (Liquid Glass + touch sem :hover grudado)
+// Reação física ao toque (Liquid Glass + toque rápido vs longo + arraste elástico 360°)
 // =========================================================
+const ELASTIC_BTN_SEL = '.glass-btn, .glass-circle, .opt-x, #returnBtn, #libSelAllBtn, #libSelExitBtn, #libSelDock .sel-dock-item'
 let activePressEl = null
 let activePressStart = 0
 let activePressTimer = 0
+let activeHoldTimer = 0
 let activePressRect = null
+let activePressOrigin = null
+let activePressId = null
+let activePressDragged = false
 let activeTouchEl = null
 let activeSwitchEl = null
 let touchStartY = 0
@@ -6240,35 +6317,65 @@ function resetMagnetic(el) {
   if (!el) return
   el.style.setProperty('--bx', '0px')
   el.style.setProperty('--by', '0px')
+  el.style.setProperty('--ba', '0deg')
+  el.style.setProperty('--bsx', '1')
+  el.style.setProperty('--bsy', '1')
 }
-function clearTouch() {
+function clearTouch(e) {
+  if (e && e.type === 'pointerleave' && activePressEl?.classList.contains('is-dragging-btn')) return
+  if (e && activePressId != null && e.pointerId != null && e.pointerId !== activePressId) return
   if (activePressEl) {
     const el = activePressEl
-    const wait = Math.max(0, 75 - (performance.now() - activePressStart))
+    const heldMs = performance.now() - activePressStart
+    const wasQuick = heldMs < 150 && !activePressDragged
+    const wait = wasQuick ? Math.max(0, 65 - heldMs) : 0
     activePressEl = null
     activePressRect = null
+    activePressOrigin = null
+    activePressId = null
+    activePressDragged = false
     clearTimeout(activePressTimer)
-    if (wait > 0) {
-      activePressTimer = setTimeout(() => { el.classList.remove('is-pressed'); resetMagnetic(el) }, wait)
-    } else {
-      el.classList.remove('is-pressed')
+    clearTimeout(activeHoldTimer)
+    const release = () => {
+      if (wasQuick) {
+        el.classList.add('is-quick-release')
+        setTimeout(() => el.classList.remove('is-quick-release'), 380)
+      } else {
+        el.classList.remove('is-quick-release')
+      }
+      el.classList.remove('is-pressed', 'is-held', 'is-dragging-btn')
       resetMagnetic(el)
+    }
+    if (wait > 0) {
+      activePressTimer = setTimeout(release, wait)
+    } else {
+      release()
     }
   }
   if (activeTouchEl) { activeTouchEl.classList.remove('is-touching'); activeTouchEl = null }
   if (activeSwitchEl) { activeSwitchEl.classList.remove('is-pressing'); activeSwitchEl = null }
 }
 document.addEventListener('pointerdown', e => {
-  const g = e.target.closest?.('.glass-btn, .glass, .pressable, #tabbar button, #returnBtn, .opt-x, #libSelDock .sel-dock-item')
+  const g = e.target.closest?.('.glass-btn, .glass, .pressable, #tabbar button, #returnBtn, .opt-x, #libSelDock .sel-dock-item, .sel-badge')
   if (g && !(g.classList.contains('popover') && e.target.closest?.('.pop-item, .pop-shortcut'))) {
     clearTimeout(activePressTimer)
+    clearTimeout(activeHoldTimer)
     const r = g.getBoundingClientRect()
     g.style.setProperty('--tx', `${e.clientX - r.left}px`)
     g.style.setProperty('--ty', `${e.clientY - r.top}px`)
+    g.classList.remove('is-quick-release', 'is-held', 'is-dragging-btn')
     g.classList.add('is-pressed')
     activePressEl = g
     activePressRect = r
+    activePressOrigin = { x: e.clientX, y: e.clientY }
+    activePressId = e.pointerId ?? null
+    activePressDragged = false
     activePressStart = performance.now()
+    if (g.matches?.(ELASTIC_BTN_SEL)) {
+      activeHoldTimer = setTimeout(() => {
+        if (activePressEl === g) g.classList.add('is-held')
+      }, 150)
+    }
   }
   const sw = e.target.closest?.('.cust-switch')
   if (sw) {
@@ -6287,15 +6394,30 @@ document.addEventListener('touchstart', e => {
   if (sw) { sw.classList.add('is-pressing'); activeSwitchEl = sw }
 }, { passive: true })
 document.addEventListener('pointermove', e => {
-  if (activePressEl && activePressRect && activePressEl.matches?.('.glass-circle, .opt-x, #returnBtn, #libSelDock .sel-dock-circle')) {
-    const cx = activePressRect.left + activePressRect.width / 2
-    const cy = activePressRect.top + activePressRect.height / 2
-    const bx = clamp((e.clientX - cx) * 0.14, -4, 4)
-    const by = clamp((e.clientY - cy) * 0.14, -4, 4)
+  if (activePressEl && activePressRect && activePressOrigin && (activePressId == null || e.pointerId == null || e.pointerId === activePressId) && activePressEl.matches?.(ELASTIC_BTN_SEL)) {
+    const dx = e.clientX - activePressOrigin.x
+    const dy = e.clientY - activePressOrigin.y
+    const dist = Math.hypot(dx, dy)
+    if (dist > 2.5) {
+      activePressDragged = true
+      activePressEl.classList.add('is-dragging-btn')
+    }
+    const isCircle = activePressEl.matches?.('.glass-circle, .opt-x, #returnBtn, #libSelDock .sel-dock-circle') || Math.abs(activePressRect.width - activePressRect.height) < 8
+    const maxDisp = isCircle ? 22 : 16
+    const resist = isCircle ? 42 : 48
+    const mag = dist > 0 ? (maxDisp * dist) / (dist + resist) : 0
+    const bx = dist > 0 ? (dx / dist) * mag : 0
+    const by = dist > 0 ? (dy / dist) * mag : 0
+    const angle = dist > 0.5 ? (Math.atan2(dy, dx) * 180) / Math.PI : 0
+    const stretch = Math.min(isCircle ? 0.11 : 0.075, (mag / maxDisp) * (isCircle ? 0.11 : 0.075))
+    const squash = stretch * 0.42
     activePressEl.style.setProperty('--bx', `${bx.toFixed(2)}px`)
     activePressEl.style.setProperty('--by', `${by.toFixed(2)}px`)
-    activePressEl.style.setProperty('--tx', `${e.clientX - activePressRect.left}px`)
-    activePressEl.style.setProperty('--ty', `${e.clientY - activePressRect.top}px`)
+    activePressEl.style.setProperty('--ba', `${angle.toFixed(1)}deg`)
+    activePressEl.style.setProperty('--bsx', `${(1 + stretch).toFixed(4)}`)
+    activePressEl.style.setProperty('--bsy', `${(1 - squash).toFixed(4)}`)
+    activePressEl.style.setProperty('--tx', `${clamp(e.clientX - activePressRect.left, 0, activePressRect.width).toFixed(1)}px`)
+    activePressEl.style.setProperty('--ty', `${clamp(e.clientY - activePressRect.top, 0, activePressRect.height).toFixed(1)}px`)
   }
   if (activeTouchEl && Math.abs(e.clientY - touchStartY) > 8) {
     activeTouchEl.classList.remove('is-touching')
@@ -6305,7 +6427,10 @@ document.addEventListener('pointermove', e => {
 for (const ev of ['pointerup', 'pointercancel', 'pointerleave', 'touchend', 'touchcancel']) {
   document.addEventListener(ev, clearTouch, { passive: true })
 }
-document.addEventListener('scroll', clearTouch, { capture: true, passive: true })
+window.addEventListener('blur', () => clearTouch(), { passive: true })
+document.addEventListener('scroll', () => {
+  if (!activePressEl?.classList.contains('is-dragging-btn')) clearTouch()
+}, { capture: true, passive: true })
 
 // Sliders: .is-dragging apenas enquanto o dedo está arrastando
 function bindSliderDrag(input) {
@@ -6535,8 +6660,8 @@ function positionPopover(pop, anchor, preferAbove = false, alignRight = true, al
   top = clamp(top, 12, Math.max(12, vh - ph - 12))
   pop.style.left = `${left}px`
   pop.style.top = `${top}px`
-  const ox = (ar.left + ar.width / 2) - left
-  const oy = (ar.top + ar.height / 2) - top
+  const ox = clamp((ar.left + ar.width / 2) - left, 16, Math.max(16, pw - 16))
+  const oy = clamp((ar.top + ar.height / 2) - top, 16, Math.max(16, ph - 16))
   pop.style.transformOrigin = `${ox.toFixed(1)}px ${oy.toFixed(1)}px`
 }
 
@@ -13215,20 +13340,24 @@ $('#rBot').firstElementChild.append($('#returnBtn'))
 
 // Painel escondido de ajuste fino das animações (5 toques no número da versão v20)
 ;(() => {
-  const DEF = { scale: 1.16, inMs: 120, outMs: 380, spring: 1.16, glow: 0.72, menuOpen: 380, menuClose: 200, sheetMs: 450 }
+  const DEF = { scale: 1.15, inMs: 130, outMs: 480, spring: 1.18, glow: 0.62, menuOpen: 660, menuClose: 360, sheetMs: 450 }
   let cfg = { ...DEF }
   try {
-    const saved = JSON.parse(localStorage.getItem('motionTuning') || 'null')
+    const saved = JSON.parse(localStorage.getItem('motionTuningV2') || 'null')
     if (saved && typeof saved === 'object') cfg = { ...DEF, ...saved }
   } catch {}
   const apply = () => {
     const rs = document.documentElement.style
     rs.setProperty('--tap-scale', String(cfg.scale))
+    rs.setProperty('--tap-scale-hold', String(+(cfg.scale + 0.04).toFixed(2)))
     rs.setProperty('--tap-in', `${cfg.inMs}ms`)
     rs.setProperty('--tap-out', `${cfg.outMs}ms`)
+    rs.setProperty('--tap-out-quick', `${Math.max(240, Math.round(cfg.outMs * 0.71))}ms`)
     rs.setProperty('--tap-glow', String(cfg.glow))
-    rs.setProperty('--tap-glow-dark', String(Math.min(1, +(cfg.glow * 0.6).toFixed(2))))
-    rs.setProperty('--tap-ease-out', `cubic-bezier(0.22,${cfg.spring},0.36,1)`)
+    rs.setProperty('--tap-glow-hold', String(Math.min(1, +(cfg.glow + 0.18).toFixed(2))))
+    rs.setProperty('--tap-glow-dark', String(Math.min(1, +(cfg.glow * 0.61).toFixed(2))))
+    rs.setProperty('--tap-glow-dark-hold', String(Math.min(1, +(cfg.glow * 0.84).toFixed(2))))
+    rs.setProperty('--tap-ease-out', `cubic-bezier(0.20,${cfg.spring},0.34,1)`)
     rs.setProperty('--menu-open', `${cfg.menuOpen}ms`)
     rs.setProperty('--menu-close', `${cfg.menuClose}ms`)
     rs.setProperty('--sheet-open', `${cfg.sheetMs}ms`)
@@ -13251,7 +13380,7 @@ $('#rBot').firstElementChild.append($('#returnBtn'))
       }
       if (lbl) lbl.textContent = fmt(val)
     }
-    try { localStorage.setItem('motionTuning', JSON.stringify(cfg)) } catch {}
+    try { localStorage.setItem('motionTuningV2', JSON.stringify(cfg)) } catch {}
   }
   const panel = $('#motionPanel'), bd = $('#motionPanelBackdrop')
   const openPanel = () => {
