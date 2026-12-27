@@ -1516,9 +1516,9 @@ body.reading #tabbar{display:none!important}
   z-index:2;
   transition:opacity 225ms cubic-bezier(0.25,0.1,0.25,1);
 }
-.page-chrome-top{top:calc(var(--sat) + 12px);font-size:14.5px;font-weight:500;line-height:18px;letter-spacing:-0.01em;opacity:.52;color:var(--fg)}
-.page-chrome-bot{bottom:max(28px,calc(var(--sab) + 8px));font-size:15.5px;font-weight:500;line-height:20px;opacity:.54;color:var(--fg);font-variant-numeric:tabular-nums}
-.page-host{position:absolute;top:calc(var(--sat) + 52px);bottom:max(84px,calc(var(--sab) + 54px));left:0;right:0;overflow:hidden}
+.page-chrome-top{top:calc(var(--sat) + 14px);font-size:16.5px;font-weight:500;line-height:20px;letter-spacing:-0.01em;opacity:.50;color:var(--fg)}
+.page-chrome-bot{bottom:max(30px,calc(var(--sab) + 10px));font-size:18px;font-weight:500;line-height:22px;opacity:.54;color:var(--fg);font-variant-numeric:tabular-nums}
+.page-host{position:absolute;top:calc(var(--sat) + 50px);bottom:max(82px,calc(var(--sab) + 52px));left:0;right:0;overflow:hidden}
 #reader.text-swap .page-host,#reader.text-swap #scroll{
   opacity:0.14;
   filter:blur(3.5px);
@@ -6503,38 +6503,38 @@ const LOCAL_FONTS = [
 
 const THEMES = {
   Original: {
-    font: 'ui-serif, "New York", Georgia, serif', weight: 400, cardWeight: 400, headingWeight: 700, lh: 1.38, scale: 0.89,
-    margin: 38, ls: 0, ws: 0, forceDark: false,
+    font: 'ui-serif, "New York", Georgia, serif', weight: 400, cardWeight: 400, headingWeight: 700, lh: 1.38, scale: 0.87,
+    margin: 40, ls: 0, ws: 0, forceDark: false,
     light: { bg: '#FFFFFF', fg: '#111111', curl: '#FAF9F6', card: '#FFFFFF', cardFg: '#111111', labelFg: '#111111', btnBg: 'rgba(246,246,248,0.62)', btnFg: '#111111', btnBorder: 'rgba(0,0,0,0.08)' },
     dark:  { bg: '#000000', fg: '#F2F2F7', curl: '#1C1C1E', card: '#000000', cardFg: '#F2F2F7', labelFg: '#F2F2F7', btnBg: 'rgba(34,34,36,0.52)', btnFg: '#F2F2F7', btnBorder: 'rgba(255,255,255,0.16)' },
   },
   Silencioso: {
-    font: 'ui-serif, "New York", "Iowan Old Style", Georgia, serif', weight: 400, cardWeight: 400, headingWeight: 700, lh: 1.40, scale: 0.88,
-    margin: 38, ls: 0, ws: 0, forceDark: true,
+    font: 'ui-serif, "New York", "Iowan Old Style", Georgia, serif', weight: 400, cardWeight: 400, headingWeight: 700, lh: 1.40, scale: 0.87,
+    margin: 40, ls: 0, ws: 0, forceDark: true,
     light: { bg: '#4B4C4F', fg: '#E2E2E6', curl: '#3F4043', card: '#4E4F53', cardFg: '#D4D4DA', labelFg: '#CECED4', btnBg: 'rgba(68,69,73,0.68)', btnFg: '#FFFFFF', btnBorder: 'rgba(255,255,255,0.18)' },
     dark:  { bg: '#000000', fg: '#9B9BA1', curl: '#161618', card: '#1C1C1E', cardFg: '#A8A8AE', labelFg: '#A8A8AE', btnBg: 'rgba(32,32,36,0.56)', btnFg: '#D8D8DE', btnBorder: 'rgba(255,255,255,0.14)' },
   },
   Papel: {
-    font: '"Charter", "Palatino", Georgia, serif', weight: 400, cardWeight: 400, headingWeight: 700, lh: 1.40, scale: 0.88,
-    margin: 38, ls: 0, ws: 0, forceDark: false,
+    font: '"Charter", "Palatino", Georgia, serif', weight: 400, cardWeight: 400, headingWeight: 700, lh: 1.40, scale: 0.87,
+    margin: 40, ls: 0, ws: 0, forceDark: false,
     light: { bg: '#F0EFEA', fg: '#1C1C1E', curl: '#F5F4F0', card: '#EEEDE9', cardFg: '#1C1C1E', labelFg: '#1C1C1E', btnBg: 'rgba(248,247,242,0.68)', btnFg: '#1C1C1E', btnBorder: 'rgba(0,0,0,0.08)' },
     dark:  { bg: '#1C1C1E', fg: '#E8E8ED', curl: '#2C2C2F', card: '#242426', cardFg: '#E8E8ED', labelFg: '#E8E8ED', btnBg: 'rgba(38,38,42,0.56)', btnFg: '#E8E8ED', btnBorder: 'rgba(255,255,255,0.15)' },
   },
   Negrito: {
-    font: '-apple-system, ui-sans-serif, "SF Pro Text", sans-serif', weight: 600, cardWeight: 700, headingWeight: 600, lh: 1.38, scale: 0.90,
-    margin: 38, ls: 0.005, ws: 0, forceDark: false,
+    font: '-apple-system, ui-sans-serif, "SF Pro Text", sans-serif', weight: 600, cardWeight: 700, headingWeight: 600, lh: 1.38, scale: 0.88,
+    margin: 40, ls: 0.005, ws: 0, forceDark: false,
     light: { bg: '#FFFFFF', fg: '#000000', curl: '#FAF9F6', card: '#FFFFFF', cardFg: '#000000', labelFg: '#000000', btnBg: 'rgba(246,246,248,0.62)', btnFg: '#000000', btnBorder: 'rgba(0,0,0,0.09)' },
     dark:  { bg: '#000000', fg: '#FFFFFF', curl: '#1C1C1E', card: '#000000', cardFg: '#FFFFFF', labelFg: '#FFFFFF', btnBg: 'rgba(34,34,36,0.52)', btnFg: '#FFFFFF', btnBorder: 'rgba(255,255,255,0.16)' },
   },
   Relaxante: {
-    font: '"Canela", "Iowan Old Style", Georgia, serif', weight: 400, cardWeight: 400, headingWeight: 700, lh: 1.50, scale: 0.90,
-    margin: 38, ls: 0, ws: 0, forceDark: false,
+    font: '"Canela", "Iowan Old Style", Georgia, serif', weight: 400, cardWeight: 400, headingWeight: 700, lh: 1.44, scale: 0.87,
+    margin: 40, ls: 0, ws: 0, forceDark: false,
     light: { bg: '#F1E3C9', fg: '#312212', curl: '#F5EAD5', card: '#EDE0C5', cardFg: '#312212', labelFg: '#312212', btnBg: 'rgba(255,248,234,0.42)', btnFg: '#000000', btnBorder: 'rgba(49,34,18,0.14)' },
     dark:  { bg: '#3F362C', fg: '#EFE4D4', curl: '#2C2622', card: '#433A30', cardFg: '#EFE4D4', labelFg: '#EFE4D4', btnBg: 'rgba(54,46,40,0.64)', btnFg: '#EFE4D4', btnBorder: 'rgba(237,226,210,0.18)' },
   },
   Foco: {
-    font: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif', weight: 400, cardWeight: 400, headingWeight: 600, lh: 1.48, scale: 0.90,
-    margin: 38, ls: 0, ws: 0.02, forceDark: false,
+    font: '-apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif', weight: 400, cardWeight: 400, headingWeight: 600, lh: 1.48, scale: 0.88,
+    margin: 40, ls: 0, ws: 0.02, forceDark: false,
     light: { bg: '#FAF9F5', fg: '#1F1E1C', curl: '#FAF8F3', card: '#FAF9F5', cardFg: '#1F1E1C', labelFg: '#1F1E1C', btnBg: 'rgba(250,248,243,0.68)', btnFg: '#1F1E1C', btnBorder: 'rgba(38,36,33,0.10)' },
     dark:  { bg: '#141310', fg: '#F2F0EA', curl: '#262522', card: '#1D1C18', cardFg: '#F2F0EA', labelFg: '#F2F0EA', btnBg: 'rgba(34,33,30,0.56)', btnFg: '#F2F0EA', btnBorder: 'rgba(240,239,233,0.15)' },
   },
@@ -9818,6 +9818,14 @@ function chapterContent(i) {
       const raw = await blob.text()
       const doc = new DOMParser().parseFromString(raw, blob.type.includes('xhtml') ? 'application/xhtml+xml' : 'text/html')
       const out = el('div')
+      const docLang = (
+        doc.documentElement?.getAttribute('lang')
+        || doc.documentElement?.getAttribute('xml:lang')
+        || doc.querySelector('body')?.getAttribute('lang')
+        || doc.querySelector('body')?.getAttribute('xml:lang')
+        || ''
+      ).trim()
+      if (docLang) out.dataset.chapLang = docLang
       for (const n of doc.querySelectorAll('link[rel~=stylesheet], style')) {
         const cssText = n.localName === 'style' ? n.textContent : await fetch(n.getAttribute('href')).then(r => r.text()).catch(() => '')
         out.append(el('style', { textContent: cssText }))
@@ -9839,16 +9847,40 @@ function chapterContent(i) {
   return chapCache.get(i)
 }
 
-function resolveBookHyphenLang() {
-  const raw = [].concat(book?.metadata?.language).find(v => typeof v === 'string' && v.trim()) || ''
-  const norm = raw.trim().replace(/_/g, '-')
-  if (!norm) return document.documentElement.getAttribute('lang') || 'pt-BR'
+function normalizeHyphenLangTag(raw) {
+  const norm = String(raw || '').trim().replace(/_/g, '-')
+  if (!norm) return ''
   const parts = norm.split('-').filter(Boolean)
-  if (!parts.length) return document.documentElement.getAttribute('lang') || 'pt-BR'
+  if (!parts.length) return ''
   const lang = parts[0].toLowerCase()
+  if (lang === 'und' || lang === 'zxx' || !/^[a-z]{2,3}$/.test(lang)) return ''
   if (parts.length === 1) return lang
   const region = parts[1].length === 2 ? parts[1].toUpperCase() : parts[1]
   return `${lang}-${region}`
+}
+
+function guessTextHyphenLang(sample) {
+  const s = String(sample || '').slice(0, 1200).toLowerCase()
+  if (s.length < 40) return ''
+  const score = re => (s.match(re) || []).length
+  const en = score(/\b(the|and|that|with|from|they|have|this|were|would|there|their|about|which|when|what|your)\b/g)
+  const pt = score(/\b(que|não|para|com|uma|por|mais|como|mas|foi|seu|sua|também|pelo|pela|entre|quando|muito)\b/g)
+  const es = score(/\b(que|los|las|por|con|una|para|pero|como|más|sus|cuando|donde|entre|sobre|también)\b/g)
+  const fr = score(/\b(les|des|que|dans|pour|avec|une|pas|mais|plus|comme|sur|elle|nous|vous|tout)\b/g)
+  const de = score(/\b(der|die|das|und|nicht|mit|sich|auf|für|ist|ein|eine|dem|den|auch|aber)\b/g)
+  const best = [['en', en], ['pt-BR', pt], ['es', es], ['fr', fr], ['de', de]].sort((a, b) => b[1] - a[1])[0]
+  return best && best[1] >= 4 ? best[0] : ''
+}
+
+function resolveBookHyphenLang(chapEl = null, sampleText = '') {
+  const metaRaw = [].concat(book?.metadata?.language).find(v => typeof v === 'string' && v.trim()) || ''
+  const fromMeta = normalizeHyphenLangTag(metaRaw)
+  if (fromMeta) return fromMeta
+  const fromChap = normalizeHyphenLangTag(chapEl?.dataset?.chapLang || '')
+  if (fromChap) return fromChap
+  const fromText = guessTextHyphenLang(sampleText || chapEl?.textContent || '')
+  if (fromText) return fromText
+  return document.documentElement.getAttribute('lang') || 'en'
 }
 
 function getColMetrics() {
@@ -9917,7 +9949,7 @@ ${flowRule}
   -webkit-touch-callout:default;
 }
 .c *:not(.rl-wrap):not(.rl-wrap *){color:inherit!important;background:transparent!important;font-family:inherit!important;line-height:inherit!important;letter-spacing:inherit!important;word-spacing:inherit!important}
-.flow[lang] .c p{-webkit-hyphens:auto!important;hyphens:auto!important}
+.flow[lang] .c p{-webkit-hyphens:auto!important;hyphens:auto!important;-webkit-hyphenate-limit-before:3;-webkit-hyphenate-limit-after:3}
 ${focusRule}
 ${boldRule}
 :where(.c p){margin:0;text-indent:1em;text-align:${sp.justify ? 'justify' : 'left'}}
@@ -10163,7 +10195,7 @@ function calcLayoutDims() {
       ? Math.max(safeX + 20, effBase)
       : Math.max(safeX + 32, effBase, Math.round((W - maxMeasure) / 2))
   } else {
-    hostH = tmpHostH && tmpHostH > 100 ? tmpHostH : Math.max(200, H - (sat + 52) - Math.max(84, sab + 54))
+    hostH = tmpHostH && tmpHostH > 100 ? tmpHostH : Math.max(200, H - (sat + 50) - Math.max(82, sab + 52))
     const useTwo = sp.cols === '2' || (sp.cols === 'auto' && W >= 720)
     const maxMeasure = useTwo ? 920 : 680
     const effBase = useTwo && W < 520 ? Math.min(sp.baseMargin, 16) : sp.baseMargin
@@ -10182,8 +10214,11 @@ async function renderLayer(layer, ci, pageIndex) {
   if (layer._key !== `${ci}:${layoutVer}`) {
     const content = (await chapterContent(ci)).cloneNode(true)
     const isCover = !!content.querySelector('.c.is-cover')
+    const bookLang = resolveBookHyphenLang(content, chapTextCache.get(ci))
     const flow = el('div', { className: 'flow' }, content)
-    flow.setAttribute('lang', resolveBookHyphenLang())
+    layer._host.setAttribute('lang', bookLang)
+    flow.setAttribute('lang', bookLang)
+    content.querySelector('.c')?.setAttribute('lang', bookLang)
     layer._sr.replaceChildren(flow, buildChapterCss(false))
     layer._flow = flow
     await Promise.all([...flow.querySelectorAll('img')].map(img => img.decode ? img.decode().catch(() => {}) : Promise.resolve()))
@@ -10736,8 +10771,11 @@ async function makeScrollChapter(ci) {
   const wrap = el('div', { className: 'scroll-chap', dataset: { i: String(ci) } })
   const sr = wrap.attachShadow({ mode: 'open' })
   const content = (await chapterContent(ci)).cloneNode(true)
+  const bookLang = resolveBookHyphenLang(content, chapTextCache.get(ci))
   const flow = el('div', { className: 'flow' }, content)
-  flow.setAttribute('lang', resolveBookHyphenLang())
+  wrap.setAttribute('lang', bookLang)
+  flow.setAttribute('lang', bookLang)
+  content.querySelector('.c')?.setAttribute('lang', bookLang)
   sr.replaceChildren(flow, buildChapterCss(true))
   await Promise.all([...flow.querySelectorAll('img')].map(img => img.decode ? img.decode().catch(() => {}) : Promise.resolve()))
   return wrap
