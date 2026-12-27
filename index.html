@@ -58,17 +58,17 @@ A CSP no <head> usa nonce="biblioteca": mantenha o nonce no <script>.
   --tap-scale:1.15;
   --tap-scale-hold:1.19;
   --tap-in:130ms;
-  --tap-out:480ms;
-  --tap-out-quick:340ms;
+  --tap-out:380ms;
+  --tap-out-quick:260ms;
   --tap-glow:0.62;
   --tap-glow-hold:0.80;
   --tap-glow-dark:0.38;
   --tap-glow-dark-hold:0.52;
   --tap-ease-in:cubic-bezier(0.22,1,0.36,1);
   --tap-ease-out:cubic-bezier(0.20,1.18,0.34,1);
-  --menu-open:740ms;
-  --menu-close:520ms;
-  --menu-ease-open:cubic-bezier(0.17,1.04,0.24,1);
+  --menu-open:360ms;
+  --menu-close:230ms;
+  --menu-ease-open:cubic-bezier(0.20,1.08,0.28,1);
   --menu-ease-close:cubic-bezier(0.32,0.72,0,1);
   --pop-bg:rgba(255,255,255,0.46);
   --pop-sheen:linear-gradient(160deg,rgba(255,255,255,0.36) 0%,rgba(255,255,255,0.05) 44%,rgba(255,255,255,0.16) 100%);
@@ -213,7 +213,7 @@ svg{display:block;flex:none}
   transition:transform 200ms var(--tap-ease-in),opacity 160ms ease;
 }
 .glass-btn.is-dragging-btn{
-  transition:transform 32ms linear,opacity 120ms ease!important;
+  transition:none!important;
 }
 .glass-btn.is-pressed::after,.glass-btn:active::after{
   opacity:var(--tap-glow);
@@ -267,10 +267,10 @@ html[data-ui="dark"] .seg-thumb{
   transform-origin:bottom right;
   opacity:0;
   visibility:hidden;
-  transform:scale(0.24);
+  transform:scale(0.38);
   pointer-events:none;
   will-change:transform,opacity;
-  transition:transform var(--menu-close) var(--menu-ease-close),opacity 340ms cubic-bezier(0.4,0,0.85,1) 90ms,visibility 0s linear var(--menu-close);
+  transition:transform var(--menu-close) var(--menu-ease-close),opacity 180ms ease-in 20ms,visibility 0s linear var(--menu-close);
 }
 .popover.instant-hide{transition:none!important;opacity:0!important;visibility:hidden!important;pointer-events:none!important}
 .popover.open{
@@ -278,7 +278,7 @@ html[data-ui="dark"] .seg-thumb{
   visibility:visible;
   transform:scale(1);
   pointer-events:auto;
-  transition:transform var(--menu-open) var(--menu-ease-open),opacity 240ms cubic-bezier(0.22,0.88,0.32,1) 0ms,visibility 0s linear 0s;
+  transition:transform var(--menu-open) var(--menu-ease-open),opacity 170ms ease-out 0ms,visibility 0s linear 0s;
 }
 .popover.is-morphing-out{
   opacity:0!important;
@@ -1370,7 +1370,7 @@ body.kb-open #tabbar{
   box-shadow:inset 0 0.75px 0.5px rgba(255,255,255,0.52),inset 0 -0.5px 0.5px rgba(0,0,0,0.04);
   transform:translate3d(var(--lens-x,0px),0,0) scale(var(--lens-sx,1),var(--lens-sy,1));
   will-change:transform,background-color,box-shadow;
-  transition:transform 560ms cubic-bezier(0.20,1.10,0.28,1),background 260ms var(--ease-settle),box-shadow 300ms var(--ease-settle);
+  transition:transform 340ms cubic-bezier(0.20,1.08,0.28,1),background 180ms ease,box-shadow 200ms ease;
 }
 html[data-ui="dark"] .tab-lens{
   background:rgba(255,255,255,0.16);
@@ -1464,7 +1464,7 @@ body.reading #tabbar{display:none!important}
   border-radius:var(--ro-r,22px);
   box-shadow:0 22px 58px rgba(0,0,0,0.28);
   transform:translate3d(var(--ro-x,0px),var(--ro-y,0px),0) scale(var(--ro-sx,0.86),var(--ro-sy,0.86));
-  transition:transform 480ms cubic-bezier(0.24,0.96,0.30,1),border-radius 400ms var(--ease-fluid),box-shadow 360ms ease,opacity 260ms ease-in 210ms;
+  transition:transform 340ms cubic-bezier(0.28,0.88,0.32,1),border-radius 280ms var(--ease-fluid),box-shadow 240ms ease,opacity 200ms ease-out 35ms;
   pointer-events:none;
 }
 #stage{
@@ -1724,7 +1724,7 @@ body:not(.reading) #dim{display:none}
 #reader.show-ui #menu.is-pressed.is-held{transform:translate3d(var(--bx,0px),var(--by,0px),0) rotate(var(--ba,0deg)) scale(calc(var(--tap-scale-hold) * var(--bsx,1)),calc(var(--tap-scale-hold) * var(--bsy,1))) rotate(calc(var(--ba,0deg) * -1));transition:transform 200ms var(--tap-ease-in),opacity 160ms ease}
 #reader.show-ui #close.is-dragging-btn,
 #reader.show-ui #bookmarkBtn.is-dragging-btn,
-#reader.show-ui #menu.is-dragging-btn{transition:transform 32ms linear,opacity 120ms ease!important}
+#reader.show-ui #menu.is-dragging-btn{transition:none!important}
 #reader.show-ui #rBot{opacity:1}
 #reader.show-ui #rTop button,#reader.show-ui #rBot button,
 #reader.show-ui #rBot #scrubberWrap{pointer-events:auto}
@@ -2207,7 +2207,7 @@ html[data-ui="dark"] .opt-x{
 .opt-x.is-quick-release::after{transition:opacity var(--tap-out-quick) var(--ease-settle)}
 .opt-x.is-pressed,.opt-x:active{transform:translate3d(var(--bx,0px),var(--by,0px),0) rotate(var(--ba,0deg)) scale(calc(var(--tap-scale) * var(--bsx,1)),calc(var(--tap-scale) * var(--bsy,1))) rotate(calc(var(--ba,0deg) * -1));transition:transform var(--tap-in) var(--tap-ease-in),opacity 120ms ease}
 .opt-x.is-pressed.is-held{transform:translate3d(var(--bx,0px),var(--by,0px),0) rotate(var(--ba,0deg)) scale(calc(var(--tap-scale-hold) * var(--bsx,1)),calc(var(--tap-scale-hold) * var(--bsy,1))) rotate(calc(var(--ba,0deg) * -1));transition:transform 200ms var(--tap-ease-in),opacity 160ms ease}
-.opt-x.is-dragging-btn{transition:transform 32ms linear,opacity 120ms ease!important}
+.opt-x.is-dragging-btn{transition:none!important}
 .opt-x.is-pressed::after,.opt-x:active::after{opacity:var(--tap-glow);transition:opacity var(--tap-in) var(--tap-ease-in)}
 .opt-x.is-pressed.is-held::after{opacity:var(--tap-glow-hold);transition:opacity 200ms var(--tap-ease-in)}
 html[data-ui="dark"] .opt-x.is-pressed::after,html[data-ui="dark"] .opt-x:active::after{opacity:var(--tap-glow-dark)}
@@ -4163,7 +4163,7 @@ html[data-ui="dark"] .trad-lang-row:active{background-color:rgba(255,255,255,0.1
 #reader.show-ui #returnBtn.is-shown.faded{opacity:1;visibility:visible;pointer-events:auto}
 #returnBtn:active,#returnBtn.is-pressed{transform:translate3d(var(--bx,0px),var(--by,0px),0) rotate(var(--ba,0deg)) scale(calc(var(--tap-scale) * var(--bsx,1)),calc(var(--tap-scale) * var(--bsy,1))) rotate(calc(var(--ba,0deg) * -1));transition:transform var(--tap-in) var(--tap-ease-in),opacity 120ms ease}
 #returnBtn.is-pressed.is-held{transform:translate3d(var(--bx,0px),var(--by,0px),0) rotate(var(--ba,0deg)) scale(calc(var(--tap-scale-hold) * var(--bsx,1)),calc(var(--tap-scale-hold) * var(--bsy,1))) rotate(calc(var(--ba,0deg) * -1));transition:transform 200ms var(--tap-ease-in),opacity 160ms ease}
-#returnBtn.is-dragging-btn{transition:transform 32ms linear,opacity 120ms ease!important}
+#returnBtn.is-dragging-btn{transition:none!important}
 #returnBtn:active::after,#returnBtn.is-pressed::after{opacity:var(--tap-glow);transition:opacity var(--tap-in) var(--tap-ease-in)}
 #returnBtn.is-pressed.is-held::after{opacity:var(--tap-glow-hold);transition:opacity 200ms var(--tap-ease-in)}
 html[data-ui="dark"] #returnBtn:active::after,html[data-ui="dark"] #returnBtn.is-pressed::after{opacity:var(--tap-glow-dark)}
@@ -4177,25 +4177,15 @@ html[data-ui="dark"] .popover{background-color:var(--pop-bg)!important;backgroun
   backdrop-filter:var(--pop-blur)!important;
   box-shadow:var(--pop-shadow)!important;
   min-width:250px;width:250px;
-  border-radius:36px;
+  border-radius:32px;
   padding:10px 8px 12px;
-  transform:scale(0.20);
-  transition:transform var(--menu-close) var(--menu-ease-close),opacity 240ms cubic-bezier(0.45,0,0.9,1) 60ms,border-radius 300ms ease,visibility 0s linear var(--menu-close);
+  transform:scale(0.38);
+  transition:transform var(--menu-close) var(--menu-ease-close),opacity 180ms ease-in 20ms,visibility 0s linear var(--menu-close);
 }
 #readerPop.open{
   border-radius:32px;
   transform:scale(1);
-  transition:transform 760ms cubic-bezier(0.17,1.05,0.23,1),opacity 260ms cubic-bezier(0.22,0.88,0.32,1) 0ms,border-radius 520ms var(--ease-fluid),visibility 0s linear 0s;
-}
-#readerPop>*{
-  opacity:0;
-  transform:translate3d(0,6px,0) scale(0.94);
-  transition:opacity 180ms ease-out,transform 260ms var(--ease-settle);
-}
-#readerPop.open>*{
-  opacity:1;
-  transform:translate3d(0,0,0) scale(1);
-  transition:opacity 320ms cubic-bezier(0.22,0.9,0.32,1) 90ms,transform 560ms cubic-bezier(0.19,1.04,0.28,1) 60ms;
+  transition:transform var(--menu-open) var(--menu-ease-open),opacity 170ms ease-out 0ms,visibility 0s linear 0s;
 }
 #readerPop .pop-shortcuts{padding:4px 2px 10px;gap:0}
 #readerPop .pop-shortcut{padding:6px 4px;gap:10px;font-size:14px;font-weight:500;line-height:16px;letter-spacing:-0.01em;border-radius:18px;color:var(--glass-fg);white-space:nowrap}
@@ -4277,104 +4267,36 @@ html[data-ui="dark"] #libMenuPop{
 }
 #libMenuPop .lm-main{
   width:100%;
-  margin:0 auto;
-  border-radius:34px;
-  transform-origin:50% 100%;
-  transition:transform 720ms cubic-bezier(0.20,1.03,0.28,1),width 720ms cubic-bezier(0.20,1.03,0.28,1),padding 720ms cubic-bezier(0.20,1.03,0.28,1),background-color 520ms var(--ease-fluid),box-shadow 620ms var(--ease-fluid);
-}
-#libMenuPop .lm-main>*{
-  transition:opacity 480ms var(--ease-fluid),margin 600ms cubic-bezier(0.20,1.03,0.28,1),height 600ms cubic-bezier(0.20,1.03,0.28,1);
+  transition:opacity 200ms ease;
 }
 #libMenuPop .lm-sub{
   position:relative;
-  z-index:2;
   width:100%;
-  margin-top:0;
-  border-radius:34px;
-  transition:transform 720ms cubic-bezier(0.20,1.04,0.28,1),margin-top 720ms cubic-bezier(0.20,1.04,0.28,1),padding 700ms cubic-bezier(0.20,1.04,0.28,1),box-shadow 640ms var(--ease-fluid),background-color 520ms var(--ease-fluid);
 }
 #libMenuPop .lm-sub-body{
   display:grid;
   grid-template-rows:0fr;
   opacity:0;
   pointer-events:none;
-  transition:grid-template-rows 740ms cubic-bezier(0.20,1.03,0.28,1),opacity 420ms var(--ease-settle);
+  transition:grid-template-rows 260ms cubic-bezier(0.22,1,0.36,1),opacity 200ms ease;
 }
 #libMenuPop .lm-sub-body-inner{
   overflow:hidden;
-  transform:translate3d(0,-8px,0);
-  transition:transform 720ms cubic-bezier(0.20,1.04,0.28,1);
 }
 #libMenuPop .lm-sub-chev{
   margin-left:auto;padding-left:4px;display:inline-flex;align-items:center;justify-content:center;
-  color:inherit;flex:none;transition:transform 660ms cubic-bezier(0.20,1.08,0.28,1);
+  color:inherit;flex:none;transition:transform 240ms var(--ease-fluid);
 }
 #libMenuPop .lm-sub-chev svg{width:14px;height:14px}
-#libMenuPop.sub-open{
-  padding:0;
-  isolation:auto;
-  transform:none;
-  will-change:auto;
-  background:transparent!important;
-  background-image:none!important;
-  -webkit-backdrop-filter:none!important;
-  backdrop-filter:none!important;
-  box-shadow:none!important;
-}
 #libMenuPop.sub-open .lm-main{
-  width:242px;
-  margin:0 auto;
-  padding:10px 8px 34px;
-  border-radius:34px;
-  transform:translate3d(0,-3px,0) scale(0.98);
-  background-color:var(--pop-bg);
-  background-image:var(--pop-sheen);
-  -webkit-backdrop-filter:var(--pop-blur);
-  backdrop-filter:var(--pop-blur);
-  box-shadow:var(--pop-shadow);
-  transition:transform 690ms cubic-bezier(0.19,1.05,0.27,1),width 690ms cubic-bezier(0.19,1.05,0.27,1),padding 690ms cubic-bezier(0.19,1.05,0.27,1),background-color 480ms var(--ease-fluid),box-shadow 580ms var(--ease-fluid);
-}
-html[data-ui="dark"] #libMenuPop.sub-open .lm-main{
-  background-color:var(--pop-bg);
-  background-image:var(--pop-sheen);
-  -webkit-backdrop-filter:var(--pop-blur);
-  backdrop-filter:var(--pop-blur);
-  box-shadow:var(--pop-shadow);
-}
-#libMenuPop.sub-open .lm-main>*{opacity:0.44}
-#libMenuPop.sub-open .lm-main>.lm-sub-sep{opacity:0;margin:0;height:0}
-#libMenuPop.sub-open .lm-sub{
-  position:relative;z-index:2;
-  width:250px;
-  margin-top:-48px;
-  padding:10px 8px 12px;
-  border-radius:34px;
-  background-color:rgba(255,255,255,0.50);
-  background-image:var(--pop-sheen);
-  -webkit-backdrop-filter:var(--pop-blur);
-  backdrop-filter:var(--pop-blur);
-  box-shadow:var(--pop-shadow);
-  transition:transform 690ms cubic-bezier(0.19,1.06,0.27,1),margin-top 690ms cubic-bezier(0.19,1.06,0.27,1),padding 680ms cubic-bezier(0.19,1.05,0.27,1),box-shadow 600ms var(--ease-fluid),background-color 480ms var(--ease-fluid);
-}
-html[data-ui="dark"] #libMenuPop.sub-open .lm-sub{
-  background-color:rgba(34,34,38,0.60);
-  background-image:var(--pop-sheen);
-  -webkit-backdrop-filter:var(--pop-blur);
-  backdrop-filter:var(--pop-blur);
-  box-shadow:var(--pop-shadow);
+  opacity:0.48;
 }
 #libMenuPop.sub-open .lm-sub-body{
   grid-template-rows:1fr;
   opacity:1;
   pointer-events:auto;
-  transition:grid-template-rows 690ms cubic-bezier(0.19,1.05,0.27,1),opacity 460ms var(--ease-fluid) 70ms;
 }
-#libMenuPop.sub-open .lm-sub-body-inner{
-  transform:translate3d(0,0,0);
-}
-#libMenuPop.sub-open .lm-sub-trigger{font-weight:600;padding-left:24px}
-#libMenuPop.sub-open .lm-sub-trigger .pop-check-slot{display:none}
-#libMenuPop.sub-open .lm-sub-trigger .lm-ico-slot{margin-left:0;margin-right:14px}
+#libMenuPop.sub-open .lm-sub-trigger{font-weight:600}
 #libMenuPop.sub-open .lm-sub-chev{transform:rotate(90deg)}
 #libMenuPop .popover-sep{height:0.5px;background:rgba(0,0,0,0.09);margin:10px 18px}
 html[data-ui="dark"] #libMenuPop .popover-sep{background:rgba(255,255,255,0.12)}
@@ -4532,7 +4454,7 @@ html[data-ui="dark"] #libSelExitBtn.confirm::after{background:radial-gradient(12
 #libSelDock .sel-dock-item:disabled{opacity:0.38;pointer-events:none;color:var(--glass-fg)!important}
 #libSelDock .sel-dock-item.is-pressed,#libSelDock .sel-dock-item:active{transform:translate3d(var(--bx,0px),var(--by,0px),0) rotate(var(--ba,0deg)) scale(calc(var(--tap-scale) * var(--bsx,1)),calc(var(--tap-scale) * var(--bsy,1))) rotate(calc(var(--ba,0deg) * -1));transition:transform var(--tap-in) var(--tap-ease-in),opacity 120ms ease}
 #libSelDock .sel-dock-item.is-pressed.is-held{transform:translate3d(var(--bx,0px),var(--by,0px),0) rotate(var(--ba,0deg)) scale(calc(var(--tap-scale-hold) * var(--bsx,1)),calc(var(--tap-scale-hold) * var(--bsy,1))) rotate(calc(var(--ba,0deg) * -1));transition:transform 200ms var(--tap-ease-in),opacity 160ms ease}
-#libSelDock .sel-dock-item.is-dragging-btn{transition:transform 32ms linear,opacity 120ms ease!important}
+#libSelDock .sel-dock-item.is-dragging-btn{transition:none!important}
 #libSelDock .sel-dock-item.is-pressed::after,#libSelDock .sel-dock-item:active::after{opacity:var(--tap-glow);transition:opacity var(--tap-in) var(--tap-ease-in)}
 #libSelDock .sel-dock-item.is-pressed.is-held::after{opacity:var(--tap-glow-hold);transition:opacity 200ms var(--tap-ease-in)}
 html[data-ui="dark"] #libSelDock .sel-dock-item.is-pressed::after,html[data-ui="dark"] #libSelDock .sel-dock-item:active::after{opacity:var(--tap-glow-dark)}
@@ -6627,6 +6549,9 @@ let activePressRect = null
 let activePressOrigin = null
 let activePressId = null
 let activePressDragged = false
+let activePressCaptured = false
+let activePressRaf = 0
+let activePressPending = null
 let activeTouchEl = null
 let activeSwitchEl = null
 let touchStartY = 0
@@ -6638,11 +6563,43 @@ function resetMagnetic(el) {
   el.style.setProperty('--bsx', '1')
   el.style.setProperty('--bsy', '1')
 }
+function flushElasticDrag() {
+  activePressRaf = 0
+  const pt = activePressPending
+  activePressPending = null
+  const el = activePressEl
+  const r = activePressRect
+  const orig = activePressOrigin
+  if (!pt || !el || !r || !orig) return
+  const dx = pt.x - orig.x
+  const dy = pt.y - orig.y
+  const dist = Math.hypot(dx, dy)
+  const isCircle = el.matches?.('.glass-circle, .opt-x, #returnBtn, #libSelDock .sel-dock-circle') || Math.abs(r.width - r.height) < 8
+  const maxDisp = isCircle ? 22 : 16
+  const resist = isCircle ? 42 : 48
+  const mag = dist > 0 ? (maxDisp * dist) / (dist + resist) : 0
+  const bx = dist > 0 ? (dx / dist) * mag : 0
+  const by = dist > 0 ? (dy / dist) * mag : 0
+  const angle = dist > 0.5 ? (Math.atan2(dy, dx) * 180) / Math.PI : 0
+  const stretch = Math.min(isCircle ? 0.11 : 0.075, (mag / maxDisp) * (isCircle ? 0.11 : 0.075))
+  const squash = stretch * 0.42
+  el.style.setProperty('--bx', `${bx.toFixed(2)}px`)
+  el.style.setProperty('--by', `${by.toFixed(2)}px`)
+  el.style.setProperty('--ba', `${angle.toFixed(1)}deg`)
+  el.style.setProperty('--bsx', `${(1 + stretch).toFixed(4)}`)
+  el.style.setProperty('--bsy', `${(1 - squash).toFixed(4)}`)
+  el.style.setProperty('--tx', `${clamp(pt.x - r.left, 0, r.width).toFixed(1)}px`)
+  el.style.setProperty('--ty', `${clamp(pt.y - r.top, 0, r.height).toFixed(1)}px`)
+}
 function clearTouch(e) {
   if (e && e.type === 'pointerleave' && activePressEl?.classList.contains('is-dragging-btn')) return
   if (e && activePressId != null && e.pointerId != null && e.pointerId !== activePressId) return
+  if (activePressRaf) { cancelAnimationFrame(activePressRaf); activePressRaf = 0 }
+  activePressPending = null
   if (activePressEl) {
     const el = activePressEl
+    const pid = activePressId
+    const wasCaptured = activePressCaptured
     const heldMs = performance.now() - activePressStart
     const wasQuick = heldMs < 150 && !activePressDragged
     const wait = wasQuick ? Math.max(0, 65 - heldMs) : 0
@@ -6651,12 +6608,14 @@ function clearTouch(e) {
     activePressOrigin = null
     activePressId = null
     activePressDragged = false
+    activePressCaptured = false
+    if (wasCaptured && pid != null) { try { el.releasePointerCapture(pid) } catch {} }
     clearTimeout(activePressTimer)
     clearTimeout(activeHoldTimer)
     const release = () => {
       if (wasQuick) {
         el.classList.add('is-quick-release')
-        setTimeout(() => el.classList.remove('is-quick-release'), 380)
+        setTimeout(() => el.classList.remove('is-quick-release'), 300)
       } else {
         el.classList.remove('is-quick-release')
       }
@@ -6677,6 +6636,8 @@ document.addEventListener('pointerdown', e => {
   if (g && !(g.classList.contains('popover') && e.target.closest?.('.pop-item, .pop-shortcut'))) {
     clearTimeout(activePressTimer)
     clearTimeout(activeHoldTimer)
+    if (activePressRaf) { cancelAnimationFrame(activePressRaf); activePressRaf = 0 }
+    activePressPending = null
     const r = g.getBoundingClientRect()
     g.style.setProperty('--tx', `${e.clientX - r.left}px`)
     g.style.setProperty('--ty', `${e.clientY - r.top}px`)
@@ -6687,6 +6648,7 @@ document.addEventListener('pointerdown', e => {
     activePressOrigin = { x: e.clientX, y: e.clientY }
     activePressId = e.pointerId ?? null
     activePressDragged = false
+    activePressCaptured = false
     activePressStart = performance.now()
     if (g.matches?.(ELASTIC_BTN_SEL)) {
       activeHoldTimer = setTimeout(() => {
@@ -6719,22 +6681,14 @@ document.addEventListener('pointermove', e => {
       activePressDragged = true
       activePressEl.classList.add('is-dragging-btn')
     }
-    const isCircle = activePressEl.matches?.('.glass-circle, .opt-x, #returnBtn, #libSelDock .sel-dock-circle') || Math.abs(activePressRect.width - activePressRect.height) < 8
-    const maxDisp = isCircle ? 22 : 16
-    const resist = isCircle ? 42 : 48
-    const mag = dist > 0 ? (maxDisp * dist) / (dist + resist) : 0
-    const bx = dist > 0 ? (dx / dist) * mag : 0
-    const by = dist > 0 ? (dy / dist) * mag : 0
-    const angle = dist > 0.5 ? (Math.atan2(dy, dx) * 180) / Math.PI : 0
-    const stretch = Math.min(isCircle ? 0.11 : 0.075, (mag / maxDisp) * (isCircle ? 0.11 : 0.075))
-    const squash = stretch * 0.42
-    activePressEl.style.setProperty('--bx', `${bx.toFixed(2)}px`)
-    activePressEl.style.setProperty('--by', `${by.toFixed(2)}px`)
-    activePressEl.style.setProperty('--ba', `${angle.toFixed(1)}deg`)
-    activePressEl.style.setProperty('--bsx', `${(1 + stretch).toFixed(4)}`)
-    activePressEl.style.setProperty('--bsy', `${(1 - squash).toFixed(4)}`)
-    activePressEl.style.setProperty('--tx', `${clamp(e.clientX - activePressRect.left, 0, activePressRect.width).toFixed(1)}px`)
-    activePressEl.style.setProperty('--ty', `${clamp(e.clientY - activePressRect.top, 0, activePressRect.height).toFixed(1)}px`)
+    if (dist > 4 && !activePressCaptured && e.pointerId != null) {
+      activePressCaptured = true
+      try { activePressEl.setPointerCapture(e.pointerId) } catch {}
+    }
+    activePressPending = { x: e.clientX, y: e.clientY }
+    if (!activePressRaf) {
+      activePressRaf = requestAnimationFrame(flushElasticDrag)
+    }
   }
   if (activeTouchEl && Math.abs(e.clientY - touchStartY) > 8) {
     activeTouchEl.classList.remove('is-touching')
@@ -6937,10 +6891,12 @@ const ALL_POPS = ['#libMenuPop', '#collectionsPop', '#bookPop', '#readerPop', '#
 let openPopEl = null
 let openPopAnchor = null
 let popOpenToken = 0
+let popMorphTimer = 0
 let optOpenToken = 0
 
 function closePopovers(instant = false) {
-  popOpenToken++
+  const token = ++popOpenToken
+  clearTimeout(popMorphTimer)
   for (const sel of ALL_POPS) {
     const p = $(sel)
     if (!p) continue
@@ -6954,7 +6910,15 @@ function closePopovers(instant = false) {
     }
   }
   document.querySelectorAll('.is-open-trigger').forEach(n => n.classList.remove('is-open-trigger'))
-  document.querySelectorAll('.is-morphed').forEach(n => n.classList.remove('is-morphed'))
+  const morphed = [...document.querySelectorAll('.is-morphed')]
+  if (instant || !morphed.length) {
+    morphed.forEach(n => n.classList.remove('is-morphed'))
+  } else {
+    popMorphTimer = setTimeout(() => {
+      if (token !== popOpenToken) return
+      morphed.forEach(n => n.classList.remove('is-morphed'))
+    }, 110)
+  }
   openPopEl = null
   openPopAnchor = null
 }
@@ -7005,6 +6969,8 @@ function openPopover(pop, anchor, opts = {}) {
     return
   }
   closePopovers()
+  clearTimeout(popMorphTimer)
+  document.querySelectorAll('.is-morphed').forEach(n => { if (n !== anchor) n.classList.remove('is-morphed') })
   const token = ++popOpenToken
   positionPopover(pop, anchor, !!opts.above, opts.alignRight !== false, !!opts.alignCenter, !!opts.overlayAnchor, !!opts.overlayTop, opts.gap ?? 8, opts.sidePad ?? 12, opts.topOffset ?? 0, opts.centerOffset ?? 0, opts.rightOffset ?? 0, opts.bottomOffset ?? 0)
   openPopEl = pop
@@ -7041,6 +7007,7 @@ function openOptionsSheet() {
   const popRect = morphingFromPop ? rPop.getBoundingClientRect() : null
   if (morphingFromPop) {
     popOpenToken++
+    clearTimeout(popMorphTimer)
     openPopEl = null
     openPopAnchor = null
     document.querySelectorAll('.is-open-trigger').forEach(n => n.classList.remove('is-open-trigger'))
@@ -7171,6 +7138,7 @@ function openSolid(sel) {
   const rPop = $('#readerPop')
   if (rPop && rPop.classList.contains('open')) {
     clearTimeout(solidMorphPopTimer)
+    clearTimeout(popMorphTimer)
     popOpenToken++
     openPopEl = null
     openPopAnchor = null
@@ -8117,7 +8085,7 @@ function openBookPopover(b, anchor) {
   shareBtn.innerHTML = `${bookIconShare()}<span>Compartilhar</span>`
 
   const toggleWant = async () => {
-    closePopovers(true)
+    closePopovers(false)
     b.wantToRead = !isWant
     const cols = new Set(b.collections || [])
     if (b.wantToRead) cols.add('Quero Ler')
@@ -8174,7 +8142,7 @@ function openBookPopover(b, anchor) {
     popItem(isDone ? 'Marcar como Não Concluído' : 'Marcar como Concluído', {
       icon: bookIconDoneCircle(),
       onclick: async () => {
-        closePopovers(true)
+        closePopovers(false)
         b.done = !isDone
         if (b.done) b.doneAt = Date.now()
         else if ((b.fraction || 0) > 0.99) b.fraction = 0.98
@@ -8223,14 +8191,14 @@ function openBookPopover(b, anchor) {
           return {
             label: 'Pausar Tradução Offline',
             sub: totCh ? `Cap. ${doneCh}/${totCh} (${pct}%)` : 'Preparando capítulos…',
-            action: () => { closePopovers(true); pauseOfflineBookTrad(b.id) },
+            action: () => { closePopovers(false); pauseOfflineBookTrad(b.id) },
           }
         }
         if (status === 'paused_quota' || status === 'paused_user') {
           return {
             label: 'Continuar Tradução Offline',
             sub: totCh ? `Pausado em ${doneCh}/${totCh} cap.` : 'Retomar download das traduções',
-            action: () => { closePopovers(true); startOfflineBookTrad(b) },
+            action: () => { closePopovers(false); startOfflineBookTrad(b) },
           }
         }
         if (status === 'done') {
@@ -8252,7 +8220,7 @@ function openBookPopover(b, anchor) {
         return {
           label: 'Traduzir p/ Offline',
           sub: 'Baixar traduções com contexto',
-          action: () => { closePopovers(true); startOfflineBookTrad(b) },
+          action: () => { closePopovers(false); startOfflineBookTrad(b) },
         }
       }
       let curState = resolveState(offlineMetaCache.get(cacheKey) || null)
@@ -8694,7 +8662,7 @@ function openLibMenuPopover(anchor) {
         checked: prefs.view === 'grid',
         onclick: () => {
           const changed = prefs.view !== 'grid'
-          prefs.view = 'grid'; savePrefs(); closePopovers(true); renderLibrary(false)
+          prefs.view = 'grid'; savePrefs(); closePopovers(false); renderLibrary(false)
           if (changed) { const g = $('#grid'); g.classList.remove('view-swap'); void g.offsetWidth; g.classList.add('view-swap') }
         },
       }),
@@ -8703,16 +8671,16 @@ function openLibMenuPopover(anchor) {
         checked: prefs.view === 'list',
         onclick: () => {
           const changed = prefs.view !== 'list'
-          prefs.view = 'list'; savePrefs(); closePopovers(true); renderLibrary(false)
+          prefs.view = 'list'; savePrefs(); closePopovers(false); renderLibrary(false)
           if (changed) { const g = $('#grid'); g.classList.remove('view-swap'); void g.offsetWidth; g.classList.add('view-swap') }
         },
       }),
       el('div', { className: 'popover-sep' }),
       el('div', { className: 'popover-head', textContent: 'Ordenar por...' }),
-      libMenuItem('Recentes', { checked: prefs.sort === 'recent', onclick: () => { prefs.sort = 'recent'; savePrefs(); closePopovers(true); renderLibrary(true) } }),
-      libMenuItem('Título', { checked: prefs.sort === 'title', onclick: () => { prefs.sort = 'title'; savePrefs(); closePopovers(true); renderLibrary(true) } }),
-      libMenuItem('Autoria', { checked: prefs.sort === 'author', onclick: () => { prefs.sort = 'author'; savePrefs(); closePopovers(true); renderLibrary(true) } }),
-      libMenuItem('Manual', { checked: prefs.sort === 'manual', onclick: () => { prefs.sort = 'manual'; savePrefs(); closePopovers(true); renderLibrary(true) } }),
+      libMenuItem('Recentes', { checked: prefs.sort === 'recent', onclick: () => { prefs.sort = 'recent'; savePrefs(); closePopovers(false); renderLibrary(true) } }),
+      libMenuItem('Título', { checked: prefs.sort === 'title', onclick: () => { prefs.sort = 'title'; savePrefs(); closePopovers(false); renderLibrary(true) } }),
+      libMenuItem('Autoria', { checked: prefs.sort === 'author', onclick: () => { prefs.sort = 'author'; savePrefs(); closePopovers(false); renderLibrary(true) } }),
+      libMenuItem('Manual', { checked: prefs.sort === 'manual', onclick: () => { prefs.sort = 'manual'; savePrefs(); closePopovers(false); renderLibrary(true) } }),
       el('div', { className: 'popover-sep' }),
     )
   }
@@ -8934,7 +8902,7 @@ tabbarEl.addEventListener('pointerdown', e => {
       tabDrag.curX = clamp(tabDrag.targetRawX, 0, maxX)
       enterTabLensDrag(tabDrag)
     }
-  }, 130)
+  }, 65)
 })
 tabbarEl.addEventListener('pointermove', e => {
   if (!tabDrag || e.pointerId !== tabDrag.id) return
@@ -8942,7 +8910,7 @@ tabbarEl.addEventListener('pointermove', e => {
   const { lensW } = tabLensMetrics()
   const rawX = e.clientX - rect.left - 4 - lensW / 2
   tabDrag.targetRawX = rawX
-  if (Math.abs(e.clientX - tabDrag.startX) > 6) {
+  if (Math.abs(e.clientX - tabDrag.startX) > 3) {
     tabDrag.moved = true
     clearTimeout(tabHoldTimer)
     if (!tabDrag.dragging) enterTabLensDrag(tabDrag)
@@ -11619,12 +11587,12 @@ $('#tocFilterBtn').onclick = e => {
     popItem('Por Página', {
       checkLeft: true,
       checked: tocSort === 'page',
-      onclick: () => { tocSort = 'page'; closePopovers(true); renderTocList() },
+      onclick: () => { tocSort = 'page'; closePopovers(false); renderTocList() },
     }),
     popItem('Mais Recentes', {
       checkLeft: true,
       checked: tocSort === 'recent',
-      onclick: () => { tocSort = 'recent'; closePopovers(true); renderTocList() },
+      onclick: () => { tocSort = 'recent'; closePopovers(false); renderTocList() },
     }),
   )
   openPopover(pop, e.currentTarget, { alignRight: true })
@@ -11638,14 +11606,14 @@ $('#tocPageLbl').onclick = e => {
     popItem('Livro Digital', {
       checkLeft: true,
       checked: true,
-      onclick: () => closePopovers(true),
+      onclick: () => closePopovers(false),
     }),
     popItem('Edição Impressa', {
       checkLeft: true,
       checked: false,
       disabled: !hasPageList,
       sub: hasPageList ? undefined : 'Não disponível neste EPUB',
-      onclick: () => { if (hasPageList) closePopovers(true) },
+      onclick: () => { if (hasPageList) closePopovers(false) },
     }),
   )
   openPopover(pop, e.currentTarget, { alignCenter: true })
@@ -11896,7 +11864,7 @@ $('#custColsBtn').onclick = e => {
     onclick: () => {
       draftCust.cols = k
       renderCustPreview()
-      closePopovers(true)
+      closePopovers(false)
     },
   })))
   openPopover(pop, e.currentTarget, { above: true, alignRight: true })
@@ -14136,10 +14104,10 @@ $('#rBot').firstElementChild.append($('#returnBtn'))
 
 // Painel escondido de ajuste fino das animações (5 toques no número da versão v20)
 ;(() => {
-  const DEF = { scale: 1.15, inMs: 130, outMs: 480, spring: 1.18, glow: 0.62, menuOpen: 660, menuClose: 520, sheetMs: 640 }
+  const DEF = { scale: 1.15, inMs: 130, outMs: 380, spring: 1.18, glow: 0.62, menuOpen: 360, menuClose: 230, sheetMs: 640 }
   let cfg = { ...DEF }
   try {
-    const saved = JSON.parse(localStorage.getItem('motionTuningV2') || 'null')
+    const saved = JSON.parse(localStorage.getItem('motionTuningV3') || 'null')
     if (saved && typeof saved === 'object') cfg = { ...DEF, ...saved }
   } catch {}
   const apply = () => {
@@ -14148,7 +14116,7 @@ $('#rBot').firstElementChild.append($('#returnBtn'))
     rs.setProperty('--tap-scale-hold', String(+(cfg.scale + 0.04).toFixed(2)))
     rs.setProperty('--tap-in', `${cfg.inMs}ms`)
     rs.setProperty('--tap-out', `${cfg.outMs}ms`)
-    rs.setProperty('--tap-out-quick', `${Math.max(240, Math.round(cfg.outMs * 0.71))}ms`)
+    rs.setProperty('--tap-out-quick', `${Math.max(200, Math.round(cfg.outMs * 0.684))}ms`)
     rs.setProperty('--tap-glow', String(cfg.glow))
     rs.setProperty('--tap-glow-hold', String(Math.min(1, +(cfg.glow + 0.18).toFixed(2))))
     rs.setProperty('--tap-glow-dark', String(Math.min(1, +(cfg.glow * 0.61).toFixed(2))))
@@ -14176,7 +14144,7 @@ $('#rBot').firstElementChild.append($('#returnBtn'))
       }
       if (lbl) lbl.textContent = fmt(val)
     }
-    try { localStorage.setItem('motionTuningV2', JSON.stringify(cfg)) } catch {}
+    try { localStorage.setItem('motionTuningV3', JSON.stringify(cfg)) } catch {}
   }
   const panel = $('#motionPanel'), bd = $('#motionPanelBackdrop')
   const openPanel = () => {
