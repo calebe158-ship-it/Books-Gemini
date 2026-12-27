@@ -269,32 +269,22 @@ html[data-ui="dark"] .seg-thumb{
   transform-origin:bottom right;
   opacity:0;
   visibility:hidden;
-  transform:scale(var(--pop-sx,0.22),var(--pop-sy,0.16));
   pointer-events:none;
+  transform:translate3d(0,0,0) scale(0.32);
   will-change:transform,opacity;
-  transition:transform 255ms cubic-bezier(0.32,0.72,0,1),opacity 95ms ease-out 155ms,visibility 0s linear 255ms;
+  transition:transform 210ms cubic-bezier(0.32,0.72,0,1),opacity 175ms cubic-bezier(0.32,0.72,0,1),visibility 0s linear 210ms;
 }
 .popover.instant-hide{transition:none!important;opacity:0!important;visibility:hidden!important;pointer-events:none!important}
 .popover.open{
   opacity:1;
   visibility:visible;
-  transform:scale(1);
   pointer-events:auto;
-  transition:transform 390ms cubic-bezier(0.20,1.12,0.28,1),opacity 110ms ease-out 0ms,visibility 0s linear 0s;
-  transition:transform 390ms linear(0, 0.012, 0.048 2.4%, 0.185 5.4%, 0.562 11.2%, 0.865 17.6%, 1.012 23.4%, 1.054 28.6%, 1.048 34.2%, 1.024 41.5%, 1.005 50.2%, 0.997 60.5%, 0.999 75%, 1),opacity 110ms ease-out 0ms,visibility 0s linear 0s;
-}
-.popover .pop-shortcuts,.popover .popover-sep,.popover .popover-head{
-  opacity:0;
-  transition:opacity 115ms ease-out 0ms;
-}
-.popover.open .pop-shortcuts,.popover.open .popover-sep,.popover.open .popover-head{
-  opacity:1;
-  transition:opacity 150ms cubic-bezier(0.23,1,0.32,1) 30ms;
+  transform:translate3d(0,0,0) scale(1);
+  transition:transform 330ms cubic-bezier(0.20,1.09,0.28,1),opacity 130ms ease-out,visibility 0s linear 0s;
 }
 @media (prefers-reduced-motion:reduce){
-  .popover{transform:scale(0.96);transition:opacity 150ms ease,visibility 0s linear 150ms}
-  .popover.open{transform:scale(1);transition:opacity 150ms ease,visibility 0s linear 0s}
-  .popover .pop-item,.popover .pop-shortcuts,.popover .popover-sep,.popover .popover-head{opacity:1;transition:none}
+  .popover{transform:translate3d(0,0,0) scale(0.96);transition:opacity 150ms ease,visibility 0s linear 150ms}
+  .popover.open{transform:translate3d(0,0,0) scale(1);transition:opacity 150ms ease,visibility 0s linear 0s}
 }
 .popover.is-morphing-out{
   opacity:0!important;
@@ -325,12 +315,7 @@ html[data-ui="dark"] .popover-sep{background:rgba(255,255,255,0.10)}
   color:var(--glass-fg);
   touch-action:manipulation;
   -webkit-tap-highlight-color:transparent;
-  opacity:0;
-  transition:background-color 160ms cubic-bezier(0.32,0.72,0,1),opacity 115ms ease-out 0ms;
-}
-.popover.open .pop-item{
-  opacity:1;
-  transition:background-color 160ms cubic-bezier(0.32,0.72,0,1),opacity 150ms cubic-bezier(0.23,1,0.32,1) 30ms;
+  transition:background-color 160ms cubic-bezier(0.32,0.72,0,1);
 }
 .pop-item .ico-left{display:inline-flex;align-items:center;gap:10px;min-width:0}
 .pop-item .ico-left span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -364,12 +349,10 @@ html[data-ui="dark"] .pop-shortcut:active,html[data-ui="dark"] .pop-shortcut.is-
    BIBLIOTECA (APPLE BOOKS)
    ========================================================= */
 #lib{
-  --lib-pl:max(32px,calc(var(--sal) + 16px));
-  --lib-pr:max(32px,calc(var(--sar) + 16px));
   min-height:100vh;
   background:var(--ui-bg);
   color:var(--ui-fg);
-  padding:var(--sat) var(--lib-pr) calc(var(--sab) + 104px) var(--lib-pl);
+  padding:var(--sat) 32px calc(var(--sab) + 104px);
   max-width:960px;
   margin:0 auto;
   overflow-x:clip;
@@ -460,8 +443,8 @@ html[data-ui="dark"] .lib-pill-btn{
   position:sticky;
   top:0;
   z-index:30;
-  margin:0 calc(var(--lib-pr) * -1) 0 calc(var(--lib-pl) * -1);
-  padding:var(--sat) max(16px,calc(var(--sar) + 12px)) 16px max(16px,calc(var(--sal) + 12px));
+  margin:0 -32px;
+  padding:var(--sat) 16px 16px;
   min-height:calc(var(--sat) + 60px);
   gap:0;
   background:linear-gradient(180deg,rgba(255,255,255,1) 0%,rgba(255,255,255,0.98) 84%,rgba(255,255,255,0) 100%);
@@ -1161,6 +1144,7 @@ html[data-ui="dark"] .book-meta{color:rgba(245,245,247,0.58)}
   width:24px;height:24px;margin-right:0;border-radius:8px;
   display:inline-flex;align-items:center;justify-content:flex-end;
   color:rgba(17,17,17,0.50);opacity:1;flex:none;
+  transition:opacity 160ms ease-out,transform 200ms cubic-bezier(0.22,1,0.36,1);
 }
 html[data-ui="dark"] .book-more{color:rgba(245,245,247,0.56)}
 .book-more.is-touching{background:var(--ui-surface)}
@@ -1195,8 +1179,8 @@ html[data-ui="dark"] .list-info .list-author{color:rgba(245,245,247,0.55)}
 .list-info .list-prog{display:block;font-size:14px;color:rgba(17,17,17,0.50);margin:2px 0 0;font-variant-numeric:tabular-nums;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 html[data-ui="dark"] .list-info .list-prog{color:rgba(245,245,247,0.55)}
 .home-top-band{
-  margin:0 calc(var(--lib-pr) * -1) 0 calc(var(--lib-pl) * -1);
-  padding:32px var(--lib-pr) 19px var(--lib-pl);
+  margin:0 -32px;
+  padding:32px 32px 19px;
   background:linear-gradient(180deg,rgba(0,0,0,0) 0%,rgba(0,0,0,0.022) 44%,rgba(0,0,0,0.058) 100%);
 }
 html[data-ui="dark"] .home-top-band{
@@ -1212,10 +1196,10 @@ html[data-ui="dark"] .home-top-band{
 .home-continue-rail{
   display:flex;
   gap:16px;
-  margin:0 calc(var(--lib-pr) * -1) 0 calc(var(--lib-pl) * -1);
-  padding:0 var(--lib-pr) 16px var(--lib-pl);
-  scroll-padding-left:var(--lib-pl);
-  scroll-padding-right:var(--lib-pr);
+  margin:0 -32px;
+  padding:0 32px 16px;
+  scroll-padding-left:32px;
+  scroll-padding-right:32px;
   overflow-x:auto;
   scroll-snap-type:x proximity;
   -webkit-overflow-scrolling:touch;
@@ -1316,10 +1300,10 @@ html[data-ui="dark"] .home-sec-sub{color:rgba(235,235,245,0.58)}
 .home-want-rail{
   display:flex;
   gap:18px;
-  margin:0 calc(var(--lib-pr) * -1) 0 calc(var(--lib-pl) * -1);
-  padding:4px var(--lib-pr) 24px var(--lib-pl);
-  scroll-padding-left:var(--lib-pl);
-  scroll-padding-right:var(--lib-pr);
+  margin:0 -32px;
+  padding:4px 32px 24px;
+  scroll-padding-left:32px;
+  scroll-padding-right:32px;
   overflow-x:auto;
   scroll-snap-type:x proximity;
   -webkit-overflow-scrolling:touch;
@@ -1733,9 +1717,9 @@ body:not(.reading) #dim{display:none}
 }
 
 /* Controles flutuantes do leitor (ocultos em estado ocioso) */
-#rTop,#rBot{position:fixed;left:max(14px,calc(var(--sal) + 8px));right:max(14px,calc(var(--sar) + 8px));display:flex;align-items:center;gap:10px;z-index:32;pointer-events:none}
+#rTop,#rBot{position:fixed;left:14px;right:14px;display:flex;align-items:center;gap:10px;z-index:32;pointer-events:none}
 #rTop{top:var(--sat);justify-content:space-between;opacity:0;visibility:hidden;transition:opacity 220ms cubic-bezier(0.32,0.12,0.25,1),visibility 0s linear 220ms}
-#rBot{left:max(28px,calc(var(--sal) + 14px));right:max(28px,calc(var(--sar) + 14px));bottom:max(22px,calc(var(--sab) - 6px));align-items:center;justify-content:space-between;opacity:1;transition:left 260ms var(--ease-fluid),right 260ms var(--ease-fluid),gap 260ms var(--ease-fluid)}
+#rBot{left:28px;right:28px;bottom:max(22px,calc(var(--sab) - 6px));align-items:center;justify-content:space-between;opacity:1;transition:left 260ms var(--ease-fluid),right 260ms var(--ease-fluid),gap 260ms var(--ease-fluid)}
 .rbot-slot{width:48px;height:48px;flex:none;display:flex;align-items:center;justify-content:center;transition:width 260ms var(--ease-fluid),opacity 210ms cubic-bezier(0.25,0.1,0.25,1),transform 220ms var(--ease-fluid)}
 #reader.show-ui #rTop{opacity:1;visibility:visible;transition:opacity 235ms cubic-bezier(0.22,0.86,0.32,1),visibility 0s linear 0s}
 #close,#bookmarkBtn,#menu{width:48px;height:48px;transition:transform 220ms cubic-bezier(0.25,0.1,0.25,1),opacity 220ms cubic-bezier(0.32,0.12,0.25,1),visibility 0s linear 220ms,width 240ms var(--ease-fluid)}
@@ -1761,7 +1745,7 @@ body:not(.reading) #dim{display:none}
 #reader.show-ui .page-chrome-top,#reader.show-ui .page-chrome-bot{opacity:0}
 #reader.is-scrubbing #rTop{opacity:0;visibility:hidden;pointer-events:none;transition:opacity 200ms var(--ease-settle),visibility 0s linear 200ms}
 #reader.is-scrubbing .page-chrome-top{opacity:.56;transition:opacity 220ms var(--ease-fluid)}
-#reader.is-scrubbing #rBot{left:max(20px,calc(var(--sal) + 12px));right:max(20px,calc(var(--sar) + 12px));gap:0}
+#reader.is-scrubbing #rBot{left:20px;right:20px;gap:0}
 #reader.is-scrubbing .rbot-slot{width:0;opacity:0;transform:scale(0.6);pointer-events:none;overflow:hidden}
 #reader.is-scrubbing #returnBtn{opacity:0!important;visibility:hidden!important;pointer-events:none!important;transform:scale(0.6)!important}
 #reader.is-scrubbing #menu{width:0;min-width:0;padding:0;margin:0;opacity:0!important;visibility:hidden!important;pointer-events:none!important;transform:scale(0.6)!important;overflow:hidden}
@@ -1798,8 +1782,8 @@ html[data-ui="dark"] #reader.is-scroll .rem-pill{background-color:rgba(44,44,48,
 #bmNotice{
   position:fixed;
   top:calc(var(--sat) + 8px);
-  left:calc(var(--sal) + 70px);
-  right:calc(var(--sar) + 70px);
+  left:70px;
+  right:70px;
   height:44px;
   display:flex;
   align-items:center;
@@ -2482,7 +2466,7 @@ html.theme-morphing .glass-btn{
 }
 .solid-hdr{
   display:flex;align-items:center;gap:12px;
-  padding:calc(var(--sat) + 12px) max(16px,calc(var(--sar) + 12px)) 10px max(16px,calc(var(--sal) + 12px));
+  padding:calc(var(--sat) + 12px) 16px 10px;
   flex:none;
 }
 .solid-hdr-mid{flex:1;min-width:0;text-align:center}
@@ -2501,7 +2485,7 @@ html.theme-morphing .glass-btn{
   overflow-y:auto;
   -webkit-overflow-scrolling:touch;
   overscroll-behavior-y:contain;
-  padding:6px var(--sar) calc(var(--sab) + 28px) var(--sal);
+  padding:6px 0 calc(var(--sab) + 28px);
 }
 
 /* Índice com 3 abas segmentadas + cabeçalho translúcido */
@@ -3322,7 +3306,7 @@ html[data-ui="dark"] .search-row{border-bottom-color:rgba(255,255,255,0.14)}
 @keyframes spin{to{transform:rotate(360deg)}}
 .search-dock{
   position:absolute;
-  left:max(8px,calc(var(--sal) + 8px));right:max(8px,calc(var(--sar) + 8px));
+  left:8px;right:8px;
   bottom:calc(var(--sab) + 10px);
   display:flex;align-items:center;gap:11px;
   z-index:145;
@@ -3378,7 +3362,7 @@ html[data-ui="dark"] .search-clear{background:rgba(255,255,255,0.18);color:#F5F5
   position:fixed;inset:0;z-index:880;
   background:rgba(0,0,0,0.34);
   display:flex;align-items:center;justify-content:center;
-  padding:20px max(20px,calc(var(--sar) + 12px)) 20px max(20px,calc(var(--sal) + 12px));
+  padding:20px;
   opacity:0;visibility:hidden;pointer-events:none;
   will-change:opacity;
   transition:opacity 220ms var(--ease-settle),visibility 0s linear 220ms;
@@ -3643,7 +3627,7 @@ html[data-ui="dark"] #trad.is-error{
   display:flex;
   align-items:center;
   justify-content:center;
-  padding:20px max(20px,calc(var(--sar) + 12px)) 20px max(20px,calc(var(--sal) + 12px));
+  padding:20px;
   opacity:0;
   pointer-events:none;
   will-change:opacity;
@@ -4194,12 +4178,7 @@ html[data-ui="dark"] .trad-voice-test:active{
   color:var(--ui-fg);
   touch-action:manipulation;
   -webkit-tap-highlight-color:transparent;
-  opacity:0;
-  transition:background-color 160ms cubic-bezier(0.32,0.72,0,1),opacity 105ms cubic-bezier(0.23,1,0.32,1);
-}
-.popover.open .pop-item{
-  opacity:1;
-  transition:background-color 160ms cubic-bezier(0.32,0.72,0,1),opacity 150ms cubic-bezier(0.23,1,0.32,1) 30ms;
+  transition:background-color 160ms cubic-bezier(0.32,0.72,0,1);
 }
 .trad-lang-row:last-child{border-bottom:0}
 .trad-lang-row:active{background-color:rgba(120,120,128,0.18);transition-duration:40ms}
@@ -4271,11 +4250,6 @@ html[data-ui="dark"] .popover{background-color:var(--pop-bg)!important;backgroun
   min-width:250px;width:250px;
   border-radius:32px;
   padding:10px 8px 12px;
-  transform:scale(var(--pop-sx,0.22),var(--pop-sy,0.16));
-}
-#readerPop.open{
-  border-radius:32px;
-  transform:scale(1);
 }
 #readerPop .pop-shortcuts{padding:4px 2px 10px;gap:0}
 #readerPop .pop-shortcut{padding:6px 4px;gap:10px;font-size:14px;font-weight:500;line-height:16px;letter-spacing:-0.01em;border-radius:18px;color:var(--glass-fg);white-space:nowrap}
@@ -4293,9 +4267,8 @@ html[data-ui="light"][data-theme="Papel"] #readerPop .pop-item.is-touching,
 html[data-ui="light"][data-theme="Papel"] #readerPop .pop-item:active{background-color:rgba(0,0,0,0.06)}
 html[data-ui="dark"] #readerPop .pop-item.is-touching,
 html[data-ui="dark"] #readerPop .pop-item:active{background-color:rgba(255,255,255,0.16)}
-#menu.is-morphed,#libMenuBtn.is-morphed,.book-more.is-morphed{opacity:0!important;transform:scale(0.88)!important;pointer-events:none!important;transition:opacity 180ms ease-out,transform 240ms var(--ease-fluid)!important}
-#turnBtn.is-morphed,#appearBtn.is-morphed{opacity:0!important;transform:scale(0.88)!important;pointer-events:none!important;transition:opacity 180ms var(--ease-fluid),transform 240ms var(--ease-fluid)!important}
-#reader.show-ui #menu.is-pop-catch,#menu.is-pop-catch,#libMenuBtn.is-pop-catch,.book-more.is-pop-catch,#turnBtn.is-pop-catch,#appearBtn.is-pop-catch{opacity:1;transform:scale(1);transition:transform 320ms cubic-bezier(0.22,1.58,0.36,1),opacity 110ms ease-out!important;transition:transform 320ms linear(0, 0.28 12%, 1.18 34%, 1.58 50%, 1.28 68%, 1.03 85%, 1),opacity 110ms ease-out!important}
+#turnBtn,#appearBtn{transition:opacity 160ms ease-out,transform 200ms cubic-bezier(0.22,1,0.36,1)}
+#menu.is-morphed,#libMenuBtn.is-morphed,.book-more.is-morphed,#turnBtn.is-morphed,#appearBtn.is-morphed{opacity:0!important;transform:scale(0.88)!important;pointer-events:none!important;transition:opacity 160ms ease-out,transform 200ms cubic-bezier(0.22,1,0.36,1)!important}
 #bookPop{
   width:251px;min-width:251px;max-width:calc(100vw - 24px);
   border-radius:34px;
@@ -4582,7 +4555,7 @@ html[data-ui="dark"] #wbar{background:rgba(32,32,36,.74)!important;border-color:
   position:fixed;inset:0;z-index:600;
   overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior-y:contain;
   background:var(--ui-bg);color:var(--ui-fg);
-  padding:calc(var(--sat) + 14px) max(20px,calc(var(--sar) + 16px)) calc(var(--sab) + 28px) max(20px,calc(var(--sal) + 16px));
+  padding:calc(var(--sat) + 14px) 20px calc(var(--sab) + 28px);
   font:15.5px/1.45 -apple-system,"SF Pro Text",system-ui,sans-serif;
 }
 #wsheet header{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}
@@ -4607,15 +4580,33 @@ html[data-ui="dark"] #wbar{background:rgba(32,32,36,.74)!important;border-color:
 /* =========================================================
    MODO PAISAGEM (CELULAR DEITADO / IPHONE 16 PRO LANDSCAPE)
    ========================================================= */
-@media (orientation: landscape) and (min-width: 680px){
-  .solid-sheet .solid-hdr{max-width:680px;width:100%;margin-inline:auto}
-  .solid-sheet .solid-body > *{max-width:680px;margin-inline:auto}
-  #searchSheet .search-dock{max-width:680px;margin-inline:auto}
-  #wsheet > *{max-width:680px;margin-inline:auto}
-}
 @media (orientation: landscape) and (max-height: 540px){
-  /* Biblioteca & barra inferior compacta */
-  #lib{padding-bottom:calc(var(--sab) + 84px)}
+  /* Biblioteca & barra inferior compacta com safe areas laterais */
+  #lib{
+    --lib-pl:max(32px,calc(var(--sal) + 16px));
+    --lib-pr:max(32px,calc(var(--sar) + 16px));
+    padding:var(--sat) var(--lib-pr) calc(var(--sab) + 84px) var(--lib-pl);
+  }
+  #lib.is-col-view .lib-top{
+    margin:0 calc(var(--lib-pr) * -1) 0 calc(var(--lib-pl) * -1);
+    padding:var(--sat) max(16px,calc(var(--sar) + 12px)) 16px max(16px,calc(var(--sal) + 12px));
+  }
+  .home-top-band{
+    margin:0 calc(var(--lib-pr) * -1) 0 calc(var(--lib-pl) * -1);
+    padding:32px var(--lib-pr) 19px var(--lib-pl);
+  }
+  .home-continue-rail{
+    margin:0 calc(var(--lib-pr) * -1) 0 calc(var(--lib-pl) * -1);
+    padding:0 var(--lib-pr) 16px var(--lib-pl);
+    scroll-padding-left:var(--lib-pl);
+    scroll-padding-right:var(--lib-pr);
+  }
+  .home-want-rail{
+    margin:0 calc(var(--lib-pr) * -1) 0 calc(var(--lib-pl) * -1);
+    padding:4px var(--lib-pr) 24px var(--lib-pl);
+    scroll-padding-left:var(--lib-pl);
+    scroll-padding-right:var(--lib-pr);
+  }
   #grid.done-view{margin-left:0;margin-right:0}
   #tabbar{bottom:max(10px,var(--sab));height:54px}
   .tab-lens{height:46px}
@@ -4625,7 +4616,11 @@ html[data-ui="dark"] #wbar{background:rgba(32,32,36,.74)!important;border-color:
   /* Popovers com altura segura em paisagem */
   .popover,#libMenuPop{max-height:calc(100dvh - 24px)}
 
-  /* Leitor: cabeçalho, rodapé, área de texto e scrollbar */
+  /* Leitor: controles flutuantes, cabeçalho, rodapé, área de texto e scrollbar */
+  #rTop{left:max(14px,calc(var(--sal) + 8px));right:max(14px,calc(var(--sar) + 8px))}
+  #rBot{left:max(28px,calc(var(--sal) + 14px));right:max(28px,calc(var(--sar) + 14px))}
+  #reader.is-scrubbing #rBot{left:max(20px,calc(var(--sal) + 12px));right:max(20px,calc(var(--sar) + 12px))}
+  #bmNotice{left:calc(var(--sal) + 70px);right:calc(var(--sar) + 70px)}
   .page-chrome-top{
     top:max(10px,calc(var(--sat) + 6px));
     font-size:13.5px;
@@ -4683,8 +4678,16 @@ html[data-ui="dark"] #wbar{background:rgba(32,32,36,.74)!important;border-color:
   .opt-actions .opt-customize{height:42px;font-size:15.5px}
   .opt-ver{margin-top:8px}
 
-  /* Folhas compactas no modo deitado */
-  .solid-hdr{padding-top:max(10px,calc(var(--sat) + 6px));padding-bottom:6px}
+  /* Folhas e modais compactos com safe areas no modo deitado */
+  .solid-hdr{padding:max(10px,calc(var(--sat) + 6px)) max(16px,calc(var(--sar) + 12px)) 6px max(16px,calc(var(--sal) + 12px))}
+  .solid-body{padding:6px var(--sar) calc(var(--sab) + 28px) var(--sal)}
+  .solid-sheet .solid-hdr{max-width:680px;width:100%;margin-inline:auto}
+  .solid-sheet .solid-body > *{max-width:680px;margin-inline:auto}
+  .search-dock{left:max(8px,calc(var(--sal) + 8px));right:max(8px,calc(var(--sar) + 8px))}
+  #searchSheet .search-dock{max-width:680px;margin-inline:auto}
+  #modalBackdrop,#gemModalBackdrop{padding:20px max(20px,calc(var(--sar) + 12px)) 20px max(20px,calc(var(--sal) + 12px))}
+  #wsheet{padding:calc(var(--sat) + 14px) max(20px,calc(var(--sar) + 16px)) calc(var(--sab) + 28px) max(20px,calc(var(--sal) + 16px))}
+  #wsheet > *{max-width:680px;margin-inline:auto}
   .cust-preview{max-height:86px;padding:6px 20px 10px}
   .cust-preview-aa{font-size:22px;margin-bottom:4px}
   .trad-preview-card{min-height:66px;padding:26px 16px 12px;font-size:16px}
@@ -7086,14 +7089,11 @@ let openPopEl = null
 let openPopAnchor = null
 let popOpenToken = 0
 let popMorphTimer = 0
-let popCatchTimer = 0
 let optOpenToken = 0
 
 function closePopovers(instant = false) {
   const token = ++popOpenToken
   clearTimeout(popMorphTimer)
-  clearTimeout(popCatchTimer)
-  document.querySelectorAll('.is-pop-catch').forEach(n => n.classList.remove('is-pop-catch'))
   for (const sel of ALL_POPS) {
     const p = $(sel)
     if (!p) continue
@@ -7113,14 +7113,8 @@ function closePopovers(instant = false) {
   } else {
     popMorphTimer = setTimeout(() => {
       if (token !== popOpenToken) return
-      morphed.forEach(n => {
-        n.classList.remove('is-morphed')
-        n.classList.add('is-pop-catch')
-      })
-      popCatchTimer = setTimeout(() => {
-        morphed.forEach(n => n.classList.remove('is-pop-catch'))
-      }, 320)
-    }, 195)
+      morphed.forEach(n => n.classList.remove('is-morphed'))
+    }, 85)
   }
   openPopEl = null
   openPopAnchor = null
@@ -7135,13 +7129,13 @@ function positionPopover(pop, anchor, preferAbove = false, alignRight = true, al
   const pr = pop.getBoundingClientRect()
   const vw = window.innerWidth, vh = window.innerHeight
   const pw = pop.offsetWidth || pr.width || 240, ph = pop.offsetHeight || pr.height || 180
-  const sx = clamp(ar.width / Math.max(1, pw), 0.16, 0.42)
-  const sy = clamp(ar.height / Math.max(1, ph), 0.10, 0.36)
-  pop.style.setProperty('--pop-sx', sx.toFixed(3))
-  pop.style.setProperty('--pop-sy', sy.toFixed(3))
-  const { sal, sar } = measureSafeInsets()
-  const padL = Math.max(sidePad, sal + 8)
-  const padR = Math.max(sidePad, sar + 8)
+  const isPhoneLand = vw > vh && vh <= 540
+  let padL = sidePad, padR = sidePad
+  if (isPhoneLand) {
+    const { sal, sar } = measureSafeInsets()
+    padL = Math.max(sidePad, sal + 8)
+    padR = Math.max(sidePad, sar + 8)
+  }
   let left = alignCenter ? (ar.left + ar.width / 2 + centerOffset - pw / 2) : (alignRight ? ar.right + rightOffset - pw : ar.left)
   left = clamp(left, padL, Math.max(padL, vw - pw - padR))
   let top
@@ -7180,8 +7174,6 @@ function openPopover(pop, anchor, opts = {}) {
   }
   closePopovers()
   clearTimeout(popMorphTimer)
-  clearTimeout(popCatchTimer)
-  document.querySelectorAll('.is-pop-catch').forEach(n => n.classList.remove('is-pop-catch'))
   document.querySelectorAll('.is-morphed').forEach(n => { if (n !== anchor) n.classList.remove('is-morphed') })
   const token = ++popOpenToken
   positionPopover(pop, anchor, !!opts.above, opts.alignRight !== false, !!opts.alignCenter, !!opts.overlayAnchor, !!opts.overlayTop, opts.gap ?? 8, opts.sidePad ?? 12, opts.topOffset ?? 0, opts.centerOffset ?? 0, opts.rightOffset ?? 0, opts.bottomOffset ?? 0)
@@ -7191,10 +7183,7 @@ function openPopover(pop, anchor, opts = {}) {
   if (anchor?.matches?.('#turnBtn, #appearBtn')) anchor.classList.add('is-open-trigger')
   requestAnimationFrame(() => {
     if (token !== popOpenToken) return
-    requestAnimationFrame(() => {
-      if (token !== popOpenToken) return
-      pop.classList.add('open')
-    })
+    pop.classList.add('open')
   })
 }
 
@@ -7364,13 +7353,11 @@ function openSolid(sel) {
   if (rPop && rPop.classList.contains('open')) {
     clearTimeout(solidMorphPopTimer)
     clearTimeout(popMorphTimer)
-    clearTimeout(popCatchTimer)
     popOpenToken++
     openPopEl = null
     openPopAnchor = null
     document.querySelectorAll('.is-open-trigger').forEach(n => n.classList.remove('is-open-trigger'))
     document.querySelectorAll('.is-morphed').forEach(n => n.classList.remove('is-morphed'))
-    document.querySelectorAll('.is-pop-catch').forEach(n => n.classList.remove('is-pop-catch'))
     rPop.classList.add('is-morphing-out')
     solidMorphPopTimer = setTimeout(() => {
       rPop.classList.remove('open', 'sub-open', 'is-morphing-out')
@@ -8907,8 +8894,10 @@ function openLibMenuPopover(anchor) {
           selecting = !selecting
           selJustEntered = selecting
           if (!selecting) selectedIds.clear()
-          syncSelectionChrome()
-          renderLibrary(false)
+          requestAnimationFrame(() => {
+            syncSelectionChrome()
+            renderLibrary(false)
+          })
         },
       }),
       el('div', { className: 'popover-sep' }),
@@ -8917,8 +8906,11 @@ function openLibMenuPopover(anchor) {
         checked: prefs.view === 'grid',
         onclick: () => {
           const changed = prefs.view !== 'grid'
-          prefs.view = 'grid'; savePrefs(); closePopovers(false); renderLibrary(false)
-          if (changed) { const g = $('#grid'); g.classList.remove('view-swap'); void g.offsetWidth; g.classList.add('view-swap') }
+          prefs.view = 'grid'; savePrefs(); closePopovers(false)
+          requestAnimationFrame(() => {
+            renderLibrary(false)
+            if (changed) { const g = $('#grid'); g.classList.remove('view-swap'); void g.offsetWidth; g.classList.add('view-swap') }
+          })
         },
       }),
       libMenuItem('Lista', {
@@ -8926,16 +8918,19 @@ function openLibMenuPopover(anchor) {
         checked: prefs.view === 'list',
         onclick: () => {
           const changed = prefs.view !== 'list'
-          prefs.view = 'list'; savePrefs(); closePopovers(false); renderLibrary(false)
-          if (changed) { const g = $('#grid'); g.classList.remove('view-swap'); void g.offsetWidth; g.classList.add('view-swap') }
+          prefs.view = 'list'; savePrefs(); closePopovers(false)
+          requestAnimationFrame(() => {
+            renderLibrary(false)
+            if (changed) { const g = $('#grid'); g.classList.remove('view-swap'); void g.offsetWidth; g.classList.add('view-swap') }
+          })
         },
       }),
       el('div', { className: 'popover-sep' }),
       el('div', { className: 'popover-head', textContent: 'Ordenar por...' }),
-      libMenuItem('Recentes', { checked: prefs.sort === 'recent', onclick: () => { prefs.sort = 'recent'; savePrefs(); closePopovers(false); renderLibrary(true) } }),
-      libMenuItem('Título', { checked: prefs.sort === 'title', onclick: () => { prefs.sort = 'title'; savePrefs(); closePopovers(false); renderLibrary(true) } }),
-      libMenuItem('Autoria', { checked: prefs.sort === 'author', onclick: () => { prefs.sort = 'author'; savePrefs(); closePopovers(false); renderLibrary(true) } }),
-      libMenuItem('Manual', { checked: prefs.sort === 'manual', onclick: () => { prefs.sort = 'manual'; savePrefs(); closePopovers(false); renderLibrary(true) } }),
+      libMenuItem('Recentes', { checked: prefs.sort === 'recent', onclick: () => { prefs.sort = 'recent'; savePrefs(); closePopovers(false); requestAnimationFrame(() => renderLibrary(true)) } }),
+      libMenuItem('Título', { checked: prefs.sort === 'title', onclick: () => { prefs.sort = 'title'; savePrefs(); closePopovers(false); requestAnimationFrame(() => renderLibrary(true)) } }),
+      libMenuItem('Autoria', { checked: prefs.sort === 'author', onclick: () => { prefs.sort = 'author'; savePrefs(); closePopovers(false); requestAnimationFrame(() => renderLibrary(true)) } }),
+      libMenuItem('Manual', { checked: prefs.sort === 'manual', onclick: () => { prefs.sort = 'manual'; savePrefs(); closePopovers(false); requestAnimationFrame(() => renderLibrary(true)) } }),
       el('div', { className: 'popover-sep' }),
     )
   }
@@ -9575,9 +9570,15 @@ function chapterContent(i) {
 
 function getColMetrics() {
   const sp = activeThemeSpec()
-  const useTwo = sp.cols === '2' || (sp.cols === 'auto' && W >= 960 && H >= 600)
   const isPhoneLand = W > H && H <= 540
-  const colGap = useTwo ? (isPhoneLand ? 36 : (W < 520 ? 24 : 36)) : 2 * marginX
+  let useTwo, colGap
+  if (isPhoneLand) {
+    useTwo = sp.cols === '2'
+    colGap = useTwo ? 36 : 2 * marginX
+  } else {
+    useTwo = sp.cols === '2' || (sp.cols === 'auto' && textW >= 680)
+    colGap = useTwo ? (W < 520 ? 24 : 36) : 2 * marginX
+  }
   const colWidth = useTwo ? Math.max(120, Math.floor((textW - colGap) / 2)) : textW
   const shift = useTwo ? textW + colGap : textW + 2 * marginX
   return { useTwo, colGap, colWidth, shift }
@@ -9845,22 +9846,23 @@ function calcLayoutDims() {
   W = stage.clientWidth || window.innerWidth
   H = stage.clientHeight || window.innerHeight
   const { sat, sab, sal, sar } = measureSafeInsets()
-  const safeX = Math.max(sal, sar)
   const isPhoneLand = W > H && H <= 540
   const tmpHostH = curLayer?._host?.clientHeight
-  const fallbackHostH = isPhoneLand
-    ? Math.max(160, H - (sat + 34) - Math.max(36, sab + 24))
-    : Math.max(200, H - (sat + 53) - Math.max(64, sab + 42))
-  hostH = tmpHostH && tmpHostH > 100 ? tmpHostH : fallbackHostH
-  const useTwo = sp.cols === '2' || (sp.cols === 'auto' && W >= 960 && H >= 600)
-  const maxMeasure = useTwo ? 920 : (isPhoneLand ? 640 : 680)
-  const effBase = useTwo && W < 520 ? Math.min(sp.baseMargin, 16) : sp.baseMargin
   if (isPhoneLand) {
+    const safeX = Math.max(sal, sar)
+    hostH = tmpHostH && tmpHostH > 100 ? tmpHostH : Math.max(160, H - (sat + 34) - Math.max(36, sab + 24))
+    const useTwo = sp.cols === '2'
+    const maxMeasure = useTwo ? 920 : 640
+    const effBase = useTwo && W < 520 ? Math.min(sp.baseMargin, 16) : sp.baseMargin
     marginX = useTwo
       ? Math.max(safeX + 20, effBase)
       : Math.max(safeX + 32, effBase, Math.round((W - maxMeasure) / 2))
   } else {
-    marginX = Math.max(safeX + 16, effBase, Math.round((W - maxMeasure) / 2))
+    hostH = tmpHostH && tmpHostH > 100 ? tmpHostH : Math.max(200, H - (sat + 53) - Math.max(64, sab + 42))
+    const useTwo = sp.cols === '2' || (sp.cols === 'auto' && W >= 720)
+    const maxMeasure = useTwo ? 920 : 680
+    const effBase = useTwo && W < 520 ? Math.min(sp.baseMargin, 16) : sp.baseMargin
+    marginX = Math.max(effBase, Math.round((W - maxMeasure) / 2))
   }
   textW = Math.max(220, W - 2 * marginX)
   layoutKey = makeLayoutKey(sp)
