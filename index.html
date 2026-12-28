@@ -1041,10 +1041,10 @@ html[data-ui="dark"] #lib.search-active .lib-search-close{
   0%{opacity:.25;transform:translate3d(0,8px,0)}
   100%{opacity:1;transform:translate3d(0,0,0)}
 }
-.book-card{position:relative;display:flex;flex-direction:column;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform 240ms var(--ease-fluid)}
-.book-card:active{transform:scale(0.965);transition-duration:100ms}
-.cover-btn{position:relative;display:block;width:100%;text-align:left;border-radius:3px;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform 240ms var(--ease-fluid)}
-.cover-btn:active{transform:scale(0.965);transition-duration:100ms}
+.book-card{position:relative;display:flex;flex-direction:column;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform 340ms cubic-bezier(0.20,1.14,0.30,1)}
+.book-card.is-row-pressed{transform:scale(0.968);transition:transform 140ms cubic-bezier(0.22,1,0.36,1)}
+.cover-btn{position:relative;display:block;width:100%;text-align:left;border-radius:3px;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform 340ms cubic-bezier(0.20,1.14,0.30,1)}
+.cover-btn.is-row-pressed{transform:scale(0.968);transition:transform 140ms cubic-bezier(0.22,1,0.36,1)}
 .cover-wrap{
   position:relative;
   width:100%;
@@ -1148,9 +1148,9 @@ html[data-ui="dark"] .list-row .book-more{color:rgba(245,245,247,0.56)}
   --cover-w:54px;--gap:14px;
   position:relative;
   display:flex;align-items:center;gap:var(--gap);
-  padding:12px 0;
+  padding:12px 0;border-radius:14px;
   touch-action:manipulation;-webkit-tap-highlight-color:transparent;
-  transition:background-color 160ms var(--ease-settle),transform 240ms var(--ease-fluid);
+  transition:background-color 260ms cubic-bezier(0.22,1,0.36,1),transform 320ms cubic-bezier(0.20,1.12,0.30,1);
 }
 .list-row::after{
   content:"";position:absolute;left:calc(var(--cover-w) + var(--gap));right:0;bottom:0;
@@ -1159,8 +1159,8 @@ html[data-ui="dark"] .list-row .book-more{color:rgba(245,245,247,0.56)}
 html[data-ui="dark"] .list-row::after{background:rgba(255,255,255,0.14)}
 .list-row:last-child::after{display:none}
 .list-row:has(.list-sel-badge)::after{left:calc(var(--cover-w) + var(--gap) * 2 + 26px)}
-.list-row:active{background-color:rgba(120,120,128,0.18);transition-duration:40ms}
-html[data-ui="dark"] .list-row:active{background-color:rgba(255,255,255,0.14)}
+.list-row.is-row-pressed{background-color:rgba(120,120,128,0.11);transform:scale(0.985);transition-duration:120ms}
+html[data-ui="dark"] .list-row.is-row-pressed{background-color:rgba(255,255,255,0.10)}
 .list-row .cover-wrap{width:var(--cover-w);aspect-ratio:2/3;flex:none;border-radius:4px}
 .list-row .cover-wrap::after{width:5px}
 .list-row .cover{width:100%;height:100%;aspect-ratio:2/3;object-fit:cover;border-radius:4px}
@@ -1445,6 +1445,20 @@ body.reading #tabbar{display:none!important}
   transition:background-color 180ms cubic-bezier(0.32,0.72,0,1),color 180ms cubic-bezier(0.32,0.72,0,1);
 }
 #reader.hidden-view{display:none}
+#readerLoadHint{
+  position:absolute;inset:0;z-index:4;
+  display:flex;align-items:center;justify-content:center;gap:9px;
+  pointer-events:none;opacity:0;visibility:hidden;
+  color:var(--fg);font:500 14px/1.2 -apple-system,BlinkMacSystemFont,ui-sans-serif,sans-serif;
+  transition:opacity 180ms ease,visibility 0s linear 180ms;
+}
+#readerLoadHint.show{opacity:0.56;visibility:visible;transition:opacity 180ms ease,visibility 0s linear 0s}
+#readerLoadHint .rlh-spin{
+  width:15px;height:15px;border-radius:50%;
+  border:2px solid currentColor;border-top-color:transparent;
+  animation:rlhSpin 760ms linear infinite;
+}
+@keyframes rlhSpin{to{transform:rotate(360deg)}}
 @keyframes readerOpen{
   0%{
     opacity:0.42;
@@ -2612,7 +2626,7 @@ html[data-ui="dark"] #toc .seg button{color:#F5F5F7}
   color:#000000;
   touch-action:manipulation;
   -webkit-tap-highlight-color:transparent;
-  transition:background-color 160ms cubic-bezier(0.32,0.72,0,1);
+  transition:background-color 260ms cubic-bezier(0.22,1,0.36,1),transform 320ms cubic-bezier(0.20,1.12,0.30,1);
 }
 html[data-ui="dark"] .toc-row{color:#F5F5F7}
 .toc-row::after{
@@ -2643,8 +2657,8 @@ html[data-ui="dark"] .toc-row.on::before{background:rgba(255,255,255,0.14)}
 .toc-row.on::after,
 .toc-row:has(+ .toc-row.on)::after,
 .toc-row:last-child::after{opacity:0}
-.toc-row.is-touching,.toc-row:active{background-color:rgba(120,120,128,0.16);transition-duration:40ms}
-html[data-ui="dark"] .toc-row.is-touching,html[data-ui="dark"] .toc-row:active{background-color:rgba(255,255,255,0.14)}
+.toc-row.is-touching,.toc-row.is-row-pressed{background-color:rgba(120,120,128,0.11);transform:scale(0.985);transition-duration:120ms}
+html[data-ui="dark"] .toc-row.is-touching,html[data-ui="dark"] .toc-row.is-row-pressed{background-color:rgba(255,255,255,0.10)}
 .toc-row .pg{font-size:16px;font-weight:400;letter-spacing:-0.01em;color:rgba(0,0,0,0.50);font-variant-numeric:tabular-nums;flex:none}
 html[data-ui="dark"] .toc-row .pg{color:rgba(245,245,247,0.52)}
 .toc-sub-row{display:flex;align-items:center;gap:8px;width:calc(100% - 24px);margin:0 12px;border-bottom:.5px solid var(--ui-divider)}
@@ -2785,10 +2799,10 @@ html[data-ui="dark"] .cust-switch{background:rgba(120,120,128,0.42)}
   width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;
   padding:14px 16px;border-bottom:.5px solid var(--ui-divider);text-align:left;font-size:16.5px;
   touch-action:manipulation;-webkit-tap-highlight-color:transparent;
-  transition:background-color 160ms cubic-bezier(0.32,0.72,0,1);
+  transition:background-color 260ms cubic-bezier(0.22,1,0.36,1),transform 320ms cubic-bezier(0.20,1.12,0.30,1);
 }
-.font-row:active{background-color:rgba(120,120,128,0.18);transition-duration:40ms}
-html[data-ui="dark"] .font-row:active{background-color:rgba(255,255,255,0.14)}
+.font-row.is-row-pressed{background-color:rgba(120,120,128,0.11);transform:scale(0.985);transition-duration:120ms}
+html[data-ui="dark"] .font-row.is-row-pressed{background-color:rgba(255,255,255,0.10)}
 .font-row:last-child{border-bottom:0}
 .font-sec-lbl{font-size:12px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;color:var(--ui-muted);padding:12px 28px 6px}
 .font-row-wrap{display:flex;align-items:center;border-bottom:.5px solid var(--ui-divider)}
@@ -3219,9 +3233,12 @@ html[data-ui="dark"] .acc-btn-primary{background:#FFFFFF;color:#111111}
 .acc-btn-row{
   width:100%;padding:14px 16px;text-align:left;font-size:16px;font-weight:500;
   color:var(--ui-fg);border-bottom:0.5px solid var(--ui-divider);display:flex;align-items:center;justify-content:space-between;
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+  transition:background-color 260ms cubic-bezier(0.22,1,0.36,1),transform 320ms cubic-bezier(0.20,1.12,0.30,1);
 }
 .acc-btn-row:last-child{border-bottom:0}
-.acc-btn-row:active{background:rgba(120,120,128,0.14)}
+.acc-btn-row.is-row-pressed{background-color:rgba(120,120,128,0.11);transform:scale(0.985);transition-duration:120ms}
+html[data-ui="dark"] .acc-btn-row.is-row-pressed{background-color:rgba(255,255,255,0.10)}
 .acc-btn-row.danger{color:#FF453A;font-weight:600}
 .acc-btn-row:disabled{opacity:.45;pointer-events:none}
 .acc-link{align-self:center;font-size:14.5px;font-weight:500;color:var(--ui-fg);opacity:.72;padding:6px 12px}
@@ -3249,10 +3266,10 @@ html[data-ui="dark"] .cloud-ico{color:rgba(235,235,245,0.58)}
   width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;
   padding:14px 16px;border-bottom:.5px solid var(--ui-divider);text-align:left;font-size:16px;
   touch-action:manipulation;-webkit-tap-highlight-color:transparent;
-  transition:background-color 160ms cubic-bezier(0.32,0.72,0,1);
+  transition:background-color 260ms cubic-bezier(0.22,1,0.36,1),transform 320ms cubic-bezier(0.20,1.12,0.30,1);
 }
-.col-row:active{background-color:rgba(120,120,128,0.18);transition-duration:40ms}
-html[data-ui="dark"] .col-row:active{background-color:rgba(255,255,255,0.14)}
+.col-row.is-row-pressed{background-color:rgba(120,120,128,0.11);transform:scale(0.985);transition-duration:120ms}
+html[data-ui="dark"] .col-row.is-row-pressed{background-color:rgba(255,255,255,0.10)}
 .col-row:last-child{border-bottom:0}
 .col-row-l{display:inline-flex;align-items:center;gap:12px;min-width:0;flex:1}
 .col-row-l span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -3291,20 +3308,27 @@ html[data-ui="dark"] .search-sec-hdr span,html[data-ui="dark"] .search-sec-hdr b
   display:flex;align-items:center;gap:18px;
   padding:11px 0;text-align:left;
   font-size:17px;font-weight:400;letter-spacing:-0.01em;color:#000000;
-  border-bottom:0.75px solid rgba(0,0,0,0.14);
+  border-bottom:0.75px solid rgba(0,0,0,0.14);border-radius:14px;
   touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+  transition:background-color 260ms cubic-bezier(0.22,1,0.36,1),transform 320ms cubic-bezier(0.20,1.12,0.30,1);
 }
 .search-sec-hdr + .search-recent-row{border-top:0.75px solid rgba(0,0,0,0.14)}
 .search-recent-row svg{width:16px;height:16px;color:rgba(0,0,0,0.48);flex:none}
 .search-recent-row span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.search-recent-row.is-row-pressed{background-color:rgba(120,120,128,0.11);transform:scale(0.985);transition-duration:120ms}
 html[data-ui="dark"] .search-recent-row{color:#F5F5F7;border-color:rgba(255,255,255,0.14)}
+html[data-ui="dark"] .search-recent-row.is-row-pressed{background-color:rgba(255,255,255,0.10)}
 html[data-ui="dark"] .search-sec-hdr + .search-recent-row{border-top-color:rgba(255,255,255,0.14)}
 html[data-ui="dark"] .search-recent-row svg{color:rgba(235,235,245,0.52)}
 .search-row{
   width:100%;display:flex;flex-direction:column;gap:4px;text-align:left;
-  padding:12px 0;border-radius:0;border-bottom:0.75px solid rgba(0,0,0,0.12);
+  padding:12px 0;border-radius:14px;border-bottom:0.75px solid rgba(0,0,0,0.12);
+  touch-action:manipulation;-webkit-tap-highlight-color:transparent;
+  transition:background-color 260ms cubic-bezier(0.22,1,0.36,1),transform 320ms cubic-bezier(0.20,1.12,0.30,1);
 }
+.search-row.is-row-pressed{background-color:rgba(120,120,128,0.11);transform:scale(0.985);transition-duration:120ms}
 html[data-ui="dark"] .search-row{border-bottom-color:rgba(255,255,255,0.14)}
+html[data-ui="dark"] .search-row.is-row-pressed{background-color:rgba(255,255,255,0.10)}
 .search-row .sr-top{display:flex;justify-content:space-between;font-size:12.5px;font-weight:700;color:var(--ui-muted)}
 .search-row .sr-txt{font-size:15px;line-height:1.4}
 .search-row mark{background:rgba(255,214,10,.45);color:inherit;border-radius:3px;padding:0 2px}
@@ -4208,11 +4232,11 @@ html[data-ui="dark"] .trad-voice-test:active{
   color:var(--ui-fg);
   touch-action:manipulation;
   -webkit-tap-highlight-color:transparent;
-  transition:background-color 160ms cubic-bezier(0.32,0.72,0,1);
+  transition:background-color 260ms cubic-bezier(0.22,1,0.36,1),transform 320ms cubic-bezier(0.20,1.12,0.30,1);
 }
 .trad-lang-row:last-child{border-bottom:0}
-.trad-lang-row:active{background-color:rgba(120,120,128,0.18);transition-duration:40ms}
-html[data-ui="dark"] .trad-lang-row:active{background-color:rgba(255,255,255,0.14)}
+.trad-lang-row.is-row-pressed{background-color:rgba(120,120,128,0.11);transform:scale(0.985);transition-duration:120ms}
+html[data-ui="dark"] .trad-lang-row.is-row-pressed{background-color:rgba(255,255,255,0.10)}
 .trad-lang-row .tl-check{
   color:#26B480;
   flex:none;
@@ -4802,12 +4826,13 @@ html[data-ui="dark"] #tradClose,html[data-ui="dark"] #tradLangClose,html[data-ui
   #searchSheet{top:max(8px,var(--sat));height:calc(100dvh - max(8px,var(--sat)))}
 }
 @media (prefers-reduced-motion: reduce){
-  #options,.solid-sheet,.popover,#toast,#bmNotice,#appModal,#gemModal,#sheetBackdrop,#modalBackdrop,#gemModalBackdrop,#rTop,#rBot,#vscroll,#vthumb,.seg-thumb,.tab-lens,#tabbar,#tabbar button.tab-item,.glass-btn,.opt-x,.theme-card,.book-card,.cover-btn,.opt-customize,.home-hero,.cust-switch::after,#libSelDock .sel-dock-item,.list-row,.book-meta,#tocList.toc-fade,.search-dock{
+  #options,.solid-sheet,.popover,#toast,#bmNotice,#appModal,#gemModal,#sheetBackdrop,#modalBackdrop,#gemModalBackdrop,#rTop,#rBot,#vscroll,#vthumb,.seg-thumb,.tab-lens,#tabbar,#tabbar button.tab-item,.glass-btn,.opt-x,.theme-card,.book-card,.cover-btn,.opt-customize,.home-hero,.cust-switch::after,#libSelDock .sel-dock-item,.list-row,.toc-row,.col-row,.font-row,.trad-lang-row,.search-row,.search-recent-row,.acc-btn-row,.book-meta,#tocList.toc-fade,.search-dock{
     transition-property:opacity!important;
     transition-duration:120ms!important;
     transition-timing-function:linear!important;
     animation:none!important;
   }
+  .is-row-pressed{transform:none!important}
   #options,#options.open,.solid-sheet,.solid-sheet.open,.popover,.popover.open,#bmNotice,#bmNotice.show,#appModal,#modalBackdrop.open #appModal,#gemModal,#gemModalBackdrop.open #gemModal{
     transform:translate3d(0,0,0)!important;
   }
@@ -4949,6 +4974,7 @@ html[data-ui="dark"] #tradClose,html[data-ui="dark"] #tradLangClose,html[data-ui
 <!-- ==================== LEITOR ==================== -->
 <section id="reader" class="hidden-view" aria-label="Leitor">
   <div id="stage"></div>
+  <div id="readerLoadHint" aria-live="polite" aria-hidden="true"><span class="rlh-spin" aria-hidden="true"></span><span>Abrindo livro…</span></div>
   <div id="scroll" hidden></div>
   <div id="scrollFadeTop" class="scroll-fade-top" hidden></div>
   <div id="scrollFadeBot" class="scroll-fade-bot" hidden></div>
@@ -5044,7 +5070,7 @@ html[data-ui="dark"] #tradClose,html[data-ui="dark"] #tradLangClose,html[data-ui
       <span>Personalizar</span>
     </button>
   </div>
-  <button id="appVerBtn" class="opt-ver" type="button" aria-label="Versão do aplicativo">v61</button>
+  <button id="appVerBtn" class="opt-ver" type="button" aria-label="Versão do aplicativo">v62</button>
 </div>
 
 <!-- ==================== ÍNDICE (OPACO, 3 ABAS) ==================== -->
@@ -5414,11 +5440,36 @@ html[data-ui="dark"] #tradClose,html[data-ui="dark"] #tradLangClose,html[data-ui
 <script type="module" nonce="biblioteca">
 const FOLIATE_URL = 'https://cdn.jsdelivr.net/gh/johnfactotum/foliate-js@78914ae/view.js'
 let _makeBookFn = null
+let _makeBookPromise = null
+let _makeBookFailedOnce = false
 async function loadMakeBook() {
   if (_makeBookFn) return _makeBookFn
-  const mod = await import(FOLIATE_URL)
-  _makeBookFn = mod.makeBook
-  return _makeBookFn
+  if (_makeBookPromise) return _makeBookPromise
+  _makeBookPromise = (async () => {
+    let mod
+    const target = _makeBookFailedOnce && navigator.onLine !== false
+      ? `${FOLIATE_URL}?retry=${Date.now()}`
+      : FOLIATE_URL
+    try {
+      mod = await import(target)
+    } catch (firstErr) {
+      if (target !== FOLIATE_URL || navigator.onLine === false) throw firstErr
+      // Evita ficar preso em rejection cacheado do ES module map no WebKit
+      mod = await import(`${FOLIATE_URL}?retry=${Date.now()}`)
+    }
+    if (typeof mod?.makeBook !== 'function') throw new Error('Leitor inválido')
+    _makeBookFn = mod.makeBook
+    _makeBookFailedOnce = false
+    return _makeBookFn
+  })()
+  try {
+    return await _makeBookPromise
+  } catch (err) {
+    _makeBookFailedOnce = true
+    throw err
+  } finally {
+    _makeBookPromise = null
+  }
 }
 function isOfflineOrNetworkError(err) {
   const msg = String(err?.message || err || '')
@@ -6472,7 +6523,7 @@ function applyStaticI18n() {
   setTxt('#libSelAddCol span', 'add_to')
   setTxt('#options .opt-title', 'themes_settings')
   setTxt('#customizeBtn span', 'customize')
-  const appVer = $('#appVerBtn'); if (appVer) appVer.textContent = 'v61'
+  const appVer = $('#appVerBtn'); if (appVer) appVer.textContent = 'v62'
   setAttr('#toc', 'aria-label', 'toc')
   setTxt('#tocTitle', 'book_word')
   const tocTabs = $$('#tocSeg button')
@@ -8218,6 +8269,7 @@ function popItem(label, opts = {}) {
 // Reação física ao toque (Liquid Glass + toque rápido vs longo + arraste elástico 360°)
 // =========================================================
 const ELASTIC_BTN_SEL = '.glass-btn, .glass-circle, .opt-x, #returnBtn, #libSelAllBtn, #libSelExitBtn, #libSelDock .sel-dock-item'
+const ROW_PRESS_SEL = '.list-row, .toc-row, .col-row, .font-row, .trad-lang-row, .search-row, .search-recent-row, .acc-btn-row, .pop-item, .book-card, .cover-btn'
 let activePressEl = null
 let activePressStart = 0
 let activePressTimer = 0
@@ -8233,6 +8285,49 @@ let activeTouchEl = null
 let activeSwitchEl = null
 let touchStartY = 0
 let popScrub = null
+let rowPressEl = null
+let rowPressTimer = 0
+let rowReleaseTimer = 0
+let rowStartX = 0
+let rowStartY = 0
+let rowPressId = null
+let rowPressShown = false
+let rowPressMoved = false
+function cancelRowPress(immediate = true) {
+  clearTimeout(rowPressTimer)
+  rowPressTimer = 0
+  if (immediate) {
+    clearTimeout(rowReleaseTimer)
+    rowReleaseTimer = 0
+    if (rowPressEl) {
+      rowPressEl.classList.remove('is-row-pressed')
+      rowPressEl = null
+    }
+    rowPressId = null
+    rowPressShown = false
+    rowPressMoved = false
+    return
+  }
+  const el = rowPressEl
+  const shown = rowPressShown
+  const moved = rowPressMoved
+  rowPressEl = null
+  rowPressId = null
+  rowPressShown = false
+  rowPressMoved = false
+  if (!el) return
+  if (!moved && !shown) {
+    // Toque rápido (<75ms): pulso tátil suave de 120ms antes de soltar
+    el.classList.add('is-row-pressed')
+    clearTimeout(rowReleaseTimer)
+    rowReleaseTimer = setTimeout(() => {
+      el.classList.remove('is-row-pressed')
+      rowReleaseTimer = 0
+    }, 120)
+  } else {
+    el.classList.remove('is-row-pressed')
+  }
+}
 function resetMagnetic(el) {
   if (!el) return
   el.style.setProperty('--bx', '0px')
@@ -8317,6 +8412,10 @@ function clearTouch(e) {
       }
     }
   }
+  if (rowPressEl && (!e || rowPressId == null || e.pointerId == null || e.pointerId === rowPressId)) {
+    const isQuickTapUp = !!e && e.type === 'pointerup' && !rowPressMoved
+    cancelRowPress(!isQuickTapUp)
+  }
   if (activeTouchEl) { activeTouchEl.classList.remove('is-touching'); activeTouchEl = null }
   if (activeSwitchEl) { activeSwitchEl.classList.remove('is-pressing'); activeSwitchEl = null }
 }
@@ -8350,7 +8449,7 @@ document.addEventListener('pointerdown', e => {
     sw.classList.add('is-pressing')
     activeSwitchEl = sw
   }
-  const t = e.target.closest?.('.pop-item, .pop-shortcut, .toc-row, .opt-cap button, .book-more, .solid-hdr-btn, .opt-customize, .search-row')
+  const t = e.target.closest?.('.pop-item, .pop-shortcut, .opt-cap button, .book-more, .solid-hdr-btn, .opt-customize')
   if (t) {
     touchStartY = e.clientY
     t.classList.add('is-touching')
@@ -8358,6 +8457,26 @@ document.addEventListener('pointerdown', e => {
     if (openPopEl && openPopEl.contains(t) && t.matches?.('.pop-item:not(:disabled), .pop-shortcut')) {
       popScrub = { pop: openPopEl, startItem: t, curItem: t, startScrollTop: openPopEl.scrollTop, moved: false, id: e.pointerId ?? null }
     }
+  }
+  const rowEl = e.target.closest?.(ROW_PRESS_SEL)
+  if (rowEl && !e.target.closest?.('.book-more, ' + ELASTIC_BTN_SEL)) {
+    cancelRowPress(true)
+    const rr = rowEl.getBoundingClientRect()
+    rowEl.style.setProperty('--tx', `${(e.clientX - rr.left).toFixed(1)}px`)
+    rowEl.style.setProperty('--ty', `${(e.clientY - rr.top).toFixed(1)}px`)
+    rowStartX = e.clientX
+    rowStartY = e.clientY
+    rowPressId = e.pointerId ?? null
+    rowPressEl = rowEl
+    rowPressShown = false
+    rowPressMoved = false
+    rowPressTimer = setTimeout(() => {
+      rowPressTimer = 0
+      if (rowPressEl === rowEl && !rowPressMoved) {
+        rowEl.classList.add('is-row-pressed')
+        rowPressShown = true
+      }
+    }, 75)
   }
 }, { passive: true })
 document.addEventListener('touchstart', e => {
@@ -8415,12 +8534,19 @@ document.addEventListener('pointermove', e => {
     activeTouchEl.classList.remove('is-touching')
     activeTouchEl = null
   }
+  if (rowPressEl && !rowPressMoved && (rowPressId == null || e.pointerId == null || e.pointerId === rowPressId)) {
+    if (Math.hypot(e.clientX - rowStartX, e.clientY - rowStartY) > 6) {
+      rowPressMoved = true
+      cancelRowPress(true)
+    }
+  }
 }, { passive: true })
 for (const ev of ['pointerup', 'pointercancel', 'pointerleave', 'touchend', 'touchcancel']) {
   document.addEventListener(ev, clearTouch, { passive: true })
 }
 window.addEventListener('blur', () => clearTouch(), { passive: true })
 document.addEventListener('scroll', () => {
+  cancelRowPress(true)
   if (!activePressEl?.classList.contains('is-dragging-btn')) clearTouch()
 }, { capture: true, passive: true })
 
@@ -10684,14 +10810,14 @@ function openBookPopover(b, anchor) {
         if (status === 'running') {
           return {
             label: t('offline_pause'),
-            sub: totCh ? `${doneCh}/${totCh} (${pct}%)` : t('offline_prep'),
+            sub: totCh ? `Cap. ${doneCh}/${totCh} · ${pct}%` : t('offline_prep'),
             action: () => { closePopovers(false); pauseOfflineBookTrad(b.id) },
           }
         }
         if (status === 'paused_quota' || status === 'paused_user') {
           return {
             label: t('offline_resume'),
-            sub: totCh ? t('offline_paused_sub', { d: doneCh, t: totCh }) : t('offline_resume_sub'),
+            sub: totCh ? `Cap. ${doneCh}/${totCh} · ${pct}%` : t('offline_resume_sub'),
             action: () => { closePopovers(false); startOfflineBookTrad(b) },
           }
         }
@@ -10723,17 +10849,24 @@ function openBookPopover(b, anchor) {
         sub: curState.sub,
         onclick: () => curState.action(),
       })
+      itemBtn.dataset.offlineBookId = b.id
+      itemBtn.dataset.offlineLang = lang
+      const applyOfflineItemMeta = m => {
+        if (!itemBtn.isConnected) return
+        curState = resolveState(m)
+        const stack = itemBtn.querySelector('.pop-lbl-stack')
+        if (stack) {
+          const lblEl = stack.querySelector('span')
+          const subEl = stack.querySelector('small')
+          if (lblEl) lblEl.textContent = curState.label
+          if (subEl) subEl.textContent = curState.sub
+        }
+      }
+      itemBtn._applyOfflineMeta = applyOfflineItemMeta
       if (!offlineMetaCache.has(cacheKey)) {
         getOfflineTradMeta(b.id, lang).then(m => {
-          if (!m || !itemBtn.isConnected || !pop.classList.contains('open')) return
-          curState = resolveState(m)
-          const stack = itemBtn.querySelector('.pop-lbl-stack')
-          if (stack) {
-            const lblEl = stack.querySelector('span')
-            const subEl = stack.querySelector('small')
-            if (lblEl) lblEl.textContent = curState.label
-            if (subEl) subEl.textContent = curState.sub
-          }
+          if (!m || !pop.classList.contains('open')) return
+          applyOfflineItemMeta(m)
         }).catch(() => {})
       }
       return itemBtn
@@ -11583,18 +11716,30 @@ $('#libSelDelete').onclick = async () => {
 
 $('#file').onchange = async e => {
   for (const file of e.target.files) {
+    const fallbackTitle = file.name.replace(/\.epub$/i, '') || 'Livro sem título'
     try {
-      const makeBook = await loadMakeBook()
-      const bk = await makeBook(file)
-      const name = textOf(bk.metadata?.title) || file.name.replace(/\.epub$/i, '')
-      const same = (await db('readonly', s => s.getAll())).some(b => b.title === name && JSON.stringify(b.author) === JSON.stringify(authorOf(bk.metadata)))
+      let bk = null
+      let metaPending = false
+      try {
+        const makeBook = await loadMakeBook()
+        bk = await makeBook(file)
+      } catch (loadErr) {
+        if (!isOfflineOrNetworkError(loadErr)) throw loadErr
+        // Permite importar EPUB mesmo offline antes do primeiro carregamento do foliate-js
+        metaPending = true
+      }
+      const name = bk ? (textOf(bk.metadata?.title) || fallbackTitle) : fallbackTitle
+      const author = bk ? authorOf(bk.metadata) : ''
+      const same = (await db('readonly', s => s.getAll())).some(b => b.title === name && (metaPending || JSON.stringify(b.author) === JSON.stringify(author)))
       if (same && !(await openModalConfirm({ title: 'Livro duplicado', msg: `“${name}” já está na biblioteca. Adicionar outra cópia?`, okLabel: 'Adicionar', danger: false }))) continue
+      const cover = bk ? await bk.getCover?.().catch(() => null) : null
       await saveBook({
         id: crypto.randomUUID(),
         file,
-        title: textOf(bk.metadata?.title) || file.name.replace(/\.epub$/i, ''),
-        author: authorOf(bk.metadata),
-        cover: await bk.getCover?.(),
+        title: name,
+        author,
+        cover,
+        ...(metaPending ? { metaPending: true } : {}),
         opened: Date.now(),
         fraction: 0,
         bookmarks: [],
@@ -11602,6 +11747,9 @@ $('#file').onchange = async e => {
         collections: [],
       })
       navigator.storage?.persist?.()
+      if (metaPending) {
+        showToast('Livro salvo offline', 'Capa e metadados serão extraídos quando o leitor carregar.')
+      }
     } catch (err) {
       console.error(err)
       if (isOfflineOrNetworkError(err)) {
@@ -11809,8 +11957,21 @@ function chapterContent(i) {
       ).trim()
       if (docLang) out.dataset.chapLang = docLang
       for (const n of doc.querySelectorAll('link[rel~=stylesheet], style')) {
-        const cssText = n.localName === 'style' ? n.textContent : await fetch(n.getAttribute('href')).then(r => r.text()).catch(() => '')
-        out.append(el('style', { textContent: cssText }))
+        let cssText = ''
+        if (n.localName === 'style') {
+          cssText = n.textContent || ''
+        } else {
+          const href = (n.getAttribute('href') || '').trim()
+          if (href && !/^(https?:)?\/\//i.test(href)) {
+            const ctrl = new AbortController()
+            const tt = setTimeout(() => ctrl.abort(), 800)
+            cssText = await fetch(href, { signal: ctrl.signal }).then(r => r.text()).catch(() => '').finally(() => clearTimeout(tt))
+          }
+        }
+        if (cssText) {
+          cssText = cssText.replace(/@import\s+(?:url\(\s*)?['"]?(?:https?:)?\/\/[^;]+;?/gi, '')
+          out.append(el('style', { textContent: cssText }))
+        }
       }
       const body = el('div', { className: 'c' })
       const srcBody = doc.querySelector('body')
@@ -11819,6 +11980,13 @@ function chapterContent(i) {
       }
       // Sanitização estrita APENAS no HTML interno do EPUB (preserva estrutura foliate-js)
       body.querySelectorAll('script, link, style, iframe').forEach(n => n.remove())
+      body.querySelectorAll('img').forEach(img => {
+        const src = (img.getAttribute('src') || '').trim()
+        if (/^(https?:)?\/\//i.test(src)) {
+          img.setAttribute('loading', 'lazy')
+          img.setAttribute('decoding', 'async')
+        }
+      })
       stripStandaloneWatermark(body)
       if (isCoverChapter(body, i)) body.classList.add('is-cover')
       out.append(body)
@@ -12227,7 +12395,13 @@ async function renderLayer(layer, ci, pageIndex) {
     content.querySelector('.c')?.setAttribute('lang', bookLang)
     layer._sr.replaceChildren(flow, buildChapterCss(false))
     layer._flow = flow
-    await Promise.all([...flow.querySelectorAll('img')].map(img => img.decode ? img.decode().catch(() => {}) : Promise.resolve()))
+    const localImgs = [...flow.querySelectorAll('img')].filter(img => !/^(https?:)?\/\//i.test((img.getAttribute('src') || '').trim()))
+    if (localImgs.length) {
+      await Promise.race([
+        Promise.all(localImgs.map(img => img.decode ? img.decode().catch(() => {}) : Promise.resolve())),
+        new Promise(r => setTimeout(r, 600)),
+      ])
+    }
     const nPages = isCover ? 1 : Math.max(1, Math.ceil((flow.scrollWidth - 4) / Math.max(1, shift)))
     layer._n = nPages
     layer._key = `${ci}:${layoutVer}`
@@ -13041,6 +13215,29 @@ async function jumpToHref(ci, id) {
 // =========================================================
 let closeReaderTimer = 0
 let openReaderHideLibTimer = 0
+let readerLoadHintTimer = 0
+function showReaderLoadHintDelayed() {
+  clearTimeout(readerLoadHintTimer)
+  const hint = $('#readerLoadHint')
+  if (!hint) return
+  hint.classList.remove('show')
+  readerLoadHintTimer = setTimeout(() => {
+    readerLoadHintTimer = 0
+    if (busy && document.body.classList.contains('reading') && !readerEl.classList.contains('closing')) {
+      hint.classList.add('show')
+      hint.setAttribute('aria-hidden', 'false')
+    }
+  }, 300)
+}
+function hideReaderLoadHint() {
+  clearTimeout(readerLoadHintTimer)
+  readerLoadHintTimer = 0
+  const hint = $('#readerLoadHint')
+  if (hint) {
+    hint.classList.remove('show')
+    hint.setAttribute('aria-hidden', 'true')
+  }
+}
 function getBookCoverRect(bookId) {
   if (!bookId) return null
   const panel = libTab === 'home' ? $('#homeView') : (libTab === 'search' ? $('#searchView') : $('#libView'))
@@ -13113,6 +13310,7 @@ async function openBook(b) {
   readerEl.classList.remove('opening')
   void readerEl.offsetWidth
   readerEl.classList.add('opening')
+  showReaderLoadHintDelayed()
   openReaderHideLibTimer = setTimeout(() => {
     openReaderHideLibTimer = 0
     if (document.body.classList.contains('reading') && !readerEl.classList.contains('closing')) {
@@ -13149,12 +13347,30 @@ async function openBook(b) {
     writeBook(b).catch(() => {})
     const startA = b.anchor ? makeAnchor(b.anchor.chapterIndex, b.anchor.charOffsetInChapter) : anchorFromFraction(b.fraction || 0)
     await jumpToAnchor(startA)
+    hideReaderLoadHint()
     applyGuide()
     busy = false
+    if (b.metaPending && book) {
+      const targetBook = book
+      Promise.resolve().then(async () => {
+        try {
+          const title = textOf(targetBook.metadata?.title) || b.title
+          const author = authorOf(targetBook.metadata) || b.author || ''
+          const cover = b.cover || await targetBook.getCover?.().catch(() => null)
+          b.title = title
+          b.author = author
+          if (cover) b.cover = cover
+          delete b.metaPending
+          await writeBook(b)
+          lastHomeSig = lastLibSig = lastSearchSig = null
+        } catch {}
+      })
+    }
     warmGemini()
     if (typeof schedulePrefetchChunk === 'function') schedulePrefetchChunk()
   } catch (err) {
     console.error(err)
+    hideReaderLoadHint()
     if (isOfflineOrNetworkError(err)) {
       await openModalConfirm({ title: 'Sem conexão', msg: OFFLINE_OPEN_MSG, okLabel: 'OK', danger: false, hideCancel: true })
     } else {
@@ -13166,6 +13382,7 @@ async function openBook(b) {
 }
 
 function closeReader() {
+  hideReaderLoadHint()
   if (readerEl.classList.contains('closing')) return
   clearTimeout(openReaderHideLibTimer)
   openReaderHideLibTimer = 0
@@ -14777,7 +14994,24 @@ scrollBox.addEventListener('click', e => {
   e.preventDefault(); e.stopPropagation()
   followLink(a, +path.find(n => n.dataset?.i !== undefined)?.dataset.i)
 })
-navigator.serviceWorker?.register('sw.js').catch(console.error)
+function requestOfflineCdnWarm(reg = null) {
+  try {
+    const sw = navigator.serviceWorker?.controller || reg?.active || reg?.waiting || reg?.installing
+    sw?.postMessage?.({ type: 'ENSURE_OFFLINE_CDN' })
+  } catch {}
+  if (navigator.onLine !== false) loadMakeBook().catch(() => {})
+}
+if (navigator.serviceWorker) {
+  navigator.serviceWorker.register('sw.js').then(reg => {
+    requestOfflineCdnWarm(reg)
+  }).catch(console.error)
+  navigator.serviceWorker.addEventListener('controllerchange', () => requestOfflineCdnWarm())
+}
+window.addEventListener('online', () => {
+  navigator.serviceWorker?.getRegistration?.('sw.js')
+    .then(reg => requestOfflineCdnWarm(reg))
+    .catch(() => requestOfflineCdnWarm())
+})
 setTimeout(() => { if (navigator.onLine !== false) loadMakeBook().catch(() => {}) }, 2000)
 var lastScroll, idleFill
 scrollBox.addEventListener('scroll', () => { lastScroll = Date.now(); clearTimeout(idleFill); idleFill = setTimeout(fillScroll, 450) }, { passive: true })
@@ -14850,14 +15084,34 @@ function warmGemini() {
 // =========================================================
 const GEM_MODELS_FALLBACK = ['gemini-2.5-flash-lite', 'gemini-2.5-flash']
 const GEM_MODELS_CACHE_KEY = 'gemModelsCache'
-const GEM_MODELS_CACHE_TTL = 24 * 60 * 60 * 1000
-const GEM_MODELS_EXCLUDE_RE = /(?:2\.0|1\.5|1\.0|tts|image|audio|live|embedding|robotics|computer-use|vision)/i
+const GEM_MODELS_CACHE_TTL = 6 * 60 * 60 * 1000
+const GEM_LEGACY_VER_RE = /(?:^|[-/])(1\.0|1\.5|2\.0)(?:[-.]|$)/i
+const GEM_LEGACY_PRO_RE = /^gemini-pro(?:-vision|-latest)?$/i
+const GEM_MODELS_EXCLUDE_RE = /(embedding|imagen|image|veo|lyria|tts|audio|live|native-audio|vision-only|aqa|robotics|computer-use|deep-research|learnlm|gemma-2b)/i
+const GEM_PRO_MODEL_RE = /(?:^|[-/])pro(?:[-.]|$)/i
 const gemModelCooldown = new Map()
+const gemModelFailCount = new Map()
 const gemInvalidModels = new Set()
+const chapWriteLocks = new Map() // chapTradKey -> Promise
+let _gemModelsMemCache = null // { ts, models }
 let userTradActiveCount = 0
 let lastUserTradAt = 0
+function normalizeGemModelName(raw) {
+  return String(raw || '').replace(/^models\//, '').trim()
+}
 function isRetiredGemModel(name) {
-  return !name || GEM_MODELS_EXCLUDE_RE.test(String(name))
+  const n = normalizeGemModelName(name)
+  if (!n) return true
+  if (GEM_LEGACY_VER_RE.test(n) || GEM_LEGACY_PRO_RE.test(n)) return true
+  if (GEM_MODELS_EXCLUDE_RE.test(n)) return true
+  return false
+}
+function isFastEligibleGemModel(name) {
+  const n = normalizeGemModelName(name)
+  const low = n.toLowerCase()
+  if (!n || isRetiredGemModel(n) || gemInvalidModels.has(n)) return false
+  if (GEM_PRO_MODEL_RE.test(low)) return false
+  return low.includes('gemini') || low.includes('helium') || low.includes('flash') || low.includes('lite')
 }
 function clearSavedGemModelIf(model, allowedList = null) {
   try {
@@ -14867,75 +15121,128 @@ function clearSavedGemModelIf(model, allowedList = null) {
     }
   } catch {}
 }
-function markGemModelInvalid(model) {
-  if (!model) return
-  gemInvalidModels.add(model)
-  clearSavedGemModelIf(model)
-  try { localStorage.removeItem(GEM_MODELS_CACHE_KEY) } catch {}
+function markGemModelInvalid(model, key = '') {
+  const name = normalizeGemModelName(model)
+  if (!name) return
+  gemInvalidModels.add(name)
+  gemModelCooldown.delete(name)
+  gemModelFailCount.delete(name)
+  clearSavedGemModelIf(name)
+  if (_gemModelsMemCache?.models?.length) {
+    _gemModelsMemCache.models = _gemModelsMemCache.models.filter(m => m !== name)
+  }
+  try {
+    const raw = JSON.parse(localStorage.getItem(GEM_MODELS_CACHE_KEY) || 'null')
+    if (Array.isArray(raw?.models)) {
+      const next = raw.models.filter(m => m !== name)
+      if (next.length) localStorage.setItem(GEM_MODELS_CACHE_KEY, JSON.stringify({ ts: 0, models: next }))
+      else localStorage.removeItem(GEM_MODELS_CACHE_KEY)
+    } else {
+      localStorage.removeItem(GEM_MODELS_CACHE_KEY)
+    }
+  } catch {}
+  const useKey = key || (typeof getGemKey === 'function' ? getGemKey() : '')
+  if (useKey) refreshGemModelsInBackground(useKey, true)
 }
 function parseGemModelVer(name) {
-  const m = String(name || '').match(/gemini-(\d+)(?:\.(\d+))?/i)
+  const m = String(name || '').match(/(?:gemini|helium)[-_](\d+)(?:\.(\d+))?/i)
   if (!m) return 0
   return parseFloat(`${m[1]}.${m[2] || 0}`)
+}
+function gemModelTier(name) {
+  const low = String(name || '').toLowerCase()
+  if (low.includes('flash-lite') || /(?:^|[-/])lite(?:[-.]|$)/.test(low) || low.includes('helium')) return 0
+  if (low.includes('flash')) return 1
+  return 2
+}
+function sortGemModels(list) {
+  return [...list].sort((a, b) => {
+    const al = a.toLowerCase(), bl = b.toLowerCase()
+    const aTier = gemModelTier(al), bTier = gemModelTier(bl)
+    if (aTier !== bTier) return aTier - bTier
+    const aVer = parseGemModelVer(al), bVer = parseGemModelVer(bl)
+    if (aVer !== bVer) return bVer - aVer
+    const aPre = /(?:preview|exp|beta)/i.test(al) ? 1 : 0
+    const bPre = /(?:preview|exp|beta)/i.test(bl) ? 1 : 0
+    if (aPre !== bPre) return aPre - bPre
+    const aLatest = al.includes('latest') ? 0 : 1
+    const bLatest = bl.includes('latest') ? 0 : 1
+    if (aLatest !== bLatest) return aLatest - bLatest
+    return al.localeCompare(bl)
+  })
 }
 function mergeGemModels(list) {
   const out = []
   const seen = new Set()
-  for (const m of [...(Array.isArray(list) ? list : []), ...GEM_MODELS_FALLBACK]) {
-    const name = String(m || '').replace(/^models\//, '').trim()
-    if (!name || seen.has(name) || gemInvalidModels.has(name) || isRetiredGemModel(name)) continue
+  const base = Array.isArray(list) && list.length ? [...list, ...GEM_MODELS_FALLBACK] : [...GEM_MODELS_FALLBACK]
+  for (const m of base) {
+    const name = normalizeGemModelName(m)
+    if (!name || seen.has(name) || !isFastEligibleGemModel(name)) continue
     seen.add(name)
     out.push(name)
   }
   return out
 }
-let _gemModelsRefreshing = false
-function refreshGemModelsInBackground(key) {
-  if (!key || _gemModelsRefreshing) return
-  _gemModelsRefreshing = true
-  fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`)
+let _gemModelsRefreshing = null
+function refreshGemModelsInBackground(key, force = false) {
+  if (!key) return Promise.resolve(mergeGemModels(_gemModelsMemCache?.models || []))
+  if (_gemModelsRefreshing) return _gemModelsRefreshing
+  if (!force && _gemModelsMemCache && (Date.now() - _gemModelsMemCache.ts) < GEM_MODELS_CACHE_TTL && _gemModelsMemCache.models.length) {
+    return Promise.resolve(mergeGemModels(_gemModelsMemCache.models))
+  }
+  const ctrl = new AbortController()
+  const timer = setTimeout(() => { try { ctrl.abort() } catch {} }, 8000)
+  _gemModelsRefreshing = fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`, { signal: ctrl.signal })
     .then(res => (res.ok ? res.json() : null))
     .then(data => {
       const rawModels = Array.isArray(data?.models) ? data.models : []
       const filtered = rawModels
         .filter(m => Array.isArray(m?.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
-        .map(m => String(m?.name || '').replace(/^models\//, '').trim())
-        .filter(name => {
-          const low = name.toLowerCase()
-          return low.includes('gemini-') && low.includes('flash') && !GEM_MODELS_EXCLUDE_RE.test(low) && !gemInvalidModels.has(name)
-        })
-      filtered.sort((a, b) => {
-        const al = a.toLowerCase(), bl = b.toLowerCase()
-        const aLite = al.includes('flash-lite') ? 0 : 1
-        const bLite = bl.includes('flash-lite') ? 0 : 1
-        if (aLite !== bLite) return aLite - bLite
-        const aVer = parseGemModelVer(al), bVer = parseGemModelVer(bl)
-        if (aVer !== bVer) return bVer - aVer
-        const aPre = /(?:preview|exp|beta)/i.test(al) ? 1 : 0
-        const bPre = /(?:preview|exp|beta)/i.test(bl) ? 1 : 0
-        if (aPre !== bPre) return aPre - bPre
-        return al.localeCompare(bl)
-      })
-      const merged = mergeGemModels(filtered)
+        .map(m => normalizeGemModelName(m?.name))
+        .filter(isFastEligibleGemModel)
+      const sorted = sortGemModels([...new Set(filtered)])
+      const merged = sorted.length ? sorted.filter(m => !gemInvalidModels.has(m)) : mergeGemModels([])
       if (merged.length) {
-        try { localStorage.setItem(GEM_MODELS_CACHE_KEY, JSON.stringify({ ts: Date.now(), models: merged })) } catch {}
+        _gemModelsMemCache = { ts: Date.now(), models: merged }
+        try { localStorage.setItem(GEM_MODELS_CACHE_KEY, JSON.stringify(_gemModelsMemCache)) } catch {}
+        return merged
       }
+      return mergeGemModels(_gemModelsMemCache?.models || [])
     })
-    .catch(() => {})
-    .finally(() => { _gemModelsRefreshing = false })
+    .catch(() => mergeGemModels(_gemModelsMemCache?.models || []))
+    .finally(() => {
+      clearTimeout(timer)
+      _gemModelsRefreshing = null
+    })
+  return _gemModelsRefreshing
 }
 async function getActiveGemModels(key) {
+  const now = Date.now()
+  if (_gemModelsMemCache?.models?.length) {
+    const alive = _gemModelsMemCache.models.filter(m => isFastEligibleGemModel(m))
+    if (alive.length) {
+      if (key && (now - _gemModelsMemCache.ts) >= GEM_MODELS_CACHE_TTL) refreshGemModelsInBackground(key)
+      return mergeGemModels(alive)
+    }
+  }
   try {
     const raw = JSON.parse(localStorage.getItem(GEM_MODELS_CACHE_KEY) || 'null')
-    if (raw && typeof raw === 'object' && Array.isArray(raw.models) && raw.models.length && (Date.now() - Number(raw.ts || 0)) < GEM_MODELS_CACHE_TTL) {
-      const cached = mergeGemModels(raw.models)
-      if (cached.length) return cached
+    if (raw && typeof raw === 'object' && Array.isArray(raw.models) && raw.models.length) {
+      const cached = sortGemModels(raw.models.map(normalizeGemModelName).filter(isFastEligibleGemModel))
+      if (cached.length) {
+        const ts = Number(raw.ts || 0)
+        _gemModelsMemCache = { ts, models: cached }
+        if (key && (now - ts) >= GEM_MODELS_CACHE_TTL) refreshGemModelsInBackground(key)
+        return mergeGemModels(cached)
+      }
     }
   } catch {}
-  if (key) refreshGemModelsInBackground(key)
+  if (key && navigator.onLine !== false) {
+    return refreshGemModelsInBackground(key, true)
+  }
   return mergeGemModels([])
 }
-function availableGemModels(activeList = GEM_MODELS_FALLBACK) {
+function availableGemModels(activeList = GEM_MODELS_FALLBACK, preferredModel = '') {
   const now = Date.now()
   const list = mergeGemModels(activeList)
   let savedM = ''
@@ -14944,13 +15251,25 @@ function availableGemModels(activeList = GEM_MODELS_FALLBACK) {
     try { localStorage.removeItem('gemModel') } catch {}
     savedM = ''
   }
-  const base = savedM
-    ? [savedM, ...list.filter(m => m !== savedM)]
-    : list
-  return base.filter(m => !gemInvalidModels.has(m) && (gemModelCooldown.get(m) || 0) <= now)
+  const ordered = []
+  const pushUnique = m => {
+    if (m && list.includes(m) && !ordered.includes(m)) ordered.push(m)
+  }
+  pushUnique(preferredModel)
+  pushUnique(savedM)
+  for (const m of list) pushUnique(m)
+  return ordered.filter(m => !gemInvalidModels.has(m) && (gemModelCooldown.get(m) || 0) <= now)
 }
-function markGemModelCooldown(model, ms = 60000) {
-  gemModelCooldown.set(model, Date.now() + ms)
+function markGemModelCooldown(model, baseMs = 30000) {
+  const fails = (gemModelFailCount.get(model) || 0) + 1
+  gemModelFailCount.set(model, fails)
+  const backoffMs = Math.min(180000, baseMs * Math.pow(2, Math.max(0, fails - 1)))
+  gemModelCooldown.set(model, Date.now() + backoffMs)
+  return backoffMs
+}
+function markGemModelHealthy(model) {
+  if (!model) return
+  gemModelFailCount.delete(model)
 }
 function normTradKey(s) {
   return String(s || '').replace(/\s+/g, ' ').trim().toLowerCase().slice(0, 100)
@@ -14979,34 +15298,50 @@ function splitTextChunks(text, maxChars = 1800) {
 }
 async function gemTranslateChunk(sentences, targetLangCode, opts = {}) {
   const key = getGemKey()
-  const signal = opts?.signal
-  if (!key || !Array.isArray(sentences) || !sentences.length || signal?.aborted) return null
+  const extSignal = opts?.signal
+  const timeoutMs = Number(opts?.timeoutMs) > 0 ? Number(opts.timeoutMs) : 28000
+  const preferredModel = opts?.preferredModel || ''
+  if (!key || !Array.isArray(sentences) || !sentences.length || extSignal?.aborted) return null
   const langLabel = TRAD_LANG_LABELS[targetLangCode] || 'português do Brasil'
   const numbered = sentences.map((s, i) => `${i}: ${s}`).join('\n')
   const prompt = `Traduza cada frase numerada para ${langLabel}. Retorne APENAS JSON estrito no formato {"s":[{"t":"tradução natural da frase","w":{"palavra_ou_expressao_em_minusculas":"tradução contextual curta"}}]}. Em "w", inclua todas as palavras de conteúdo e expressões idiomáticas daquela frase (evitando nomes próprios e números), traduzidas conforme o sentido exato na frase. Mantenha a mesma quantidade e ordem das frases.\n\n${numbered}`
-  const activeList = await getActiveGemModels(key)
-  if (signal?.aborted) return null
-  const models = availableGemModels(activeList)
+  const activeList = Array.isArray(opts?.modelPool) && opts.modelPool.length
+    ? mergeGemModels(opts.modelPool)
+    : await getActiveGemModels(key)
+  if (extSignal?.aborted) return null
+  const models = availableGemModels(activeList, preferredModel)
   if (!models.length) return { quotaExhausted: true }
-  let saw429 = false
+  let sawQuota = false
+  let sawNetworkErr = false
   let firstErrStatus = 0
   for (const model of models) {
-    if (signal?.aborted) return null
+    if (extSignal?.aborted) return null
     const runChunkReq = async useThinking => {
       const cfg = { temperature: 0, responseMimeType: 'application/json' }
-      if (useThinking && model.includes('2.5')) cfg.thinkingConfig = { thinkingBudget: 0 }
-      const fetchOpts = {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: cfg }),
+      if (useThinking && parseGemModelVer(model) >= 2.5) cfg.thinkingConfig = { thinkingBudget: 0 }
+      const reqCtrl = new AbortController()
+      const onExtAbort = () => { try { reqCtrl.abort() } catch {} }
+      if (extSignal) {
+        if (extSignal.aborted) reqCtrl.abort()
+        else extSignal.addEventListener('abort', onExtAbort, { once: true })
       }
-      if (signal) fetchOpts.signal = signal
-      return fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, fetchOpts)
+      const timer = setTimeout(() => { try { reqCtrl.abort() } catch {} }, timeoutMs)
+      try {
+        return await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+          body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: cfg }),
+          signal: reqCtrl.signal,
+        })
+      } finally {
+        clearTimeout(timer)
+        if (extSignal) extSignal.removeEventListener('abort', onExtAbort)
+      }
     }
     try {
       let res = await runChunkReq(true)
-      if (signal?.aborted) return null
-      if (res.status === 400 && model.includes('2.5')) {
+      if (extSignal?.aborted) return null
+      if (res.status === 400 && parseGemModelVer(model) >= 2.5) {
         let errTxt = ''
         try {
           const ej = await res.clone().json()
@@ -15014,21 +15349,21 @@ async function gemTranslateChunk(sentences, targetLangCode, opts = {}) {
         } catch {}
         if (/thinkingConfig/i.test(errTxt)) {
           res = await runChunkReq(false)
-          if (signal?.aborted) return null
+          if (extSignal?.aborted) return null
         }
       }
-      if (res.status === 429) {
-        saw429 = true
-        if (!firstErrStatus) firstErrStatus = 429
-        markGemModelCooldown(model, 60000)
+      if (res.status === 429 || res.status === 503) {
+        sawQuota = true
+        if (!firstErrStatus) firstErrStatus = res.status
+        markGemModelCooldown(model, 30000)
         continue
       }
       if (res.status === 401 || res.status === 403) {
         if (!firstErrStatus) firstErrStatus = res.status
-        return null
+        return { authError: true, status: res.status }
       }
       if (res.status === 404) {
-        markGemModelInvalid(model)
+        markGemModelInvalid(model, key)
         continue
       }
       if (res.status === 400) {
@@ -15036,25 +15371,37 @@ async function gemTranslateChunk(sentences, targetLangCode, opts = {}) {
         clearSavedGemModelIf(model)
         try {
           const ej = await res.json()
-          if (/api[_ ]?key/i.test(String(ej?.error?.message || ej?.error?.status || ''))) return null
+          if (/api[_ ]?key/i.test(String(ej?.error?.message || ej?.error?.status || ''))) {
+            return { authError: true, status: 400 }
+          }
         } catch {}
         continue
       }
-      if (!res.ok) continue
+      if (!res.ok) {
+        sawNetworkErr = true
+        continue
+      }
       const data = await res.json()
-      if (signal?.aborted) return null
+      if (extSignal?.aborted) return null
       const raw = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('').trim() || ''
       const jsonStr = raw.replace(/^```(?:json)?\s*|\s*```$/gi, '').trim()
       const parsed = JSON.parse(jsonStr)
       if (!Array.isArray(parsed?.s)) continue
-      try { localStorage.setItem('gemModel', model) } catch {}
+      markGemModelHealthy(model)
+      if (!preferredModel) {
+        try { localStorage.setItem('gemModel', model) } catch {}
+      }
       return parsed
     } catch (err) {
-      if (err?.name === 'AbortError' || signal?.aborted) return null
+      if (extSignal?.aborted) return null
+      sawNetworkErr = true
       continue
     }
   }
-  return (saw429 || firstErrStatus === 429) ? { quotaExhausted: true } : null
+  if (sawQuota && !availableGemModels(activeList).length) return { quotaExhausted: true }
+  if (sawQuota && firstErrStatus === 429) return { quotaExhausted: true }
+  if (sawNetworkErr) return { networkError: true }
+  return null
 }
 function isValidSingleWordTrad(v) {
   if (typeof v !== 'string') return false
@@ -15065,32 +15412,42 @@ function isValidSingleWordTrad(v) {
 async function mergeChunkIntoStore(bookId, lang, ci, chunkIdx, origSentences, parsed) {
   if (!bookId || !Array.isArray(parsed?.s)) return
   const key = chapTradKey(bookId, lang, ci)
-  const existing = (await getChapTrad(bookId, lang, ci)) || {
-    key, bookId, lang, ci, doneChunks: [], sentences: {}, words: {}, updatedAt: Date.now(),
-  }
-  if (!Array.isArray(existing.doneChunks)) existing.doneChunks = []
-  if (!existing.sentences || typeof existing.sentences !== 'object') existing.sentences = {}
-  if (!existing.words || typeof existing.words !== 'object') existing.words = {}
-  for (let i = 0; i < origSentences.length; i++) {
-    const item = parsed.s[i]
-    if (!item || typeof item !== 'object') continue
-    const sKey = normTradKey(origSentences[i])
-    const t = typeof item.t === 'string' ? item.t.trim() : ''
-    const w = {}
-    if (item.w && typeof item.w === 'object') {
-      for (const [k, v] of Object.entries(item.w)) {
-        const nk = String(k || '').trim().toLowerCase()
-        const nv = typeof v === 'string' ? v.trim() : ''
-        if (!nk || !isValidSingleWordTrad(nv)) continue
-        w[nk] = nv
-        if (!existing.words[nk]) existing.words[nk] = nv
-      }
+  // Serializa gravações do mesmo capítulo para workers paralelos não sobrescreverem chunks
+  const prevLock = chapWriteLocks.get(key) || Promise.resolve()
+  const runWrite = prevLock.catch(() => {}).then(async () => {
+    const existing = (await getChapTrad(bookId, lang, ci)) || {
+      key, bookId, lang, ci, doneChunks: [], sentences: {}, words: {}, updatedAt: Date.now(),
     }
-    if (sKey) existing.sentences[sKey] = { t, w }
+    if (!Array.isArray(existing.doneChunks)) existing.doneChunks = []
+    if (!existing.sentences || typeof existing.sentences !== 'object') existing.sentences = {}
+    if (!existing.words || typeof existing.words !== 'object') existing.words = {}
+    for (let i = 0; i < origSentences.length; i++) {
+      const item = parsed.s[i]
+      if (!item || typeof item !== 'object') continue
+      const sKey = normTradKey(origSentences[i])
+      const t = typeof item.t === 'string' ? item.t.trim() : ''
+      const w = {}
+      if (item.w && typeof item.w === 'object') {
+        for (const [k, v] of Object.entries(item.w)) {
+          const nk = String(k || '').trim().toLowerCase()
+          const nv = typeof v === 'string' ? v.trim() : ''
+          if (!nk || !isValidSingleWordTrad(nv)) continue
+          w[nk] = nv
+          if (!existing.words[nk]) existing.words[nk] = nv
+        }
+      }
+      if (sKey) existing.sentences[sKey] = { t, w }
+    }
+    if (!existing.doneChunks.includes(chunkIdx)) existing.doneChunks.push(chunkIdx)
+    existing.updatedAt = Date.now()
+    await putChapTrad(existing)
+  })
+  chapWriteLocks.set(key, runWrite)
+  try {
+    await runWrite
+  } finally {
+    if (chapWriteLocks.get(key) === runWrite) chapWriteLocks.delete(key)
   }
-  if (!existing.doneChunks.includes(chunkIdx)) existing.doneChunks.push(chunkIdx)
-  existing.updatedAt = Date.now()
-  await putChapTrad(existing)
 }
 async function saveSingleTradToChapStore(bookId, lang, ci, origText, sentence, translated) {
   if (!bookId || !translated) return
@@ -15257,12 +15614,95 @@ async function prefetchCurrentChunk() {
 }
 
 // =========================================================
-// Camada 2: Tradução offline do livro inteiro (capítulo por capítulo)
+// Camada 2: Tradução offline do livro inteiro (pool multi-modelo Gemini 2.5)
 // =========================================================
-const offlineTradJobs = new Map() // bookId -> { cancel, bookId, lang }
+const OFFLINE_CHUNK_SIZE = 3000
+const OFFLINE_FETCH_TIMEOUT_MS = 28000
+const OFFLINE_WATCHDOG_STALL_MS = 30000
+const offlineTradJobs = new Map() // bookId -> job
 const offlineMetaCache = new Map() // `${bookId}|${lang}` -> meta
+const offlineResumeBookRefs = new Map() // bookId -> book record
 const offlineMetaKey = (bookId, lang) => `${bookId}|${lang}|__meta`
 const offlineMetaCacheKey = (bookId, lang) => `${bookId}|${lang}`
+let offlineWakeLock = null
+let offlineWatchdogTimer = 0
+
+async function acquireOfflineWakeLock() {
+  try {
+    if (document.visibilityState !== 'visible' || !navigator.wakeLock?.request) return
+    if (offlineWakeLock && !offlineWakeLock.released) return
+    offlineWakeLock = await navigator.wakeLock.request('screen')
+    offlineWakeLock?.addEventListener?.('release', () => { offlineWakeLock = null }, { once: true })
+  } catch {}
+}
+function releaseOfflineWakeLock() {
+  try {
+    if (offlineWakeLock && !offlineWakeLock.released) offlineWakeLock.release().catch(() => {})
+  } catch {}
+  offlineWakeLock = null
+}
+function refreshOpenBookPopOfflineUI(bookId, lang, meta) {
+  const pop = $('#bookPop')
+  if (!pop || !pop.classList.contains('open')) return
+  const btn = pop.querySelector(`[data-offline-book-id="${CSS.escape(String(bookId))}"]`)
+  if (!btn || btn.dataset.offlineLang !== lang) return
+  if (typeof btn._applyOfflineMeta === 'function') btn._applyOfflineMeta(meta)
+}
+function abortJobInFlight(job) {
+  if (!job?.inFlightCtrls) return
+  for (const ctrl of [...job.inFlightCtrls]) {
+    try { ctrl.abort() } catch {}
+  }
+  job.inFlightCtrls.clear()
+}
+function startOfflineWatchdog() {
+  if (offlineWatchdogTimer) return
+  offlineWatchdogTimer = setInterval(() => {
+    if (!offlineTradJobs.size) {
+      clearInterval(offlineWatchdogTimer)
+      offlineWatchdogTimer = 0
+      releaseOfflineWakeLock()
+      return
+    }
+    const now = Date.now()
+    for (const job of [...offlineTradJobs.values()]) {
+      if (job.cancel) continue
+      if (now - (job.lastActivityAt || now) > OFFLINE_WATCHDOG_STALL_MS) {
+        abortJobInFlight(job)
+        job.lastActivityAt = now
+      }
+    }
+  }, 5000)
+}
+function handleOfflineResumeEvent() {
+  if (document.visibilityState !== 'visible') {
+    releaseOfflineWakeLock()
+    return
+  }
+  if (offlineTradJobs.size) {
+    acquireOfflineWakeLock()
+    const now = Date.now()
+    for (const job of [...offlineTradJobs.values()]) {
+      if (!job.cancel && now - (job.lastActivityAt || now) > OFFLINE_WATCHDOG_STALL_MS) {
+        abortJobInFlight(job)
+        job.lastActivityAt = now
+      }
+    }
+    return
+  }
+  if (navigator.onLine === false) return
+  for (const [bookId, bookRef] of [...offlineResumeBookRefs.entries()]) {
+    const lang = prefs.trad?.targetLang || 'pt-BR'
+    const cached = offlineMetaCache.get(offlineMetaCacheKey(bookId, lang))
+    if (cached?.autoResume && cached?.status !== 'done' && cached?.status !== 'paused_quota') {
+      startOfflineBookTrad(bookRef, { isAutoResume: true }).catch(() => {})
+      break
+    }
+  }
+}
+document.addEventListener('visibilitychange', handleOfflineResumeEvent)
+window.addEventListener('pageshow', handleOfflineResumeEvent)
+window.addEventListener('online', handleOfflineResumeEvent)
 
 async function getOfflineTradMeta(bookId, lang) {
   if (!bookId) return null
@@ -15273,17 +15713,34 @@ async function getOfflineTradMeta(bookId, lang) {
   return meta || null
 }
 
-async function putOfflineTradMeta(meta) {
+async function putOfflineTradMeta(meta, opts = {}) {
   if (!meta?.bookId || !meta?.lang) return
+  const cKey = offlineMetaCacheKey(meta.bookId, meta.lang)
+  const prev = offlineMetaCache.get(cKey)
+  if (prev && !opts.allowRegress && meta.status !== 'idle') {
+    if ((prev.totalChunks || 0) === (meta.totalChunks || 0)) {
+      meta.doneChunksCount = Math.max(prev.doneChunksCount || 0, meta.doneChunksCount || 0)
+      meta.doneChapters = Math.max(prev.doneChapters || 0, meta.doneChapters || 0)
+    }
+  }
   meta.key = offlineMetaKey(meta.bookId, meta.lang)
   meta.updatedAt = Date.now()
-  offlineMetaCache.set(offlineMetaCacheKey(meta.bookId, meta.lang), { ...meta })
-  return dbTrads('readwrite', s => s.put(meta)).catch(() => {})
+  const snap = { ...meta }
+  offlineMetaCache.set(cKey, snap)
+  refreshOpenBookPopOfflineUI(meta.bookId, meta.lang, snap)
+  return dbTrads('readwrite', s => s.put(snap)).catch(() => {})
 }
 
-function pauseOfflineBookTrad(bookId) {
+function pauseOfflineBookTrad(bookId, opts = {}) {
   const job = offlineTradJobs.get(bookId)
-  if (job) job.cancel = true
+  if (!job) {
+    if (!opts.keepAutoResume) offlineResumeBookRefs.delete(bookId)
+    return
+  }
+  job.cancel = true
+  job.userPaused = !opts.keepAutoResume
+  if (!opts.keepAutoResume) offlineResumeBookRefs.delete(bookId)
+  abortJobInFlight(job)
 }
 
 async function clearOfflineBookTrad(bookId, lang) {
@@ -15292,6 +15749,7 @@ async function clearOfflineBookTrad(bookId, lang) {
   const useLang = lang || prefs.trad?.targetLang || 'pt-BR'
   const prefix = `${bookId}|${useLang}|`
   offlineMetaCache.delete(offlineMetaCacheKey(bookId, useLang))
+  offlineResumeBookRefs.delete(bookId)
   for (const k of [...chapTradMem.keys()]) {
     if (k.startsWith(prefix)) chapTradMem.delete(k)
   }
@@ -15331,13 +15789,14 @@ async function sleepOfflineCancellable(ms, job) {
   }
 }
 
-async function startOfflineBookTrad(b) {
+async function startOfflineBookTrad(b, opts = {}) {
   if (!b?.id) return
   if (!getGemKey()) {
     openGeminiKeyModal()
     return
   }
   if (navigator.onLine === false) {
+    offlineResumeBookRefs.set(b.id, b)
     showToast('Sem conexão para baixar traduções')
     return
   }
@@ -15346,12 +15805,27 @@ async function startOfflineBookTrad(b) {
   if (offlineTradJobs.has(b.id)) return
 
   const lang = prefs.trad?.targetLang || 'pt-BR'
-  const job = { cancel: false, bookId: b.id, lang }
+  const job = {
+    cancel: false,
+    userPaused: false,
+    bookId: b.id,
+    lang,
+    lastActivityAt: Date.now(),
+    inFlightCtrls: new Set(),
+  }
   offlineTradJobs.set(b.id, job)
+  offlineResumeBookRefs.set(b.id, b)
+  startOfflineWatchdog()
+  acquireOfflineWakeLock()
 
   let tmpBook = null
   let meta = null
   try {
+    const prevMeta = await getOfflineTradMeta(b.id, lang)
+    const useChunkSize = Number(prevMeta?.chunkSize) > 0
+      ? Number(prevMeta.chunkSize)
+      : ((prevMeta?.doneChunksCount || 0) > 0 ? 1800 : OFFLINE_CHUNK_SIZE)
+
     const useOpenBook = rec?.id === b.id && book
     const srcBook = useOpenBook
       ? book
@@ -15378,16 +15852,17 @@ async function startOfflineBookTrad(b) {
           try { sec.unload?.() } catch {}
         }
       } catch {}
-      const chunks = txt ? splitTextChunks(txt, 1800) : []
+      const chunks = txt ? splitTextChunks(txt, useChunkSize) : []
       if (!chunks.length) continue
       chapters.push({ ci: i, chunks })
       totalChunks += chunks.length
     }
 
     const totalChapters = chapters.length
-    showToast('Preparando traduções offline…')
+    if (!opts.isAutoResume) showToast('Preparando traduções offline…')
 
     const doneSets = new Map()
+    const pendingTasks = []
     let doneChunksCount = 0
     let doneChapters = 0
     for (const ch of chapters) {
@@ -15397,25 +15872,43 @@ async function startOfflineBookTrad(b) {
       let chDone = 0
       for (const chunk of ch.chunks) {
         if (doneSet.has(chunk.idx)) chDone++
+        else pendingTasks.push({ ch, chunk })
       }
       doneChunksCount += chDone
       if (chDone >= ch.chunks.length) doneChapters++
+    }
+
+    const computeRealProgress = () => {
+      let realChunks = 0
+      let realChaps = 0
+      for (const ch of chapters) {
+        const ds = doneSets.get(ch.ci)
+        let chDone = 0
+        for (const c of ch.chunks) if (ds?.has(c.idx)) chDone++
+        realChunks += chDone
+        if (chDone >= ch.chunks.length) realChaps++
+      }
+      return { realChunks, realChaps }
     }
 
     meta = {
       key: offlineMetaKey(b.id, lang),
       bookId: b.id,
       lang,
+      chunkSize: useChunkSize,
       totalChunks,
-      doneChunksCount,
-      doneChapters,
+      doneChunksCount: Math.max(prevMeta?.totalChunks === totalChunks ? (prevMeta?.doneChunksCount || 0) : 0, doneChunksCount),
+      doneChapters: Math.max(prevMeta?.totalChunks === totalChunks ? (prevMeta?.doneChapters || 0) : 0, doneChapters),
       totalChapters,
       status: 'running',
+      autoResume: true,
+      lastActivityAt: Date.now(),
       updatedAt: Date.now(),
     }
 
     if (job.cancel) {
       meta.status = 'paused_user'
+      meta.autoResume = false
       await putOfflineTradMeta(meta)
       offlineTradJobs.delete(b.id)
       showToast('Tradução offline pausada')
@@ -15424,105 +15917,189 @@ async function startOfflineBookTrad(b) {
 
     await putOfflineTradMeta(meta)
 
-    if (!totalChunks) {
+    if (!totalChunks || !pendingTasks.length) {
+      meta.doneChunksCount = totalChunks
+      meta.doneChapters = totalChapters
       meta.status = 'done'
+      meta.autoResume = false
       await putOfflineTradMeta(meta)
+      offlineResumeBookRefs.delete(b.id)
       offlineTradJobs.delete(b.id)
       showToast('Traduções offline prontas', b.title)
       return
     }
 
+    const key = getGemKey()
+    let modelPool = mergeGemModels(await getActiveGemModels(key))
+    const getLivePool = () => {
+      const live = _gemModelsMemCache?.models?.length ? mergeGemModels(_gemModelsMemCache.models) : modelPool
+      if (live.length) modelPool = live
+      return modelPool
+    }
+    const concurrency = Math.min(3, Math.max(1, Math.min(pendingTasks.length, modelPool.length >= 2 ? 3 : 2)))
+    let taskCursor = 0
     let failStreak = 0
-    for (const ch of chapters) {
-      const doneSet = doneSets.get(ch.ci)
-      let chAlreadyComplete = ch.chunks.every(c => doneSet.has(c.idx))
-      for (const chunk of ch.chunks) {
+    let pauseReason = '' // 'user' | 'offline' | 'quota' | 'auth' | 'fail'
+    let metaSaveChain = Promise.resolve()
+    const retryQueue = []
+
+    const saveProgressMonotonic = async () => {
+      const { realChunks, realChaps } = computeRealProgress()
+      meta.doneChunksCount = Math.max(meta.doneChunksCount || 0, realChunks)
+      meta.doneChapters = Math.max(meta.doneChapters || 0, realChaps)
+      meta.lastActivityAt = job.lastActivityAt
+      meta.status = 'running'
+      metaSaveChain = metaSaveChain.catch(() => {}).then(() => putOfflineTradMeta(meta))
+      await metaSaveChain
+    }
+
+    const worker = async workerIdx => {
+      let modelTurn = workerIdx
+      while (!job.cancel && !pauseReason) {
+        if (navigator.onLine === false) {
+          pauseReason = 'offline'
+          break
+        }
+        const task = retryQueue.length ? retryQueue.shift() : pendingTasks[taskCursor++]
+        if (!task) break
+        const { ch, chunk } = task
+        const doneSet = doneSets.get(ch.ci)
+        if (doneSet?.has(chunk.idx)) continue
+
+        const livePool = getLivePool()
+        const preferredModel = livePool.length ? livePool[modelTurn % livePool.length] : ''
+        modelTurn++
+        const ctrl = new AbortController()
+        job.inFlightCtrls.add(ctrl)
+        job.lastActivityAt = Date.now()
+        let parsed = null
+        try {
+          parsed = await gemTranslateChunk(chunk.sentences, lang, {
+            signal: ctrl.signal,
+            timeoutMs: OFFLINE_FETCH_TIMEOUT_MS,
+            modelPool: livePool,
+            preferredModel,
+          })
+        } finally {
+          job.inFlightCtrls.delete(ctrl)
+        }
+
         if (job.cancel) {
-          meta.status = 'paused_user'
-          await putOfflineTradMeta(meta)
-          offlineTradJobs.delete(b.id)
-          showToast('Tradução offline pausada')
-          return
+          pauseReason = 'user'
+          break
         }
         if (navigator.onLine === false) {
-          meta.status = 'paused_user'
-          await putOfflineTradMeta(meta)
-          offlineTradJobs.delete(b.id)
-          return
+          pauseReason = 'offline'
+          break
         }
-        if (doneSet.has(chunk.idx)) continue
 
-        const parsed = await gemTranslateChunk(chunk.sentences, lang)
-        if (parsed?.quotaExhausted) {
-          meta.status = 'paused_quota'
-          await putOfflineTradMeta(meta)
-          offlineTradJobs.delete(b.id)
-          showToast('Limite da API atingido', `Pausado em ${meta.doneChapters}/${meta.totalChapters} cap. — retome depois`)
-          return
+        if (parsed?.authError) {
+          pauseReason = 'auth'
+          abortJobInFlight(job)
+          break
         }
-        if (parsed) {
+        if (parsed?.quotaExhausted) {
+          const leftModels = availableGemModels(getLivePool())
+          if (leftModels.length) {
+            // Ainda existe outro modelo rápido ativo: re-enfileira chunk sem pausar o livro
+            retryQueue.push(task)
+            await sleepOfflineCancellable(350, job)
+            continue
+          }
+          task.retries = (task.retries || 0) + 1
+          if (task.retries <= 1) {
+            retryQueue.push(task)
+            await sleepOfflineCancellable(2000, job)
+            continue
+          }
+          pauseReason = 'quota'
+          abortJobInFlight(job)
+          break
+        }
+        if (parsed && Array.isArray(parsed.s)) {
           failStreak = 0
+          job.lastActivityAt = Date.now()
           await mergeChunkIntoStore(b.id, lang, ch.ci, chunk.idx, chunk.sentences, parsed)
           doneSet.add(chunk.idx)
-          meta.doneChunksCount++
-          if (!chAlreadyComplete && ch.chunks.every(c => doneSet.has(c.idx))) {
-            chAlreadyComplete = true
-            meta.doneChapters++
-          }
-          meta.status = 'running'
-          await putOfflineTradMeta(meta)
+          await saveProgressMonotonic()
         } else {
+          task.retries = (task.retries || 0) + 1
+          if (task.retries <= 2) {
+            retryQueue.push(task)
+            await sleepOfflineCancellable(600, job)
+            continue
+          }
           failStreak++
-          if (navigator.onLine === false) {
-            meta.status = 'paused_user'
-            await putOfflineTradMeta(meta)
-            offlineTradJobs.delete(b.id)
-            return
+          if (failStreak >= 4) {
+            pauseReason = 'fail'
+            abortJobInFlight(job)
+            break
           }
-          if (failStreak >= 3) {
-            meta.status = 'paused_user'
-            await putOfflineTradMeta(meta)
-            offlineTradJobs.delete(b.id)
-            showToast('Falha ao traduzir offline', 'Toque em Continuar para tentar novamente')
-            return
-          }
-        }
-
-        if (job.cancel) {
-          meta.status = 'paused_user'
-          await putOfflineTradMeta(meta)
-          offlineTradJobs.delete(b.id)
-          showToast('Tradução offline pausada')
-          return
-        }
-
-        if (meta.doneChunksCount < meta.totalChunks) {
-          await sleepOfflineCancellable(1100, job)
         }
       }
     }
 
-    if (meta.doneChunksCount >= meta.totalChunks) {
-      meta.doneChapters = meta.totalChapters
-      meta.status = 'done'
+    await Promise.all(Array.from({ length: concurrency }, (_, i) => worker(i)))
+    await metaSaveChain.catch(() => {})
+
+    const { realChunks, realChaps } = computeRealProgress()
+    meta.doneChunksCount = Math.max(meta.doneChunksCount || 0, realChunks)
+    meta.doneChapters = Math.max(meta.doneChapters || 0, realChaps)
+    meta.lastActivityAt = Date.now()
+
+    if (job.cancel || pauseReason === 'user') {
+      meta.status = 'paused_user'
+      meta.autoResume = false
+      offlineResumeBookRefs.delete(b.id)
       await putOfflineTradMeta(meta)
-      offlineTradJobs.delete(b.id)
+      showToast('Tradução offline pausada', `Cap. ${meta.doneChapters}/${meta.totalChapters}`)
+    } else if (pauseReason === 'offline') {
+      meta.status = 'paused_user'
+      meta.autoResume = true
+      await putOfflineTradMeta(meta)
+      showToast('Sem conexão — pausado', `Retomará em Cap. ${meta.doneChapters}/${meta.totalChapters}`)
+    } else if (pauseReason === 'quota') {
+      meta.status = 'paused_quota'
+      meta.autoResume = false
+      await putOfflineTradMeta(meta)
+      showToast('Limite da API atingido', `Pausado em Cap. ${meta.doneChapters}/${meta.totalChapters} — retome depois`)
+    } else if (pauseReason === 'auth') {
+      meta.status = 'paused_user'
+      meta.autoResume = false
+      offlineResumeBookRefs.delete(b.id)
+      await putOfflineTradMeta(meta)
+      showToast('Chave Gemini inválida', 'Verifique sua chave em Traduções')
+    } else if (pauseReason === 'fail') {
+      meta.status = 'paused_user'
+      meta.autoResume = true
+      await putOfflineTradMeta(meta)
+      showToast('Falha de rede ao traduzir', `Pausado em Cap. ${meta.doneChapters}/${meta.totalChapters} — toque em Continuar`)
+    } else if (realChunks >= totalChunks) {
+      meta.doneChunksCount = totalChunks
+      meta.doneChapters = totalChapters
+      meta.status = 'done'
+      meta.autoResume = false
+      offlineResumeBookRefs.delete(b.id)
+      await putOfflineTradMeta(meta)
       showToast('Traduções offline prontas', b.title)
     } else {
       meta.status = 'paused_user'
+      meta.autoResume = true
       await putOfflineTradMeta(meta)
-      offlineTradJobs.delete(b.id)
-      showToast('Tradução offline pausada', 'Alguns trechos pendentes — retome depois')
+      showToast('Tradução offline pausada', `Cap. ${meta.doneChapters}/${meta.totalChapters} salvos`)
     }
   } catch (err) {
     console.warn('startOfflineBookTrad:', err)
     if (meta) {
       meta.status = 'paused_user'
+      meta.autoResume = false
       await putOfflineTradMeta(meta)
     }
     showToast('Falha ao preparar traduções offline')
   } finally {
+    abortJobInFlight(job)
     offlineTradJobs.delete(b.id)
+    if (!offlineTradJobs.size) releaseOfflineWakeLock()
     try { tmpBook?.destroy?.() } catch {}
   }
 }
@@ -16297,7 +16874,7 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
   const order = availableGemModels(activeList)
   const buildBody = (model, useThinking = true, customPrompt = prompt) => {
     const cfg = { temperature: 0, maxOutputTokens: wordCount <= 2 ? 40 : Math.min(1024, Math.max(180, wordCount * 6)) }
-    if (useThinking && model.includes('2.5')) cfg.thinkingConfig = { thinkingBudget: 0 }
+    if (useThinking && parseGemModelVer(model) >= 2.5) cfg.thinkingConfig = { thinkingBudget: 0 }
     return JSON.stringify({ contents: [{ parts: [{ text: customPrompt }] }], generationConfig: cfg })
   }
   const callModel = (model, stream = false, useThinking = true, customPrompt = prompt) => {
@@ -16365,7 +16942,7 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
         if (navigator.onLine === false) break
         continue
       }
-      if (r.status === 400 && model.includes('2.5')) {
+      if (r.status === 400 && parseGemModelVer(model) >= 2.5) {
         let chkMsg = ''
         try {
           const ej = await r.clone().json()
@@ -16388,6 +16965,7 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
         }
       }
       if (r.ok) {
+        markGemModelHealthy(model)
         try { localStorage.setItem('gemModel', model) } catch {}
         okRes = r
         okModel = model
@@ -16405,14 +16983,14 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
         clearSavedGemModelIf(model)
         break
       }
-      if (r.status === 429) {
-        saw429 = true
-        if (!firstErrStatus) { firstErrStatus = 429; firstErrDetail = detail }
-        markGemModelCooldown(model, 60000)
+      if (r.status === 429 || r.status === 503) {
+        saw429 = saw429 || r.status === 429
+        if (!firstErrStatus) { firstErrStatus = r.status; firstErrDetail = detail }
+        markGemModelCooldown(model, 30000)
         continue
       }
       if (r.status === 404) {
-        markGemModelInvalid(model)
+        markGemModelInvalid(model, key)
         if (!lastStatus) { lastStatus = 404; lastDetail = detail }
         continue
       }
@@ -16423,7 +17001,7 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
       }
       lastStatus = r.status
       lastDetail = detail
-      if (r.status === 503 || r.status >= 500) continue
+      if (r.status >= 500) continue
     }
 
     if (state._cancelled || state._seq !== mySeq) return

@@ -1,10 +1,29 @@
 const CACHE = 'leitor-v62', CDN_CACHE = 'foliate-78914ae', CDN = 'https://cdn.jsdelivr.net/gh/johnfactotum/foliate-js@78914ae/'
-const CDN_ROOTS = ['view.js', 'epubcfi.js', 'progress.js', 'overlayer.js', 'text-walker.js', 'epub.js', 'vendor/zip.js'].map(f => CDN + f)
-const IMPORT_RE = /(?:from\s+|import\s*\(\s*|import\s+)['"](\.\.?\/[^'"]+\.js)['"]/g
+const CDN_ROOTS = [
+  'view.js',
+  'paginator.js',
+  'fixed-layout.js',
+  'epub.js',
+  'epubcfi.js',
+  'progress.js',
+  'overlayer.js',
+  'text-walker.js',
+  'search.js',
+  'vendor/zip.js',
+  'vendor/fflate.js',
+].map(f => CDN + f)
+const IMPORT_RE = /(?:from\s+|import\s*\(\s*|import\s+|new\s+URL\s*\(\s*)['"](\.\.?\/[^'"]+\.js)['"]/g
+
+function fetchWithTimeout(target, opts = {}, ms = 3500) {
+  const ctrl = new AbortController()
+  const t = setTimeout(() => ctrl.abort(), ms)
+  return fetch(target, { ...opts, signal: ctrl.signal }).finally(() => clearTimeout(t))
+}
 
 async function precacheCdn(c) {
   const seen = new Set()
   const queue = [...CDN_ROOTS]
+  let failed = 0
   while (queue.length) {
     const url = queue.shift()
     if (!url || seen.has(url) || !url.startsWith(CDN)) continue
@@ -12,8 +31,14 @@ async function precacheCdn(c) {
     try {
       let res = await c.match(url, { ignoreSearch: true })
       if (!res) {
-        res = await fetch(url, { mode: 'cors', credentials: 'omit' })
-        if (res && res.ok) await c.put(url, res.clone())
+        res = await fetchWithTimeout(url, { mode: 'cors', credentials: 'omit' }, 6000)
+        if (res && !res.redirected && res.ok) {
+          await c.put(url, res.clone())
+        } else {
+          // Ignora 404 / arquivos opcionais sem interromper os demais
+          if (!res || res.status !== 404) failed++
+          res = null
+        }
       }
       if (res && res.ok && url.endsWith('.js')) {
         const txt = await res.clone().text()
@@ -21,19 +46,28 @@ async function precacheCdn(c) {
         let m
         while ((m = IMPORT_RE.exec(txt))) {
           try {
-            const next = new URL(m[1], url).href
+            const next = new URL(m[1], url).href.split('?')[0].split('#')[0]
             if (next.startsWith(CDN) && !seen.has(next)) queue.push(next)
           } catch {}
         }
       }
-    } catch {}
+    } catch {
+      failed++
+    }
   }
+  let cached = 0
+  try {
+    const keys = await c.keys()
+    cached = keys.filter(k => k.url.startsWith(CDN)).length
+  } catch {}
+  return { cached, total: seen.size, failed }
 }
 
 self.addEventListener('install', e => e.waitUntil((async () => {
   const appCache = await caches.open(CACHE)
   await Promise.allSettled([
     appCache.add(new Request('./', { cache: 'reload' })),
+    appCache.add(new Request('./index.html', { cache: 'reload' })),
     appCache.add(new Request('icon.png?v=28eb98fa', { cache: 'reload' })),
   ])
   const cdnCache = await caches.open(CDN_CACHE)
@@ -45,17 +79,24 @@ self.addEventListener('activate', e => e.waitUntil(caches.keys()
   .then(ks => Promise.all(ks.filter(k => k.startsWith('leitor-') && k !== CACHE).map(k => caches.delete(k))))
   .then(() => self.clients.claim())))
 
+self.addEventListener('message', e => {
+  if (e.data?.type !== 'ENSURE_OFFLINE_CDN') return
+  e.waitUntil((async () => {
+    const cdnCache = await caches.open(CDN_CACHE)
+    const status = await precacheCdn(cdnCache)
+    const payload = { type: 'OFFLINE_CDN_STATUS', ...status }
+    try {
+      if (e.ports && e.ports[0]) e.ports[0].postMessage(payload)
+      else if (e.source?.postMessage) e.source.postMessage(payload)
+    } catch {}
+  })())
+})
+
 self.addEventListener('fetch', e => {
   const req = e.request, url = new URL(req.url)
   const cdn = req.url.startsWith(CDN), own = url.origin === location.origin
   if (req.method !== 'GET' || !(cdn || own)) return
   if (own && url.searchParams.has('__aistudio_auth_token')) return
-
-  const fetchWithTimeout = (target, opts = {}, ms = 3500) => {
-    const ctrl = new AbortController()
-    const t = setTimeout(() => ctrl.abort(), ms)
-    return fetch(target, { ...opts, signal: ctrl.signal }).finally(() => clearTimeout(t))
-  }
 
   if (cdn) {
     e.respondWith((async () => {
@@ -63,9 +104,10 @@ self.addEventListener('fetch', e => {
       const hit = await c.match(req.url, { ignoreSearch: true })
       if (hit) return hit
       try {
-        const res = await fetch(req)
+        const cleanUrl = url.origin + url.pathname
+        const res = await fetchWithTimeout(req.url, { mode: 'cors', credentials: 'omit' }, 6000)
         if (res && !res.redirected && res.ok) {
-          try { await c.put(req.url, res.clone()) } catch {}
+          try { await c.put(cleanUrl, res.clone()) } catch {}
         }
         return res
       } catch {
@@ -75,13 +117,45 @@ self.addEventListener('fetch', e => {
     return
   }
 
-  // arquivos do site: internet primeiro com timeout de 3500ms, para atualizar
-  const network = () => fetchWithTimeout(req.url, { cache: 'no-cache', redirect: req.mode === 'navigate' ? 'manual' : 'follow' }, 3500).then(async res => {
+  const scopePath = new URL(self.registration.scope).pathname
+  const isShell = req.mode === 'navigate' || url.pathname === scopePath || url.pathname === scopePath + 'index.html'
+
+  const updateOwn = async (saveShellAliases = false) => {
+    const res = await fetchWithTimeout(req.url, { cache: 'no-cache', redirect: req.mode === 'navigate' ? 'manual' : 'follow' }, 3500)
     if (res && !res.redirected && (res.ok || res.type === 'opaque')) {
-      try { await (await caches.open(CACHE)).put(req.url, res.clone()) } catch {}
+      try {
+        const c = await caches.open(CACHE)
+        await c.put(req.url, res.clone())
+        if (saveShellAliases && res.ok) {
+          await c.put('./', res.clone())
+          await c.put('./index.html', res.clone())
+        }
+      } catch {}
     }
     return res
-  })
+  }
+
+  if (isShell) {
+    // Stale-while-revalidate para abertura imediata (<50ms) mesmo com Wi-Fi fraco
+    e.respondWith((async () => {
+      const c = await caches.open(CACHE)
+      const hit = await c.match(req.url, { ignoreSearch: true })
+        || await c.match('./')
+        || await c.match('./index.html')
+      const bgUpdate = updateOwn(true)
+      if (hit) {
+        e.waitUntil(bgUpdate.catch(() => {}))
+        return hit
+      }
+      try {
+        return await bgUpdate
+      } catch {
+        return await c.match('./') || await c.match('./index.html') || Response.error()
+      }
+    })())
+    return
+  }
+
   const cached = () => caches.open(CACHE).then(c => c.match(req.url, { ignoreSearch: true }))
-  e.respondWith(network().catch(async () => await cached() || (req.mode === 'navigate' && await caches.open(CACHE).then(c => c.match('./'))) || Response.error()))
+  e.respondWith(updateOwn(false).catch(async () => await cached() || Response.error()))
 })
