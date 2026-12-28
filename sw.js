@@ -1,4 +1,4 @@
-const CACHE = 'leitor-v64', CDN_CACHE = 'foliate-78914ae', CDN = 'https://cdn.jsdelivr.net/gh/johnfactotum/foliate-js@78914ae/'
+const CACHE = 'leitor-v65', CDN_CACHE = 'foliate-78914ae', CDN = 'https://cdn.jsdelivr.net/gh/johnfactotum/foliate-js@78914ae/'
 const CDN_ROOTS = [
   'view.js',
   'paginator.js',
@@ -68,7 +68,6 @@ async function precacheCdn(c) {
           await c.put(url, clean.clone())
           res = clean
         } else {
-          // Ignora 404 / arquivos opcionais sem interromper os demais
           if (!res || res.status !== 404) failed++
           res = null
         }
@@ -138,7 +137,7 @@ self.addEventListener('fetch', e => {
       const c = await caches.open(CDN_CACHE)
       const hit = await c.match(req.url, { ignoreSearch: true, ignoreVary: true })
       if (hit) {
-        if (hit.headers.has('vary')) {
+        if (hit.headers.has('vary') || !hit.headers.has('access-control-allow-origin')) {
           try {
             const clean = await toCleanCdnResponse(hit)
             await c.put(cleanUrl, clean.clone())
@@ -206,7 +205,6 @@ self.addEventListener('fetch', e => {
   }
 
   if (isShell) {
-    // Stale-while-revalidate para abertura imediata (<50ms) mesmo com Wi-Fi fraco
     e.respondWith((async () => {
       const c = await caches.open(CACHE)
       const hit = await c.match(req.url, { ignoreSearch: true, ignoreVary: true })

@@ -2530,7 +2530,7 @@ html[data-ui="dark"] .solid-hdr-btn.is-pressed.is-held::after,html[data-ui="dark
 .solid-hdr-btn.confirm::after{background:radial-gradient(120% 120% at var(--tx,50%) var(--ty,50%),rgba(255,255,255,0.26) 0%,rgba(255,255,255,0.10) 52%,rgba(255,255,255,0) 100%)!important}
 .solid-hdr-btn.confirm.is-pressed::after,.solid-hdr-btn.confirm:active::after{opacity:0.78!important}
 .solid-hdr-btn.confirm.is-pressed.is-held::after{opacity:1!important}
-html[data-ui="dark"] #collectionsSheet .solid-hdr-btn.confirm::after{background:radial-gradient(120% 120% at var(--tx,50%) var(--ty,50%),rgba(0,0,0,0.14) 0%,rgba(0,0,0,0.06) 54%,rgba(0,0,0,0) 100%)!important}
+html[data-ui="dark"] #collectionsSheet .solid-hdr-btn.confirm::after,html[data-ui="dark"] #customize #custApply::after{background:radial-gradient(120% 120% at var(--tx,50%) var(--ty,50%),rgba(0,0,0,0.14) 0%,rgba(0,0,0,0.06) 54%,rgba(0,0,0,0) 100%)!important}
 .solid-hdr-spacer{width:44px;height:44px;flex:none}
 .solid-body{
   flex:1;
@@ -4757,7 +4757,7 @@ html[data-ui="dark"] #tradClose,html[data-ui="dark"] #tradLangClose,html[data-ui
   background:var(--ui-surface);color:var(--ui-fg);font:600 13.5px -apple-system,"SF Pro Text",system-ui,sans-serif;
   touch-action:manipulation;-webkit-tap-highlight-color:transparent;
 }
-.opt-cap,.opt-cap button,.lib-pill-btn,.search-capsule,.pop-shortcut,.solid-hdr-btn{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.opt-cap,.opt-cap button,.search-capsule,.pop-shortcut{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 /* =========================================================
    MODO PAISAGEM (CELULAR DEITADO / IPHONE 16 PRO LANDSCAPE)
    ========================================================= */
@@ -5120,7 +5120,7 @@ html[data-ui="dark"] #tradClose,html[data-ui="dark"] #tradLangClose,html[data-ui
       <span>Personalizar</span>
     </button>
   </div>
-  <button id="appVerBtn" class="opt-ver" type="button" aria-label="Versão do aplicativo">v64</button>
+  <button id="appVerBtn" class="opt-ver" type="button" aria-label="Versão do aplicativo">v65</button>
 </div>
 
 <!-- ==================== ÍNDICE (OPACO, 3 ABAS) ==================== -->
@@ -5687,7 +5687,7 @@ const I18N = {
     acc_forgot: 'Esqueci minha senha', acc_save_cfg: 'Salvar Configuração', acc_back: 'Voltar',
     acc_clear_cfg: 'Limpar servidor salvo', acc_proj_url: 'URL do Projeto',
     acc_note_sync: 'Seus livros, capas, progresso, marcadores, destaques, coleções e palavras salvas ficam sincronizados automaticamente entre seus aparelhos.',
-    close: 'Fechar', back: 'Voltar',
+    close: 'Fechar', back: 'Voltar', opening_book: 'Abrindo livro…',
   },
   'pt-PT': {
     tab_search: 'Pesquisar', search_ph: 'Pesquisar', search_in_book_ph: 'Neste livro',
@@ -5804,7 +5804,7 @@ const I18N = {
     acc_forgot: 'Forgot Password', acc_save_cfg: 'Save Configuration', acc_back: 'Back',
     acc_clear_cfg: 'Clear saved server', acc_proj_url: 'Project URL',
     acc_note_sync: 'Your books, covers, progress, bookmarks, highlights, collections, and saved words sync automatically across your devices.',
-    close: 'Close', back: 'Back',
+    close: 'Close', back: 'Back', opening_book: 'Opening book…',
   },
   'es-419': {
     app_title: 'Biblioteca', tab_home: 'Inicio', tab_lib: 'Biblioteca', tab_search: 'Buscar',
@@ -5909,7 +5909,7 @@ const I18N = {
     acc_forgot: 'Olvidé mi contraseña', acc_save_cfg: 'Guardar configuración', acc_back: 'Volver',
     acc_clear_cfg: 'Borrar servidor guardado', acc_proj_url: 'URL del proyecto',
     acc_note_sync: 'Tus libros, portadas, progreso, marcadores, destacados, colecciones y palabras guardadas se sincronizan automáticamente entre tus dispositivos.',
-    close: 'Cerrar', back: 'Volver',
+    close: 'Cerrar', back: 'Volver', opening_book: 'Abriendo libro…',
   },
   'es-ES': {
     add_book: 'Añadir libro', empty_epub: 'Toca + para añadir un EPUB.',
@@ -6020,7 +6020,7 @@ const I18N = {
     acc_forgot: 'Passwort vergessen', acc_save_cfg: 'Konfiguration sichern', acc_back: 'Zurück',
     acc_clear_cfg: 'Server zurücksetzen', acc_proj_url: 'Projekt-URL',
     acc_note_sync: 'Deine Bücher, Cover, Fortschritte, Lesezeichen, Markierungen, Sammlungen und Wörter werden automatisch synchronisiert.',
-    close: 'Schließen', back: 'Zurück',
+    close: 'Schließen', back: 'Zurück', opening_book: 'Buch wird geöffnet…',
   },
   'fr': {
     app_title: 'Bibliothèque', tab_home: 'Accueil', tab_lib: 'Bibliothèque', tab_search: 'Rechercher',
@@ -6125,7 +6125,7 @@ const I18N = {
     acc_forgot: 'Mot de passe oublié', acc_save_cfg: 'Enregistrer', acc_back: 'Retour',
     acc_clear_cfg: 'Effacer le serveur', acc_proj_url: 'URL du projet',
     acc_note_sync: 'Vos livres, couvertures, progression, signets, surlignages, collections et mots sont synchronisés automatiquement.',
-    close: 'Fermer', back: 'Retour',
+    close: 'Fermer', back: 'Retour', opening_book: 'Ouverture du livre…',
   },
   'it': {
     app_title: 'Libreria', tab_home: 'Home', tab_lib: 'Libreria', tab_search: 'Cerca',
@@ -6230,7 +6230,7 @@ const I18N = {
     acc_forgot: 'Password dimenticata', acc_save_cfg: 'Salva configurazione', acc_back: 'Indietro',
     acc_clear_cfg: 'Cancella server salvato', acc_proj_url: 'URL progetto',
     acc_note_sync: 'Libri, copertine, progressi, segnalibri, evidenziazioni, raccolte e parole salvate si sincronizzano automaticamente.',
-    close: 'Chiudi', back: 'Indietro',
+    close: 'Chiudi', back: 'Indietro', opening_book: 'Apertura del libro…',
   },
   'ja': {
     app_title: 'ライブラリ', tab_home: 'ホーム', tab_lib: 'ライブラリ', tab_search: '検索',
@@ -6335,7 +6335,7 @@ const I18N = {
     acc_forgot: 'パスワードをお忘れですか', acc_save_cfg: '設定を保存', acc_back: '戻る',
     acc_clear_cfg: 'サーバー設定を消去', acc_proj_url: 'プロジェクトURL',
     acc_note_sync: 'ブック、表紙、進捗、ブックマーク、ハイライト、コレクション、保存した単語がデバイス間で自動同期されます。',
-    close: '閉じる', back: '戻る',
+    close: '閉じる', back: '戻る', opening_book: 'ブックを開いています…',
   },
   'ko': {
     app_title: '보관함', tab_home: '홈', tab_lib: '보관함', tab_search: '검색',
@@ -6440,7 +6440,7 @@ const I18N = {
     acc_forgot: '비밀번호를 잊으셨나요', acc_save_cfg: '설정 저장', acc_back: '뒤로',
     acc_clear_cfg: '저장된 서버 지우기', acc_proj_url: '프로젝트 URL',
     acc_note_sync: '책, 표지, 진행률, 책갈피, 하이라이트, 컬렉션 및 저장된 단어가 기기 간에 자동 동기화됩니다.',
-    close: '닫기', back: '뒤로',
+    close: '닫기', back: '뒤로', opening_book: '책 여는 중…',
   },
   'zh-CN': {
     app_title: '书库', tab_home: '主页', tab_lib: '书库', tab_search: '搜索',
@@ -6545,7 +6545,7 @@ const I18N = {
     acc_forgot: '忘记密码', acc_save_cfg: '保存配置', acc_back: '返回',
     acc_clear_cfg: '清除已保存服务器', acc_proj_url: '项目 URL',
     acc_note_sync: '你的图书、封面、进度、书签、高亮、书单和生词会在设备间自动同步。',
-    close: '关闭', back: '返回',
+    close: '关闭', back: '返回', opening_book: '正在打开图书…',
   },
 }
 
@@ -6596,7 +6596,8 @@ function applyStaticI18n() {
   setTxt('#libSelAddCol span', 'add_to')
   setTxt('#options .opt-title', 'themes_settings')
   setTxt('#customizeBtn span', 'customize')
-  const appVer = $('#appVerBtn'); if (appVer) appVer.textContent = 'v64'
+  const appVer = $('#appVerBtn'); if (appVer) appVer.textContent = 'v65'
+  setTxt('#readerLoadHint span:last-child', 'opening_book')
   setAttr('#toc', 'aria-label', 'toc')
   setTxt('#tocTitle', 'book_word')
   const tocTabs = $$('#tocSeg button')
@@ -6773,6 +6774,7 @@ async function deleteBookTrads(bookId) {
   if (_chapTradScope && _chapTradScope.startsWith(prefix)) {
     bookWordsMem.clear()
     _bookWordsLoadedScope = ''
+    _bookWordsLoadingPromise = null
   }
   const d = await dbp
   return new Promise((ok, no) => {
@@ -6903,6 +6905,8 @@ const deleteBook = async (id, opts = {}) => {
     } catch {}
     scheduleSync()
   }
+  if (typeof pauseOfflineBookTrad === 'function') pauseOfflineBookTrad(id)
+  if (typeof purgeOfflineBookMeta === 'function') purgeOfflineBookMeta(id)
   deleteBookTrads(id).catch(() => {})
   return db('readwrite', s => s.delete(id))
 }
@@ -7014,11 +7018,11 @@ async function sbRefreshSession() {
   const cur = getSbSession()
   if (!cfg || !cur?.refresh_token) return null
   try {
-    const res = await fetch(`${cfg.url}/auth/v1/token?grant_type=refresh_token`, {
+    const res = await sbTimedFetch(`${cfg.url}/auth/v1/token?grant_type=refresh_token`, {
       method: 'POST',
       headers: sbAuthHeaders(cfg, '', { 'Content-Type': 'application/json' }),
       body: JSON.stringify({ refresh_token: cur.refresh_token }),
-    })
+    }, 12000)
     if (!res.ok) {
       if (res.status === 400 || res.status === 401) setSbSession(null)
       return null
@@ -7073,11 +7077,11 @@ async function sbFetch(path, opts = {}, canRetry = true) {
 async function sbSignUp(email, password) {
   const cfg = getSbCfg()
   if (!cfg) throw new Error('Configure o Supabase primeiro.')
-  const res = await fetch(`${cfg.url}/auth/v1/signup`, {
+  const res = await sbTimedFetch(`${cfg.url}/auth/v1/signup`, {
     method: 'POST',
     headers: sbAuthHeaders(cfg, '', { 'Content-Type': 'application/json' }),
     body: JSON.stringify({ email, password }),
-  })
+  }, 12000)
   if (!res.ok) throw new Error(await sbParseError(res))
   const data = await res.json()
   if (data?.access_token && data?.user?.id) {
@@ -7089,11 +7093,11 @@ async function sbSignUp(email, password) {
 async function sbSignIn(email, password) {
   const cfg = getSbCfg()
   if (!cfg) throw new Error('Configure o Supabase primeiro.')
-  const res = await fetch(`${cfg.url}/auth/v1/token?grant_type=password`, {
+  const res = await sbTimedFetch(`${cfg.url}/auth/v1/token?grant_type=password`, {
     method: 'POST',
     headers: sbAuthHeaders(cfg, '', { 'Content-Type': 'application/json' }),
     body: JSON.stringify({ email, password }),
-  })
+  }, 12000)
   if (!res.ok) throw new Error(await sbParseError(res))
   const data = await res.json()
   if (!data?.access_token) throw new Error('Resposta inválida do servidor.')
@@ -7103,11 +7107,11 @@ async function sbSignIn(email, password) {
 async function sbRecover(email) {
   const cfg = getSbCfg()
   if (!cfg) throw new Error('Configure o Supabase primeiro.')
-  const res = await fetch(`${cfg.url}/auth/v1/recover`, {
+  const res = await sbTimedFetch(`${cfg.url}/auth/v1/recover`, {
     method: 'POST',
     headers: sbAuthHeaders(cfg, '', { 'Content-Type': 'application/json' }),
     body: JSON.stringify({ email }),
-  })
+  }, 12000)
   if (!res.ok) throw new Error(await sbParseError(res))
 }
 async function sbSignOut() {
@@ -7236,7 +7240,7 @@ async function ensureBookFileLocal(b, silent = false) {
         const sUrl = signData?.signedURL || signData?.signedUrl || ''
         const cfg = getSbCfg()
         if (sUrl && cfg) {
-          res = await fetch(`${cfg.url}/storage/v1${sUrl.startsWith('/') ? '' : '/'}${sUrl}`)
+          res = await sbTimedFetch(`${cfg.url}/storage/v1${sUrl.startsWith('/') ? '' : '/'}${sUrl}`, {}, 45000)
         }
       }
     }
@@ -7423,7 +7427,10 @@ async function syncNow(manual = false) {
         delete safePrefs.customFonts
         delete safePrefs.deletedFonts
         delete safePrefs.wordsClearedAt
+        const prevTrad = { ...DEFAULT_TRAD_PREFS, ...(prefs.trad || {}) }
+        const incomingTrad = safePrefs.trad && typeof safePrefs.trad === 'object' ? safePrefs.trad : null
         Object.assign(prefs, safePrefs)
+        if (incomingTrad) prefs.trad = { ...prevTrad, ...incomingTrad }
         prefs.uiLang = (typeof prefs.uiLang === 'string' && (prefs.uiLang === 'auto' || I18N[prefs.uiLang])) ? prefs.uiLang : 'auto'
         if (!Array.isArray(prefs.collections) || !prefs.collections.includes('Quero Ler')) {
           prefs.collections = ['Quero Ler', ...(Array.isArray(prefs.collections) ? prefs.collections.filter(c => c !== 'Quero Ler') : [])]
@@ -7461,11 +7468,12 @@ async function syncNow(manual = false) {
         cleanPrefs.gemKeyUpdatedAt = Number(localStorage.getItem('gemKeyUpdatedAt') || (curKey ? Date.now() : 0))
         if (clearedAt) cleanPrefs.wordsClearedAt = clearedAt
         const nowTs = Math.max(localStTs, remStTs, Date.now())
-        await sbFetch('/rest/v1/user_state?on_conflict=user_id', {
+        const upStRes = await sbFetch('/rest/v1/user_state?on_conflict=user_id', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' },
           body: JSON.stringify({ user_id: uid, prefs: cleanPrefs, words: mergedWords, updated_at: nowTs }),
         })
+        if (!upStRes.ok) throw new Error(await sbParseError(upStRes))
         try {
           const mwRaw = JSON.stringify(mergedWords)
           localStorage.setItem('words', mwRaw)
@@ -7525,10 +7533,12 @@ async function syncNow(manual = false) {
       const lTs = b.updatedAt || b.opened || 0
       const rTs = rem ? Number(rem.updated_at || 0) : 0
       if (rem?.deleted_at && Number(rem.deleted_at) >= lTs) continue
+      let pathFilled = false
       if (rem) {
-        if (!b.epubPath && rem.epub_path) { b.epubPath = rem.epub_path; b.epubSize = Number(rem.epub_size || 0) }
-        if (!b.coverPath && rem.cover_path) { b.coverPath = rem.cover_path }
+        if (!b.epubPath && rem.epub_path) { b.epubPath = rem.epub_path; b.epubSize = Number(rem.epub_size || 0); pathFilled = true }
+        if (!b.coverPath && rem.cover_path) { b.coverPath = rem.cover_path; pathFilled = true }
       }
+      if (pathFilled) await writeBook(b, { fromSync: true })
       const needMeta = !rem || lTs > rTs
       const needAsset = (b.file && !b.epubPath && !(rem?.epub_path)) || (b.cover && !b.coverPath && !(rem?.cover_path)) || (b.cover && b.coverDirty)
       if (needMeta) {
@@ -8391,7 +8401,8 @@ function flushElasticDrag() {
   const dx = pt.x - orig.x
   const dy = pt.y - orig.y
   const dist = Math.hypot(dx, dy)
-  const isCircle = el.matches?.('.glass-circle, .opt-x, #returnBtn, #libSelDock .sel-dock-circle') || Math.abs(r.width - r.height) < 8
+  const isPill = el.matches?.('#colEditBtn, .ws-clear-btn, .lib-pill-btn, .sel-dock-pill')
+  const isCircle = !isPill && (el.matches?.('.glass-circle, .opt-x, #returnBtn, #libSelDock .sel-dock-circle') || Math.abs(r.width - r.height) < 8)
   const maxDisp = isCircle ? 22 : 16
   const resist = isCircle ? 42 : 48
   const mag = dist > 0 ? (maxDisp * dist) / (dist + resist) : 0
@@ -12193,7 +12204,14 @@ ${sp.justify ? '.c p:not([class*="chap" i]):not([class*="title" i]):not([class*=
   page-break-inside:avoid!important;
   -webkit-column-break-inside:avoid!important;
 }
+.c :is(p,div,blockquote,li):has(.rl-wrap.rl-multi.rl-lead){text-indent:0!important}
+.rl-wrap.rl-multi{
+  max-width:100%!important;
+  box-sizing:border-box!important;
+}
 .rl-wrap.rl-multi .rl-orig{
+  max-width:100%!important;
+  box-sizing:border-box!important;
   text-align:left!important;
   text-indent:0!important;
   -webkit-box-decoration-break:clone;
@@ -12274,13 +12292,27 @@ ${sp.justify ? '.c p:not([class*="chap" i]):not([class*="title" i]):not([class*=
 .rl-wrap.rl-hl.rl-tight .rl-orig::before{
   display:none!important;
 }
+.rl-wrap.rl-multi.rl-tight{
+  display:inline!important;
+  padding-top:0!important;
+  margin:0!important;
+}
+.rl-wrap.rl-hl.rl-multi.rl-tight .rl-orig{
+  display:inline!important;
+  padding:2px 6px 3px!important;
+  margin:0!important;
+  line-height:1.24!important;
+}
+.rl-wrap.rl-ul.rl-multi.rl-tight .rl-orig{
+  display:inline!important;
+}
 /* Tradução multilinha completa para frases em Destaque / Sublinhado no meio da página */
 .rl-wrap.rl-multi .rl-tr{
   white-space:normal!important;
   text-overflow:clip!important;
   overflow:visible!important;
   text-indent:0!important;
-  max-width:${Math.max(160, colWidth - 8)}px!important;
+  max-width:${Math.max(160, colWidth)}px!important;
   width:max-content!important;
   text-align:center!important;
   line-height:1.22!important;
@@ -12475,7 +12507,8 @@ function updateUIReadout(a = anchor, forcedInfo = null) {
   remEl.classList.toggle('is-overflow', remEl.scrollWidth > remEl.clientWidth + 1)
   if (!isScrolling() && !forcedInfo && curLayer?._bot) curLayer._bot.textContent = `${globalPage}`
   $('#scrollHeader').textContent = rec.title || ''
-  $('#scrollFooter').textContent = `${globalPage} de ${totalPages}`
+  const pageOfStr = t('page_of', { p: globalPage, tot: totalPages })
+  $('#scrollFooter').textContent = pageOfStr
   const frac = isScrolling()
     ? clamp(totalChars ? a.globalCharOffset / totalChars : 0, 0, 1)
     : clamp((globalPage - 1) / Math.max(1, totalPages - 1), 0, 1)
@@ -12484,7 +12517,7 @@ function updateUIReadout(a = anchor, forcedInfo = null) {
   $('#bar').value = String(frac)
   syncBarFill()
   syncScrubberTrack(frac)
-  $('#scrubberInfo').textContent = `${globalPage} de ${totalPages}`
+  $('#scrubberInfo').textContent = pageOfStr
   syncBookmarkBtn(globalPage)
   clearTimeout(saverTimer)
   const snapshot = rec
@@ -12949,6 +12982,7 @@ function finishTurn(swap) {
   busy = false
   if (swap) {
     commitAnchorFromLayer(curLayer)
+    if (typeof warmChapterTrads === 'function') warmChapterTrads(anchor.chapterIndex)
     if (typeof schedulePrefetchChunk === 'function') schedulePrefetchChunk()
   }
   else if (!isScrolling() && curLayer && curLayer._i !== undefined && curLayer._n) commitAnchorFromLayer(curLayer)
@@ -13229,6 +13263,7 @@ async function jumpToAnchor(targetA) {
   const p = Math.min(curLayer._n - 1, Math.floor(f * curLayer._n))
   await renderLayer(curLayer, ci, Math.max(0, p))
   finishTurn(false)
+  if (typeof warmChapterTrads === 'function') warmChapterTrads(anchor.chapterIndex)
   if (typeof schedulePrefetchChunk === 'function') schedulePrefetchChunk()
 }
 
@@ -13365,7 +13400,7 @@ async function openBook(b) {
       readerEl.classList.remove('opening')
     }
   }, 610)
-  $('#remPill').textContent = 'Abrindo…'
+  $('#remPill').textContent = t('opening_book')
   const openTs = Date.now()
   b.opened = openTs
   b.updatedAt = openTs
@@ -13409,11 +13444,14 @@ async function openBook(b) {
           b.author = author
           if (cover) b.cover = cover
           delete b.metaPending
+          b.updatedAt = Date.now()
           await writeBook(b)
+          scheduleSync()
           lastHomeSig = lastLibSig = lastSearchSig = null
         } catch {}
       })
     }
+    if (typeof warmChapterTrads === 'function') warmChapterTrads(anchor.chapterIndex)
     warmGemini()
     if (typeof schedulePrefetchChunk === 'function') schedulePrefetchChunk()
   } catch (err) {
@@ -13514,10 +13552,16 @@ function handleTap(x, y, totalMove = 0, duration = 0) {
   if (typeof lpDone !== 'undefined' && Date.now() - lpDone < 450) return
   if (openPopEl) { closePopovers(); return }
   if (optSheet.classList.contains('open')) { closeOptionsSheet(); return }
-  // 1) Se tocar em uma tradução aberta, fecha APENAS aquela tradução;
+  // 1) Se tocar em uma tradução aberta (inline ou destaque multi-parágrafo), fecha APENAS aquela tradução;
   //    se houver cápsula de seleção aberta, traduz nova palavra direto se tocou em uma.
   const hitWrap = activeWrapAt(x, y)
   if (hitWrap) { onActiveWrapTap(hitWrap); return }
+  if (activePopState && !activePopState.wrap && activePopState.highlightRects?.some(
+    c => x >= c.left - 4 && x <= c.right + 4 && y >= c.top - 4 && y <= c.bottom + 4
+  )) {
+    removeTrad(activePopState)
+    return
+  }
   const hadSelCap = hasSelCap()
   if (hadSelCap) hideSelCap()
   // 2) Se há seleção nativa de texto ativa, não interfere com as alças do iOS
@@ -13536,6 +13580,11 @@ function handleTap(x, y, totalMove = 0, duration = 0) {
   if (prefs.trad?.tapEnabled) {
     const w = wordAt(x, y)
     if (w) { translate(w, w); return }
+  }
+  if (!tradBox.hidden || activePopState) {
+    if (activePopState) removeTrad(activePopState)
+    else closeTradPopoverOnly(true)
+    return
   }
   if (hadSelCap) return
   readerEl.classList.toggle('show-ui')
@@ -13693,6 +13742,13 @@ scrollBox.addEventListener('click', e => {
   if (e.target.closest('button, a, #vscroll, #selCap, #trad')) return
   const hitWrap = activeWrapAt(e.clientX, e.clientY)
   if (hitWrap) { e.stopPropagation(); onActiveWrapTap(hitWrap); return }
+  if (activePopState && !activePopState.wrap && activePopState.highlightRects?.some(
+    c => e.clientX >= c.left - 4 && e.clientX <= c.right + 4 && e.clientY >= c.top - 4 && e.clientY <= c.bottom + 4
+  )) {
+    e.stopPropagation()
+    removeTrad(activePopState)
+    return
+  }
   const hadSelCap = hasSelCap()
   if (hadSelCap) hideSelCap()
   if (e.composedPath().some(n => n.localName === 'a' && n.getAttribute?.('href'))) { hideTrad(); return }
@@ -13700,6 +13756,12 @@ scrollBox.addEventListener('click', e => {
   if (prefs.trad?.tapEnabled) {
     const w = wordAt(e.clientX, e.clientY)
     if (w) { e.stopPropagation(); translate(w, w); return }
+  }
+  if (!tradBox.hidden || activePopState) {
+    e.stopPropagation()
+    if (activePopState) removeTrad(activePopState)
+    else closeTradPopoverOnly(true)
+    return
   }
   if (hadSelCap) { e.stopPropagation(); return }
   if (openPopEl) { closePopovers(); return }
@@ -13875,7 +13937,8 @@ function syncNativeChrome() {
     effectiveBg = appDark ? '#000000' : '#FFFFFF'
     root.style.removeProperty('--chrome-bg')
   } else {
-    const dimOp = clamp(1 - prefs.light, 0, 0.72)
+    const dimNorm = clamp((1 - prefs.light) / 0.72, 0, 1)
+    const dimOp = Math.pow(dimNorm, 1.15) * 0.36
     const [r, g, b] = hexToRgb(sp.pal.bg).split(',').map(v => Math.round(Number(v) * (1 - dimOp)))
     effectiveBg = `rgb(${r},${g},${b})`
     root.style.setProperty('--chrome-bg', effectiveBg)
@@ -14215,7 +14278,7 @@ function buildScrubberBubblePath(W, bodyH, tailH, ax) {
 function renderScrubPageText(pgEl, pageNum, dir) {
   const numStr = String(pageNum)
   const prev = sbLastDigits
-  const spans = [document.createTextNode('Página\u00A0')]
+  const spans = [document.createTextNode(`${t('page_word')}\u00A0`)]
   const len = numStr.length
   const prevPadded = prev.padStart(len, ' ')
   for (let i = 0; i < len; i++) {
@@ -15157,14 +15220,27 @@ function warmGemini() {
 const GEM_MODELS_FALLBACK = ['gemini-2.5-flash-lite', 'gemini-2.5-flash']
 const GEM_MODELS_CACHE_KEY = 'gemModelsCache'
 const GEM_MODELS_CACHE_TTL = 12 * 60 * 60 * 1000
+const GEM_THINKING_MODES_KEY = 'gemThinkingModes'
 const GEM_LEGACY_VER_RE = /(?:^|[-/])(1\.0|1\.5|2\.0)(?:[-.]|$)/i
 const GEM_LEGACY_PRO_RE = /^gemini-pro(?:-vision|-latest)?$/i
-const GEM_MODELS_EXCLUDE_RE = /(embedding|imagen|image|veo|lyria|tts|audio|live|native-audio|vision-only|thinking|aqa|robotics|computer-use|deep-research|learnlm|gemma-2b)/i
+const GEM_MODELS_EXCLUDE_RE = /(embedding|imagen|image|nano-banana|veo|lyria|tts|audio|live|native-audio|vision-only|thinking|aqa|robotics|computer-use|deep-research|learnlm|gemma|helium|hydrogen|neon|carbon|argon)/i
 const GEM_PRO_MODEL_RE = /(?:^|[-/])pro(?:[-.]|$)/i
 const gemModelCooldown = new Map()
 const gemModelFailCount = new Map()
 const gemInvalidModels = new Set()
 const gemNoThinkingModels = new Set()
+const gemThinkingModes = (() => {
+  const m = new Map()
+  try {
+    const raw = JSON.parse(localStorage.getItem(GEM_THINKING_MODES_KEY) || '{}')
+    if (raw && typeof raw === 'object') {
+      for (const [k, v] of Object.entries(raw)) {
+        if (['budget0', 'minimal', 'low', 'none'].includes(v)) m.set(k, v)
+      }
+    }
+  } catch {}
+  return m
+})()
 const chapWriteLocks = new Map() // chapTradKey -> Promise
 let _gemModelsMemCache = null // { ts, models }
 let userTradActiveCount = 0
@@ -15184,7 +15260,57 @@ function isFastEligibleGemModel(name) {
   const low = n.toLowerCase()
   if (!n || isRetiredGemModel(n) || gemInvalidModels.has(n)) return false
   if (GEM_PRO_MODEL_RE.test(low)) return false
-  return low.includes('gemini') || low.includes('helium') || low.includes('flash') || low.includes('lite')
+  return low.includes('gemini') && (low.includes('flash') || /(?:^|[-/])lite(?:[-.]|$)/.test(low))
+}
+function extractGemTextParts(parts) {
+  if (!Array.isArray(parts)) return ''
+  return parts.filter(p => p && !p.thought && typeof p.text === 'string').map(p => p.text).join('')
+}
+function saveGemThinkingMode(model, mode) {
+  const n = normalizeGemModelName(model)
+  if (!n || !['budget0', 'minimal', 'low', 'none'].includes(mode)) return
+  if (mode === 'none') gemNoThinkingModels.add(n)
+  if (gemThinkingModes.get(n) === mode) return
+  gemThinkingModes.set(n, mode)
+  try {
+    localStorage.setItem(GEM_THINKING_MODES_KEY, JSON.stringify(Object.fromEntries(gemThinkingModes)))
+  } catch {}
+}
+function defaultGemThinkingMode(model) {
+  const n = normalizeGemModelName(model).toLowerCase()
+  if (!n) return 'none'
+  const ver = parseGemModelVer(n)
+  if (ver >= 4.0) return 'low'
+  if (ver >= 3.0) {
+    if (ver >= 3.8 && !n.includes('lite')) return 'low'
+    return 'minimal'
+  }
+  if (ver >= 2.5 || n.includes('flash') || n.includes('lite')) return 'budget0'
+  return 'none'
+}
+function getGemThinkingMode(model) {
+  const n = normalizeGemModelName(model)
+  if (!n || gemNoThinkingModels.has(n)) return 'none'
+  return gemThinkingModes.get(n) || defaultGemThinkingMode(n)
+}
+function applyGemThinkingConfig(cfg, mode) {
+  if (mode === 'budget0') cfg.thinkingConfig = { thinkingBudget: 0 }
+  else if (mode === 'minimal') cfg.thinkingConfig = { thinkingLevel: 'MINIMAL' }
+  else if (mode === 'low') cfg.thinkingConfig = { thinkingLevel: 'LOW' }
+}
+function nextFallbackThinkingMode(curMode, errTxt = '') {
+  const msg = String(errTxt || '')
+  if (!/thinking|budget|level|minimal/i.test(msg)) return null
+  if (curMode === 'budget0') return 'minimal'
+  if (curMode === 'minimal') {
+    if (/unknown name|cannot find field|not supported for.*2\.5/i.test(msg)) return 'budget0'
+    return 'low'
+  }
+  if (curMode === 'low') {
+    if (/unknown name|cannot find field|not supported for.*2\.5/i.test(msg)) return 'budget0'
+    return 'none'
+  }
+  return null
 }
 function clearSavedGemModelIf(model, allowedList = null) {
   try {
@@ -15377,6 +15503,7 @@ const OFFLINE_TRAD_SCHEMA_VER = 2
 
 function normTradKey(s) {
   return String(s || '')
+    .replace(/\u00AD/g, '')
     .replace(/[\u2018\u2019\u201A\u201B]/g, "'")
     .replace(/[\u201C\u201D\u201E\u201F]/g, '"')
     .replace(/[\u2013\u2014\u2212]/g, '-')
@@ -15427,8 +15554,8 @@ function extractUniqueWords(sentences) {
 
 function stripSceneBreakPrefix(str) {
   return String(str || '')
-    .replace(/^\s*(?:[*•·\-–—~_#]\s*){2,}/, '')
-    .replace(/\s*(?:[*•·\-–—~_#]\s*){2,}$/, '')
+    .replace(/^\s*(?:[*∗⁎•·\-–—~_#✦✧❖⁂§※❦❧]\s*){2,}/u, '')
+    .replace(/\s*(?:[*∗⁎•·\-–—~_#✦✧❖⁂§※❦❧]\s*){2,}$/u, '')
     .replace(/\s+/g, ' ')
     .trim()
 }
@@ -15436,7 +15563,7 @@ function stripSceneBreakPrefix(str) {
 function isSceneBreakText(str) {
   const s = String(str || '').trim()
   if (!s) return true
-  return /^[\s*•·.\-–—~_#]+$/.test(s)
+  return /^[\s*∗⁎•·.\-–—~_#✦✧❖⁂§※❦❧]+$/u.test(s)
 }
 
 function extractCleanBlockLinesFromRoot(body) {
@@ -15501,7 +15628,11 @@ function splitTextChunks(text, maxChars = 2200) {
   const sentences = []
   for (const blk of blocks) {
     if (isSceneBreakText(blk)) continue
-    const parts = blk.split(/(?<=[.!?])\s+/).map(s => stripSceneBreakPrefix(s)).filter(Boolean)
+    const parts = blk
+      .replace(/([.!?]["”’»)\]]?)\s+/g, '$1\n')
+      .split('\n')
+      .map(s => stripSceneBreakPrefix(s))
+      .filter(Boolean)
     for (const p of parts) {
       if (!p || isSceneBreakText(p)) continue
       sentences.push(p)
@@ -15558,9 +15689,9 @@ ${wordListStr}`
   let firstErrStatus = 0
   for (const model of models) {
     if (extSignal?.aborted) return null
-    const runChunkReq = async useThinking => {
+    const runChunkReq = async tMode => {
       const cfg = { temperature: 0, responseMimeType: 'application/json', maxOutputTokens: 8192 }
-      if (useThinking && shouldSendThinkingBudget(model)) cfg.thinkingConfig = { thinkingBudget: 0 }
+      applyGemThinkingConfig(cfg, tMode)
       const reqCtrl = new AbortController()
       const onExtAbort = () => { try { reqCtrl.abort() } catch {} }
       if (extSignal) {
@@ -15581,20 +15712,23 @@ ${wordListStr}`
       }
     }
     try {
-      let res = await runChunkReq(true)
+      let tMode = getGemThinkingMode(model)
+      let res = await runChunkReq(tMode)
       if (extSignal?.aborted) return null
-      if (res.status === 400 && shouldSendThinkingBudget(model)) {
+      for (let tries = 0; tries < 2 && res.status === 400; tries++) {
         let errTxt = ''
         try {
           const ej = await res.clone().json()
           errTxt = String(ej?.error?.message || ej?.error?.status || '')
         } catch {}
-        if (/thinkingConfig/i.test(errTxt)) {
-          gemNoThinkingModels.add(model)
-          res = await runChunkReq(false)
-          if (extSignal?.aborted) return null
-        }
+        const nextMode = nextFallbackThinkingMode(tMode, errTxt)
+        if (!nextMode) break
+        tMode = nextMode
+        saveGemThinkingMode(model, tMode)
+        res = await runChunkReq(tMode)
+        if (extSignal?.aborted) return null
       }
+      if (res.ok) saveGemThinkingMode(model, tMode)
       if (res.status === 429 || res.status === 503) {
         sawQuota = true
         if (!firstErrStatus) firstErrStatus = res.status
@@ -15626,7 +15760,7 @@ ${wordListStr}`
       }
       const data = await res.json()
       if (extSignal?.aborted) return null
-      const raw = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('').trim() || ''
+      const raw = extractGemTextParts(data?.candidates?.[0]?.content?.parts).trim()
       const jsonStr = raw.replace(/^```(?:json)?\s*|\s*```$/gi, '').trim().replace(/,\s*([}\]])/g, '$1')
       const parsed = JSON.parse(jsonStr)
       if (!Array.isArray(parsed?.s) || !parsed.s.length) continue
@@ -15751,33 +15885,45 @@ async function mergeChunkIntoStore(bookId, lang, ci, chunkIdx, origSentences, pa
 
 async function saveSingleTradToChapStore(bookId, lang, ci, origText, sentence, translated) {
   if (!bookId || !translated) return
+  const cleanTr = stripSceneBreakPrefix(translated) || String(translated).trim()
+  if (!cleanTr) return
   const key = chapTradKey(bookId, lang, ci)
-  const existing = (await getChapTrad(bookId, lang, ci)) || {
-    key, bookId, lang, ci, schemaVer: 1, complete: false,
-    doneChunks: [], sentences: [], words: {}, updatedAt: Date.now(),
-  }
-  if (!Array.isArray(existing.doneChunks)) existing.doneChunks = []
-  if (!existing.words || typeof existing.words !== 'object') existing.words = {}
-  const wCount = String(origText || '').trim().split(/\s+/).filter(Boolean).length
-  if (wCount <= 3) {
-    const nk = normTradKey(origText)
-    if (nk && isValidSingleWordTrad(translated)) existing.words[nk] = translated.trim()
-  } else {
-    const pKey = normTradKey(origText || sentence)
-    if (pKey) {
-      if (Array.isArray(existing.sentences)) {
-        const hit = existing.sentences.find(it => it && it.origNorm === pKey)
-        if (hit) hit.tr = translated
-        else existing.sentences.push({ origNorm: pKey, tr: translated })
-      } else {
-        if (!existing.sentences || typeof existing.sentences !== 'object') existing.sentences = {}
-        const prev = existing.sentences[pKey] || { t: '', w: {} }
-        existing.sentences[pKey] = { t: translated, w: prev.w || {} }
+  const prevLock = chapWriteLocks.get(key) || Promise.resolve()
+  const runWrite = prevLock.catch(() => {}).then(async () => {
+    const existing = (await getChapTrad(bookId, lang, ci)) || {
+      key, bookId, lang, ci, schemaVer: OFFLINE_TRAD_SCHEMA_VER, complete: false,
+      doneChunks: [], sentences: [], words: {}, updatedAt: Date.now(),
+    }
+    if (!Array.isArray(existing.doneChunks)) existing.doneChunks = []
+    if (!existing.words || typeof existing.words !== 'object') existing.words = {}
+    const cleanOrig = stripSceneBreakPrefix(origText)
+    const wCount = cleanOrig.split(/\s+/).filter(Boolean).length
+    if (wCount <= 3) {
+      const nk = normTradKey(cleanOrig)
+      if (nk && isValidSingleWordTrad(cleanTr)) existing.words[nk] = cleanTr
+    } else if (!isSceneBreakText(cleanOrig)) {
+      const pKey = normTradKey(cleanOrig || stripSceneBreakPrefix(sentence))
+      if (pKey) {
+        if (Array.isArray(existing.sentences)) {
+          const hit = existing.sentences.find(it => it && it.origNorm === pKey)
+          if (hit) hit.tr = cleanTr
+          else existing.sentences.push({ origNorm: pKey, tr: cleanTr })
+        } else {
+          if (!existing.sentences || typeof existing.sentences !== 'object') existing.sentences = {}
+          const prev = existing.sentences[pKey] || { t: '', w: {} }
+          existing.sentences[pKey] = { t: cleanTr, w: prev.w || {} }
+        }
       }
     }
+    existing.updatedAt = Date.now()
+    await putChapTrad(existing)
+  })
+  chapWriteLocks.set(key, runWrite)
+  try {
+    await runWrite
+  } finally {
+    if (chapWriteLocks.get(key) === runWrite) chapWriteLocks.delete(key)
   }
-  existing.updatedAt = Date.now()
-  await putChapTrad(existing)
 }
 
 let _chapTradScope = ''
@@ -15836,6 +15982,15 @@ async function ensureBookWordsLoaded(bookId, lang) {
     }
   })()
   return _bookWordsLoadingPromise
+}
+
+function warmChapterTrads(ci = anchor?.chapterIndex ?? 0) {
+  if (!rec?.id) return
+  const lang = prefs.trad?.targetLang || 'pt-BR'
+  ensureChapTradScope(rec.id, lang)
+  getChapTrad(rec.id, lang, ci).catch(() => {})
+  if (ci + 1 < sizes.length) getChapTrad(rec.id, lang, ci + 1).catch(() => {})
+  ensureBookWordsLoaded(rec.id, lang).catch(() => {})
 }
 
 function lookupWordInStoreCascade(store, word) {
@@ -16079,7 +16234,7 @@ async function prefetchCurrentChunk() {
 // =========================================================
 const OFFLINE_CHUNK_SIZE = 2200
 const OFFLINE_FETCH_TIMEOUT_MS = 32000
-const OFFLINE_WATCHDOG_STALL_MS = 22000
+const OFFLINE_WATCHDOG_STALL_MS = 45000
 const OFFLINE_AUTO_RESUME_KEY = 'offlineTradAutoResume'
 const offlineTradJobs = new Map() // bookId -> job
 const offlineMetaCache = new Map() // `${bookId}|${lang}` -> meta
@@ -16259,6 +16414,14 @@ function pauseOfflineBookTrad(bookId, opts = {}) {
   job.restartOnExit = false
   job.userPaused = !opts.keepAutoResume
   abortJobInFlight(job)
+}
+function purgeOfflineBookMeta(bookId) {
+  if (!bookId) return
+  const prefix = `${bookId}|`
+  for (const k of [...offlineMetaCache.keys()]) {
+    if (k.startsWith(prefix)) offlineMetaCache.delete(k)
+  }
+  offlineResumeBookRefs.delete(bookId)
 }
 
 async function clearOfflineBookTrad(bookId, lang) {
@@ -16486,7 +16649,8 @@ async function startOfflineBookTrad(b, opts = {}) {
       return modelPool
     }
     const distinctFastModels = modelPool.filter(m => !gemInvalidModels.has(m))
-    const concurrency = Math.min(5, Math.max(1, Math.min(pendingTasks.length, Math.max(1, distinctFastModels.length) * 2)))
+    const maxWorkers = document.body.classList.contains('reading') ? 2 : 4
+    const concurrency = Math.min(maxWorkers, Math.max(1, Math.min(pendingTasks.length, Math.max(1, distinctFastModels.length) * 2)))
     let taskCursor = 0
     let failStreak = 0
     let pauseReason = '' // 'user' | 'offline' | 'quota' | 'auth' | 'fail'
@@ -16509,9 +16673,10 @@ async function startOfflineBookTrad(b, opts = {}) {
           pauseReason = 'offline'
           break
         }
-        // Dá prioridade absoluta à tradução de toque ao vivo
-        if (userTradActiveCount > 0) {
-          await sleepOfflineCancellable(250, job)
+        // Dá prioridade absoluta à tradução de toque ao vivo (com janela de respiro)
+        if (userTradActiveCount > 0 || Date.now() - lastUserTradAt < 2500) {
+          job.lastActivityAt = Date.now()
+          await sleepOfflineCancellable(300, job)
           continue
         }
         const task = retryQueue.length ? retryQueue.shift() : pendingTasks[taskCursor++]
@@ -16521,8 +16686,11 @@ async function startOfflineBookTrad(b, opts = {}) {
         if (doneSet?.has(chunk.idx)) continue
 
         const livePool = getLivePool()
-        const assignedModel = livePool.length ? livePool[workerIdx % livePool.length] : ''
-        const aliveNow = availableGemModels(livePool, assignedModel)
+        const batchPool = (document.body.classList.contains('reading') && livePool.length > 1)
+          ? [...livePool.slice(1), livePool[0]]
+          : livePool
+        const assignedModel = batchPool.length ? batchPool[workerIdx % batchPool.length] : ''
+        const aliveNow = availableGemModels(batchPool, assignedModel)
         const preferredModel = aliveNow.includes(assignedModel) ? assignedModel : (aliveNow[0] || '')
         const ctrl = new AbortController()
         job.inFlightCtrls.add(ctrl)
@@ -16675,13 +16843,23 @@ const activeTrads = new Map() // wrap -> state
 let activePopState = null
 let pendingSel = null // { text, rect, block, startOff, endOff }
 
+function paintMarksRects(rects) {
+  marks.replaceChildren(...(rects || []).filter(c => c && c.width > 0.5 && c.height > 0.5).map(c =>
+    el('i', { style: `left:${c.left}px;top:${c.top}px;width:${c.width}px;height:${c.height}px` })
+  ))
+}
+function closeTradPopoverOnly(clearMarksToo = false) {
+  tradBox.hidden = true
+  tradBox.classList.remove('is-below', 'is-error', 'is-phrase', 'is-shown')
+  tradBox.style.removeProperty('max-height')
+  tradPopTxt.style.removeProperty('max-height')
+  if (clearMarksToo || activePopState?.hasMarks) marks.replaceChildren()
+  activePopState = null
+}
 tradBox.onclick = e => {
   e.stopPropagation()
   if (activePopState) removeTrad(activePopState)
-  else {
-    tradBox.hidden = true
-    tradBox.classList.remove('is-below', 'is-error', 'is-phrase', 'is-shown')
-  }
+  else closeTradPopoverOnly(true)
 }
 
 function hasActiveTrad() {
@@ -16838,23 +17016,15 @@ function removeTrad(target) {
       try { parent.normalize() } catch {}
     }
   }
-  if (activePopState && (activePopState === state || (wrap && activePopState.wrap === wrap))) {
-    tradBox.hidden = true
-    tradBox.classList.remove('is-below', 'is-error', 'is-phrase', 'is-shown')
-    activePopState = null
+  if (state?.hasMarks) marks.replaceChildren()
+  if (activePopState && (activePopState === state || (wrap && activePopState.wrap === wrap) || (activePopState.wrap && !activePopState.wrap.isConnected))) {
+    closeTradPopoverOnly(Boolean(state?.hasMarks))
   }
 }
 
 function hideTrad() {
-  tradBox.hidden = true
-  tradBox.classList.remove('is-below', 'is-error', 'is-phrase', 'is-shown')
-  tradBox.style.removeProperty('max-height')
-  tradPopTxt.style.removeProperty('max-height')
-  if (activePopState) {
-    activePopState._cancelled = true
-    activePopState = null
-  }
-  marks.replaceChildren()
+  if (activePopState) activePopState._cancelled = true
+  closeTradPopoverOnly(true)
   hideSelCap()
   for (const [wrap, state] of [...activeTrads.entries()]) {
     if (state) state._cancelled = true
@@ -16983,7 +17153,7 @@ function extractSentence(blockOrText, target) {
   const rawText = (blockOrText && typeof blockOrText === 'object' && blockOrText.nodeType === 1)
     ? getCleanBlockText(blockOrText)
     : (blockOrText || '')
-  const clean = rawText.replace(/\s+/g, ' ').trim()
+  const clean = stripSceneBreakPrefix(rawText.replace(/\s+/g, ' ').trim())
   const tStr = String(target || '').replace(/\s+/g, ' ').trim()
   if (!clean) return tStr
   if (clean.length <= 320 && (!tStr || clean.includes(tStr))) return clean
@@ -17032,7 +17202,7 @@ function markSnippetInSentence(sentence, target) {
   return `${s} <<<${t}>>>`
 }
 
-function positionTradPopover(targetOrRect, text, isError = false, isPhrase = false) {
+function positionTradPopover(targetOrRect, text, isError = false, isPhrase = false, opts = {}) {
   const typo = prefs.trad?.typography === 'normal' ? 'normal' : 'italic'
   const wasHidden = tradBox.hidden
   tradBox.classList.remove('rl-font-italic', 'rl-font-normal', 'is-error', 'is-below', 'is-phrase')
@@ -17053,8 +17223,9 @@ function positionTradPopover(targetOrRect, text, isError = false, isPhrase = fal
   if (!rect) return
   const vw = window.innerWidth
   const vh = window.innerHeight
-  const satPx = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat')) || 0
+  const { sat: satPx, sab: sabPx } = measureSafeInsets()
   const safeTop = Math.max(14, satPx + 14)
+  const safeBot = Math.max(12, sabPx + 8)
   const gap = 9
   const pw = tradBox.offsetWidth || 160
   const ph = tradBox.offsetHeight || 42
@@ -17062,9 +17233,10 @@ function positionTradPopover(targetOrRect, text, isError = false, isPhrase = fal
   const left = isPhrase
     ? clamp((vw - pw) / 2, 12, Math.max(12, vw - pw - 12))
     : clamp(cx - pw / 2, 12, Math.max(12, vw - pw - 12))
-  // Se estiver no topo da tela sem espaço acima da margem segura, posiciona abaixo
   const availAbove = Math.floor(rect.top - gap - safeTop)
-  const placeBelow = availAbove < Math.min(ph, isPhrase ? 68 : 44)
+  const availBelow = Math.floor(vh - rect.bottom - gap - safeBot)
+  const placeBelow = (opts?.preferBelow && availBelow >= ph)
+    || availAbove < Math.min(ph, isPhrase ? 68 : 44)
   if (!placeBelow) {
     const bottomPx = Math.max(12, vh - rect.top + gap)
     tradBox.style.top = 'auto'
@@ -17074,13 +17246,13 @@ function positionTradPopover(targetOrRect, text, isError = false, isPhrase = fal
       tradPopTxt.style.maxHeight = `${Math.max(28, availAbove - (isPhrase ? 24 : 18))}px`
     }
   } else {
-    const topPx = clamp(rect.bottom + gap, safeTop, Math.max(safeTop, vh - Math.min(ph, vh - safeTop - 12) - 12))
-    const availBelow = Math.floor(vh - topPx - 12)
+    const topPx = clamp(rect.bottom + gap, safeTop, Math.max(safeTop, vh - Math.min(ph, vh - safeTop - safeBot) - safeBot))
+    const availB = Math.floor(vh - topPx - safeBot)
     tradBox.style.bottom = 'auto'
     tradBox.style.top = `${topPx.toFixed(1)}px`
-    if (ph > availBelow && availBelow >= 40) {
-      tradBox.style.maxHeight = `${availBelow}px`
-      tradPopTxt.style.maxHeight = `${Math.max(28, availBelow - (isPhrase ? 24 : 18))}px`
+    if (ph > availB && availB >= 40) {
+      tradBox.style.maxHeight = `${availB}px`
+      tradPopTxt.style.maxHeight = `${Math.max(28, availB - (isPhrase ? 24 : 18))}px`
     }
   }
   tradBox.style.left = `${left.toFixed(1)}px`
@@ -17115,6 +17287,7 @@ function resolveInlineTradCollisions(root, activeWrap) {
       if (activeTrads.has(other)) {
         removeTrad(other)
       } else {
+        if (activePopState && activePopState.wrap === other) removeTrad(activePopState)
         const origTxt = other.querySelector('.rl-orig')?.textContent ?? other.textContent ?? ''
         const parent = other.parentNode
         if (parent) {
@@ -17126,7 +17299,7 @@ function resolveInlineTradCollisions(root, activeWrap) {
   }
 }
 
-function shouldActivateTightTrad({ hr, origRect, trH, curPadTop = 0, hasMulti = false, wasTight = false, rects = [], useTwo = false, colWidth = 0 }) {
+function shouldActivateTightTrad({ hr, origRect, trRect = null, trH, hasMulti = false, wasTight = false, rects = [], useTwo = false, colWidth = 0 }) {
   if (!hr || !origRect) return false
   let rectSplit = false
   if (rects.length > 1) {
@@ -17146,12 +17319,15 @@ function shouldActivateTightTrad({ hr, origRect, trH, curPadTop = 0, hasMulti = 
     origRect.right > hr.right + 2 ||
     rectSplit
   )
-  const neededPad = hasMulti ? Math.max(20, trH + 7) : 0
-  const extraPush = wasTight ? neededPad : Math.max(0, neededPad - curPadTop)
-  const baseSingleSpace = (!hasMulti && wasTight) ? Math.max(18, trH + 6) : 0
-  const neededBottom = Math.max(extraPush, baseSingleSpace)
-  const tightBottom = origRect.height > 0 && (origRect.bottom + neededBottom + 14 > hr.bottom)
-  return origOut || tightBottom
+  // Com !wasTight, o padding-top já está aplicado: só ativa .rl-tight se realmente estourar a coluna ou cortar o rótulo
+  if (!wasTight) {
+    const bottomClip = origRect.height > 0 && origRect.bottom > hr.bottom + 2
+    const topClip = Boolean(trRect && trRect.height > 0 && trRect.top < hr.top - 6)
+    return origOut || bottomClip || topClip
+  }
+  // Quando já está em .rl-tight, exige folga suficiente antes de reexpandir (evita oscilação em streaming)
+  const neededPad = hasMulti ? Math.max(22, trH + 10) : Math.max(18, trH + 6)
+  return origOut || (origRect.height > 0 && origRect.bottom + neededPad + 4 > hr.bottom)
 }
 
 function guardInlineTradColumn(wrap, trEl = null, state = null) {
@@ -17164,8 +17340,8 @@ function guardInlineTradColumn(wrap, trEl = null, state = null) {
   const { useTwo, colWidth } = getColMetrics()
   const hasMulti = wrap.classList.contains('rl-multi')
   const wasTight = wrap.classList.contains('rl-tight')
-  const curPadTop = parseFloat(wrap.style.paddingTop) || 0
-  const measuredTrH = Math.ceil(tr?.getBoundingClientRect().height || 0)
+  const trRect = tr ? tr.getBoundingClientRect() : null
+  const measuredTrH = Math.ceil(trRect?.height || 0)
   const trH = measuredTrH > 0 ? measuredTrH : (state?._tightTrH || 24)
   if (measuredTrH > 0 && state) state._tightTrH = measuredTrH
   const origRect = origEl.getBoundingClientRect()
@@ -17174,7 +17350,7 @@ function guardInlineTradColumn(wrap, trEl = null, state = null) {
     : []
 
   const shouldTight = shouldActivateTightTrad({
-    hr, origRect, trH, curPadTop, hasMulti, wasTight, rects, useTwo, colWidth,
+    hr, origRect, trRect, trH, hasMulti, wasTight, rects, useTwo, colWidth,
   })
 
   if (shouldTight) {
@@ -17185,34 +17361,20 @@ function guardInlineTradColumn(wrap, trEl = null, state = null) {
     const isPhrase = Boolean(hasMulti || (state?.wordCount || 1) > 2 || popText.length > 26)
     if (popText && (!state || !state._cancelled)) {
       if (state) activePopState = state
-      positionTradPopover(origEl, popText, false, isPhrase)
+      const snappedRect = origEl.getBoundingClientRect()
+      const preferBelow = !hasMulti && !isPhrase && !readerEl.classList.contains('show-ui') && snappedRect.bottom >= hr.bottom - 34
+      positionTradPopover(origEl, popText, false, isPhrase, { preferBelow })
     }
     return 'tight-popover'
   }
 
-  // Só remove rl-tight quando houver folga vertical segura para evitar oscilação entre colunas
+  // Sai de .rl-tight quando houver folga real após reexpansão
   if (wasTight) {
-    const neededPad = hasMulti ? Math.max(20, trH + 7) : Math.max(18, trH + 6)
-    if (origRect.bottom + neededPad + 24 <= hr.bottom) {
-      wrap.classList.remove('rl-tight')
-      tr?.style.removeProperty('max-height')
-      if (activePopState && activePopState === state) {
-        tradBox.hidden = true
-        tradBox.classList.remove('is-below', 'is-error', 'is-phrase', 'is-shown')
-        tradBox.style.removeProperty('max-height')
-        tradPopTxt.style.removeProperty('max-height')
-        activePopState = null
-      }
-      syncMultiTradPadding(wrap, tr, hasMulti)
-      return 'ok'
-    }
-    const popText = (state?.trText || tr?.textContent || '').trim()
-    const isPhrase = Boolean(hasMulti || (state?.wordCount || 1) > 2 || popText.length > 26)
-    if (popText && (!state || !state._cancelled)) {
-      if (state) activePopState = state
-      positionTradPopover(origEl, popText, false, isPhrase)
-    }
-    return 'tight-popover'
+    wrap.classList.remove('rl-tight')
+    tr?.style.removeProperty('max-height')
+    if (activePopState && activePopState === state) closeTradPopoverOnly(false)
+    syncMultiTradPadding(wrap, tr, hasMulti)
+    return 'ok'
   }
   tr?.style.removeProperty('max-height')
   return 'ok'
@@ -17224,13 +17386,14 @@ function clampInlineTradX(wrap, trEl) {
   trEl.style.removeProperty('text-align')
   const r = trEl.getBoundingClientRect()
   const hostEl = wrap.getRootNode()?.host
+  const isMulti = wrap.classList.contains('rl-multi')
   let minLeft = 10
   let maxRight = window.innerWidth - 10
   if (hostEl && !isScrolling()) {
     const hr = hostEl.getBoundingClientRect()
     const { useTwo, colWidth, colStep, flowWidth } = getColMetrics()
     const clipRight = Math.max(0, W - marginX - flowWidth)
-    const trBleed = useTwo ? Math.min(6, Math.max(0, marginX - 6)) : Math.min(18, Math.max(0, marginX - 10))
+    const trBleed = isMulti ? 0 : (useTwo ? Math.min(6, Math.max(0, marginX - 6)) : Math.min(18, Math.max(0, marginX - 10)))
     const clipLeft = Math.max(0, marginX - trBleed)
     const clipRightSafe = Math.max(0, clipRight - trBleed)
     if (useTwo) {
@@ -17238,19 +17401,22 @@ function clampInlineTradX(wrap, trEl) {
       const col1End = hr.left + marginX + colWidth
       const inCol2 = (wr.left + wr.width / 2) > (col1End + (colStep - colWidth) / 2)
       if (inCol2) {
-        minLeft = Math.max(10, hr.left + marginX + colStep - trBleed + 2)
-        maxRight = Math.min(window.innerWidth - 10, hr.right - clipRightSafe - 2)
+        minLeft = Math.max(10, hr.left + marginX + colStep - trBleed + (isMulti ? 0 : 2))
+        maxRight = Math.min(window.innerWidth - 10, hr.left + marginX + colStep + colWidth + trBleed - (isMulti ? 0 : 2))
       } else {
-        minLeft = Math.max(10, hr.left + clipLeft + 2)
-        maxRight = Math.min(window.innerWidth - 10, col1End + trBleed - 2)
+        minLeft = Math.max(10, hr.left + clipLeft + (isMulti ? 0 : 2))
+        maxRight = Math.min(window.innerWidth - 10, col1End + trBleed - (isMulti ? 0 : 2))
       }
+    } else if (isMulti) {
+      minLeft = Math.max(10, hr.left + marginX)
+      maxRight = Math.min(window.innerWidth - 10, hr.left + marginX + colWidth)
     } else {
       minLeft = Math.max(10, hr.left + clipLeft + 2)
       maxRight = Math.min(window.innerWidth - 10, hr.right - clipRightSafe - 2)
     }
   }
   const colSpanW = Math.max(120, maxRight - minLeft)
-  if (wrap.classList.contains('rl-multi') && r.width >= colSpanW * 0.72) {
+  if (isMulti && r.width >= colSpanW * 0.72) {
     const dx = minLeft - r.left
     trEl.style.setProperty('text-align', 'left', 'important')
     if (Math.abs(dx) > 0.5) trEl.style.setProperty('transform', `translateX(calc(-50% + ${dx.toFixed(1)}px))`, 'important')
@@ -17267,7 +17433,7 @@ function syncMultiTradPadding(wrap, trEl, isMulti) {
   wrap.classList.toggle('rl-multi', isMulti)
   if (isMulti && !wrap.classList.contains('rl-tight')) {
     const trH = Math.ceil(trEl.getBoundingClientRect().height)
-    if (trH > 0) wrap.style.setProperty('padding-top', `${Math.max(20, trH + 7)}px`, 'important')
+    if (trH > 0) wrap.style.setProperty('padding-top', `${Math.max(22, trH + 10)}px`, 'important')
   } else {
     wrap.style.removeProperty('padding-top')
   }
@@ -17285,9 +17451,10 @@ function updateStreamingTrad(state, mode, translation, isPhrase = false) {
   if (mode === 'highlight' || mode === 'underline') {
     const isHl = mode === 'highlight'
     const isMulti = (state.wordCount || 1) > 2 || String(translation || '').length > 26
+    state.trText = translation
     let trEl = wrap.querySelector('.rl-tr')
     if (!trEl) {
-      wrap.className = `rl-wrap ${isHl ? 'rl-hl' : 'rl-ul'}${isMulti ? ' rl-multi' : ''}`
+      wrap.className = `rl-wrap ${isHl ? 'rl-hl' : 'rl-ul'}${isMulti ? ' rl-multi' : ''}${isMulti && state.isLead ? ' rl-lead' : ''}`
       trEl = el('span', { className: 'rl-tr', textContent: translation })
       const origEl = el('span', { className: 'rl-orig', textContent: origText })
       wrap.replaceChildren(origEl, trEl)
@@ -17301,7 +17468,7 @@ function updateStreamingTrad(state, mode, translation, isPhrase = false) {
       }
     } else {
       trEl.textContent = translation
-      state.trText = translation
+      wrap.classList.toggle('rl-lead', Boolean(isMulti && state.isLead))
       syncMultiTradPadding(wrap, trEl, isMulti)
       if (guardInlineTradColumn(wrap, trEl, state) === 'tight-popover') return
     }
@@ -17348,13 +17515,10 @@ function renderActiveTranslation(state, mode, translation, isError = false, isPh
   if (mode === 'highlight' || mode === 'underline') {
     const isHl = mode === 'highlight'
     const isMulti = (state.wordCount || 1) > 2 || String(translation || '').length > 26
-    if (activePopState === state) {
-      tradBox.hidden = true
-      tradBox.classList.remove('is-below', 'is-error', 'is-phrase', 'is-shown')
-      activePopState = null
-    }
+    if (activePopState === state) closeTradPopoverOnly(false)
     wrap.classList.add(isHl ? 'rl-hl' : 'rl-ul')
     if (isMulti) wrap.classList.add('rl-multi')
+    if (isMulti && state.isLead) wrap.classList.add('rl-lead')
     const trEl = el('span', { className: 'rl-tr', textContent: translation })
     const origEl = el('span', { className: 'rl-orig', textContent: origText })
     wrap.replaceChildren(origEl, trEl)
@@ -17375,11 +17539,7 @@ function renderActiveTranslation(state, mode, translation, isError = false, isPh
       resolveInlineTradCollisions(wrap.getRootNode(), wrap)
     })
   } else if (mode === 'replace') {
-    if (activePopState === state) {
-      tradBox.hidden = true
-      tradBox.classList.remove('is-below', 'is-error', 'is-phrase', 'is-shown')
-      activePopState = null
-    }
+    if (activePopState === state) closeTradPopoverOnly(false)
     wrap.classList.add('rl-rep', 'is-translated')
     wrap.textContent = translation
     requestAnimationFrame(() => {
@@ -17468,10 +17628,7 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
   hideSelCap()
   marks.replaceChildren()
   if (activePopState) removeTrad(activePopState)
-  else if (!tradBox.hidden) {
-    tradBox.hidden = true
-    tradBox.classList.remove('is-below', 'is-error', 'is-phrase', 'is-shown')
-  }
+  else if (!tradBox.hidden) closeTradPopoverOnly(true)
 
   const useCtx = prefs.trad?.context !== false
   const targetLang = prefs.trad?.targetLang || 'pt-BR'
@@ -17483,30 +17640,50 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
   }
   const prefStyle = prefs.trad?.style || 'highlight'
   const canInline = !!(block && startOff != null && endOff != null)
+  const isLead = canInline && getUnwrappedBlockText(block).slice(0, startOff).trim().length === 0
   const isLongSelection = wordCount > 3 || cleanText.length > 32 || (forcePhraseCard && wordCount > 2)
   const resolveRenderMode = () => (prefStyle === 'popover' || !canInline) ? 'popover' : prefStyle
   const isPhraseFor = tr => isLongSelection || String(tr || '').length > 36
   const useStream = wordCount >= 3
 
+  const buildTradState = showLoadingPopover => {
+    let st = null
+    if (canInline) {
+      const freshRange = rangeFromBlockOffsets(block, startOff, endOff)
+      if (freshRange) st = wrapRangeForTrad(freshRange, cleanText)
+    }
+    if (!st) {
+      if (!anchorRect) return null
+      const hlRects = lastWbarRects.length ? lastWbarRects : [anchorRect]
+      st = {
+        wrap: null, origFrag: null, origText: cleanText, trText: '',
+        mode: 'popover', shownTranslated: false, anchorRect, wordCount,
+        isLead: false, hasMarks: true, highlightRects: hlRects, sentence: cleanSentence,
+        _cancelled: false, _seq: 0,
+      }
+      paintMarksRects(hlRects)
+      if (showLoadingPopover) {
+        activePopState = st
+        positionTradPopover(anchorRect, '…', false, isLongSelection)
+      }
+    } else {
+      st.wordCount = wordCount
+      st.isLead = isLead
+      st.sentence = cleanSentence
+      activeTrads.set(st.wrap, st)
+    }
+    st._seq = ++tradStateSeq
+    return st
+  }
+
   const cacheId = `v3|${targetLang}|${useCtx ? 'ctx' : 'noctx'}|${cleanText}|${useCtx ? cleanSentence : ''}`
   const normQuick = cleanText.toLowerCase().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '') || cleanText.toLowerCase()
   const quickKey = `${targetLang}|q|${normQuick}`
   const cached = tradCache.get(cacheId)
-  // Cache hit síncrono (0ms) — retorna antes de qualquer await no IndexedDB
+  // 1) Cache hit síncrono (0ms) — retorna antes de qualquer await
   if (cached) {
-    let cState = null
-    if (canInline) {
-      const freshRange = rangeFromBlockOffsets(block, startOff, endOff)
-      if (freshRange) cState = wrapRangeForTrad(freshRange, cleanText)
-    }
-    if (!cState) {
-      if (!anchorRect) return
-      cState = { wrap: null, origFrag: null, origText: cleanText, trText: '', mode: 'popover', shownTranslated: false, anchorRect, wordCount, _cancelled: false, _seq: 0 }
-    } else {
-      cState.wordCount = wordCount
-      activeTrads.set(cState.wrap, cState)
-    }
-    cState._seq = ++tradStateSeq
+    const cState = buildTradState(false)
+    if (!cState) return
     renderActiveTranslation(cState, resolveRenderMode(cached), cached, false, isPhraseFor(cached))
     markWordsDirtyAndSync()
     return
@@ -17514,26 +17691,44 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
 
   const isPhraseLong = wordCount > 3
   const chapIdx = anchor?.chapterIndex ?? 0
-  if (rec?.id) {
-    ensureChapTradScope(rec.id, targetLang)
-    await ensureBookWordsLoaded(rec.id, targetLang)
-    if (!chapTradMem.has(chapTradKey(rec.id, targetLang, chapIdx))) {
-      await getChapTrad(rec.id, targetLang, chapIdx)
-    }
-  }
   const isOffline = navigator.onLine === false
   const hasGemKey = Boolean(getGemKey())
-  const offlineDetail = rec?.id
-    ? lookupOfflineTradDetail(rec.id, targetLang, chapIdx, cleanText, cleanSentence, isPhraseLong, { allowPartial: true })
-    : null
-  const offlineHit = offlineDetail?.text ? (stripSceneBreakPrefix(offlineDetail.text) || offlineDetail.text) : null
-  const hasInstantOffline = Boolean(
-    offlineDetail && offlineHit && (
-      offlineDetail.kind === 'exact_word'
-      || offlineDetail.kind === 'exact_sentence'
-      || ((offlineDetail.kind === 'partial_sentence' || offlineDetail.kind === 'gloss') && (isOffline || !hasGemKey))
+  const isUsableOffline = det => Boolean(
+    det?.text && (
+      det.kind === 'exact_word'
+      || det.kind === 'exact_sentence'
+      || ((det.kind === 'partial_sentence' || det.kind === 'gloss') && (isOffline || !hasGemKey))
     )
   )
+
+  // 2) Offline RAM hit síncrono (0ms) — capítulo já pré-carregado na memória
+  let offlineDetail = null
+  if (rec?.id) {
+    ensureChapTradScope(rec.id, targetLang)
+    const chapKey = chapTradKey(rec.id, targetLang, chapIdx)
+    if (chapTradMem.has(chapKey) || bookWordsMem.size) {
+      offlineDetail = lookupOfflineTradDetail(rec.id, targetLang, chapIdx, cleanText, cleanSentence, isPhraseLong, { allowPartial: true })
+    }
+    if (isUsableOffline(offlineDetail)) {
+      const hitTxt = stripSceneBreakPrefix(offlineDetail.text) || offlineDetail.text
+      const oState = buildTradState(false)
+      if (!oState) return
+      renderActiveTranslation(oState, resolveRenderMode(hitTxt), hitTxt, false, isPhraseFor(hitTxt))
+      markWordsDirtyAndSync()
+      return
+    }
+    // 3) Somente se o capítulo ou índice do livro ainda não estiver em RAM, lê IndexedDB
+    if (!chapTradMem.has(chapKey)) {
+      await getChapTrad(rec.id, targetLang, chapIdx)
+      offlineDetail = lookupOfflineTradDetail(rec.id, targetLang, chapIdx, cleanText, cleanSentence, isPhraseLong, { allowPartial: true })
+    }
+    if (!isUsableOffline(offlineDetail) && _bookWordsLoadedScope !== `${rec.id}|${targetLang}`) {
+      await ensureBookWordsLoaded(rec.id, targetLang)
+      offlineDetail = lookupOfflineTradDetail(rec.id, targetLang, chapIdx, cleanText, cleanSentence, isPhraseLong, { allowPartial: true })
+    }
+  }
+  const offlineHit = offlineDetail?.text ? (stripSceneBreakPrefix(offlineDetail.text) || offlineDetail.text) : null
+  const hasInstantOffline = isUsableOffline(offlineDetail)
 
   // BUG FIX CRÍTICO: Nunca exiba loading/shimmer antes de confirmar chave salva!
   let key = getGemKey()
@@ -17542,23 +17737,8 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
     if (!key) return
   }
 
-  let state = null
-  if (canInline) {
-    const freshRange = rangeFromBlockOffsets(block, startOff, endOff)
-    if (freshRange) state = wrapRangeForTrad(freshRange, cleanText)
-  }
-  if (!state) {
-    if (!anchorRect) return
-    state = { wrap: null, origFrag: null, origText: cleanText, trText: '', mode: 'popover', shownTranslated: false, anchorRect, wordCount, _cancelled: false, _seq: 0 }
-    if (!(hasInstantOffline || (wordCount <= 2 && tradCache.has(quickKey)))) {
-      activePopState = state
-      positionTradPopover(anchorRect, '…', false, isLongSelection)
-    }
-  } else {
-    state.wordCount = wordCount
-    activeTrads.set(state.wrap, state)
-  }
-  state._seq = ++tradStateSeq
+  const state = buildTradState(!(hasInstantOffline || (wordCount <= 2 && tradCache.has(quickKey))))
+  if (!state) return
   const mySeq = state._seq
 
   if (hasInstantOffline) {
@@ -17592,21 +17772,21 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
   const isSingleWord = wordCount === 1
   const activeList = getCachedGemModelsSync(key)
   if (state._cancelled || state._seq !== mySeq) return
-  const order = availableGemModels(activeList)
-  const buildBody = (model, useThinking = true, customPrompt = prompt) => {
+  let order = availableGemModels(activeList)
+  const buildBody = (model, tMode = getGemThinkingMode(model), customPrompt = prompt) => {
     const cfg = {
       temperature: 0.1,
-      maxOutputTokens: isSingleWord ? 48 : (wordCount > 24 ? Math.min(1024, Math.max(256, wordCount * 6)) : 256),
+      maxOutputTokens: isSingleWord ? 128 : (wordCount > 24 ? Math.min(1024, Math.max(256, wordCount * 8)) : 256),
     }
-    if (useThinking && shouldSendThinkingBudget(model)) cfg.thinkingConfig = { thinkingBudget: 0 }
+    applyGemThinkingConfig(cfg, tMode)
     return JSON.stringify({ contents: [{ parts: [{ text: customPrompt }] }], generationConfig: cfg })
   }
-  const callModel = (model, stream = false, useThinking = true, customPrompt = prompt) => {
+  const callModel = (model, stream = false, tMode = getGemThinkingMode(model), customPrompt = prompt) => {
     const ctrl = new AbortController()
     const timer = setTimeout(() => ctrl.abort(), 8000)
     return fetch(
       `https://generativelanguage.googleapis.com/v1beta/models/${model}:${stream ? 'streamGenerateContent?alt=sse' : 'generateContent'}`,
-      { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: buildBody(model, useThinking, customPrompt), signal: ctrl.signal }
+      { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: buildBody(model, tMode, customPrompt), signal: ctrl.signal }
     ).finally(() => clearTimeout(timer))
   }
 
@@ -17648,34 +17828,42 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
     let sawAuth = false
     let sawNetErr = false
     let sawTimeout = false
+    let retriedFreshList = false
+    const triedModels = new Set()
 
-    for (let i = 0; i < order.length; i++) {
-      if (state._cancelled || state._seq !== mySeq) return
-      const model = order[i]
-      let r = null
-      try {
-        r = await callModel(model, useStream, true)
-      } catch (err) {
-        if (err?.name === 'AbortError') {
-          sawTimeout = true
-          lastDetail = 'tempo esgotado (8s)'
-        } else {
-          sawNetErr = true
-          lastDetail = String(err?.message || '').trim().slice(0, 64)
-        }
-        if (navigator.onLine === false) break
-        continue
-      }
-      if (r.status === 400 && shouldSendThinkingBudget(model)) {
-        let chkMsg = ''
+    for (let pass = 0; pass < 2 && !okRes; pass++) {
+      for (let i = 0; i < order.length; i++) {
+        if (state._cancelled || state._seq !== mySeq) return
+        const model = order[i]
+        if (triedModels.has(model)) continue
+        triedModels.add(model)
+        let tMode = getGemThinkingMode(model)
+        let r = null
         try {
-          const ej = await r.clone().json()
-          chkMsg = String(ej?.error?.message || ej?.error?.status || '')
-        } catch {}
-        if (/thinkingConfig/i.test(chkMsg)) {
-          gemNoThinkingModels.add(model)
+          r = await callModel(model, useStream, tMode)
+        } catch (err) {
+          if (err?.name === 'AbortError') {
+            sawTimeout = true
+            lastDetail = 'tempo esgotado (8s)'
+          } else {
+            sawNetErr = true
+            lastDetail = String(err?.message || '').trim().slice(0, 64)
+          }
+          if (navigator.onLine === false) break
+          continue
+        }
+        for (let tries = 0; tries < 2 && r.status === 400; tries++) {
+          let chkMsg = ''
           try {
-            r = await callModel(model, useStream, false)
+            const ej = await r.clone().json()
+            chkMsg = String(ej?.error?.message || ej?.error?.status || '')
+          } catch {}
+          const nextMode = nextFallbackThinkingMode(tMode, chkMsg)
+          if (!nextMode) break
+          tMode = nextMode
+          saveGemThinkingMode(model, tMode)
+          try {
+            r = await callModel(model, useStream, tMode)
           } catch (err) {
             if (err?.name === 'AbortError') {
               sawTimeout = true
@@ -17684,51 +17872,65 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
               sawNetErr = true
               lastDetail = String(err?.message || '').trim().slice(0, 64)
             }
-            if (navigator.onLine === false) break
-            continue
+            r = null
+            break
           }
         }
-      }
-      if (r.ok) {
-        markGemModelHealthy(model)
-        if (gemModelTier(model) === 0 || !activeList.some(m => gemModelTier(m) === 0)) {
-          try { localStorage.setItem('gemModel', model) } catch {}
+        if (!r) {
+          if (navigator.onLine === false) break
+          continue
         }
-        okRes = r
-        okModel = model
+        if (r.ok) {
+          markGemModelHealthy(model)
+          saveGemThinkingMode(model, tMode)
+          if (gemModelTier(model) === 0 || !activeList.some(m => gemModelTier(m) === 0)) {
+            try { localStorage.setItem('gemModel', model) } catch {}
+          }
+          okRes = r
+          okModel = model
+          break
+        }
+        let errMsg = ''
+        try {
+          const ej = await r.json()
+          errMsg = String(ej?.error?.message || ej?.error?.status || '').trim()
+        } catch {}
+        const detail = errMsg.slice(0, 64)
+        if (r.status === 401 || r.status === 403 || (r.status === 400 && /api[_ ]?key/i.test(errMsg))) {
+          sawAuth = true
+          if (!firstErrStatus) { firstErrStatus = r.status; firstErrDetail = detail }
+          clearSavedGemModelIf(model)
+          break
+        }
+        if (r.status === 429 || r.status === 503) {
+          saw429 = saw429 || r.status === 429
+          if (!firstErrStatus) { firstErrStatus = r.status; firstErrDetail = detail }
+          markGemModelCooldown(model, 30000)
+          continue
+        }
+        if (r.status === 404) {
+          markGemModelInvalid(model, key)
+          if (!lastStatus) { lastStatus = 404; lastDetail = detail }
+          continue
+        }
+        if (r.status === 400) {
+          if (!firstErrStatus) { firstErrStatus = 400; firstErrDetail = detail }
+          clearSavedGemModelIf(model)
+          continue
+        }
+        lastStatus = r.status
+        lastDetail = detail
+        if (r.status >= 500) continue
+      }
+      if (!okRes && !sawAuth && lastStatus === 404 && !retriedFreshList && navigator.onLine !== false) {
+        retriedFreshList = true
+        const freshList = await refreshGemModelsInBackground(key, true)
+        if (state._cancelled || state._seq !== mySeq) return
+        order = availableGemModels(freshList).filter(m => !triedModels.has(m))
+        if (!order.length) break
+      } else {
         break
       }
-      let errMsg = ''
-      try {
-        const ej = await r.json()
-        errMsg = String(ej?.error?.message || ej?.error?.status || '').trim()
-      } catch {}
-      const detail = errMsg.slice(0, 64)
-      if (r.status === 401 || r.status === 403 || (r.status === 400 && /api[_ ]?key/i.test(errMsg))) {
-        sawAuth = true
-        if (!firstErrStatus) { firstErrStatus = r.status; firstErrDetail = detail }
-        clearSavedGemModelIf(model)
-        break
-      }
-      if (r.status === 429 || r.status === 503) {
-        saw429 = saw429 || r.status === 429
-        if (!firstErrStatus) { firstErrStatus = r.status; firstErrDetail = detail }
-        markGemModelCooldown(model, 30000)
-        continue
-      }
-      if (r.status === 404) {
-        markGemModelInvalid(model, key)
-        if (!lastStatus) { lastStatus = 404; lastDetail = detail }
-        continue
-      }
-      if (r.status === 400) {
-        if (!firstErrStatus) { firstErrStatus = 400; firstErrDetail = detail }
-        clearSavedGemModelIf(model)
-        continue
-      }
-      lastStatus = r.status
-      lastDetail = detail
-      if (r.status >= 500) continue
     }
 
     if (state._cancelled || state._seq !== mySeq) return
@@ -17762,10 +17964,11 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
       const truncated = !leaked && isTruncatedTrad(textVal)
       if (!leaked && !truncated) return { text: textVal, leaked: false }
       try {
-        const rr = await callModel(okModel || order[0], false, true, truncated ? fullRetryPrompt : strictPrompt)
+        const mName = okModel || order[0]
+        const rr = await callModel(mName, false, getGemThinkingMode(mName), truncated ? fullRetryPrompt : strictPrompt)
         if (rr.ok) {
           const rj = await rr.json()
-          const rRaw = rj?.candidates?.[0]?.content?.parts?.map(p => p.text).join('').trim() || ''
+          const rRaw = extractGemTextParts(rj?.candidates?.[0]?.content?.parts).trim()
           const rClean = rRaw.replace(/^["'“”«»]+|["'“”«»]+$/g, '').trim()
           if (rClean && !isContextLeak(rClean) && !isTruncatedTrad(rClean)) return { text: rClean, leaked: false }
         }
@@ -17785,7 +17988,7 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
         if (!payload || payload === '[DONE]') return
         try {
           const json = JSON.parse(payload)
-          const chunk = json?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('') || ''
+          const chunk = extractGemTextParts(json?.candidates?.[0]?.content?.parts)
           if (!chunk) return
           rawAcc += chunk
           if (!state._cancelled && state._seq === mySeq) {
@@ -17824,7 +18027,7 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
 
     const data = await res.json()
     if (state._cancelled || state._seq !== mySeq) return
-    const raw = data?.candidates?.[0]?.content?.parts?.map(p => p.text).join('').trim() || ''
+    const raw = extractGemTextParts(data?.candidates?.[0]?.content?.parts).trim()
     const cleaned = raw.replace(/^["'“”«»]+|["'“”«»]+$/g, '').trim()
     if (!cleaned) {
       renderActiveTranslation(state, 'popover', 'Erro na tradução (resposta vazia).', true, isLongSelection)
@@ -18224,7 +18427,10 @@ function closeTradSheet(commit = false) {
       speechRate: draftTrad.speechRate === 'slow' ? 'slow' : 'normal',
       manualLang: Boolean(draftTrad.manualLang || langChanged),
     }
-    if (langChanged) tradCache.clear()
+    if (langChanged) {
+      tradCache.clear()
+      if (book && rec) warmChapterTrads(anchor.chapterIndex)
+    }
     savePrefs()
     syncTradBadge()
     // Atualiza estilo de tipografia/cor nas camadas abertas do livro
@@ -18485,7 +18691,7 @@ document.addEventListener('selectionchange', () => {
 })
 scrollBox.addEventListener('scroll', () => {
   if (activePopState) removeTrad(activePopState)
-  else if (!tradBox.hidden) { tradBox.hidden = true; tradBox.classList.remove('is-below', 'is-error', 'is-phrase') }
+  else if (!tradBox.hidden) closeTradPopoverOnly(true)
   if (hasSelCap()) hideSelCap()
 }, { passive: true })
 
@@ -18501,8 +18707,6 @@ addEventListener('pointermove', e => {
   if (dx > 12 && dx > Math.abs(e.clientY - swY)) { document.body.classList.add('swiping'); clearNativeSelection() }
 }, true)
 for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => { swX = null; document.body.classList.remove('swiping') }, true)
-// barra lateral do modo Rolar
-scrollBox.addEventListener('scroll', () => { showVScroll(); requestAnimationFrame(() => updateVThumb(scrollBox)) }, { passive: true })
 // Voltar fica dentro da barra de controles
 $('#rBot').firstElementChild.append($('#returnBtn'))
 
@@ -18611,7 +18815,7 @@ fillScreen(); addEventListener('resize', fillScreen)
 // segurar e arrastar: traduz direto, sem virar a página
 let lpT, lpA, lpB, lpDown, lpDone = 0
 const isReading = () => book && document.body.classList.contains('reading')
-document.addEventListener('selectstart', e => { if (isReading()) e.preventDefault() }, true)
+document.addEventListener('selectstart', e => { if (isReading() && !e.target?.closest?.('input, textarea')) e.preventDefault() }, true)
 addEventListener('pointerdown', e => {
   clearTimeout(lpT); lpA = lpB = null
   if (!isReading() || openPopEl || !e.composedPath().some(n => n === stage || n === scrollBox)) return
@@ -18619,6 +18823,7 @@ addEventListener('pointerdown', e => {
   lpT = setTimeout(() => {
     const w = wordAt(lpDown.x, lpDown.y)
     if (!w) return
+    if (activePopState) removeTrad(activePopState)
     hideSelCap(); gesture = null; lpA = lpB = w; mark(rangeOf(w, w))
   }, 280)
 }, true)
@@ -18838,7 +19043,8 @@ renderActiveTranslation = (state, mode, translation, isError, isPhrase) => {
   if (isError || !translation || translation === '…') return
   const w = (state.origText || '').trim()
   if (!w) return
-  current = { w, t: translation, s: extractSentence(lastSentence, w) || lastSentence.slice(0, 300), book: rec?.title || '', lang: currentBookLang(), date: Date.now() }
+  const baseSent = state.sentence || lastSentence
+  current = { w, t: translation, s: extractSentence(baseSent, w) || baseSent.slice(0, 300), book: rec?.title || '', lang: currentBookLang(), date: Date.now() }
   writeWords([current, ...readWords().filter(x => x.w !== current.w || x.s !== current.s)].slice(0, 500))
 }
 const oldHide = hideTrad
