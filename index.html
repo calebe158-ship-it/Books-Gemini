@@ -3997,6 +3997,40 @@ html[data-ui="dark"] .tp-pop-bubble{
   box-shadow:0 10px 26px rgba(0,0,0,0.50),0 0 0 0.5px rgba(255,255,255,0.16),inset 0 1px 0.5px rgba(255,255,255,0.24);
   color:#3FD09B;
 }
+.trad-preview-card.is-below{padding:24px 18px 42px}
+.trad-preview-card.is-below .tp-word.is-hl,
+.trad-preview-card.is-below .tp-word.is-ul{
+  padding-top:0;
+  padding-bottom:1.48em;
+}
+.trad-preview-card.is-below .tp-tr{
+  top:auto;
+  bottom:0;
+}
+.trad-preview-card.is-below .tp-word.is-hl .tp-orig::before{
+  top:auto;
+  bottom:-4.5px;
+  border-bottom:0;
+  border-top:6px solid var(--rl-green);
+}
+.trad-preview-card.is-below .tp-pop-bubble{
+  bottom:auto;
+  top:calc(100% + 9px);
+}
+.trad-api-alert{
+  margin:8px 18px 0;
+  padding:8px 12px;
+  border-radius:12px;
+  background:rgba(255,159,10,0.12);
+  color:#9A5B00;
+  font-size:12px;
+  line-height:1.38;
+  font-weight:500;
+}
+html[data-ui="dark"] .trad-api-alert{
+  background:rgba(255,159,10,0.16);
+  color:#FFB340;
+}
 
 .trad-body{padding:4px 0 calc(var(--sab) + 32px)}
 .trad-sec-lbl{
@@ -4874,6 +4908,7 @@ html[data-ui="dark"] #tradClose,html[data-ui="dark"] #tradLangClose,html[data-ui
   .cust-preview{max-height:86px;padding:6px 20px 10px}
   .cust-preview-aa{font-size:22px;margin-bottom:4px}
   .trad-preview-card{min-height:66px;padding:26px 16px 12px;font-size:16px}
+  .trad-preview-card.is-below{padding:12px 16px 26px}
   #collectionsSheet,#toc,#searchSheet{border-radius:26px 26px 0 0}
   #collectionsSheet .solid-hdr,#toc .solid-hdr,#searchSheet .solid-hdr{padding-top:10px;padding-bottom:6px}
   #searchSheet{top:max(8px,var(--sat));height:calc(100dvh - max(8px,var(--sat)))}
@@ -5122,7 +5157,7 @@ html[data-ui="dark"] #tradClose,html[data-ui="dark"] #tradLangClose,html[data-ui
       <span>Personalizar</span>
     </button>
   </div>
-  <button id="appVerBtn" class="opt-ver" type="button" aria-label="Versão do aplicativo">v66</button>
+  <button id="appVerBtn" class="opt-ver" type="button" aria-label="Versão do aplicativo">v67</button>
 </div>
 
 <!-- ==================== ÍNDICE (OPACO, 3 ABAS) ==================== -->
@@ -5323,6 +5358,15 @@ html[data-ui="dark"] #tradClose,html[data-ui="dark"] #tradLangClose,html[data-ui
     <div class="trad-sec-lbl">EXIBIÇÃO</div>
     <div id="tradStyleGrid" class="trad-style-grid" role="radiogroup" aria-label="Estilo de exibição da tradução"></div>
 
+    <div class="trad-sec-lbl">POSIÇÃO</div>
+    <div class="trad-seg-row">
+      <div id="tradPosSeg" class="trad-seg" role="radiogroup" aria-label="Posição da tradução" style="--count:2;--index:0">
+        <div id="tradPosInd" class="seg-thumb"></div>
+        <button type="button" role="radio" data-pos="above" aria-checked="true">Acima</button>
+        <button type="button" role="radio" data-pos="below" aria-checked="false">Abaixo</button>
+      </div>
+    </div>
+
     <div class="trad-sec-lbl">TIPOGRAFIA</div>
     <div class="trad-seg-row">
       <div id="tradTypoSeg" class="trad-seg" role="radiogroup" aria-label="Tipografia da tradução" style="--count:2;--index:0">
@@ -5395,6 +5439,7 @@ html[data-ui="dark"] #tradClose,html[data-ui="dark"] #tradLangClose,html[data-ui
         </span>
       </button>
     </div>
+    <div id="tradApiAlert" class="trad-api-alert" hidden aria-live="polite"></div>
   </div>
 </div>
 
@@ -5648,7 +5693,8 @@ const I18N = {
     search_ph: 'Buscar', search_in_book_ph: 'Neste livro', recent_searches: 'Buscas Recentes', clear: 'Limpar',
     recent_empty: 'Nenhuma busca recente. Digite uma palavra ou frase para buscar neste livro.',
     searching: 'Buscando…', no_results: 'Nenhum resultado para “{q}”.',
-    trad_sec_display: 'EXIBIÇÃO', trad_sec_typo: 'TIPOGRAFIA', trad_sec_prec: 'PRECISÃO',
+    trad_sec_display: 'EXIBIÇÃO', trad_sec_pos: 'POSIÇÃO', trad_sec_typo: 'TIPOGRAFIA', trad_sec_prec: 'PRECISÃO',
+    trad_pos_above: 'Acima', trad_pos_below: 'Abaixo',
     trad_sec_voice: 'VELOCIDADE DA VOZ', trad_sec_general: 'GERAL',
     trad_hl: 'Destaque', trad_ul: 'Sublinhado', trad_rep: 'Substituir', trad_pop: 'Balão',
     trad_italic: 'Cursiva', trad_normal: 'Normal', trad_noctx: 'Sem Contexto', trad_ctx: 'Com Contexto',
@@ -5765,7 +5811,8 @@ const I18N = {
     search_ph: 'Search', search_in_book_ph: 'In this book', recent_searches: 'Recent Searches', clear: 'Clear',
     recent_empty: 'No recent searches. Enter a word or phrase to search this book.',
     searching: 'Searching…', no_results: 'No results for “{q}”.',
-    trad_sec_display: 'DISPLAY', trad_sec_typo: 'TYPOGRAPHY', trad_sec_prec: 'ACCURACY',
+    trad_sec_display: 'DISPLAY', trad_sec_pos: 'POSITION', trad_sec_typo: 'TYPOGRAPHY', trad_sec_prec: 'ACCURACY',
+    trad_pos_above: 'Above', trad_pos_below: 'Below',
     trad_sec_voice: 'SPEECH RATE', trad_sec_general: 'GENERAL',
     trad_hl: 'Highlight', trad_ul: 'Underline', trad_rep: 'Replace', trad_pop: 'Popover',
     trad_italic: 'Italic', trad_normal: 'Regular', trad_noctx: 'No Context', trad_ctx: 'With Context',
@@ -5870,7 +5917,8 @@ const I18N = {
     search_ph: 'Buscar', search_in_book_ph: 'En este libro', recent_searches: 'Búsquedas recientes', clear: 'Borrar',
     recent_empty: 'Sin búsquedas recientes. Escribe una palabra o frase para buscar en este libro.',
     searching: 'Buscando…', no_results: 'Sin resultados para “{q}”.',
-    trad_sec_display: 'VISUALIZACIÓN', trad_sec_typo: 'TIPOGRAFÍA', trad_sec_prec: 'PRECISIÓN',
+    trad_sec_display: 'VISUALIZACIÓN', trad_sec_pos: 'POSICIÓN', trad_sec_typo: 'TIPOGRAFÍA', trad_sec_prec: 'PRECISIÓN',
+    trad_pos_above: 'Arriba', trad_pos_below: 'Abajo',
     trad_sec_voice: 'VELOCIDAD DE VOZ', trad_sec_general: 'GENERAL',
     trad_hl: 'Resaltar', trad_ul: 'Subrayar', trad_rep: 'Reemplazar', trad_pop: 'Globo',
     trad_italic: 'Cursiva', trad_normal: 'Normal', trad_noctx: 'Sin contexto', trad_ctx: 'Con contexto',
@@ -5981,7 +6029,8 @@ const I18N = {
     search_ph: 'Suchen', search_in_book_ph: 'In diesem Buch', recent_searches: 'Letzte Suchen', clear: 'Löschen',
     recent_empty: 'Keine letzten Suchen. Gib ein Wort oder eine Phrase ein.',
     searching: 'Suchen…', no_results: 'Keine Treffer für „{q}“.',
-    trad_sec_display: 'ANZEIGE', trad_sec_typo: 'TYPOGRAFIE', trad_sec_prec: 'GENAUIGKEIT',
+    trad_sec_display: 'ANZEIGE', trad_sec_pos: 'POSITION', trad_sec_typo: 'TYPOGRAFIE', trad_sec_prec: 'GENAUIGKEIT',
+    trad_pos_above: 'Oben', trad_pos_below: 'Unten',
     trad_sec_voice: 'SPRECHTEMPO', trad_sec_general: 'ALLGEMEIN',
     trad_hl: 'Markieren', trad_ul: 'Unterstr.', trad_rep: 'Ersetzen', trad_pop: 'Blase',
     trad_italic: 'Kursiv', trad_normal: 'Normal', trad_noctx: 'Ohne Kontext', trad_ctx: 'Mit Kontext',
@@ -6086,7 +6135,8 @@ const I18N = {
     search_ph: 'Rechercher', search_in_book_ph: 'Dans ce livre', recent_searches: 'Recherches récentes', clear: 'Effacer',
     recent_empty: 'Aucune recherche récente. Saisissez un mot ou une phrase.',
     searching: 'Recherche…', no_results: 'Aucun résultat pour « {q} ».',
-    trad_sec_display: 'AFFICHAGE', trad_sec_typo: 'TYPOGRAPHIE', trad_sec_prec: 'PRÉCISION',
+    trad_sec_display: 'AFFICHAGE', trad_sec_pos: 'POSITION', trad_sec_typo: 'TYPOGRAPHIE', trad_sec_prec: 'PRÉCISION',
+    trad_pos_above: 'Au-dessus', trad_pos_below: 'En dessous',
     trad_sec_voice: 'VITESSE DE LA VOIX', trad_sec_general: 'GÉNÉRAL',
     trad_hl: 'Surligner', trad_ul: 'Souligner', trad_rep: 'Remplacer', trad_pop: 'Bulle',
     trad_italic: 'Italique', trad_normal: 'Normal', trad_noctx: 'Sans contexte', trad_ctx: 'Avec contexte',
@@ -6191,7 +6241,8 @@ const I18N = {
     search_ph: 'Cerca', search_in_book_ph: 'In questo libro', recent_searches: 'Ricerche recenti', clear: 'Cancella',
     recent_empty: 'Nessuna ricerca recente. Inserisci una parola o frase.',
     searching: 'Ricerca…', no_results: 'Nessun risultato per “{q}”.',
-    trad_sec_display: 'VISUALIZZAZIONE', trad_sec_typo: 'TIPOGRAFIA', trad_sec_prec: 'PRECISIONE',
+    trad_sec_display: 'VISUALIZZAZIONE', trad_sec_pos: 'POSIZIONE', trad_sec_typo: 'TIPOGRAFIA', trad_sec_prec: 'PRECISIONE',
+    trad_pos_above: 'Sopra', trad_pos_below: 'Sotto',
     trad_sec_voice: 'VELOCITÀ VOCE', trad_sec_general: 'GENERALI',
     trad_hl: 'Evidenzia', trad_ul: 'Sottolinea', trad_rep: 'Sostituisci', trad_pop: 'Fumetto',
     trad_italic: 'Corsivo', trad_normal: 'Normale', trad_noctx: 'Senza contesto', trad_ctx: 'Con contesto',
@@ -6296,7 +6347,8 @@ const I18N = {
     search_ph: '検索', search_in_book_ph: 'このブック内', recent_searches: '最近の検索', clear: '消去',
     recent_empty: '最近の検索はありません。単語やフレーズを入力してください。',
     searching: '検索中…', no_results: '「{q}」の結果はありません。',
-    trad_sec_display: '表示', trad_sec_typo: 'タイポグラフィ', trad_sec_prec: '精度',
+    trad_sec_display: '表示', trad_sec_pos: '位置', trad_sec_typo: 'タイポグラフィ', trad_sec_prec: '精度',
+    trad_pos_above: '上', trad_pos_below: '下',
     trad_sec_voice: '読み上げ速度', trad_sec_general: '一般',
     trad_hl: 'ハイライト', trad_ul: '下線', trad_rep: '置換', trad_pop: '吹き出し',
     trad_italic: '斜体', trad_normal: '標準', trad_noctx: '文脈なし', trad_ctx: '文脈あり',
@@ -6401,7 +6453,8 @@ const I18N = {
     search_ph: '검색', search_in_book_ph: '이 책에서', recent_searches: '최근 검색', clear: '지우기',
     recent_empty: '최근 검색이 없습니다. 단어 또는 구문을 입력하세요.',
     searching: '검색 중…', no_results: '“{q}”에 대한 결과가 없습니다.',
-    trad_sec_display: '표시', trad_sec_typo: '타이포그래피', trad_sec_prec: '정확도',
+    trad_sec_display: '표시', trad_sec_pos: '위치', trad_sec_typo: '타이포그래피', trad_sec_prec: '정확도',
+    trad_pos_above: '위', trad_pos_below: '아래',
     trad_sec_voice: '음성 속도', trad_sec_general: '일반',
     trad_hl: '강조', trad_ul: '밑줄', trad_rep: '대체', trad_pop: '말풍선',
     trad_italic: '기울임꼴', trad_normal: '보통', trad_noctx: '문맥 없음', trad_ctx: '문맥 포함',
@@ -6506,7 +6559,8 @@ const I18N = {
     search_ph: '搜索', search_in_book_ph: '在本书中搜索', recent_searches: '最近搜索', clear: '清除',
     recent_empty: '暂无最近搜索。输入词语或短语以在本书中搜索。',
     searching: '正在搜索…', no_results: '未找到“{q}”的结果。',
-    trad_sec_display: '显示', trad_sec_typo: '排版', trad_sec_prec: '准确度',
+    trad_sec_display: '显示', trad_sec_pos: '位置', trad_sec_typo: '排版', trad_sec_prec: '准确度',
+    trad_pos_above: '上方', trad_pos_below: '下方',
     trad_sec_voice: '朗读语速', trad_sec_general: '通用',
     trad_hl: '高亮', trad_ul: '下划线', trad_rep: '替换', trad_pop: '气泡',
     trad_italic: '斜体', trad_normal: '常规', trad_noctx: '无上下文', trad_ctx: '结合上下文',
@@ -6599,7 +6653,7 @@ function applyStaticI18n() {
   setTxt('#libSelAddCol span', 'add_to')
   setTxt('#options .opt-title', 'themes_settings')
   setTxt('#customizeBtn span', 'customize')
-  const appVer = $('#appVerBtn'); if (appVer) appVer.textContent = 'v66'
+  const appVer = $('#appVerBtn'); if (appVer) appVer.textContent = 'v67'
   setTxt('#readerLoadHint span:last-child', 'opening_book')
   setAttr('#toc', 'aria-label', 'toc')
   setTxt('#tocTitle', 'book_word')
@@ -6639,10 +6693,14 @@ function applyStaticI18n() {
   setTxt('#tradSheet .solid-hdr-mid strong', 'translations')
   const tradSecs = $$('#tradSheet .trad-sec-lbl')
   if (tradSecs[0]) tradSecs[0].textContent = t('trad_sec_display')
-  if (tradSecs[1]) tradSecs[1].textContent = t('trad_sec_typo')
-  if (tradSecs[2]) tradSecs[2].textContent = t('trad_sec_prec')
-  if (tradSecs[3]) tradSecs[3].textContent = t('trad_sec_voice')
-  if (tradSecs[4]) tradSecs[4].textContent = t('trad_sec_general')
+  if (tradSecs[1]) tradSecs[1].textContent = t('trad_sec_pos')
+  if (tradSecs[2]) tradSecs[2].textContent = t('trad_sec_typo')
+  if (tradSecs[3]) tradSecs[3].textContent = t('trad_sec_prec')
+  if (tradSecs[4]) tradSecs[4].textContent = t('trad_sec_voice')
+  if (tradSecs[5]) tradSecs[5].textContent = t('trad_sec_general')
+  const posBtns = $$('#tradPosSeg button')
+  if (posBtns[0]) posBtns[0].textContent = t('trad_pos_above')
+  if (posBtns[1]) posBtns[1].textContent = t('trad_pos_below')
   const typoBtns = $$('#tradTypoSeg button')
   if (typoBtns[0]) typoBtns[0].textContent = t('trad_italic')
   if (typoBtns[1]) typoBtns[1].textContent = t('trad_normal')
@@ -8143,6 +8201,7 @@ function detectSystemTradLang() {
 
 const DEFAULT_TRAD_PREFS = {
   style: 'highlight',   // highlight | underline | replace | popover
+  position: 'above',    // above | below
   typography: 'italic', // italic | normal
   context: true,        // true = Com Contexto | false = Sem Contexto
   speechRate: 'normal', // normal (1.0) | slow (0.35)
@@ -11881,7 +11940,7 @@ function makeLayoutKey(spec) {
 
 function getPageState() {
   if (!pageCache.has(layoutKey)) {
-    const baseCpp = clamp(1850 * (342 / Math.max(200, textW)) * (hostH / 760) * Math.pow(19 / prefs.size, 1.55) * (1.5 / Math.max(1, activeThemeSpec().lh)), 450, 5000)
+    const baseCpp = clamp(1050 * (Math.max(200, textW) / 342) * (hostH / 760) * Math.pow(19 / prefs.size, 1.55) * (1.5 / Math.max(1, activeThemeSpec().lh)), 320, 4500)
     pageCache.set(layoutKey, { counts: sizes.map(s => s ? Math.max(1, Math.round(s / baseCpp)) : 0), real: {}, measured: new Set(), baseCpp, cpp: baseCpp })
   }
   return pageCache.get(layoutKey)
@@ -11890,8 +11949,27 @@ function getPageState() {
 function recalibratePageState(chapterIndex, realPages) {
   if (!sizes[chapterIndex] || !realPages) return
   const st = getPageState()
-  st.real[chapterIndex] = Math.max(1, realPages)
+  const exact = Math.max(1, Math.round(realPages))
+  st.real[chapterIndex] = exact
+  st.counts[chapterIndex] = exact
   st.measured.add(chapterIndex)
+  let mChars = 0, mPages = 0
+  for (const idx of st.measured) {
+    const sc = sizes[idx] || 0
+    const sp = st.real[idx] || 0
+    if (sc >= 300 && sp >= 1) { mChars += sc; mPages += sp }
+  }
+  if (mChars >= 600 && mPages >= 1) {
+    st.cpp = clamp(mChars / mPages, 260, 4500)
+    for (let i = 0; i < sizes.length; i++) {
+      if (!st.measured.has(i)) {
+        st.counts[i] = sizes[i] ? Math.max(1, Math.round(sizes[i] / st.cpp)) : 0
+      }
+    }
+  }
+  if (!isScrolling() && curLayer && curLayer._i !== undefined && curLayer._n && curLayer._bot) {
+    curLayer._bot.textContent = `${pageInfoForLayer(curLayer).globalPage}`
+  }
 }
 
 function totalPagesAll() {
@@ -12198,12 +12276,16 @@ ${sp.justify ? '.c p:not([class*="chap" i]):not([class*="title" i]):not([class*=
   position:relative!important;
   vertical-align:baseline!important;
   line-height:1.22!important;
-  padding-top:1.58em!important;
+  padding-top:1.62em!important;
   margin:0 1px!important;
   text-indent:0!important;
   break-inside:avoid!important;
   page-break-inside:avoid!important;
   -webkit-column-break-inside:avoid!important;
+}
+.rl-wrap.rl-below.rl-hl,.rl-wrap.rl-below.rl-ul,.rl-wrap.rl-below.rl-multi{
+  padding-top:0!important;
+  padding-bottom:1.62em!important;
 }
 .rl-orig{
   display:inline-block!important;
@@ -12213,11 +12295,19 @@ ${sp.justify ? '.c p:not([class*="chap" i]):not([class*="title" i]):not([class*=
   page-break-inside:avoid!important;
   -webkit-column-break-inside:avoid!important;
 }
-.c :is(p,div,blockquote,li):has(.rl-wrap.rl-multi.rl-lead){text-indent:0!important}
+.rl-wrap:not(.rl-multi) .rl-orig{
+  -webkit-hyphens:none!important;
+  hyphens:none!important;
+}
+.c :is(p,div,blockquote,li).rl-lead-p,
+.c :is(p,div,blockquote,li):has(.rl-wrap.rl-multi.rl-lead:not(.rl-tight)){text-indent:0!important}
 .rl-wrap.rl-multi{
   max-width:100%!important;
   box-sizing:border-box!important;
   padding-bottom:3px!important;
+}
+.rl-wrap.rl-below.rl-multi{
+  padding-top:3px!important;
 }
 .rl-wrap.rl-multi .rl-orig{
   max-width:100%!important;
@@ -12240,7 +12330,7 @@ ${sp.justify ? '.c p:not([class*="chap" i]):not([class*="title" i]):not([class*=
   font-family:${rlFontCss}!important;
   font-style:${rlFontStyle}!important;
   font-weight:${rlFontWeight}!important;
-  font-size:0.82em!important;
+  font-size:0.86em!important;
   line-height:1.20!important;
   padding:0 2px!important;
   border-radius:0!important;
@@ -12258,6 +12348,10 @@ ${sp.justify ? '.c p:not([class*="chap" i]):not([class*="title" i]):not([class*=
   text-overflow:ellipsis!important;
   white-space:nowrap!important;
   pointer-events:none;
+}
+.rl-wrap.rl-below .rl-tr{
+  top:auto!important;
+  bottom:4px!important;
 }
 /* Destaque (Highlight) */
 .rl-wrap.rl-hl .rl-orig{
@@ -12283,6 +12377,22 @@ ${sp.justify ? '.c p:not([class*="chap" i]):not([class*="title" i]):not([class*=
   border-bottom:6px solid #26B480;
   pointer-events:none;
 }
+.rl-wrap.rl-below.rl-hl .rl-orig::before{
+  display:none!important;
+}
+.rl-wrap.rl-below.rl-hl:not(.rl-tight) .rl-orig::after{
+  content:"";
+  position:absolute;
+  bottom:-4.5px;
+  left:50%;
+  transform:translateX(-50%);
+  width:0;
+  height:0;
+  border-left:5px solid transparent;
+  border-right:5px solid transparent;
+  border-top:6px solid #26B480;
+  pointer-events:none;
+}
 /* Sublinhado (Underline) */
 .rl-wrap.rl-ul .rl-orig{
   color:${rlTextColor}!important;
@@ -12292,15 +12402,19 @@ ${sp.justify ? '.c p:not([class*="chap" i]):not([class*="title" i]):not([class*=
 }
 /* Guarda anti-pulo: oculta .rl-tr interno e exibe a tradução no balão Liquid Glass #trad */
 .rl-wrap.rl-tight,
-.rl-wrap.rl-multi.rl-tight{
+.rl-wrap.rl-multi.rl-tight,
+.rl-wrap.rl-below.rl-tight,
+.rl-wrap.rl-below.rl-multi.rl-tight{
   padding-top:0!important;
+  padding-bottom:0!important;
   text-indent:0!important;
 }
 .rl-wrap.rl-tight .rl-tr,
 .rl-wrap.rl-multi.rl-tight .rl-tr{
   display:none!important;
 }
-.rl-wrap.rl-hl.rl-tight .rl-orig::before{
+.rl-wrap.rl-hl.rl-tight .rl-orig::before,
+.rl-wrap.rl-hl.rl-tight .rl-orig::after{
   display:none!important;
 }
 .rl-wrap.rl-multi.rl-tight{
@@ -12321,6 +12435,7 @@ ${sp.justify ? '.c p:not([class*="chap" i]):not([class*="title" i]):not([class*=
 /* Tradução multilinha completa para frases em Destaque / Sublinhado no meio da página */
 .rl-wrap.rl-multi .rl-tr{
   top:6px!important;
+  bottom:auto!important;
   white-space:normal!important;
   text-overflow:clip!important;
   overflow:visible!important;
@@ -12328,8 +12443,12 @@ ${sp.justify ? '.c p:not([class*="chap" i]):not([class*="title" i]):not([class*=
   max-width:${Math.max(160, colWidth)}px!important;
   width:max-content!important;
   text-align:center!important;
-  font-size:0.80em!important;
-  line-height:1.34!important;
+  font-size:0.85em!important;
+  line-height:1.28!important;
+}
+.rl-wrap.rl-below.rl-multi .rl-tr{
+  top:auto!important;
+  bottom:6px!important;
 }
 /* Substituir (Replace) */
 .rl-wrap.rl-rep{
@@ -15763,6 +15882,7 @@ ${wordListStr}`
       }
       if (res.status === 404) {
         markGemModelInvalid(model, key)
+        if (typeof setGemApiAlert === 'function') setGemApiAlert(`Modelo ${model} descontinuado (404). Alternando automaticamente.`, 'deprecation')
         continue
       }
       if (res.status === 400) {
@@ -15770,9 +15890,11 @@ ${wordListStr}`
         clearSavedGemModelIf(model)
         try {
           const ej = await res.json()
-          if (/api[_ ]?key/i.test(String(ej?.error?.message || ej?.error?.status || ''))) {
+          const msg400 = String(ej?.error?.message || ej?.error?.status || '')
+          if (/api[_ ]?key/i.test(msg400)) {
             return { authError: true, status: 400 }
           }
+          if (typeof setGemApiAlert === 'function') setGemApiAlert(`API Gemini rejeitou parâmetro em ${model} (400). Ajuste automático ativo.`, 'param')
         } catch {}
         continue
       }
@@ -15787,6 +15909,7 @@ ${wordListStr}`
       const parsed = JSON.parse(jsonStr)
       if (!Array.isArray(parsed?.s) || !parsed.s.length) continue
       markGemModelHealthy(model)
+      if (typeof clearTransientGemApiAlert === 'function') clearTransientGemApiAlert()
       if (!preferredModel) {
         try { localStorage.setItem('gemModel', model) } catch {}
       }
@@ -15803,9 +15926,46 @@ ${wordListStr}`
   return null
 }
 
+function countRealWords(s) {
+  return (String(s || '').match(/[\p{L}\p{N}]+/gu) || []).length
+}
+function countFinalSents(s) {
+  return (String(s || '').replace(/\.{2,}/g, '…').match(/[.!?]+(?=\s|$|["'”’»)\]])/g) || []).length
+}
+function sanitizeTradDelims(s) {
+  return String(s || '')
+    .replace(/<<<\s*(?:TARGET|END|ALVO|FIM)?\s*>>>?/gi, '')
+    .replace(/<<<|>>>/g, '')
+    .replace(/[ \t]{2,}/g, ' ')
+    .trim()
+}
+function isSuspiciousTradLeak(origText, trText) {
+  const orig = String(origText || '').trim()
+  const outStr = sanitizeTradDelims(trText)
+  if (!orig || !outStr) return false
+  const inWords = Math.max(1, countRealWords(orig))
+  const outWords = countRealWords(outStr)
+  const inSents = countFinalSents(orig)
+  const outSents = countFinalSents(outStr)
+  const origEndsSent = /[.!?…]["'”’»)\]]*$/.test(orig)
+  if (inWords <= 3) {
+    return outWords > Math.max(8, inWords * 3 + 2)
+      || outStr.length > Math.max(48, Math.ceil(orig.length * 3.2))
+      || (inSents === 0 && outSents >= 2)
+      || (outSents >= inSents + 1 && outWords >= inWords + 4)
+      || (!origEndsSent && inWords >= 2 && outSents >= 1 && outWords >= inWords + 4)
+  }
+  const completedExtraSent = !origEndsSent && outSents >= inSents + 1 && outWords >= inWords + 3
+  const wordAndLenLeak = outWords > Math.max(inWords + 6, Math.ceil(inWords * 1.85))
+    && outStr.length > Math.max(orig.length + 30, Math.ceil(orig.length * 1.65))
+  const hardLenLeak = outStr.length > Math.max(orig.length + 55, Math.ceil(orig.length * 2.15))
+  const multiSentLeak = outSents >= inSents + 2 && outWords > inWords + 3
+  return completedExtraSent || wordAndLenLeak || hardLenLeak || multiSentLeak
+}
+
 function isValidSingleWordTrad(v) {
   if (typeof v !== 'string') return false
-  const t = v.trim()
+  const t = sanitizeTradDelims(v)
   if (!t || t.length > 48) return false
   return t.split(/\s+/).filter(Boolean).length <= 5
 }
@@ -15876,9 +16036,9 @@ async function mergeChunkIntoStore(bookId, lang, ci, chunkIdx, origSentences, pa
         }
       }
       const cleanOrig = stripSceneBreakPrefix(origSentences[i])
-      const cleanTr = stripSceneBreakPrefix(tr)
+      const cleanTr = sanitizeTradDelims(stripSceneBreakPrefix(tr))
       const origNorm = normTradKey(cleanOrig)
-      if (origNorm && cleanTr && !isSceneBreakText(cleanOrig)) {
+      if (origNorm && cleanTr && !isSceneBreakText(cleanOrig) && !isSuspiciousTradLeak(cleanOrig, cleanTr)) {
         if (sentIdxByNorm.has(origNorm)) {
           existing.sentences[sentIdxByNorm.get(origNorm)].tr = cleanTr
         } else {
@@ -15907,8 +16067,9 @@ async function mergeChunkIntoStore(bookId, lang, ci, chunkIdx, origSentences, pa
 
 async function saveSingleTradToChapStore(bookId, lang, ci, origText, sentence, translated) {
   if (!bookId || !translated) return
-  const cleanTr = stripSceneBreakPrefix(translated) || String(translated).trim()
-  if (!cleanTr) return
+  const cleanOrig = stripSceneBreakPrefix(origText)
+  const cleanTr = sanitizeTradDelims(stripSceneBreakPrefix(translated) || String(translated).trim())
+  if (!cleanTr || !cleanOrig || isSuspiciousTradLeak(cleanOrig, cleanTr)) return
   const key = chapTradKey(bookId, lang, ci)
   const prevLock = chapWriteLocks.get(key) || Promise.resolve()
   const runWrite = prevLock.catch(() => {}).then(async () => {
@@ -15918,13 +16079,12 @@ async function saveSingleTradToChapStore(bookId, lang, ci, origText, sentence, t
     }
     if (!Array.isArray(existing.doneChunks)) existing.doneChunks = []
     if (!existing.words || typeof existing.words !== 'object') existing.words = {}
-    const cleanOrig = stripSceneBreakPrefix(origText)
     const wCount = cleanOrig.split(/\s+/).filter(Boolean).length
     if (wCount <= 3) {
       const nk = normTradKey(cleanOrig)
       if (nk && isValidSingleWordTrad(cleanTr)) existing.words[nk] = cleanTr
     } else if (!isSceneBreakText(cleanOrig)) {
-      const pKey = normTradKey(cleanOrig || stripSceneBreakPrefix(sentence))
+      const pKey = normTradKey(cleanOrig)
       if (pKey) {
         if (Array.isArray(existing.sentences)) {
           const hit = existing.sentences.find(it => it && it.origNorm === pKey)
@@ -16015,36 +16175,42 @@ function warmChapterTrads(ci = anchor?.chapterIndex ?? 0) {
   ensureBookWordsLoaded(rec.id, lang).catch(() => {})
 }
 
-function lookupWordInStoreCascade(store, word) {
+function lookupWordInStoreDetail(store, word) {
   const variants = normWordVariants(word)
   if (!variants.length) return null
   // 1) Mapa de palavras do capítulo atual (normalizado + variantes sem 's / n't / contrações)
   if (store?.words) {
     for (const v of variants) {
       const hit = store.words[v]
-      if (isValidSingleWordTrad(hit)) return hit.trim()
+      if (isValidSingleWordTrad(hit)) return { text: sanitizeTradDelims(hit), scope: 'chapter' }
     }
     // Compatibilidade com chaves legadas não-normalizadas (ex.: apóstrofo curvo salvo em v1)
     for (const [k, val] of Object.entries(store.words)) {
-      if (variants.includes(normTradKey(k)) && isValidSingleWordTrad(val)) return val.trim()
+      if (variants.includes(normTradKey(k)) && isValidSingleWordTrad(val)) {
+        return { text: sanitizeTradDelims(val), scope: 'chapter' }
+      }
     }
   }
-  // 2) Legado v1: mapa .w dentro de store.sentences objeto
+  // 2) Legado v1: mapa .w dentro de store.sentences objeto do capítulo atual
   if (store?.sentences && !Array.isArray(store.sentences) && typeof store.sentences === 'object') {
     for (const entry of Object.values(store.sentences)) {
       if (!entry?.w) continue
       for (const v of variants) {
         const hit = entry.w[v]
-        if (isValidSingleWordTrad(hit)) return hit.trim()
+        if (isValidSingleWordTrad(hit)) return { text: sanitizeTradDelims(hit), scope: 'chapter' }
       }
     }
   }
-  // 3) Cascata entre TODOS os capítulos já baixados daquele livro/idioma
+  // 3) Cascata entre outros capítulos já baixados daquele livro/idioma (marcada como scope 'book')
   for (const v of variants) {
     const hit = bookWordsMem.get(v)
-    if (isValidSingleWordTrad(hit)) return hit.trim()
+    if (isValidSingleWordTrad(hit)) return { text: sanitizeTradDelims(hit), scope: 'book' }
   }
   return null
+}
+
+function lookupWordInStoreCascade(store, word) {
+  return lookupWordInStoreDetail(store, word)?.text || null
 }
 
 function lookupOfflineTradDetail(bookId, lang, ci, origText, sentence, isPhrase, opts = {}) {
@@ -16060,27 +16226,30 @@ function lookupOfflineTradDetail(bookId, lang, ci, origText, sentence, isPhrase,
   const pKey = normTradKey(cleanOrig)
   const sKey = normTradKey(cleanSent)
   const wordCount = cleanOrig.split(/\s+/).filter(Boolean).length
-  const cleanTrOut = s => stripSceneBreakPrefix(s) || String(s || '').trim()
+  const cleanTrOut = s => sanitizeTradDelims(stripSceneBreakPrefix(s) || String(s || '').trim())
 
   if (!isPhrase && wordCount <= 1) {
-    const wHit = lookupWordInStoreCascade(store, cleanOrig)
-    return wHit ? { text: cleanTrOut(wHit), kind: 'exact_word' } : null
+    const wHit = lookupWordInStoreDetail(store, cleanOrig)
+    if (!wHit?.text) return null
+    return { text: cleanTrOut(wHit.text), kind: wHit.scope === 'book' ? 'book_word' : 'exact_word' }
   }
 
   // Expressão curta ou frase: primeiro verifica se existe exata no mapa de palavras
   if (pKey && wordCount <= 4) {
-    const exprHit = lookupWordInStoreCascade(store, cleanOrig)
-    if (exprHit) return { text: cleanTrOut(exprHit), kind: 'exact_word' }
+    const exprHit = lookupWordInStoreDetail(store, cleanOrig)
+    if (exprHit?.text) {
+      return { text: cleanTrOut(exprHit.text), kind: exprHit.scope === 'book' ? 'book_word' : 'exact_word' }
+    }
   }
 
   const sentList = normalizeSentencesToArray(store?.sentences)
-  // 1) Correspondência exata em sentences do capítulo
+  // 1) Correspondência ESTRITAMENTE exata em sentences do capítulo (origNorm === pKey)
   if (pKey) {
     const exact = sentList.find(it => it.origNorm === pKey)
     if (exact?.tr) return { text: cleanTrOut(exact.tr), kind: 'exact_sentence' }
   }
 
-  // 2) Trecho multi-frase (2 ou 3 frases seguidas selecionadas)
+  // 2) Trecho multi-frase (2 ou 3 frases seguidas selecionadas): só exact_sentence se todas baterem exatamente e cobrirem o pKey inteiro
   const parts = splitTextChunks(cleanOrig, 4000).flatMap(c => c.sentences)
   if (parts.length >= 2 && sentList.length) {
     const found = []
@@ -16101,15 +16270,16 @@ function lookupOfflineTradDetail(bookId, lang, ci, origText, sentence, isPhrase,
         }
       }
     }
+    const exactWhole = allExact && found.length === parts.length && normTradKey(parts.join(' ')) === pKey
     if (found.length === parts.length && found.length) {
-      return { text: cleanTrOut(found.join(' ')), kind: allExact ? 'exact_sentence' : 'partial_sentence' }
+      return { text: cleanTrOut(found.join(' ')), kind: exactWhole ? 'exact_sentence' : 'partial_sentence' }
     }
     if (found.length > 0 && opts?.allowPartial) {
       return { text: cleanTrOut(found.join(' ')), kind: 'partial_sentence' }
     }
   }
 
-  // 3) Contenção em sentences do capítulo (sempre marcada como partial_sentence para não substituir fragmento online!)
+  // 3) Contenção em sentences do capítulo (SEMPRE partial_sentence — nunca substitui fragmento online!)
   if (pKey && sentList.length) {
     const contained = sentList.filter(it => it.origNorm.length >= 12 && pKey.includes(it.origNorm))
     if (contained.length) {
@@ -16127,7 +16297,7 @@ function lookupOfflineTradDetail(bookId, lang, ci, origText, sentence, isPhrase,
     if (sHit?.tr) return { text: cleanTrOut(sHit.tr), kind: sKey === pKey ? 'exact_sentence' : 'partial_sentence' }
   }
 
-  // 4) Busca em frases já carregadas de outros capítulos (ex.: epígrafes/frases repetidas)
+  // 4) Busca em frases exatas de outros capítulos (ex.: epígrafes/frases repetidas)
   if (pKey && pKey.length >= 12) {
     for (const [k, otherRec] of chapTradMem.entries()) {
       if (k === chapTradKey(bookId, lang, ci) || !otherRec?.sentences) continue
@@ -16161,7 +16331,7 @@ function lookupOfflineTradDetail(bookId, lang, ci, origText, sentence, isPhrase,
 
 function lookupOfflineTrad(bookId, lang, ci, origText, sentence, isPhrase) {
   const txt = lookupOfflineTradDetail(bookId, lang, ci, origText, sentence, isPhrase, { allowPartial: true })?.text || null
-  return txt ? (stripSceneBreakPrefix(txt) || txt) : null
+  return txt ? sanitizeTradDelims(stripSceneBreakPrefix(txt) || txt) : null
 }
 
 let tradSessionActive = false
@@ -16901,12 +17071,37 @@ function getGemKey() {
   try { return (localStorage.getItem('gemKey') || '').trim() } catch { return '' }
 }
 
+window.__gemApiAlert = ''
+window.__gemApiAlertKind = ''
+function refreshTradApiAlert() {
+  const box = $('#tradApiAlert')
+  if (!box) return
+  const msg = String(window.__gemApiAlert || '').trim()
+  if (!msg) {
+    box.hidden = true
+    box.textContent = ''
+    return
+  }
+  box.textContent = msg
+  box.hidden = false
+}
+function setGemApiAlert(msg = '', kind = 'warn') {
+  window.__gemApiAlert = String(msg || '').trim()
+  window.__gemApiAlertKind = window.__gemApiAlert ? kind : ''
+  refreshTradApiAlert()
+}
+function clearTransientGemApiAlert() {
+  if (window.__gemApiAlertKind === 'param') setGemApiAlert('')
+}
+
 function refreshTradKeyStatus() {
   const elSt = $('#tradKeyStatus')
-  if (!elSt) return
-  const has = !!getGemKey()
-  elSt.textContent = has ? t('trad_key_ok') : t('trad_key_none')
-  elSt.classList.toggle('ok', has)
+  if (elSt) {
+    const has = !!getGemKey()
+    elSt.textContent = has ? t('trad_key_ok') : t('trad_key_none')
+    elSt.classList.toggle('ok', has)
+  }
+  refreshTradApiAlert()
 }
 
 function syncTradBadge() {
@@ -16986,6 +17181,7 @@ $('#gemKeyCancel').onclick = () => closeGeminiKeyModal(null)
 $('#gemKeySave').onclick = () => {
   const v = $('#gemKeyInput').value.trim()
   const now = String(Date.now())
+  setGemApiAlert('')
   if (!v) {
     try {
       localStorage.removeItem('gemKey')
@@ -17008,6 +17204,7 @@ $('#gemKeySave').onclick = () => {
 }
 $('#gemKeyDelete').onclick = () => {
   const now = String(Date.now())
+  setGemApiAlert('')
   try {
     localStorage.removeItem('gemKey')
     localStorage.setItem('gemKeyUpdatedAt', now)
@@ -17025,6 +17222,16 @@ $('#gemModalBackdrop').addEventListener('click', e => {
   if (e.target === $('#gemModalBackdrop')) closeGeminiKeyModal(null)
 })
 
+function syncLeadBlockClass(wrap, active) {
+  const blk = wrap?.closest?.('p, div, blockquote, li')
+  if (!blk) return
+  if (active) {
+    blk.classList.add('rl-lead-p')
+  } else if (!blk.querySelector('.rl-wrap.rl-multi.rl-lead:not(.rl-tight)')) {
+    blk.classList.remove('rl-lead-p')
+  }
+}
+
 function removeTrad(target) {
   if (!target) return
   const isWrap = target instanceof Element
@@ -17036,10 +17243,14 @@ function removeTrad(target) {
   }
   if (wrap) activeTrads.delete(wrap)
   if (wrap?.isConnected && state?.origFrag) {
+    const leadBlk = wrap.closest?.('p, div, blockquote, li')
     const parent = wrap.parentNode
     if (parent) {
       wrap.replaceWith(state.origFrag)
       try { parent.normalize() } catch {}
+    }
+    if (leadBlk && !leadBlk.querySelector('.rl-wrap.rl-multi.rl-lead:not(.rl-tight)')) {
+      leadBlk.classList.remove('rl-lead-p')
     }
   }
   if (state?.hasMarks) marks.replaceChildren()
@@ -17061,10 +17272,14 @@ function hideTrad() {
       try { state._abort?.() } catch {}
     }
     if (wrap?.isConnected && state?.origFrag) {
+      const leadBlk = wrap.closest?.('p, div, blockquote, li')
       const parent = wrap.parentNode
       if (parent) {
         wrap.replaceWith(state.origFrag)
         try { parent.normalize() } catch {}
+      }
+      if (leadBlk && !leadBlk.querySelector('.rl-wrap.rl-multi.rl-lead:not(.rl-tight)')) {
+        leadBlk.classList.remove('rl-lead-p')
       }
     }
   }
@@ -17234,7 +17449,7 @@ function markSnippetInSentence(sentence, target) {
   return `${s} <<<${t}>>>`
 }
 
-function getVisibleAnchorRect(targetOrRect) {
+function getVisibleAnchorRect(targetOrRect, opts = {}) {
   if (!targetOrRect) return null
   const vw = window.innerWidth
   const vh = window.innerHeight
@@ -17247,6 +17462,12 @@ function getVisibleAnchorRect(targetOrRect) {
     const vis = raw.filter(c => c.right > 4 && c.left < vw - 4 && c.bottom > 4 && c.top < vh - 4)
     const use = vis.length ? vis : raw
     if (use.length) {
+      // Palavra única hifenizada entre fim da linha N e início da linha N+1 (ex.: "deslum-" + "brante"):
+      // ancora no fragmento mais largo em vez de unir os dois lados opostos no meio da página
+      if (!opts?.isPhrase && use.length === 2 && use[1].top >= use[0].bottom - 4 && use[0].left > use[1].right) {
+        const best = use[0].width >= use[1].width ? use[0] : use[1]
+        return { left: best.left, top: best.top, right: best.right, bottom: best.bottom, width: best.width, height: best.height }
+      }
       let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity
       for (const c of use) {
         left = Math.min(left, c.left)
@@ -17274,14 +17495,15 @@ function positionTradPopover(targetOrRect, text, isError = false, isPhrase = fal
   tradBox.style.top = '0px'
   tradBox.style.bottom = 'auto'
   tradBox.hidden = false
-  const rect = getVisibleAnchorRect(targetOrRect)
+  const rect = getVisibleAnchorRect(targetOrRect, { isPhrase })
   if (!rect) return
   const vw = window.innerWidth
   const vh = window.innerHeight
   const { sat: satPx, sab: sabPx } = measureSafeInsets()
   const safeTop = Math.max(14, satPx + 14)
   const safeBot = Math.max(12, sabPx + 8)
-  const gap = opts?.preferBelow ? 6 : 10
+  const wantBelow = opts?.preferBelow !== undefined ? Boolean(opts.preferBelow) : (prefs.trad?.position === 'below')
+  const gap = opts?.botMarginCap ? 6 : (wantBelow ? 8 : 10)
   const pw = tradBox.offsetWidth || 160
   const ph = tradBox.offsetHeight || 42
   const cx = rect.left + rect.width / 2
@@ -17290,12 +17512,15 @@ function positionTradPopover(targetOrRect, text, isError = false, isPhrase = fal
     : clamp(cx - pw / 2, 12, Math.max(12, vw - pw - 12))
   const availAbove = Math.floor(rect.top - gap - safeTop)
   const availBelow = Math.floor(vh - rect.bottom - gap - safeBot)
-  // PreferBelow preservado para palavra única no rodapé (Print 5);
-  // para frases/rodapé (Print 2), ancora estritamente ACIMA sem nunca cobrir a seleção!
-  const placeBelow = Boolean(
-    (opts?.preferBelow && availBelow >= ph)
-    || (!opts?.preferBelow && availAbove < ph && availBelow > availAbove && availBelow >= Math.min(ph, isPhrase ? 72 : 42))
-  )
+  const minNeed = Math.min(ph, isPhrase ? 72 : 42)
+  // Auto-flip inteligente nas bordas: nunca cobre a seleção no rodapé nem corta na 1ª linha
+  let placeBelow = false
+  if (wantBelow) {
+    placeBelow = availBelow >= ph || (availBelow >= minNeed && availBelow >= availAbove)
+  } else {
+    placeBelow = availAbove < ph && availBelow > availAbove && availBelow >= minNeed
+  }
+  let botOverlap = false
   if (!placeBelow) {
     const bottomPx = Math.max(safeBot, vh - rect.top + gap)
     const maxH = Math.max(40, Math.floor(vh - bottomPx - safeTop))
@@ -17314,10 +17539,11 @@ function positionTradPopover(targetOrRect, text, isError = false, isPhrase = fal
       tradBox.style.maxHeight = `${maxH}px`
       tradPopTxt.style.maxHeight = `${Math.max(26, maxH - (isPhrase ? 24 : 18))}px`
     }
+    botOverlap = Boolean(opts?.botMarginCap) || (topPx + Math.min(ph, maxH) > vh - 56)
   }
   tradBox.style.left = `${left.toFixed(1)}px`
   tradBox.classList.toggle('is-below', placeBelow)
-  readerEl.classList.toggle('trad-bot-open', Boolean(placeBelow && opts?.preferBelow))
+  readerEl.classList.toggle('trad-bot-open', Boolean(placeBelow && botOverlap))
   const ox = clamp(cx - left, 16, Math.max(16, pw - 16))
   tradBox.style.transformOrigin = `${ox.toFixed(1)}px ${placeBelow ? '0px' : '100%'}`
   if (wasHidden) {
@@ -17360,11 +17586,11 @@ function resolveInlineTradCollisions(root, activeWrap) {
   }
 }
 
-function shouldActivateTightTrad({ hr, origRect, trRect = null, trH, hasMulti = false, wasTight = false, rects = [], useTwo = false, colWidth = 0 }) {
+function shouldActivateTightTrad({ hr, origRect, trRect = null, trH, hasMulti = false, wasTight = false, isBelow = false, rects = [], useTwo = false, colWidth = 0 }) {
   if (!hr || !origRect) return false
   let rectSplit = false
   if (rects.length > 1) {
-    if (rects.some(c => c.left < hr.left - 2 || c.right > hr.right + 2)) {
+    if (rects.some(c => c.left < hr.left - 6 || c.right > hr.right + 6)) {
       rectSplit = true
     } else if (useTwo && colWidth > 0) {
       const col1End = hr.left + marginX + colWidth
@@ -17376,14 +17602,15 @@ function shouldActivateTightTrad({ hr, origRect, trRect = null, trH, hasMulti = 
   const origOut = origRect.width > 0 && (
     origRect.left >= hr.right - 4 ||
     origRect.right <= hr.left + 4 ||
-    origRect.left < hr.left - 2 ||
-    origRect.right > hr.right + 2 ||
+    origRect.left < hr.left - 6 ||
+    origRect.right > hr.right + 6 ||
     rectSplit
   )
-  // Com !wasTight, o padding-top já está aplicado: só ativa .rl-tight se realmente estourar a coluna ou cortar o rótulo
+  // Com !wasTight, o padding já está aplicado: só ativa .rl-tight se realmente estourar a coluna ou cortar o rótulo
   if (!wasTight) {
-    const bottomClip = origRect.height > 0 && origRect.bottom > hr.bottom + 2
-    const topClip = Boolean(trRect && trRect.height > 0 && trRect.top < hr.top - 6)
+    const bottomClip = (origRect.height > 0 && origRect.bottom > hr.bottom + 2)
+      || Boolean(isBelow && trRect && trRect.height > 0 && trRect.bottom > hr.bottom + 6)
+    const topClip = Boolean(!isBelow && trRect && trRect.height > 0 && trRect.top < hr.top - 6)
     return origOut || bottomClip || topClip
   }
   // Quando já está em .rl-tight, exige folga suficiente antes de reexpandir (evita oscilação)
@@ -17401,30 +17628,66 @@ function guardInlineTradColumn(wrap, trEl = null, state = null) {
   const { useTwo, colWidth } = getColMetrics()
   const hasMulti = wrap.classList.contains('rl-multi')
   const wasTight = wrap.classList.contains('rl-tight')
-  const trRect = tr ? tr.getBoundingClientRect() : null
-  const measuredTrH = Math.ceil(trRect?.height || 0)
-  const trH = measuredTrH > 0 ? measuredTrH : (state?._tightTrH || 24)
-  if (measuredTrH > 0 && state) state._tightTrH = measuredTrH
-  const origRect = origEl.getBoundingClientRect()
-  const rects = origEl.getClientRects
-    ? [...origEl.getClientRects()].filter(c => c.width > 0.5 && c.height > 0.5)
-    : []
+  let isBelow = wrap.classList.contains('rl-below')
+  if (hasMulti && wrap.classList.contains('rl-lead') && !wasTight) syncLeadBlockClass(wrap, true)
 
-  const shouldTight = shouldActivateTightTrad({
-    hr, origRect, trRect, trH, hasMulti, wasTight, rects, useTwo, colWidth,
+  const measureWrap = () => {
+    const trR = tr ? tr.getBoundingClientRect() : null
+    const mH = Math.ceil(trR?.height || 0)
+    const hVal = mH > 0 ? mH : (state?._tightTrH || 24)
+    if (mH > 0 && state) state._tightTrH = mH
+    const oR = origEl.getBoundingClientRect()
+    const rs = origEl.getClientRects
+      ? [...origEl.getClientRects()].filter(c => c.width > 0.5 && c.height > 0.5)
+      : []
+    return { trRect: trR, trH: hVal, origRect: oR, rects: rs }
+  }
+
+  let m = measureWrap()
+  let shouldTight = shouldActivateTightTrad({
+    hr, origRect: m.origRect, trRect: m.trRect, trH: m.trH, hasMulti, wasTight, isBelow, rects: m.rects, useTwo, colWidth,
   })
+
+  // Auto-flip inline inteligente antes de cair para popover nas bordas superior/inferior
+  if (shouldTight && !wasTight) {
+    const padNeed = hasMulti ? Math.max(30, m.trH + 22) : 26
+    const clippedBot = isBelow && m.trRect && m.trRect.bottom > hr.bottom + 6
+    const clippedTop = !isBelow && m.trRect && m.trRect.top < hr.top - 6
+    if (clippedBot && (m.origRect.top - hr.top >= padNeed)) {
+      wrap.classList.remove('rl-below')
+      isBelow = false
+      syncMultiTradPadding(wrap, tr, hasMulti)
+      m = measureWrap()
+      shouldTight = shouldActivateTightTrad({
+        hr, origRect: m.origRect, trRect: m.trRect, trH: m.trH, hasMulti, wasTight: false, isBelow, rects: m.rects, useTwo, colWidth,
+      })
+    } else if (clippedTop && (hr.bottom - m.origRect.bottom >= padNeed)) {
+      wrap.classList.add('rl-below')
+      isBelow = true
+      syncMultiTradPadding(wrap, tr, hasMulti)
+      m = measureWrap()
+      shouldTight = shouldActivateTightTrad({
+        hr, origRect: m.origRect, trRect: m.trRect, trH: m.trH, hasMulti, wasTight: false, isBelow, rects: m.rects, useTwo, colWidth,
+      })
+    }
+  }
 
   if (shouldTight) {
     wrap.classList.add('rl-tight')
     wrap.style.removeProperty('padding-top')
+    wrap.style.removeProperty('padding-bottom')
+    syncLeadBlockClass(wrap, false)
     tr?.style.removeProperty('max-height')
     const popText = (state?.trText || tr?.textContent || '').trim()
     const isPhrase = Boolean(hasMulti || (state?.wordCount || 1) > 2 || popText.length > 26)
     if (popText && (!state || !state._cancelled)) {
       if (state) activePopState = state
-      const snappedRect = getVisibleAnchorRect(origEl) || origEl.getBoundingClientRect()
-      const preferBelow = !hasMulti && !isPhrase && !readerEl.classList.contains('show-ui') && snappedRect.bottom >= hr.bottom - 38
-      positionTradPopover(origEl, popText, false, isPhrase, { preferBelow })
+      const snappedRect = getVisibleAnchorRect(origEl, { isPhrase }) || origEl.getBoundingClientRect()
+      const botMarginCap = !hasMulti && !isPhrase && !readerEl.classList.contains('show-ui') && snappedRect.bottom >= hr.bottom - 38
+      const preferBelow = botMarginCap
+        ? true
+        : (prefs.trad?.position === 'below' ? snappedRect.bottom < hr.bottom - (isPhrase ? 74 : 44) : false)
+      positionTradPopover(origEl, popText, false, isPhrase, { preferBelow, botMarginCap })
     }
     return 'tight-popover'
   }
@@ -17434,6 +17697,7 @@ function guardInlineTradColumn(wrap, trEl = null, state = null) {
     wrap.classList.remove('rl-tight')
     tr?.style.removeProperty('max-height')
     if (activePopState && activePopState === state) closeTradPopoverOnly(false)
+    syncLeadBlockClass(wrap, Boolean(hasMulti && wrap.classList.contains('rl-lead')))
     syncMultiTradPadding(wrap, tr, hasMulti)
     return 'ok'
   }
@@ -17492,12 +17756,21 @@ function clampInlineTradX(wrap, trEl) {
 function syncMultiTradPadding(wrap, trEl, isMulti) {
   if (!wrap?.isConnected || !trEl?.isConnected) return
   wrap.classList.toggle('rl-multi', isMulti)
+  const isBelow = wrap.classList.contains('rl-below')
   if (isMulti && !wrap.classList.contains('rl-tight')) {
     const trH = Math.ceil(trEl.getBoundingClientRect().height)
-    // 6px de respiro superior + 7px do topo/triângulo de .rl-orig + 9px de folga limpa acima da ponta do triângulo
-    if (trH > 0) wrap.style.setProperty('padding-top', `${Math.max(30, trH + 22)}px`, 'important')
+    // 6px de respiro + 7px da borda/triângulo de .rl-orig + 9px de folga limpa
+    const padPx = trH > 0 ? `${Math.max(30, trH + 22)}px` : ''
+    if (isBelow) {
+      wrap.style.removeProperty('padding-top')
+      if (padPx) wrap.style.setProperty('padding-bottom', padPx, 'important')
+    } else {
+      wrap.style.removeProperty('padding-bottom')
+      if (padPx) wrap.style.setProperty('padding-top', padPx, 'important')
+    }
   } else {
     wrap.style.removeProperty('padding-top')
+    wrap.style.removeProperty('padding-bottom')
   }
 }
 
@@ -17513,13 +17786,15 @@ function updateStreamingTrad(state, mode, translation, isPhrase = false) {
   if (mode === 'highlight' || mode === 'underline') {
     const isHl = mode === 'highlight'
     const isMulti = (state.wordCount || 1) > 2 || String(translation || '').length > 26
+    const wantBelow = prefs.trad?.position === 'below'
     state.trText = translation
     let trEl = wrap.querySelector('.rl-tr')
     if (!trEl) {
-      wrap.className = `rl-wrap ${isHl ? 'rl-hl' : 'rl-ul'}${isMulti ? ' rl-multi' : ''}${isMulti && state.isLead ? ' rl-lead' : ''}`
+      wrap.className = `rl-wrap ${isHl ? 'rl-hl' : 'rl-ul'}${isMulti ? ' rl-multi' : ''}${isMulti && state.isLead ? ' rl-lead' : ''}${wantBelow ? ' rl-below' : ''}`
       trEl = el('span', { className: 'rl-tr', textContent: translation })
       const origEl = el('span', { className: 'rl-orig', textContent: origText })
       wrap.replaceChildren(origEl, trEl)
+      syncLeadBlockClass(wrap, Boolean(isMulti && state.isLead))
       syncMultiTradPadding(wrap, trEl, isMulti)
       if (guardInlineTradColumn(wrap, trEl, state) === 'tight-popover') {
         requestAnimationFrame(() => {
@@ -17531,6 +17806,7 @@ function updateStreamingTrad(state, mode, translation, isPhrase = false) {
     } else {
       trEl.textContent = translation
       wrap.classList.toggle('rl-lead', Boolean(isMulti && state.isLead))
+      syncLeadBlockClass(wrap, Boolean(isMulti && state.isLead && !wrap.classList.contains('rl-tight')))
       syncMultiTradPadding(wrap, trEl, isMulti)
       if (guardInlineTradColumn(wrap, trEl, state) === 'tight-popover') return
     }
@@ -17561,6 +17837,8 @@ function renderActiveTranslation(state, mode, translation, isError = false, isPh
   }
   wrap.className = 'rl-wrap'
   wrap.style.removeProperty('padding-top')
+  wrap.style.removeProperty('padding-bottom')
+  syncLeadBlockClass(wrap, false)
 
   if (isError) {
     wrap.classList.add('rl-pop', 'rl-err')
@@ -17577,13 +17855,16 @@ function renderActiveTranslation(state, mode, translation, isError = false, isPh
   if (mode === 'highlight' || mode === 'underline') {
     const isHl = mode === 'highlight'
     const isMulti = (state.wordCount || 1) > 2 || String(translation || '').length > 26
+    const wantBelow = prefs.trad?.position === 'below'
     if (activePopState === state) closeTradPopoverOnly(false)
     wrap.classList.add(isHl ? 'rl-hl' : 'rl-ul')
     if (isMulti) wrap.classList.add('rl-multi')
     if (isMulti && state.isLead) wrap.classList.add('rl-lead')
+    if (wantBelow) wrap.classList.add('rl-below')
     const trEl = el('span', { className: 'rl-tr', textContent: translation })
     const origEl = el('span', { className: 'rl-orig', textContent: origText })
     wrap.replaceChildren(origEl, trEl)
+    syncLeadBlockClass(wrap, Boolean(isMulti && state.isLead))
     syncMultiTradPadding(wrap, trEl, isMulti)
     if (guardInlineTradColumn(wrap, trEl, state) === 'tight-popover') {
       requestAnimationFrame(() => {
@@ -17702,7 +17983,7 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
   }
   const prefStyle = prefs.trad?.style || 'highlight'
   const canInline = !!(block && startOff != null && endOff != null)
-  const isLead = canInline && getUnwrappedBlockText(block).slice(0, startOff).trim().length === 0
+  const isLead = canInline && getUnwrappedBlockText(block).slice(0, startOff).replace(/[\u200B-\u200D\uFEFF\u00AD]/g, '').trim().length === 0
   const isLongSelection = wordCount > 3 || cleanText.length > 32 || (forcePhraseCard && wordCount > 2)
   const resolveRenderMode = () => (prefStyle === 'popover' || !canInline) ? 'popover' : prefStyle
   const isPhraseFor = tr => isLongSelection || String(tr || '').length > 36
@@ -17791,9 +18072,12 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
   const cacheId = `v4|${targetLang}|${useCtx ? 'ctx' : 'noctx'}|${cleanText}|${useCtx ? shortCtx : ''}`
   const normQuick = cleanText.toLowerCase().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '') || cleanText.toLowerCase()
   const quickKey = `${targetLang}|q|${normQuick}`
-  const cached = tradCache.get(cacheId)
-  // 1) Cache hit síncrono (0ms) — retorna antes de qualquer await
-  if (cached) {
+  const isOffline = navigator.onLine === false
+  const hasGemKey = Boolean(getGemKey())
+  const rawCached = tradCache.get(cacheId)
+  const cached = rawCached ? sanitizeTradDelims(rawCached) : ''
+  // 1) Cache hit síncrono (0ms) — ignora entradas vazadas quando online com chave para sobrescrever limpo
+  if (cached && !(useCtx && !isOffline && hasGemKey && isSuspiciousTradLeak(cleanText, cached))) {
     const cState = buildTradState(false)
     if (!cState) return
     recordDiag('cache', 'mem', '-')
@@ -17804,15 +18088,17 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
 
   const isPhraseLong = wordCount > 3
   const chapIdx = anchor?.chapterIndex ?? 0
-  const isOffline = navigator.onLine === false
-  const hasGemKey = Boolean(getGemKey())
-  const isUsableOffline = det => Boolean(
-    det?.text && (
-      det.kind === 'exact_word'
-      || det.kind === 'exact_sentence'
-      || ((det.kind === 'partial_sentence' || det.kind === 'gloss') && (isOffline || !hasGemKey))
-    )
-  )
+  const isUsableOffline = det => {
+    if (!det?.text) return false
+    const cleanDet = sanitizeTradDelims(stripSceneBreakPrefix(det.text) || det.text)
+    if (!cleanDet) return false
+    // Online com chave: rejeita qualquer cache offline envenenado para traduzir limpo e sobrescrever no IndexedDB
+    if (!isOffline && hasGemKey && isSuspiciousTradLeak(cleanText, cleanDet)) return false
+    if (det.kind === 'exact_word' || det.kind === 'exact_sentence') return true
+    // Palavra vinda de outro capítulo (bookWordsMem): definitiva só offline/sem chave/sem contexto
+    if (det.kind === 'book_word') return !useCtx || isOffline || !hasGemKey
+    return (det.kind === 'partial_sentence' || det.kind === 'gloss') && (isOffline || !hasGemKey)
+  }
 
   // 2) Offline RAM hit síncrono (0ms) — capítulo já pré-carregado na memória
   let offlineDetail = null
@@ -17823,7 +18109,7 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
       offlineDetail = lookupOfflineTradDetail(rec.id, targetLang, chapIdx, cleanText, cleanSentence, isPhraseLong, { allowPartial: true })
     }
     if (isUsableOffline(offlineDetail)) {
-      const hitTxt = stripSceneBreakPrefix(offlineDetail.text) || offlineDetail.text
+      const hitTxt = sanitizeTradDelims(stripSceneBreakPrefix(offlineDetail.text) || offlineDetail.text)
       const oState = buildTradState(false)
       if (!oState) return
       recordDiag('offline-ram', offlineDetail.kind, '-')
@@ -17841,7 +18127,7 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
       offlineDetail = lookupOfflineTradDetail(rec.id, targetLang, chapIdx, cleanText, cleanSentence, isPhraseLong, { allowPartial: true })
     }
   }
-  const offlineHit = offlineDetail?.text ? (stripSceneBreakPrefix(offlineDetail.text) || offlineDetail.text) : null
+  const offlineHit = offlineDetail?.text ? sanitizeTradDelims(stripSceneBreakPrefix(offlineDetail.text) || offlineDetail.text) : null
   const hasInstantOffline = isUsableOffline(offlineDetail)
 
   // BUG FIX CRÍTICO: Nunca exiba loading/shimmer antes de confirmar chave salva!
@@ -17851,7 +18137,12 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
     if (!key) return
   }
 
-  const state = buildTradState(!(hasInstantOffline || (wordCount <= 2 && tradCache.has(quickKey))))
+  const rawQuickVal = wordCount <= 2 ? tradCache.get(quickKey) : ''
+  const quickPreview = rawQuickVal && !isSuspiciousTradLeak(cleanText, rawQuickVal)
+    ? sanitizeTradDelims(rawQuickVal)
+    : (wordCount === 1 && offlineDetail?.kind === 'book_word' && offlineHit && !isSuspiciousTradLeak(cleanText, offlineHit) ? offlineHit : '')
+
+  const state = buildTradState(!(hasInstantOffline || quickPreview))
   if (!state) return
   const mySeq = state._seq
 
@@ -17862,9 +18153,8 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
     return
   }
 
-  if (wordCount <= 2 && tradCache.has(quickKey)) {
-    const qVal = tradCache.get(quickKey)
-    updateStreamingTrad(state, resolveRenderMode(qVal), qVal, isPhraseFor(qVal))
+  if (quickPreview) {
+    updateStreamingTrad(state, resolveRenderMode(quickPreview), quickPreview, isPhraseFor(quickPreview))
   }
 
   const sysCtx = wordCount <= 2
@@ -17880,27 +18170,8 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
   const strictPrompt = cleanText
   const fullRetryPrompt = `Translate ALL words of this exact excerpt into ${langLabel} without omitting any word:\n${cleanText}`
 
-  const countRealWords = s => (String(s || '').match(/[\p{L}\p{N}]+/gu) || []).length
-  const countFinalSents = s => (String(s || '').replace(/\.{2,}/g, '…').match(/[.!?]+(?=\s|$|["'”’»)\]])/g) || []).length
   const inWords = Math.max(1, countRealWords(cleanText))
-  const inSents = countFinalSents(cleanText)
-  const origEndsSent = /[.!?…]["'”’»)\]]*$/.test(cleanText.trim())
-  const isContextLeak = tr => {
-    if (!useCtxInPrompt) return false
-    const outStr = String(tr || '').trim()
-    const outWords = countRealWords(outStr)
-    const outSents = countFinalSents(outStr)
-    if (wordCount <= 3) {
-      return outWords > Math.max(8, inWords * 3 + 3)
-        || outStr.length > Math.max(48, cleanText.length * 4)
-        || (inSents === 0 && outSents >= 2)
-    }
-    const completedExtraSent = !origEndsSent && outSents >= inSents + 1 && outWords >= inWords + 3
-    return outWords > Math.max(inWords + 4, Math.ceil(inWords * 1.65))
-      || outStr.length > Math.max(cleanText.length + 45, Math.ceil(cleanText.length * 1.85))
-      || (outSents >= inSents + 2 && outWords > inWords + 3)
-      || completedExtraSent
-  }
+  const isContextLeak = tr => Boolean(useCtxInPrompt && isSuspiciousTradLeak(cleanText, tr))
   const isTruncatedTrad = tr => {
     if (wordCount < 3) return false
     const outWords = countRealWords(tr)
@@ -17908,7 +18179,7 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
       || (wordCount >= 4 && outWords <= Math.max(2, Math.floor(inWords * 0.45)) && String(tr || '').length < cleanText.length * 0.42)
   }
   const cleanTradOutput = raw => {
-    let s = String(raw || '').replace(/<<<\s*(?:TARGET|END|ALVO|FIM)\s*>>>/gi, '').trim()
+    let s = sanitizeTradDelims(raw)
     const origTrim = cleanText.trim()
     const origWrapped = /^["'“”«»].*["'“”«»]$/.test(origTrim)
     if (!origWrapped) {
@@ -17921,7 +18192,7 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
         }
       }
     }
-    return s
+    return sanitizeTradDelims(s)
   }
 
   const isSingleWord = wordCount === 1
@@ -18009,6 +18280,7 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
         }
         if (r.status === 404) {
           markGemModelInvalid(model, key)
+          if (typeof setGemApiAlert === 'function') setGemApiAlert(`Modelo ${model} descontinuado (404). Alternando para modelo atual.`, 'deprecation')
           return { ok: false, status: 404, detail, model }
         }
         if (r.status === 400) clearSavedGemModelIf(model)
@@ -18174,12 +18446,16 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
       } else {
         const info = errStatus ? (errDetail ? `${errStatus} · ${errDetail}` : `HTTP ${errStatus}`) : (errDetail || 'tente novamente')
         msg = `Erro na tradução (${info}).`
+        if (errStatus === 400 && typeof setGemApiAlert === 'function') {
+          setGemApiAlert('API Gemini retornou 400 nos modelos atuais. Verifique se há atualização do app.', 'param')
+        }
       }
       recordDiag('error', lastDetail || String(errStatus || '-'), '-')
       renderActiveTranslation(state, 'popover', msg, true, isLongSelection)
       return
     }
 
+    if (typeof clearTransientGemApiAlert === 'function') clearTransientGemApiAlert()
     if (gemModelTier(winner.model) === 0 || !activeList.some(m => gemModelTier(m) === 0)) {
       try { localStorage.setItem('gemModel', winner.model) } catch {}
     }
@@ -18191,15 +18467,16 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
     if (leaked || truncated) {
       const retryRes = await attemptModel(winner.model, truncated ? fullRetryPrompt : strictPrompt, sysStrict, 3200)
       if (state._cancelled || state._seq !== mySeq) return
-      if (retryRes?.ok && retryRes.text && !isContextLeak(retryRes.text) && !isTruncatedTrad(retryRes.text)) {
+      if (retryRes?.ok && retryRes.text && !isSuspiciousTradLeak(cleanText, retryRes.text) && !isTruncatedTrad(retryRes.text)) {
         finalText = retryRes.text
       } else {
-        leakedFlag = leaked
+        leakedFlag = leaked || isSuspiciousTradLeak(cleanText, finalText)
       }
     }
 
     if (state._cancelled || state._seq !== mySeq) return
-    if (!leakedFlag) {
+    finalText = sanitizeTradDelims(finalText)
+    if (!leakedFlag && !isSuspiciousTradLeak(cleanText, finalText)) {
       saveTradCacheEntry(cacheId, finalText)
       if (wordCount <= 2) saveTradCacheEntry(quickKey, finalText)
       if (rec?.id) saveSingleTradToChapStore(rec.id, targetLang, chapIdx, cleanText, cleanSentence, finalText).catch(() => {})
@@ -18378,6 +18655,7 @@ function renderTradPreview() {
   const cont = $('#tradPreviewContent')
   card.classList.toggle('is-italic', draftTrad.typography === 'italic')
   card.classList.toggle('is-normal', draftTrad.typography === 'normal')
+  card.classList.toggle('is-below', draftTrad.position === 'below')
 
   const pBefore = t('trad_prev_before')
   const pOrig = t('trad_prev_orig')
@@ -18443,6 +18721,16 @@ function renderTradSheet() {
       el('span', { className: 'trad-style-name', textContent: lbl }),
     )
   }))
+
+  // Segmentado POSIÇÃO
+  const isBelowPos = draftTrad.position === 'below'
+  const posSeg = $('#tradPosSeg')
+  if (posSeg) {
+    posSeg.style.setProperty('--index', isBelowPos ? '1' : '0')
+    $$('#tradPosSeg button').forEach(btn => {
+      btn.setAttribute('aria-checked', String(btn.dataset.pos === (isBelowPos ? 'below' : 'above')))
+    })
+  }
 
   // Segmentado TIPOGRAFIA
   const isNormal = draftTrad.typography === 'normal'
@@ -18596,6 +18884,7 @@ function closeTradSheet(commit = false) {
     const langChanged = prefs.trad?.targetLang !== draftTrad.targetLang
     prefs.trad = {
       ...draftTrad,
+      position: draftTrad.position === 'below' ? 'below' : 'above',
       speechRate: draftTrad.speechRate === 'slow' ? 'slow' : 'normal',
       manualLang: Boolean(draftTrad.manualLang || langChanged),
     }
@@ -18632,6 +18921,13 @@ $('#tradLangBtn').onclick = () => openTradLangSheet('target')
 $('#tradUiLangBtn').onclick = () => openTradLangSheet('ui')
 $('#tradLangClose').onclick = closeTradLangSheet
 
+$$('#tradPosSeg button').forEach(btn => {
+  btn.onclick = () => {
+    if (!draftTrad) return
+    draftTrad.position = btn.dataset.pos === 'below' ? 'below' : 'above'
+    renderTradSheet()
+  }
+})
 $$('#tradTypoSeg button').forEach(btn => {
   btn.onclick = () => {
     if (!draftTrad) return
