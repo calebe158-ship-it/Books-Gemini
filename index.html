@@ -1041,10 +1041,10 @@ html[data-ui="dark"] #lib.search-active .lib-search-close{
   0%{opacity:.25;transform:translate3d(0,8px,0)}
   100%{opacity:1;transform:translate3d(0,0,0)}
 }
-.book-card{position:relative;display:flex;flex-direction:column;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform 340ms cubic-bezier(0.20,1.14,0.30,1)}
-.book-card.is-row-pressed{transform:scale(0.968);transition:transform 140ms cubic-bezier(0.22,1,0.36,1)}
-.cover-btn{position:relative;display:block;width:100%;text-align:left;border-radius:3px;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform 340ms cubic-bezier(0.20,1.14,0.30,1)}
-.cover-btn.is-row-pressed{transform:scale(0.968);transition:transform 140ms cubic-bezier(0.22,1,0.36,1)}
+.book-card{position:relative;display:flex;flex-direction:column;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform 240ms var(--ease-fluid)}
+.book-card:active{transform:scale(0.965);transition-duration:100ms}
+.cover-btn{position:relative;display:block;width:100%;text-align:left;border-radius:3px;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:transform 240ms var(--ease-fluid)}
+.cover-btn:active{transform:scale(0.965);transition-duration:100ms}
 .cover-wrap{
   position:relative;
   width:100%;
@@ -1148,9 +1148,9 @@ html[data-ui="dark"] .list-row .book-more{color:rgba(245,245,247,0.56)}
   --cover-w:54px;--gap:14px;
   position:relative;
   display:flex;align-items:center;gap:var(--gap);
-  padding:12px 0;border-radius:14px;
+  padding:12px 0;
   touch-action:manipulation;-webkit-tap-highlight-color:transparent;
-  transition:background-color 260ms cubic-bezier(0.22,1,0.36,1),transform 320ms cubic-bezier(0.20,1.12,0.30,1);
+  transition:background-color 160ms var(--ease-settle),transform 240ms var(--ease-fluid);
 }
 .list-row::after{
   content:"";position:absolute;left:calc(var(--cover-w) + var(--gap));right:0;bottom:0;
@@ -1159,8 +1159,8 @@ html[data-ui="dark"] .list-row .book-more{color:rgba(245,245,247,0.56)}
 html[data-ui="dark"] .list-row::after{background:rgba(255,255,255,0.14)}
 .list-row:last-child::after{display:none}
 .list-row:has(.list-sel-badge)::after{left:calc(var(--cover-w) + var(--gap) * 2 + 26px)}
-.list-row.is-row-pressed{background-color:rgba(120,120,128,0.11);transform:scale(0.985);transition-duration:120ms}
-html[data-ui="dark"] .list-row.is-row-pressed{background-color:rgba(255,255,255,0.10)}
+.list-row:active{background-color:rgba(120,120,128,0.18);transition-duration:40ms}
+html[data-ui="dark"] .list-row:active{background-color:rgba(255,255,255,0.14)}
 .list-row .cover-wrap{width:var(--cover-w);aspect-ratio:2/3;flex:none;border-radius:4px}
 .list-row .cover-wrap::after{width:5px}
 .list-row .cover{width:100%;height:100%;aspect-ratio:2/3;object-fit:cover;border-radius:4px}
@@ -2626,7 +2626,7 @@ html[data-ui="dark"] #toc .seg button{color:#F5F5F7}
   color:#000000;
   touch-action:manipulation;
   -webkit-tap-highlight-color:transparent;
-  transition:background-color 260ms cubic-bezier(0.22,1,0.36,1),transform 320ms cubic-bezier(0.20,1.12,0.30,1);
+  transition:background-color 160ms cubic-bezier(0.32,0.72,0,1);
 }
 html[data-ui="dark"] .toc-row{color:#F5F5F7}
 .toc-row::after{
@@ -2657,8 +2657,8 @@ html[data-ui="dark"] .toc-row.on::before{background:rgba(255,255,255,0.14)}
 .toc-row.on::after,
 .toc-row:has(+ .toc-row.on)::after,
 .toc-row:last-child::after{opacity:0}
-.toc-row.is-touching,.toc-row.is-row-pressed{background-color:rgba(120,120,128,0.11);transform:scale(0.985);transition-duration:120ms}
-html[data-ui="dark"] .toc-row.is-touching,html[data-ui="dark"] .toc-row.is-row-pressed{background-color:rgba(255,255,255,0.10)}
+.toc-row.is-touching,.toc-row:active{background-color:rgba(120,120,128,0.16);transition-duration:40ms}
+html[data-ui="dark"] .toc-row.is-touching,html[data-ui="dark"] .toc-row:active{background-color:rgba(255,255,255,0.14)}
 .toc-row .pg{font-size:16px;font-weight:400;letter-spacing:-0.01em;color:rgba(0,0,0,0.50);font-variant-numeric:tabular-nums;flex:none}
 html[data-ui="dark"] .toc-row .pg{color:rgba(245,245,247,0.52)}
 .toc-sub-row{display:flex;align-items:center;gap:8px;width:calc(100% - 24px);margin:0 12px;border-bottom:.5px solid var(--ui-divider)}
@@ -2799,10 +2799,10 @@ html[data-ui="dark"] .cust-switch{background:rgba(120,120,128,0.42)}
   width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;
   padding:14px 16px;border-bottom:.5px solid var(--ui-divider);text-align:left;font-size:16.5px;
   touch-action:manipulation;-webkit-tap-highlight-color:transparent;
-  transition:background-color 260ms cubic-bezier(0.22,1,0.36,1),transform 320ms cubic-bezier(0.20,1.12,0.30,1);
+  transition:background-color 160ms var(--ease-settle);
 }
-.font-row.is-row-pressed{background-color:rgba(120,120,128,0.11);transform:scale(0.985);transition-duration:120ms}
-html[data-ui="dark"] .font-row.is-row-pressed{background-color:rgba(255,255,255,0.10)}
+.font-row:active{background-color:rgba(120,120,128,0.16);transition-duration:40ms}
+html[data-ui="dark"] .font-row:active{background-color:rgba(255,255,255,0.14)}
 .font-row:last-child{border-bottom:0}
 .font-sec-lbl{font-size:12px;font-weight:600;letter-spacing:.03em;text-transform:uppercase;color:var(--ui-muted);padding:12px 28px 6px}
 .font-row-wrap{display:flex;align-items:center;border-bottom:.5px solid var(--ui-divider)}
@@ -2908,6 +2908,7 @@ html[data-ui="dark"] #collectionsSheet .solid-hdr-btn{
   width:auto!important;
   height:44px!important;
   padding:0 18px!important;
+  border-radius:999px!important;
   font-size:17px!important;
   font-weight:500!important;
   letter-spacing:-0.015em;
@@ -3234,11 +3235,11 @@ html[data-ui="dark"] .acc-btn-primary{background:#FFFFFF;color:#111111}
   width:100%;padding:14px 16px;text-align:left;font-size:16px;font-weight:500;
   color:var(--ui-fg);border-bottom:0.5px solid var(--ui-divider);display:flex;align-items:center;justify-content:space-between;
   touch-action:manipulation;-webkit-tap-highlight-color:transparent;
-  transition:background-color 260ms cubic-bezier(0.22,1,0.36,1),transform 320ms cubic-bezier(0.20,1.12,0.30,1);
+  transition:background-color 160ms var(--ease-settle);
 }
 .acc-btn-row:last-child{border-bottom:0}
-.acc-btn-row.is-row-pressed{background-color:rgba(120,120,128,0.11);transform:scale(0.985);transition-duration:120ms}
-html[data-ui="dark"] .acc-btn-row.is-row-pressed{background-color:rgba(255,255,255,0.10)}
+.acc-btn-row:active{background-color:rgba(120,120,128,0.16);transition-duration:40ms}
+html[data-ui="dark"] .acc-btn-row:active{background-color:rgba(255,255,255,0.14)}
 .acc-btn-row.danger{color:#FF453A;font-weight:600}
 .acc-btn-row:disabled{opacity:.45;pointer-events:none}
 .acc-link{align-self:center;font-size:14.5px;font-weight:500;color:var(--ui-fg);opacity:.72;padding:6px 12px}
@@ -3266,10 +3267,10 @@ html[data-ui="dark"] .cloud-ico{color:rgba(235,235,245,0.58)}
   width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;
   padding:14px 16px;border-bottom:.5px solid var(--ui-divider);text-align:left;font-size:16px;
   touch-action:manipulation;-webkit-tap-highlight-color:transparent;
-  transition:background-color 260ms cubic-bezier(0.22,1,0.36,1),transform 320ms cubic-bezier(0.20,1.12,0.30,1);
+  transition:background-color 160ms var(--ease-settle);
 }
-.col-row.is-row-pressed{background-color:rgba(120,120,128,0.11);transform:scale(0.985);transition-duration:120ms}
-html[data-ui="dark"] .col-row.is-row-pressed{background-color:rgba(255,255,255,0.10)}
+.col-row:active{background-color:rgba(120,120,128,0.16);transition-duration:40ms}
+html[data-ui="dark"] .col-row:active{background-color:rgba(255,255,255,0.14)}
 .col-row:last-child{border-bottom:0}
 .col-row-l{display:inline-flex;align-items:center;gap:12px;min-width:0;flex:1}
 .col-row-l span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -3308,27 +3309,27 @@ html[data-ui="dark"] .search-sec-hdr span,html[data-ui="dark"] .search-sec-hdr b
   display:flex;align-items:center;gap:18px;
   padding:11px 0;text-align:left;
   font-size:17px;font-weight:400;letter-spacing:-0.01em;color:#000000;
-  border-bottom:0.75px solid rgba(0,0,0,0.14);border-radius:14px;
+  border-bottom:0.75px solid rgba(0,0,0,0.14);
   touch-action:manipulation;-webkit-tap-highlight-color:transparent;
-  transition:background-color 260ms cubic-bezier(0.22,1,0.36,1),transform 320ms cubic-bezier(0.20,1.12,0.30,1);
+  transition:background-color 160ms var(--ease-settle);
 }
 .search-sec-hdr + .search-recent-row{border-top:0.75px solid rgba(0,0,0,0.14)}
 .search-recent-row svg{width:16px;height:16px;color:rgba(0,0,0,0.48);flex:none}
 .search-recent-row span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.search-recent-row.is-row-pressed{background-color:rgba(120,120,128,0.11);transform:scale(0.985);transition-duration:120ms}
+.search-recent-row:active{background-color:rgba(120,120,128,0.14);transition-duration:40ms}
 html[data-ui="dark"] .search-recent-row{color:#F5F5F7;border-color:rgba(255,255,255,0.14)}
-html[data-ui="dark"] .search-recent-row.is-row-pressed{background-color:rgba(255,255,255,0.10)}
+html[data-ui="dark"] .search-recent-row:active{background-color:rgba(255,255,255,0.12)}
 html[data-ui="dark"] .search-sec-hdr + .search-recent-row{border-top-color:rgba(255,255,255,0.14)}
 html[data-ui="dark"] .search-recent-row svg{color:rgba(235,235,245,0.52)}
 .search-row{
   width:100%;display:flex;flex-direction:column;gap:4px;text-align:left;
-  padding:12px 0;border-radius:14px;border-bottom:0.75px solid rgba(0,0,0,0.12);
+  padding:12px 0;border-bottom:0.75px solid rgba(0,0,0,0.12);
   touch-action:manipulation;-webkit-tap-highlight-color:transparent;
-  transition:background-color 260ms cubic-bezier(0.22,1,0.36,1),transform 320ms cubic-bezier(0.20,1.12,0.30,1);
+  transition:background-color 160ms var(--ease-settle);
 }
-.search-row.is-row-pressed{background-color:rgba(120,120,128,0.11);transform:scale(0.985);transition-duration:120ms}
+.search-row.is-touching,.search-row:active{background-color:rgba(120,120,128,0.14);transition-duration:40ms}
 html[data-ui="dark"] .search-row{border-bottom-color:rgba(255,255,255,0.14)}
-html[data-ui="dark"] .search-row.is-row-pressed{background-color:rgba(255,255,255,0.10)}
+html[data-ui="dark"] .search-row.is-touching,html[data-ui="dark"] .search-row:active{background-color:rgba(255,255,255,0.12)}
 .search-row .sr-top{display:flex;justify-content:space-between;font-size:12.5px;font-weight:700;color:var(--ui-muted)}
 .search-row .sr-txt{font-size:15px;line-height:1.4}
 .search-row mark{background:rgba(255,214,10,.45);color:inherit;border-radius:3px;padding:0 2px}
@@ -4232,11 +4233,11 @@ html[data-ui="dark"] .trad-voice-test:active{
   color:var(--ui-fg);
   touch-action:manipulation;
   -webkit-tap-highlight-color:transparent;
-  transition:background-color 260ms cubic-bezier(0.22,1,0.36,1),transform 320ms cubic-bezier(0.20,1.12,0.30,1);
+  transition:background-color 160ms var(--ease-settle);
 }
 .trad-lang-row:last-child{border-bottom:0}
-.trad-lang-row.is-row-pressed{background-color:rgba(120,120,128,0.11);transform:scale(0.985);transition-duration:120ms}
-html[data-ui="dark"] .trad-lang-row.is-row-pressed{background-color:rgba(255,255,255,0.10)}
+.trad-lang-row:active{background-color:rgba(120,120,128,0.16);transition-duration:40ms}
+html[data-ui="dark"] .trad-lang-row:active{background-color:rgba(255,255,255,0.14)}
 .trad-lang-row .tl-check{
   color:#26B480;
   flex:none;
@@ -4691,7 +4692,7 @@ html[data-ui="dark"] #tradClose,html[data-ui="dark"] #tradLangClose,html[data-ui
   color:#F5F5F7;
 }
 #wsheet header button.ws-clear-btn{
-  width:auto;height:36px;padding:0 13px;
+  width:auto;height:36px;padding:0 13px;border-radius:999px!important;
   background:rgba(255,69,58,0.12);color:#FF453A;
   font-size:13.5px;font-weight:600;white-space:nowrap;
 }
@@ -4832,7 +4833,6 @@ html[data-ui="dark"] #tradClose,html[data-ui="dark"] #tradLangClose,html[data-ui
     transition-timing-function:linear!important;
     animation:none!important;
   }
-  .is-row-pressed{transform:none!important}
   #options,#options.open,.solid-sheet,.solid-sheet.open,.popover,.popover.open,#bmNotice,#bmNotice.show,#appModal,#modalBackdrop.open #appModal,#gemModal,#gemModalBackdrop.open #gemModal{
     transform:translate3d(0,0,0)!important;
   }
@@ -5070,7 +5070,7 @@ html[data-ui="dark"] #tradClose,html[data-ui="dark"] #tradLangClose,html[data-ui
       <span>Personalizar</span>
     </button>
   </div>
-  <button id="appVerBtn" class="opt-ver" type="button" aria-label="Versão do aplicativo">v62</button>
+  <button id="appVerBtn" class="opt-ver" type="button" aria-label="Versão do aplicativo">v63</button>
 </div>
 
 <!-- ==================== ÍNDICE (OPACO, 3 ABAS) ==================== -->
@@ -5473,7 +5473,7 @@ async function loadMakeBook() {
 }
 function isOfflineOrNetworkError(err) {
   const msg = String(err?.message || err || '')
-  return /failed to fetch|network|dynamically imported module|importing a module script failed|load failed|offline|err_internet|err_name_not_resolved/i.test(msg) || (err instanceof TypeError && navigator.onLine === false)
+  return /failed to fetch|network|dynamically imported module|importing a module script failed|load failed|offline|err_internet|err_name_not_resolved/i.test(msg)
 }
 const OFFLINE_OPEN_MSG = 'Sem conexão para carregar o leitor. Conecte-se à internet uma vez e tente novamente.'
 
@@ -6523,7 +6523,7 @@ function applyStaticI18n() {
   setTxt('#libSelAddCol span', 'add_to')
   setTxt('#options .opt-title', 'themes_settings')
   setTxt('#customizeBtn span', 'customize')
-  const appVer = $('#appVerBtn'); if (appVer) appVer.textContent = 'v62'
+  const appVer = $('#appVerBtn'); if (appVer) appVer.textContent = 'v63'
   setAttr('#toc', 'aria-label', 'toc')
   setTxt('#tocTitle', 'book_word')
   const tocTabs = $$('#tocSeg button')
@@ -8269,7 +8269,6 @@ function popItem(label, opts = {}) {
 // Reação física ao toque (Liquid Glass + toque rápido vs longo + arraste elástico 360°)
 // =========================================================
 const ELASTIC_BTN_SEL = '.glass-btn, .glass-circle, .opt-x, #returnBtn, #libSelAllBtn, #libSelExitBtn, #libSelDock .sel-dock-item'
-const ROW_PRESS_SEL = '.list-row, .toc-row, .col-row, .font-row, .trad-lang-row, .search-row, .search-recent-row, .acc-btn-row, .pop-item, .book-card, .cover-btn'
 let activePressEl = null
 let activePressStart = 0
 let activePressTimer = 0
@@ -8285,49 +8284,6 @@ let activeTouchEl = null
 let activeSwitchEl = null
 let touchStartY = 0
 let popScrub = null
-let rowPressEl = null
-let rowPressTimer = 0
-let rowReleaseTimer = 0
-let rowStartX = 0
-let rowStartY = 0
-let rowPressId = null
-let rowPressShown = false
-let rowPressMoved = false
-function cancelRowPress(immediate = true) {
-  clearTimeout(rowPressTimer)
-  rowPressTimer = 0
-  if (immediate) {
-    clearTimeout(rowReleaseTimer)
-    rowReleaseTimer = 0
-    if (rowPressEl) {
-      rowPressEl.classList.remove('is-row-pressed')
-      rowPressEl = null
-    }
-    rowPressId = null
-    rowPressShown = false
-    rowPressMoved = false
-    return
-  }
-  const el = rowPressEl
-  const shown = rowPressShown
-  const moved = rowPressMoved
-  rowPressEl = null
-  rowPressId = null
-  rowPressShown = false
-  rowPressMoved = false
-  if (!el) return
-  if (!moved && !shown) {
-    // Toque rápido (<75ms): pulso tátil suave de 120ms antes de soltar
-    el.classList.add('is-row-pressed')
-    clearTimeout(rowReleaseTimer)
-    rowReleaseTimer = setTimeout(() => {
-      el.classList.remove('is-row-pressed')
-      rowReleaseTimer = 0
-    }, 120)
-  } else {
-    el.classList.remove('is-row-pressed')
-  }
-}
 function resetMagnetic(el) {
   if (!el) return
   el.style.setProperty('--bx', '0px')
@@ -8412,10 +8368,6 @@ function clearTouch(e) {
       }
     }
   }
-  if (rowPressEl && (!e || rowPressId == null || e.pointerId == null || e.pointerId === rowPressId)) {
-    const isQuickTapUp = !!e && e.type === 'pointerup' && !rowPressMoved
-    cancelRowPress(!isQuickTapUp)
-  }
   if (activeTouchEl) { activeTouchEl.classList.remove('is-touching'); activeTouchEl = null }
   if (activeSwitchEl) { activeSwitchEl.classList.remove('is-pressing'); activeSwitchEl = null }
 }
@@ -8449,7 +8401,7 @@ document.addEventListener('pointerdown', e => {
     sw.classList.add('is-pressing')
     activeSwitchEl = sw
   }
-  const t = e.target.closest?.('.pop-item, .pop-shortcut, .opt-cap button, .book-more, .solid-hdr-btn, .opt-customize')
+  const t = e.target.closest?.('.pop-item, .pop-shortcut, .opt-cap button, .book-more, .solid-hdr-btn, .opt-customize, .toc-row, .search-row')
   if (t) {
     touchStartY = e.clientY
     t.classList.add('is-touching')
@@ -8457,26 +8409,6 @@ document.addEventListener('pointerdown', e => {
     if (openPopEl && openPopEl.contains(t) && t.matches?.('.pop-item:not(:disabled), .pop-shortcut')) {
       popScrub = { pop: openPopEl, startItem: t, curItem: t, startScrollTop: openPopEl.scrollTop, moved: false, id: e.pointerId ?? null }
     }
-  }
-  const rowEl = e.target.closest?.(ROW_PRESS_SEL)
-  if (rowEl && !e.target.closest?.('.book-more, ' + ELASTIC_BTN_SEL)) {
-    cancelRowPress(true)
-    const rr = rowEl.getBoundingClientRect()
-    rowEl.style.setProperty('--tx', `${(e.clientX - rr.left).toFixed(1)}px`)
-    rowEl.style.setProperty('--ty', `${(e.clientY - rr.top).toFixed(1)}px`)
-    rowStartX = e.clientX
-    rowStartY = e.clientY
-    rowPressId = e.pointerId ?? null
-    rowPressEl = rowEl
-    rowPressShown = false
-    rowPressMoved = false
-    rowPressTimer = setTimeout(() => {
-      rowPressTimer = 0
-      if (rowPressEl === rowEl && !rowPressMoved) {
-        rowEl.classList.add('is-row-pressed')
-        rowPressShown = true
-      }
-    }, 75)
   }
 }, { passive: true })
 document.addEventListener('touchstart', e => {
@@ -8534,19 +8466,12 @@ document.addEventListener('pointermove', e => {
     activeTouchEl.classList.remove('is-touching')
     activeTouchEl = null
   }
-  if (rowPressEl && !rowPressMoved && (rowPressId == null || e.pointerId == null || e.pointerId === rowPressId)) {
-    if (Math.hypot(e.clientX - rowStartX, e.clientY - rowStartY) > 6) {
-      rowPressMoved = true
-      cancelRowPress(true)
-    }
-  }
 }, { passive: true })
 for (const ev of ['pointerup', 'pointercancel', 'pointerleave', 'touchend', 'touchcancel']) {
   document.addEventListener(ev, clearTouch, { passive: true })
 }
 window.addEventListener('blur', () => clearTouch(), { passive: true })
 document.addEventListener('scroll', () => {
-  cancelRowPress(true)
   if (!activePressEl?.classList.contains('is-dragging-btn')) clearTouch()
 }, { capture: true, passive: true })
 
@@ -10428,7 +10353,7 @@ function renderHomeView(books) {
   emptyEl.hidden = true
   const nodes = [emptyEl]
   const byRecent = [...books].sort((a, b) => Number(b.opened || 0) - Number(a.opened || 0))
-  const continueList = byRecent.slice(0, 12)
+  const continueList = byRecent.filter(b => !b.done && Math.round((b.fraction || 0) * 100) >= 1 && (b.fraction || 0) <= 0.99).slice(0, 12)
   if (continueList.length) {
     const rail = el('div', { className: 'home-continue-rail' }, ...continueList.map(renderContinueCard))
     nodes.push(el('div', { className: 'home-top-band' },
@@ -11720,13 +11645,21 @@ $('#file').onchange = async e => {
     try {
       let bk = null
       let metaPending = false
+      let makeBook = null
       try {
-        const makeBook = await loadMakeBook()
-        bk = await makeBook(file)
+        makeBook = await loadMakeBook()
       } catch (loadErr) {
-        if (!isOfflineOrNetworkError(loadErr)) throw loadErr
+        if (!isOfflineOrNetworkError(loadErr) && navigator.onLine !== false) throw loadErr
         // Permite importar EPUB mesmo offline antes do primeiro carregamento do foliate-js
         metaPending = true
+      }
+      if (makeBook) {
+        try {
+          bk = await makeBook(file)
+        } catch (parseErr) {
+          if (!isOfflineOrNetworkError(parseErr)) throw parseErr
+          metaPending = true
+        }
       }
       const name = bk ? (textOf(bk.metadata?.title) || fallbackTitle) : fallbackTitle
       const author = bk ? authorOf(bk.metadata) : ''
@@ -13372,7 +13305,9 @@ async function openBook(b) {
     console.error(err)
     hideReaderLoadHint()
     if (isOfflineOrNetworkError(err)) {
-      await openModalConfirm({ title: 'Sem conexão', msg: OFFLINE_OPEN_MSG, okLabel: 'OK', danger: false, hideCancel: true })
+      const swState = navigator.serviceWorker?.controller ? 'ativo' : 'inativo'
+      const diag = `(SW: ${swState} · ${String(err?.message || err).slice(0, 90)})`
+      await openModalConfirm({ title: 'Sem conexão', msg: `${OFFLINE_OPEN_MSG}\n\n${diag}`, okLabel: 'OK', danger: false, hideCancel: true })
     } else {
       const detail = String(err?.message || err || '').trim().slice(0, 120)
       await openModalConfirm({ title: 'Erro ao abrir livro', msg: `Não consegui abrir este EPUB. Verifique se ele não possui DRM.${detail ? `\n\n(${detail})` : ''}`, okLabel: 'OK', danger: false, hideCancel: true })
@@ -14994,25 +14929,39 @@ scrollBox.addEventListener('click', e => {
   e.preventDefault(); e.stopPropagation()
   followLink(a, +path.find(n => n.dataset?.i !== undefined)?.dataset.i)
 })
-function requestOfflineCdnWarm(reg = null) {
+let _offlineEngineWarmPromise = null
+function warmOfflineEngine(reg = null) {
   try {
     const sw = navigator.serviceWorker?.controller || reg?.active || reg?.waiting || reg?.installing
     sw?.postMessage?.({ type: 'ENSURE_OFFLINE_CDN' })
   } catch {}
-  if (navigator.onLine !== false) loadMakeBook().catch(() => {})
+  if (navigator.onLine === false) return
+  if (_offlineEngineWarmPromise) return
+  _offlineEngineWarmPromise = Promise.allSettled([
+    loadMakeBook(),
+    import('https://cdn.jsdelivr.net/gh/johnfactotum/foliate-js@78914ae/epub.js'),
+    import('https://cdn.jsdelivr.net/gh/johnfactotum/foliate-js@78914ae/vendor/zip.js'),
+  ]).finally(() => {
+    _offlineEngineWarmPromise = null
+  })
 }
+const requestOfflineCdnWarm = warmOfflineEngine
 if (navigator.serviceWorker) {
-  navigator.serviceWorker.register('sw.js').then(reg => {
-    requestOfflineCdnWarm(reg)
+  navigator.serviceWorker.register('./sw.js').then(reg => {
+    if (navigator.onLine !== false) reg.update().catch(() => {})
+    warmOfflineEngine(reg)
   }).catch(console.error)
-  navigator.serviceWorker.addEventListener('controllerchange', () => requestOfflineCdnWarm())
+  navigator.serviceWorker.addEventListener('controllerchange', () => warmOfflineEngine())
 }
 window.addEventListener('online', () => {
-  navigator.serviceWorker?.getRegistration?.('sw.js')
-    .then(reg => requestOfflineCdnWarm(reg))
-    .catch(() => requestOfflineCdnWarm())
+  navigator.serviceWorker?.getRegistration?.('./sw.js')
+    .then(reg => {
+      if (reg) reg.update().catch(() => {})
+      warmOfflineEngine(reg)
+    })
+    .catch(() => warmOfflineEngine())
 })
-setTimeout(() => { if (navigator.onLine !== false) loadMakeBook().catch(() => {}) }, 2000)
+setTimeout(() => { if (navigator.onLine !== false) warmOfflineEngine() }, 2000)
 var lastScroll, idleFill
 scrollBox.addEventListener('scroll', () => { lastScroll = Date.now(); clearTimeout(idleFill); idleFill = setTimeout(fillScroll, 450) }, { passive: true })
 
@@ -15072,10 +15021,12 @@ function saveTradCacheEntry(k, v) {
 }
 let lastGemWarm = 0
 function warmGemini() {
-  if (!getGemKey() || navigator.onLine === false) return
+  const key = getGemKey()
+  if (!key || navigator.onLine === false) return
   const now = Date.now()
   if (now - lastGemWarm <= 45000) return
   lastGemWarm = now
+  if (typeof getCachedGemModelsSync === 'function') getCachedGemModelsSync(key)
   fetch('https://generativelanguage.googleapis.com/v1beta/models', { method: 'HEAD', mode: 'no-cors' }).catch(() => {})
 }
 
@@ -15084,14 +15035,15 @@ function warmGemini() {
 // =========================================================
 const GEM_MODELS_FALLBACK = ['gemini-2.5-flash-lite', 'gemini-2.5-flash']
 const GEM_MODELS_CACHE_KEY = 'gemModelsCache'
-const GEM_MODELS_CACHE_TTL = 6 * 60 * 60 * 1000
+const GEM_MODELS_CACHE_TTL = 12 * 60 * 60 * 1000
 const GEM_LEGACY_VER_RE = /(?:^|[-/])(1\.0|1\.5|2\.0)(?:[-.]|$)/i
 const GEM_LEGACY_PRO_RE = /^gemini-pro(?:-vision|-latest)?$/i
-const GEM_MODELS_EXCLUDE_RE = /(embedding|imagen|image|veo|lyria|tts|audio|live|native-audio|vision-only|aqa|robotics|computer-use|deep-research|learnlm|gemma-2b)/i
+const GEM_MODELS_EXCLUDE_RE = /(embedding|imagen|image|veo|lyria|tts|audio|live|native-audio|vision-only|thinking|aqa|robotics|computer-use|deep-research|learnlm|gemma-2b)/i
 const GEM_PRO_MODEL_RE = /(?:^|[-/])pro(?:[-.]|$)/i
 const gemModelCooldown = new Map()
 const gemModelFailCount = new Map()
 const gemInvalidModels = new Set()
+const gemNoThinkingModels = new Set()
 const chapWriteLocks = new Map() // chapTradKey -> Promise
 let _gemModelsMemCache = null // { ts, models }
 let userTradActiveCount = 0
@@ -15149,10 +15101,15 @@ function parseGemModelVer(name) {
   if (!m) return 0
   return parseFloat(`${m[1]}.${m[2] || 0}`)
 }
+function shouldSendThinkingBudget(model) {
+  const n = normalizeGemModelName(model)
+  if (!n || gemNoThinkingModels.has(n)) return false
+  return parseGemModelVer(n) >= 2.5 || /flash/i.test(n)
+}
 function gemModelTier(name) {
   const low = String(name || '').toLowerCase()
-  if (low.includes('flash-lite') || /(?:^|[-/])lite(?:[-.]|$)/.test(low) || low.includes('helium')) return 0
-  if (low.includes('flash')) return 1
+  if (low.includes('flash-lite') || /(?:^|[-/])lite(?:[-.]|$)/.test(low)) return 0
+  if (low.includes('flash') || low.includes('helium')) return 1
   return 2
 }
 function sortGemModels(list) {
@@ -15160,11 +15117,11 @@ function sortGemModels(list) {
     const al = a.toLowerCase(), bl = b.toLowerCase()
     const aTier = gemModelTier(al), bTier = gemModelTier(bl)
     if (aTier !== bTier) return aTier - bTier
-    const aVer = parseGemModelVer(al), bVer = parseGemModelVer(bl)
-    if (aVer !== bVer) return bVer - aVer
     const aPre = /(?:preview|exp|beta)/i.test(al) ? 1 : 0
     const bPre = /(?:preview|exp|beta)/i.test(bl) ? 1 : 0
     if (aPre !== bPre) return aPre - bPre
+    const aVer = parseGemModelVer(al), bVer = parseGemModelVer(bl)
+    if (aVer !== bVer) return bVer - aVer
     const aLatest = al.includes('latest') ? 0 : 1
     const bLatest = bl.includes('latest') ? 0 : 1
     if (aLatest !== bLatest) return aLatest - bLatest
@@ -15216,6 +15173,30 @@ function refreshGemModelsInBackground(key, force = false) {
     })
   return _gemModelsRefreshing
 }
+function getCachedGemModelsSync(key) {
+  const now = Date.now()
+  if (_gemModelsMemCache?.models?.length) {
+    const alive = _gemModelsMemCache.models.filter(m => isFastEligibleGemModel(m))
+    if (alive.length) {
+      if (key && navigator.onLine !== false && (now - _gemModelsMemCache.ts) >= GEM_MODELS_CACHE_TTL) refreshGemModelsInBackground(key)
+      return mergeGemModels(alive)
+    }
+  }
+  try {
+    const raw = JSON.parse(localStorage.getItem(GEM_MODELS_CACHE_KEY) || 'null')
+    if (raw && typeof raw === 'object' && Array.isArray(raw.models) && raw.models.length) {
+      const cached = sortGemModels(raw.models.map(normalizeGemModelName).filter(isFastEligibleGemModel))
+      if (cached.length) {
+        const ts = Number(raw.ts || 0)
+        _gemModelsMemCache = { ts, models: cached }
+        if (key && navigator.onLine !== false && (now - ts) >= GEM_MODELS_CACHE_TTL) refreshGemModelsInBackground(key)
+        return mergeGemModels(cached)
+      }
+    }
+  } catch {}
+  if (key && navigator.onLine !== false) refreshGemModelsInBackground(key, true)
+  return mergeGemModels([])
+}
 async function getActiveGemModels(key) {
   const now = Date.now()
   if (_gemModelsMemCache?.models?.length) {
@@ -15256,7 +15237,7 @@ function availableGemModels(activeList = GEM_MODELS_FALLBACK, preferredModel = '
     if (m && list.includes(m) && !ordered.includes(m)) ordered.push(m)
   }
   pushUnique(preferredModel)
-  pushUnique(savedM)
+  if (savedM && gemModelTier(savedM) === 0) pushUnique(savedM)
   for (const m of list) pushUnique(m)
   return ordered.filter(m => !gemInvalidModels.has(m) && (gemModelCooldown.get(m) || 0) <= now)
 }
@@ -15318,7 +15299,7 @@ async function gemTranslateChunk(sentences, targetLangCode, opts = {}) {
     if (extSignal?.aborted) return null
     const runChunkReq = async useThinking => {
       const cfg = { temperature: 0, responseMimeType: 'application/json' }
-      if (useThinking && parseGemModelVer(model) >= 2.5) cfg.thinkingConfig = { thinkingBudget: 0 }
+      if (useThinking && shouldSendThinkingBudget(model)) cfg.thinkingConfig = { thinkingBudget: 0 }
       const reqCtrl = new AbortController()
       const onExtAbort = () => { try { reqCtrl.abort() } catch {} }
       if (extSignal) {
@@ -15341,13 +15322,14 @@ async function gemTranslateChunk(sentences, targetLangCode, opts = {}) {
     try {
       let res = await runChunkReq(true)
       if (extSignal?.aborted) return null
-      if (res.status === 400 && parseGemModelVer(model) >= 2.5) {
+      if (res.status === 400 && shouldSendThinkingBudget(model)) {
         let errTxt = ''
         try {
           const ej = await res.clone().json()
           errTxt = String(ej?.error?.message || ej?.error?.status || '')
         } catch {}
         if (/thinkingConfig/i.test(errTxt)) {
+          gemNoThinkingModels.add(model)
           res = await runChunkReq(false)
           if (extSignal?.aborted) return null
         }
@@ -16869,12 +16851,16 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
       || (wordCount >= 4 && outWords <= Math.max(2, Math.floor(wordCount * 0.45)) && String(tr || '').length < cleanText.length * 0.42)
   }
 
-  const activeList = await getActiveGemModels(key)
+  const isSingleWord = wordCount === 1
+  const activeList = getCachedGemModelsSync(key)
   if (state._cancelled || state._seq !== mySeq) return
   const order = availableGemModels(activeList)
   const buildBody = (model, useThinking = true, customPrompt = prompt) => {
-    const cfg = { temperature: 0, maxOutputTokens: wordCount <= 2 ? 40 : Math.min(1024, Math.max(180, wordCount * 6)) }
-    if (useThinking && parseGemModelVer(model) >= 2.5) cfg.thinkingConfig = { thinkingBudget: 0 }
+    const cfg = {
+      temperature: 0.1,
+      maxOutputTokens: isSingleWord ? 48 : (wordCount > 24 ? Math.min(1024, Math.max(256, wordCount * 6)) : 256),
+    }
+    if (useThinking && shouldSendThinkingBudget(model)) cfg.thinkingConfig = { thinkingBudget: 0 }
     return JSON.stringify({ contents: [{ parts: [{ text: customPrompt }] }], generationConfig: cfg })
   }
   const callModel = (model, stream = false, useThinking = true, customPrompt = prompt) => {
@@ -16942,13 +16928,14 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
         if (navigator.onLine === false) break
         continue
       }
-      if (r.status === 400 && parseGemModelVer(model) >= 2.5) {
+      if (r.status === 400 && shouldSendThinkingBudget(model)) {
         let chkMsg = ''
         try {
           const ej = await r.clone().json()
           chkMsg = String(ej?.error?.message || ej?.error?.status || '')
         } catch {}
         if (/thinkingConfig/i.test(chkMsg)) {
+          gemNoThinkingModels.add(model)
           try {
             r = await callModel(model, useStream, false)
           } catch (err) {
@@ -16966,7 +16953,9 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
       }
       if (r.ok) {
         markGemModelHealthy(model)
-        try { localStorage.setItem('gemModel', model) } catch {}
+        if (gemModelTier(model) === 0 || !activeList.some(m => gemModelTier(m) === 0)) {
+          try { localStorage.setItem('gemModel', model) } catch {}
+        }
         okRes = r
         okModel = model
         break
