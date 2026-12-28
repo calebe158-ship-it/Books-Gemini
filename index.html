@@ -1755,6 +1755,7 @@ body:not(.reading) #dim{display:none}
 #reader.show-ui .page-chrome-top,#reader.show-ui .page-chrome-bot{opacity:0}
 #reader.hide-page-num:not(.show-ui) .page-chrome-bot,
 #reader.hide-page-num:not(.show-ui) #scrollFooter{opacity:0!important}
+#reader.trad-bot-open .page-chrome-bot{opacity:.14!important}
 #reader.is-scrubbing #rTop{opacity:0;visibility:hidden;pointer-events:none;transition:opacity 200ms var(--ease-settle),visibility 0s linear 200ms}
 #reader.is-scrubbing .page-chrome-top{opacity:.56;transition:opacity 220ms var(--ease-fluid)}
 #reader.is-scrubbing #rBot{left:20px;right:20px;gap:0}
@@ -2274,6 +2275,7 @@ html[data-ui="dark"] .opt-x.is-pressed.is-held::after{opacity:var(--tap-glow-dar
 .mp-actions button{height:40px;border-radius:999px;font-size:14px;font-weight:600;background:rgba(120,120,128,0.18);color:var(--ui-fg)}
 .mp-actions button.primary{background:#1C1C1E;color:#FFFFFF}
 html[data-ui="dark"] .mp-actions button.primary{background:#FFFFFF;color:#1C1C1E}
+.mp-diag{margin-top:10px;padding:8px 10px;border-radius:14px;background:rgba(120,120,128,0.12);font:500 10.5px/1.38 ui-monospace,"SF Mono",Menlo,monospace;color:var(--ui-muted);max-height:92px;overflow-y:auto;white-space:pre-wrap;word-break:break-word}
 .opt-title{font-size:18px;font-weight:700;letter-spacing:-0.015em;color:#000000}
 html[data-ui="dark"] .opt-title{color:#F5F5F7}
 .opt-capsules{
@@ -5120,7 +5122,7 @@ html[data-ui="dark"] #tradClose,html[data-ui="dark"] #tradLangClose,html[data-ui
       <span>Personalizar</span>
     </button>
   </div>
-  <button id="appVerBtn" class="opt-ver" type="button" aria-label="Versão do aplicativo">v65</button>
+  <button id="appVerBtn" class="opt-ver" type="button" aria-label="Versão do aplicativo">v66</button>
 </div>
 
 <!-- ==================== ÍNDICE (OPACO, 3 ABAS) ==================== -->
@@ -5470,6 +5472,7 @@ html[data-ui="dark"] #tradClose,html[data-ui="dark"] #tradLangClose,html[data-ui
     <button id="mpReset" type="button">Redefinir</button>
     <button id="mpCopy" class="primary" type="button">Copiar valores</button>
   </div>
+  <div id="mpTradDiag" class="mp-diag" aria-live="polite">Tradução: aguardando…</div>
 </div>
 
 <!-- ==================== CONTA E SINCRONIZAÇÃO (SUPABASE) ==================== -->
@@ -6596,7 +6599,7 @@ function applyStaticI18n() {
   setTxt('#libSelAddCol span', 'add_to')
   setTxt('#options .opt-title', 'themes_settings')
   setTxt('#customizeBtn span', 'customize')
-  const appVer = $('#appVerBtn'); if (appVer) appVer.textContent = 'v65'
+  const appVer = $('#appVerBtn'); if (appVer) appVer.textContent = 'v66'
   setTxt('#readerLoadHint span:last-child', 'opening_book')
   setAttr('#toc', 'aria-label', 'toc')
   setTxt('#tocTitle', 'book_word')
@@ -10860,9 +10863,7 @@ function openBookPopover(b, anchor) {
         if (status === 'paused_quota' || status === 'paused_user') {
           return {
             label: t('offline_resume'),
-            sub: needsUpgrade
-              ? 'Atualizar p/ frases + todas as palavras'
-              : (totCh ? `Cap. ${doneCh}/${totCh} · ${pct}%` : t('offline_resume_sub')),
+            sub: totCh ? `Cap. ${doneCh}/${totCh} · ${pct}%` : '',
             showDeletePartial: true,
             action: () => { closePopovers(false); startOfflineBookTrad(b) },
           }
@@ -10870,14 +10871,14 @@ function openBookPopover(b, anchor) {
         if (status === 'done') {
           return {
             label: t('offline_ready'),
-            sub: t('offline_ready_sub'),
+            sub: '',
             showDeletePartial: false,
             action: confirmClearOffline,
           }
         }
         return {
           label: t('offline_start'),
-          sub: t('offline_start_sub'),
+          sub: '',
           showDeletePartial,
           action: () => { closePopovers(false); startOfflineBookTrad(b) },
         }
@@ -10885,9 +10886,14 @@ function openBookPopover(b, anchor) {
       let curState = resolveState(offlineMetaCache.get(cacheKey) || null)
       const itemBtn = popItem(curState.label, {
         icon: iconTranslate(20),
-        sub: curState.sub,
+        sub: curState.sub || ' ',
         onclick: () => curState.action(),
       })
+      const initSubEl = itemBtn.querySelector('.pop-lbl-stack small')
+      if (initSubEl) {
+        initSubEl.textContent = curState.sub
+        initSubEl.hidden = !curState.sub
+      }
       itemBtn.dataset.offlineBookId = b.id
       itemBtn.dataset.offlineLang = lang
       const delBtn = popItem(t('offline_del'), {
@@ -10904,7 +10910,10 @@ function openBookPopover(b, anchor) {
           const lblEl = stack.querySelector('span')
           const subEl = stack.querySelector('small')
           if (lblEl) lblEl.textContent = curState.label
-          if (subEl) subEl.textContent = curState.sub
+          if (subEl) {
+            subEl.textContent = curState.sub
+            subEl.hidden = !curState.sub
+          }
         }
         delBtn.hidden = !curState.showDeletePartial
       }
@@ -12188,8 +12197,8 @@ ${sp.justify ? '.c p:not([class*="chap" i]):not([class*="title" i]):not([class*=
   display:inline-block!important;
   position:relative!important;
   vertical-align:baseline!important;
-  line-height:1.18!important;
-  padding-top:1.38em!important;
+  line-height:1.22!important;
+  padding-top:1.58em!important;
   margin:0 1px!important;
   text-indent:0!important;
   break-inside:avoid!important;
@@ -12199,7 +12208,7 @@ ${sp.justify ? '.c p:not([class*="chap" i]):not([class*="title" i]):not([class*=
 .rl-orig{
   display:inline-block!important;
   text-indent:0!important;
-  line-height:1.18!important;
+  line-height:1.22!important;
   break-inside:avoid!important;
   page-break-inside:avoid!important;
   -webkit-column-break-inside:avoid!important;
@@ -12208,19 +12217,21 @@ ${sp.justify ? '.c p:not([class*="chap" i]):not([class*="title" i]):not([class*=
 .rl-wrap.rl-multi{
   max-width:100%!important;
   box-sizing:border-box!important;
+  padding-bottom:3px!important;
 }
 .rl-wrap.rl-multi .rl-orig{
   max-width:100%!important;
   box-sizing:border-box!important;
   text-align:left!important;
   text-indent:0!important;
+  line-height:1.28!important;
   -webkit-box-decoration-break:clone;
   box-decoration-break:clone;
 }
 .rl-tr{
   position:absolute!important;
   left:50%!important;
-  top:0!important;
+  top:4px!important;
   bottom:auto!important;
   z-index:6!important;
   transform:translateX(-50%)!important;
@@ -12229,8 +12240,8 @@ ${sp.justify ? '.c p:not([class*="chap" i]):not([class*="title" i]):not([class*=
   font-family:${rlFontCss}!important;
   font-style:${rlFontStyle}!important;
   font-weight:${rlFontWeight}!important;
-  font-size:0.83em!important;
-  line-height:1.15!important;
+  font-size:0.82em!important;
+  line-height:1.20!important;
   padding:0 2px!important;
   border-radius:0!important;
   border:0!important;
@@ -12254,10 +12265,10 @@ ${sp.justify ? '.c p:not([class*="chap" i]):not([class*="title" i]):not([class*=
   display:inline-block!important;
   background:#26B480!important;
   color:#FFFFFF!important;
-  border-radius:6px!important;
+  border-radius:7px!important;
   padding:2.5px 7px 3.5px!important;
   margin:-2.5px 0 -3.5px!important;
-  line-height:1.24!important;
+  line-height:1.26!important;
 }
 .rl-wrap.rl-hl .rl-orig::before{
   content:"";
@@ -12295,6 +12306,7 @@ ${sp.justify ? '.c p:not([class*="chap" i]):not([class*="title" i]):not([class*=
 .rl-wrap.rl-multi.rl-tight{
   display:inline!important;
   padding-top:0!important;
+  padding-bottom:0!important;
   margin:0!important;
 }
 .rl-wrap.rl-hl.rl-multi.rl-tight .rl-orig{
@@ -12308,6 +12320,7 @@ ${sp.justify ? '.c p:not([class*="chap" i]):not([class*="title" i]):not([class*=
 }
 /* Tradução multilinha completa para frases em Destaque / Sublinhado no meio da página */
 .rl-wrap.rl-multi .rl-tr{
+  top:6px!important;
   white-space:normal!important;
   text-overflow:clip!important;
   overflow:visible!important;
@@ -12315,7 +12328,8 @@ ${sp.justify ? '.c p:not([class*="chap" i]):not([class*="title" i]):not([class*=
   max-width:${Math.max(160, colWidth)}px!important;
   width:max-content!important;
   text-align:center!important;
-  line-height:1.22!important;
+  font-size:0.80em!important;
+  line-height:1.34!important;
 }
 /* Substituir (Replace) */
 .rl-wrap.rl-rep{
@@ -15217,7 +15231,7 @@ function warmGemini() {
 // =========================================================
 // Tradução contextual offline (IndexedDB 'trads') + fila de modelos Gemini
 // =========================================================
-const GEM_MODELS_FALLBACK = ['gemini-2.5-flash-lite', 'gemini-2.5-flash']
+const GEM_MODELS_FALLBACK = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-2.5-flash-lite', 'gemini-3.6-flash']
 const GEM_MODELS_CACHE_KEY = 'gemModelsCache'
 const GEM_MODELS_CACHE_TTL = 12 * 60 * 60 * 1000
 const GEM_THINKING_MODES_KEY = 'gemThinkingModes'
@@ -15280,6 +15294,8 @@ function defaultGemThinkingMode(model) {
   const n = normalizeGemModelName(model).toLowerCase()
   if (!n) return 'none'
   const ver = parseGemModelVer(n)
+  // Desde 1/dez/2026, gemini-2.5-flash faz auto-route para 3.5-flash-lite (que rejeita thinkingBudget:0)
+  if (n === 'gemini-2.5-flash' || n.startsWith('gemini-2.5-flash-00') || n === 'gemini-2.5-flash-latest') return 'minimal'
   if (ver >= 4.0) return 'low'
   if (ver >= 3.0) {
     if (ver >= 3.8 && !n.includes('lite')) return 'low'
@@ -15356,7 +15372,9 @@ function shouldSendThinkingBudget(model) {
 function gemModelTier(name) {
   const low = String(name || '').toLowerCase()
   if (low.includes('flash-lite') || /(?:^|[-/])lite(?:[-.]|$)/.test(low)) return 0
-  if (low.includes('flash') || low.includes('helium')) return 1
+  // 3.8-flash (não-lite) não aceita MINIMAL e tem cota free muito restrita -> último tier
+  if (parseGemModelVer(low) >= 3.8 && !low.includes('lite')) return 2
+  if (low.includes('flash')) return 1
   return 2
 }
 function sortGemModels(list) {
@@ -15378,7 +15396,10 @@ function sortGemModels(list) {
 function mergeGemModels(list) {
   const out = []
   const seen = new Set()
-  const base = Array.isArray(list) && list.length ? [...list, ...GEM_MODELS_FALLBACK] : [...GEM_MODELS_FALLBACK]
+  const validInput = Array.isArray(list)
+    ? list.map(normalizeGemModelName).filter(m => m && isFastEligibleGemModel(m))
+    : []
+  const base = validInput.length ? validInput : [...GEM_MODELS_FALLBACK]
   for (const m of base) {
     const name = normalizeGemModelName(m)
     if (!name || seen.has(name) || !isFastEligibleGemModel(name)) continue
@@ -15690,7 +15711,8 @@ ${wordListStr}`
   for (const model of models) {
     if (extSignal?.aborted) return null
     const runChunkReq = async tMode => {
-      const cfg = { temperature: 0, responseMimeType: 'application/json', maxOutputTokens: 8192 }
+      const cfg = { responseMimeType: 'application/json', maxOutputTokens: 8192 }
+      if (tMode === 'budget0' && parseGemModelVer(model) < 3.0) cfg.temperature = 0
       applyGemThinkingConfig(cfg, tMode)
       const reqCtrl = new AbortController()
       const onExtAbort = () => { try { reqCtrl.abort() } catch {} }
@@ -16146,16 +16168,16 @@ let tradSessionActive = false
 let prefetchAbortCtrl = null
 let prefetchTimer = 0
 const prefetchInFlight = new Set()
-function schedulePrefetchChunk(delayMs = 1800) {
+function schedulePrefetchChunk(delayMs = 4500) {
   clearTimeout(prefetchTimer)
-  if (!tradSessionActive) return
+  if (!tradSessionActive || offlineTradJobs.size > 0) return
   prefetchTimer = setTimeout(() => { prefetchCurrentChunk().catch(() => {}) }, delayMs)
 }
 async function prefetchCurrentChunk() {
-  if (!tradSessionActive) return
+  if (!tradSessionActive || offlineTradJobs.size > 0) return
   if (!book || !rec || !getGemKey() || navigator.onLine === false || prefs.trad?.tapEnabled === false) return
-  if (userTradActiveCount > 0 || Date.now() - lastUserTradAt < 1800) {
-    schedulePrefetchChunk(1800)
+  if (userTradActiveCount > 0 || Date.now() - lastUserTradAt < 4500) {
+    schedulePrefetchChunk(4500)
     return
   }
   const bookId = rec.id
@@ -16853,6 +16875,7 @@ function closeTradPopoverOnly(clearMarksToo = false) {
   tradBox.classList.remove('is-below', 'is-error', 'is-phrase', 'is-shown')
   tradBox.style.removeProperty('max-height')
   tradPopTxt.style.removeProperty('max-height')
+  readerEl.classList.remove('trad-bot-open')
   if (clearMarksToo || activePopState?.hasMarks) marks.replaceChildren()
   activePopState = null
 }
@@ -17007,7 +17030,10 @@ function removeTrad(target) {
   const isWrap = target instanceof Element
   const state = isWrap ? activeTrads.get(target) : target
   const wrap = isWrap ? target : state?.wrap
-  if (state) state._cancelled = true
+  if (state) {
+    state._cancelled = true
+    try { state._abort?.() } catch {}
+  }
   if (wrap) activeTrads.delete(wrap)
   if (wrap?.isConnected && state?.origFrag) {
     const parent = wrap.parentNode
@@ -17023,11 +17049,17 @@ function removeTrad(target) {
 }
 
 function hideTrad() {
-  if (activePopState) activePopState._cancelled = true
+  if (activePopState) {
+    activePopState._cancelled = true
+    try { activePopState._abort?.() } catch {}
+  }
   closeTradPopoverOnly(true)
   hideSelCap()
   for (const [wrap, state] of [...activeTrads.entries()]) {
-    if (state) state._cancelled = true
+    if (state) {
+      state._cancelled = true
+      try { state._abort?.() } catch {}
+    }
     if (wrap?.isConnected && state?.origFrag) {
       const parent = wrap.parentNode
       if (parent) {
@@ -17202,6 +17234,32 @@ function markSnippetInSentence(sentence, target) {
   return `${s} <<<${t}>>>`
 }
 
+function getVisibleAnchorRect(targetOrRect) {
+  if (!targetOrRect) return null
+  const vw = window.innerWidth
+  const vh = window.innerHeight
+  const anchorEl = (typeof targetOrRect.querySelector === 'function' && targetOrRect.classList?.contains?.('rl-wrap'))
+    ? (targetOrRect.querySelector('.rl-orig') || targetOrRect)
+    : targetOrRect
+  if (typeof anchorEl?.getClientRects === 'function') {
+    const raw = [...anchorEl.getClientRects()].filter(c => c.width > 0.5 && c.height > 0.5)
+    // Filtra apenas retângulos visíveis na coluna/viewport atual (impede união com a coluna seguinte no CSS multi-column)
+    const vis = raw.filter(c => c.right > 4 && c.left < vw - 4 && c.bottom > 4 && c.top < vh - 4)
+    const use = vis.length ? vis : raw
+    if (use.length) {
+      let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity
+      for (const c of use) {
+        left = Math.min(left, c.left)
+        top = Math.min(top, c.top)
+        right = Math.max(right, c.right)
+        bottom = Math.max(bottom, c.bottom)
+      }
+      return { left, top, right, bottom, width: right - left, height: bottom - top }
+    }
+  }
+  return typeof anchorEl?.getBoundingClientRect === 'function' ? anchorEl.getBoundingClientRect() : anchorEl
+}
+
 function positionTradPopover(targetOrRect, text, isError = false, isPhrase = false, opts = {}) {
   const typo = prefs.trad?.typography === 'normal' ? 'normal' : 'italic'
   const wasHidden = tradBox.hidden
@@ -17216,17 +17274,14 @@ function positionTradPopover(targetOrRect, text, isError = false, isPhrase = fal
   tradBox.style.top = '0px'
   tradBox.style.bottom = 'auto'
   tradBox.hidden = false
-  const anchorEl = (targetOrRect && typeof targetOrRect.querySelector === 'function' && targetOrRect.classList?.contains?.('rl-wrap'))
-    ? (targetOrRect.querySelector('.rl-orig') || targetOrRect)
-    : targetOrRect
-  const rect = typeof anchorEl?.getBoundingClientRect === 'function' ? anchorEl.getBoundingClientRect() : anchorEl
+  const rect = getVisibleAnchorRect(targetOrRect)
   if (!rect) return
   const vw = window.innerWidth
   const vh = window.innerHeight
   const { sat: satPx, sab: sabPx } = measureSafeInsets()
   const safeTop = Math.max(14, satPx + 14)
   const safeBot = Math.max(12, sabPx + 8)
-  const gap = 9
+  const gap = opts?.preferBelow ? 6 : 10
   const pw = tradBox.offsetWidth || 160
   const ph = tradBox.offsetHeight || 42
   const cx = rect.left + rect.width / 2
@@ -17235,28 +17290,34 @@ function positionTradPopover(targetOrRect, text, isError = false, isPhrase = fal
     : clamp(cx - pw / 2, 12, Math.max(12, vw - pw - 12))
   const availAbove = Math.floor(rect.top - gap - safeTop)
   const availBelow = Math.floor(vh - rect.bottom - gap - safeBot)
-  const placeBelow = (opts?.preferBelow && availBelow >= ph)
-    || availAbove < Math.min(ph, isPhrase ? 68 : 44)
+  // PreferBelow preservado para palavra única no rodapé (Print 5);
+  // para frases/rodapé (Print 2), ancora estritamente ACIMA sem nunca cobrir a seleção!
+  const placeBelow = Boolean(
+    (opts?.preferBelow && availBelow >= ph)
+    || (!opts?.preferBelow && availAbove < ph && availBelow > availAbove && availBelow >= Math.min(ph, isPhrase ? 72 : 42))
+  )
   if (!placeBelow) {
-    const bottomPx = Math.max(12, vh - rect.top + gap)
+    const bottomPx = Math.max(safeBot, vh - rect.top + gap)
+    const maxH = Math.max(40, Math.floor(vh - bottomPx - safeTop))
     tradBox.style.top = 'auto'
     tradBox.style.bottom = `${bottomPx.toFixed(1)}px`
-    if (ph > availAbove && availAbove >= 40) {
-      tradBox.style.maxHeight = `${availAbove}px`
-      tradPopTxt.style.maxHeight = `${Math.max(28, availAbove - (isPhrase ? 24 : 18))}px`
+    if (ph > maxH) {
+      tradBox.style.maxHeight = `${maxH}px`
+      tradPopTxt.style.maxHeight = `${Math.max(28, maxH - (isPhrase ? 24 : 18))}px`
     }
   } else {
-    const topPx = clamp(rect.bottom + gap, safeTop, Math.max(safeTop, vh - Math.min(ph, vh - safeTop - safeBot) - safeBot))
-    const availB = Math.floor(vh - topPx - safeBot)
+    const topPx = Math.max(safeTop, rect.bottom + gap)
+    const maxH = Math.max(36, Math.floor(vh - topPx - safeBot))
     tradBox.style.bottom = 'auto'
     tradBox.style.top = `${topPx.toFixed(1)}px`
-    if (ph > availB && availB >= 40) {
-      tradBox.style.maxHeight = `${availB}px`
-      tradPopTxt.style.maxHeight = `${Math.max(28, availB - (isPhrase ? 24 : 18))}px`
+    if (ph > maxH) {
+      tradBox.style.maxHeight = `${maxH}px`
+      tradPopTxt.style.maxHeight = `${Math.max(26, maxH - (isPhrase ? 24 : 18))}px`
     }
   }
   tradBox.style.left = `${left.toFixed(1)}px`
   tradBox.classList.toggle('is-below', placeBelow)
+  readerEl.classList.toggle('trad-bot-open', Boolean(placeBelow && opts?.preferBelow))
   const ox = clamp(cx - left, 16, Math.max(16, pw - 16))
   tradBox.style.transformOrigin = `${ox.toFixed(1)}px ${placeBelow ? '0px' : '100%'}`
   if (wasHidden) {
@@ -17325,8 +17386,8 @@ function shouldActivateTightTrad({ hr, origRect, trRect = null, trH, hasMulti = 
     const topClip = Boolean(trRect && trRect.height > 0 && trRect.top < hr.top - 6)
     return origOut || bottomClip || topClip
   }
-  // Quando já está em .rl-tight, exige folga suficiente antes de reexpandir (evita oscilação em streaming)
-  const neededPad = hasMulti ? Math.max(22, trH + 10) : Math.max(18, trH + 6)
+  // Quando já está em .rl-tight, exige folga suficiente antes de reexpandir (evita oscilação)
+  const neededPad = hasMulti ? Math.max(30, trH + 22) : Math.max(22, trH + 12)
   return origOut || (origRect.height > 0 && origRect.bottom + neededPad + 4 > hr.bottom)
 }
 
@@ -17361,8 +17422,8 @@ function guardInlineTradColumn(wrap, trEl = null, state = null) {
     const isPhrase = Boolean(hasMulti || (state?.wordCount || 1) > 2 || popText.length > 26)
     if (popText && (!state || !state._cancelled)) {
       if (state) activePopState = state
-      const snappedRect = origEl.getBoundingClientRect()
-      const preferBelow = !hasMulti && !isPhrase && !readerEl.classList.contains('show-ui') && snappedRect.bottom >= hr.bottom - 34
+      const snappedRect = getVisibleAnchorRect(origEl) || origEl.getBoundingClientRect()
+      const preferBelow = !hasMulti && !isPhrase && !readerEl.classList.contains('show-ui') && snappedRect.bottom >= hr.bottom - 38
       positionTradPopover(origEl, popText, false, isPhrase, { preferBelow })
     }
     return 'tight-popover'
@@ -17433,7 +17494,8 @@ function syncMultiTradPadding(wrap, trEl, isMulti) {
   wrap.classList.toggle('rl-multi', isMulti)
   if (isMulti && !wrap.classList.contains('rl-tight')) {
     const trH = Math.ceil(trEl.getBoundingClientRect().height)
-    if (trH > 0) wrap.style.setProperty('padding-top', `${Math.max(22, trH + 10)}px`, 'important')
+    // 6px de respiro superior + 7px do topo/triângulo de .rl-orig + 9px de folga limpa acima da ponta do triângulo
+    if (trH > 0) wrap.style.setProperty('padding-top', `${Math.max(30, trH + 22)}px`, 'important')
   } else {
     wrap.style.removeProperty('padding-top')
   }
@@ -17644,7 +17706,6 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
   const isLongSelection = wordCount > 3 || cleanText.length > 32 || (forcePhraseCard && wordCount > 2)
   const resolveRenderMode = () => (prefStyle === 'popover' || !canInline) ? 'popover' : prefStyle
   const isPhraseFor = tr => isLongSelection || String(tr || '').length > 36
-  const useStream = wordCount >= 3
 
   const buildTradState = showLoadingPopover => {
     let st = null
@@ -17676,7 +17737,58 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
     return st
   }
 
-  const cacheId = `v3|${targetLang}|${useCtx ? 'ctx' : 'noctx'}|${cleanText}|${useCtx ? cleanSentence : ''}`
+  const tStart = performance.now()
+  const recordDiag = (source, model = '-', tMode = '-', extra = '') => {
+    const ms = Math.round(performance.now() - tStart)
+    const entry = { ts: Date.now(), words: wordCount, source, model, tMode, ms, extra }
+    if (!Array.isArray(window.__tradDiag)) window.__tradDiag = []
+    window.__tradDiag.unshift(entry)
+    if (window.__tradDiag.length > 12) window.__tradDiag.length = 12
+    try { console.debug('[Trad]', `${wordCount}w`, source, model, tMode, `${ms}ms`, extra) } catch {}
+    const box = $('#mpTradDiag')
+    if (box) {
+      box.textContent = window.__tradDiag.slice(0, 5)
+        .map(d => `${d.words}w · ${d.source} · ${d.model} · ${d.tMode} · ${d.ms}ms${d.extra ? ` (${d.extra})` : ''}`)
+        .join('\n')
+    }
+  }
+
+  // Janela curta de contexto: apenas a frase imediata ao redor do alvo (nunca despeja um parágrafo inteiro!)
+  const extractContextWindow = (fullCtx, target) => {
+    const clean = stripSceneBreakPrefix(String(fullCtx || '').replace(/\s+/g, ' ').trim())
+    const tStr = String(target || '').replace(/\s+/g, ' ').trim()
+    if (!clean) return tStr
+    let idx = tStr ? clean.indexOf(tStr) : -1
+    if (idx === -1 && tStr) idx = clean.toLowerCase().indexOf(tStr.toLowerCase())
+    if (idx === -1) return clean.slice(0, 180)
+    const tEnd = idx + tStr.length
+    const maxBefore = wordCount <= 2 ? 95 : 85
+    const maxAfter = wordCount <= 2 ? 95 : 55
+    let s = idx
+    while (s > 0 && idx - s < maxBefore) {
+      const ch = clean[s - 1]
+      if (/[.!?]/.test(ch) && (s === clean.length || /[\s"'”’»)]/.test(clean[s]))) break
+      s--
+    }
+    if (s > 0 && !/\s/.test(clean[s - 1])) {
+      const sp = clean.indexOf(' ', s)
+      if (sp !== -1 && sp < idx) s = sp + 1
+    }
+    let e = tEnd
+    while (e < clean.length && e - tEnd < maxAfter) {
+      const ch = clean[e]
+      e++
+      if (/[.!?]/.test(ch)) break
+    }
+    if (e < clean.length && !/[\s.!?,;:"'”’»)]/.test(clean[e])) {
+      const sp = clean.lastIndexOf(' ', e)
+      if (sp > tEnd) e = sp
+    }
+    return clean.slice(s, e).trim() || tStr
+  }
+  const shortCtx = extractContextWindow(cleanSentence, cleanText)
+
+  const cacheId = `v4|${targetLang}|${useCtx ? 'ctx' : 'noctx'}|${cleanText}|${useCtx ? shortCtx : ''}`
   const normQuick = cleanText.toLowerCase().replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '') || cleanText.toLowerCase()
   const quickKey = `${targetLang}|q|${normQuick}`
   const cached = tradCache.get(cacheId)
@@ -17684,6 +17796,7 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
   if (cached) {
     const cState = buildTradState(false)
     if (!cState) return
+    recordDiag('cache', 'mem', '-')
     renderActiveTranslation(cState, resolveRenderMode(cached), cached, false, isPhraseFor(cached))
     markWordsDirtyAndSync()
     return
@@ -17713,6 +17826,7 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
       const hitTxt = stripSceneBreakPrefix(offlineDetail.text) || offlineDetail.text
       const oState = buildTradState(false)
       if (!oState) return
+      recordDiag('offline-ram', offlineDetail.kind, '-')
       renderActiveTranslation(oState, resolveRenderMode(hitTxt), hitTxt, false, isPhraseFor(hitTxt))
       markWordsDirtyAndSync()
       return
@@ -17742,6 +17856,7 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
   const mySeq = state._seq
 
   if (hasInstantOffline) {
+    recordDiag('offline-idb', offlineDetail.kind, '-')
     renderActiveTranslation(state, resolveRenderMode(offlineHit), offlineHit, false, isPhraseFor(offlineHit))
     markWordsDirtyAndSync()
     return
@@ -17752,42 +17867,165 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
     updateStreamingTrad(state, resolveRenderMode(qVal), qVal, isPhraseFor(qVal))
   }
 
-  const markedSentence = markSnippetInSentence(cleanSentence, cleanText)
-  const strictPrompt = `Traduza para ${langLabel} (só a tradução, sem aspas):\n${cleanText}`
-  const fullRetryPrompt = `Traduza TODO o trecho abaixo para ${langLabel} sem omitir nenhuma palavra (só a tradução):\n${cleanText}`
-  const prompt = !useCtx
-    ? strictPrompt
-    : (wordCount <= 2
-      ? `Contexto: ${markedSentence}\nTraduza para ${langLabel} apenas "${cleanText}" nesse contexto (só a tradução curta, sem aspas):`
-      : `Contexto: ${cleanSentence}\nTraduza para ${langLabel} TODO o trecho abaixo completo, sem omitir nada e sem traduzir fora dele (só a tradução):\n${cleanText}`)
+  const sysCtx = wordCount <= 2
+    ? `You are a precise literary translator into ${langLabel}. Translate ONLY the exact word/expression inside <<<TARGET>>>...<<<END>>>, using CONTEXT solely for meaning, tense, and gender. Output ONLY the short translation — no quotes, no notes, never translate anything outside <<<TARGET>>>.`
+    : `You are a precise literary translator into ${langLabel}. Translate ONLY the exact excerpt inside <<<TARGET>>>...<<<END>>>, even if it starts or ends mid-sentence. Use CONTEXT solely as silent reference for gender, tone, and tense. NEVER complete, continue, or translate any text outside <<<TARGET>>>...<<<END>>>. Output ONLY the translation.`
+  const sysStrict = `You are a precise literary translator into ${langLabel}. Translate ONLY the exact text given, even if incomplete/mid-sentence. Output ONLY the translation — no quotes unless present in the original, no notes, no continuations.`
+  const markedCtx = markSnippetInSentence(shortCtx, cleanText)
+  const useCtxInPrompt = Boolean(useCtx && shortCtx && normTradKey(shortCtx) !== normTradKey(cleanText))
+  const mainSys = useCtxInPrompt ? sysCtx : sysStrict
+  const mainPrompt = useCtxInPrompt
+    ? `CONTEXT (reference only, DO NOT translate):\n${markedCtx}\n\n<<<TARGET>>>\n${cleanText}\n<<<END>>>`
+    : cleanText
+  const strictPrompt = cleanText
+  const fullRetryPrompt = `Translate ALL words of this exact excerpt into ${langLabel} without omitting any word:\n${cleanText}`
+
   const countRealWords = s => (String(s || '').match(/[\p{L}\p{N}]+/gu) || []).length
-  const isContextLeak = tr => useCtx && wordCount <= 3 && tr.length > Math.max(48, cleanText.length * 4) && countRealWords(tr) > wordCount * 3 + 4
+  const countFinalSents = s => (String(s || '').replace(/\.{2,}/g, '…').match(/[.!?]+(?=\s|$|["'”’»)\]])/g) || []).length
+  const inWords = Math.max(1, countRealWords(cleanText))
+  const inSents = countFinalSents(cleanText)
+  const origEndsSent = /[.!?…]["'”’»)\]]*$/.test(cleanText.trim())
+  const isContextLeak = tr => {
+    if (!useCtxInPrompt) return false
+    const outStr = String(tr || '').trim()
+    const outWords = countRealWords(outStr)
+    const outSents = countFinalSents(outStr)
+    if (wordCount <= 3) {
+      return outWords > Math.max(8, inWords * 3 + 3)
+        || outStr.length > Math.max(48, cleanText.length * 4)
+        || (inSents === 0 && outSents >= 2)
+    }
+    const completedExtraSent = !origEndsSent && outSents >= inSents + 1 && outWords >= inWords + 3
+    return outWords > Math.max(inWords + 4, Math.ceil(inWords * 1.65))
+      || outStr.length > Math.max(cleanText.length + 45, Math.ceil(cleanText.length * 1.85))
+      || (outSents >= inSents + 2 && outWords > inWords + 3)
+      || completedExtraSent
+  }
   const isTruncatedTrad = tr => {
-    if (!useCtx || wordCount < 3) return false
+    if (wordCount < 3) return false
     const outWords = countRealWords(tr)
     return (wordCount === 3 && outWords <= 1 && cleanText.length >= 10)
-      || (wordCount >= 4 && outWords <= Math.max(2, Math.floor(wordCount * 0.45)) && String(tr || '').length < cleanText.length * 0.42)
+      || (wordCount >= 4 && outWords <= Math.max(2, Math.floor(inWords * 0.45)) && String(tr || '').length < cleanText.length * 0.42)
+  }
+  const cleanTradOutput = raw => {
+    let s = String(raw || '').replace(/<<<\s*(?:TARGET|END|ALVO|FIM)\s*>>>/gi, '').trim()
+    const origTrim = cleanText.trim()
+    const origWrapped = /^["'“”«»].*["'“”«»]$/.test(origTrim)
+    if (!origWrapped) {
+      const pairs = [['"', '"'], ["'", "'"], ['“', '”'], ['«', '»']]
+      for (const [o, c] of pairs) {
+        if (s.startsWith(o) && s.endsWith(c) && s.length > 2) {
+          const inner = s.slice(1, -1)
+          if (!inner.includes(c)) s = inner.trim()
+          break
+        }
+      }
+    }
+    return s
   }
 
   const isSingleWord = wordCount === 1
   const activeList = getCachedGemModelsSync(key)
   if (state._cancelled || state._seq !== mySeq) return
   let order = availableGemModels(activeList)
-  const buildBody = (model, tMode = getGemThinkingMode(model), customPrompt = prompt) => {
+  const reqTimeoutMs = wordCount > 14 ? 4800 : 3600
+  const hedgeDelayMs = isSingleWord ? 1300 : 1500
+  const activeCtrls = new Set()
+  state._abort = () => {
+    for (const c of [...activeCtrls]) { try { c.abort() } catch {} }
+    activeCtrls.clear()
+  }
+
+  const buildBody = (model, tMode, promptText, sysText) => {
     const cfg = {
-      temperature: 0.1,
       maxOutputTokens: isSingleWord ? 128 : (wordCount > 24 ? Math.min(1024, Math.max(256, wordCount * 8)) : 256),
     }
+    if (tMode === 'budget0' && parseGemModelVer(model) < 3.0) cfg.temperature = 0.1
     applyGemThinkingConfig(cfg, tMode)
-    return JSON.stringify({ contents: [{ parts: [{ text: customPrompt }] }], generationConfig: cfg })
+    const payload = {
+      contents: [{ parts: [{ text: promptText }] }],
+      generationConfig: cfg,
+    }
+    if (sysText) payload.systemInstruction = { parts: [{ text: sysText }] }
+    return JSON.stringify(payload)
   }
-  const callModel = (model, stream = false, tMode = getGemThinkingMode(model), customPrompt = prompt) => {
-    const ctrl = new AbortController()
-    const timer = setTimeout(() => ctrl.abort(), 8000)
-    return fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${model}:${stream ? 'streamGenerateContent?alt=sse' : 'generateContent'}`,
-      { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key }, body: buildBody(model, tMode, customPrompt), signal: ctrl.signal }
-    ).finally(() => clearTimeout(timer))
+
+  const attemptModel = async (model, promptText, sysText, timeoutMs = reqTimeoutMs) => {
+    let tMode = getGemThinkingMode(model)
+    for (let tries = 0; tries < 3; tries++) {
+      if (state._cancelled || state._seq !== mySeq) return { cancelled: true }
+      const ctrl = new AbortController()
+      activeCtrls.add(ctrl)
+      let timedOut = false
+      const timer = setTimeout(() => { timedOut = true; try { ctrl.abort() } catch {} }, timeoutMs)
+      try {
+        const r = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+            body: buildBody(model, tMode, promptText, sysText),
+            signal: ctrl.signal,
+          }
+        )
+        if (r.status === 400 && tries < 2) {
+          let chkMsg = ''
+          try {
+            const ej = await r.clone().json()
+            chkMsg = String(ej?.error?.message || ej?.error?.status || '')
+          } catch {}
+          const nextMode = nextFallbackThinkingMode(tMode, chkMsg)
+          if (nextMode) {
+            tMode = nextMode
+            saveGemThinkingMode(model, tMode)
+            continue
+          }
+          clearSavedGemModelIf(model)
+          if (/api[_ ]?key/i.test(chkMsg)) return { ok: false, auth: true, status: 400, detail: chkMsg.slice(0, 64), model }
+          return { ok: false, status: 400, detail: chkMsg.slice(0, 64), model }
+        }
+        if (r.ok) {
+          const data = await r.json()
+          const raw = extractGemTextParts(data?.candidates?.[0]?.content?.parts).trim()
+          const cleaned = cleanTradOutput(raw)
+          if (!cleaned) return { ok: false, status: 200, detail: 'resposta vazia', model }
+          markGemModelHealthy(model)
+          saveGemThinkingMode(model, tMode)
+          return { ok: true, text: cleaned, model, tMode }
+        }
+        let errMsg = ''
+        try {
+          const ej = await r.json()
+          errMsg = String(ej?.error?.message || ej?.error?.status || '').trim()
+        } catch {}
+        const detail = errMsg.slice(0, 64)
+        if (r.status === 401 || r.status === 403 || (r.status === 400 && /api[_ ]?key/i.test(errMsg))) {
+          clearSavedGemModelIf(model)
+          return { ok: false, auth: true, status: r.status, detail, model }
+        }
+        if (r.status === 429 || r.status === 503) {
+          markGemModelCooldown(model, 30000)
+          return { ok: false, quota: r.status === 429, status: r.status, detail, model }
+        }
+        if (r.status === 404) {
+          markGemModelInvalid(model, key)
+          return { ok: false, status: 404, detail, model }
+        }
+        if (r.status === 400) clearSavedGemModelIf(model)
+        return { ok: false, status: r.status, detail, model }
+      } catch (err) {
+        if (state._cancelled || state._seq !== mySeq) return { cancelled: true }
+        if (timedOut || err?.name === 'AbortError') {
+          if (timedOut) markGemModelCooldown(model, 18000)
+          return { ok: false, timeout: timedOut, abortedByWinner: !timedOut, detail: 'tempo esgotado', model }
+        }
+        return { ok: false, netErr: true, detail: String(err?.message || '').trim().slice(0, 64), model }
+      } finally {
+        clearTimeout(timer)
+        activeCtrls.delete(ctrl)
+      }
+    }
+    return { ok: false, status: 400, detail: 'config inválida', model }
   }
 
   // Prioridade absoluta ao toque do usuário: ativa sessão e aborta prefetch em andamento
@@ -17803,6 +18041,7 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
   try {
     if (navigator.onLine === false) {
       if (offlineHit) {
+        recordDiag('offline-fallback', offlineDetail?.kind || '-', '-')
         renderActiveTranslation(state, resolveRenderMode(offlineHit), offlineHit, false, isPhraseFor(offlineHit))
         return
       }
@@ -17811,6 +18050,7 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
     }
     if (!order.length) {
       if (offlineHit) {
+        recordDiag('offline-fallback', offlineDetail?.kind || '-', '-')
         renderActiveTranslation(state, resolveRenderMode(offlineHit), offlineHit, false, isPhraseFor(offlineHit))
         return
       }
@@ -17818,8 +18058,8 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
       return
     }
 
-    let okRes = null
-    let okModel = ''
+    let winner = null
+    let hedgedWon = false
     let lastStatus = 0
     let lastDetail = ''
     let firstErrStatus = 0
@@ -17828,115 +18068,95 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
     let sawAuth = false
     let sawNetErr = false
     let sawTimeout = false
-    let retriedFreshList = false
     const triedModels = new Set()
 
-    for (let pass = 0; pass < 2 && !okRes; pass++) {
-      for (let i = 0; i < order.length; i++) {
-        if (state._cancelled || state._seq !== mySeq) return
-        const model = order[i]
-        if (triedModels.has(model)) continue
-        triedModels.add(model)
-        let tMode = getGemThinkingMode(model)
-        let r = null
-        try {
-          r = await callModel(model, useStream, tMode)
-        } catch (err) {
-          if (err?.name === 'AbortError') {
-            sawTimeout = true
-            lastDetail = 'tempo esgotado (8s)'
-          } else {
-            sawNetErr = true
-            lastDetail = String(err?.message || '').trim().slice(0, 64)
-          }
-          if (navigator.onLine === false) break
-          continue
-        }
-        for (let tries = 0; tries < 2 && r.status === 400; tries++) {
-          let chkMsg = ''
-          try {
-            const ej = await r.clone().json()
-            chkMsg = String(ej?.error?.message || ej?.error?.status || '')
-          } catch {}
-          const nextMode = nextFallbackThinkingMode(tMode, chkMsg)
-          if (!nextMode) break
-          tMode = nextMode
-          saveGemThinkingMode(model, tMode)
-          try {
-            r = await callModel(model, useStream, tMode)
-          } catch (err) {
-            if (err?.name === 'AbortError') {
-              sawTimeout = true
-              lastDetail = 'tempo esgotado (8s)'
-            } else {
-              sawNetErr = true
-              lastDetail = String(err?.message || '').trim().slice(0, 64)
-            }
-            r = null
-            break
-          }
-        }
-        if (!r) {
-          if (navigator.onLine === false) break
-          continue
-        }
-        if (r.ok) {
-          markGemModelHealthy(model)
-          saveGemThinkingMode(model, tMode)
-          if (gemModelTier(model) === 0 || !activeList.some(m => gemModelTier(m) === 0)) {
-            try { localStorage.setItem('gemModel', model) } catch {}
-          }
-          okRes = r
-          okModel = model
-          break
-        }
-        let errMsg = ''
-        try {
-          const ej = await r.json()
-          errMsg = String(ej?.error?.message || ej?.error?.status || '').trim()
-        } catch {}
-        const detail = errMsg.slice(0, 64)
-        if (r.status === 401 || r.status === 403 || (r.status === 400 && /api[_ ]?key/i.test(errMsg))) {
-          sawAuth = true
-          if (!firstErrStatus) { firstErrStatus = r.status; firstErrDetail = detail }
-          clearSavedGemModelIf(model)
-          break
-        }
-        if (r.status === 429 || r.status === 503) {
-          saw429 = saw429 || r.status === 429
-          if (!firstErrStatus) { firstErrStatus = r.status; firstErrDetail = detail }
-          markGemModelCooldown(model, 30000)
-          continue
-        }
-        if (r.status === 404) {
-          markGemModelInvalid(model, key)
-          if (!lastStatus) { lastStatus = 404; lastDetail = detail }
-          continue
-        }
-        if (r.status === 400) {
-          if (!firstErrStatus) { firstErrStatus = 400; firstErrDetail = detail }
-          clearSavedGemModelIf(model)
-          continue
-        }
-        lastStatus = r.status
-        lastDetail = detail
-        if (r.status >= 500) continue
+    const noteFail = res => {
+      if (!res || res.ok || res.cancelled || res.abortedByWinner) return
+      if (res.auth) sawAuth = true
+      if (res.quota) saw429 = true
+      if (res.timeout) sawTimeout = true
+      if (res.netErr) sawNetErr = true
+      if (res.status && !firstErrStatus) { firstErrStatus = res.status; firstErrDetail = res.detail || '' }
+      if (res.status) { lastStatus = res.status; lastDetail = res.detail || '' }
+      else if (res.detail) lastDetail = res.detail
+    }
+
+    // Corrida controlada (Staggered Hedging) entre os 2 melhores modelos rápidos
+    const runHedgedPair = (m1, m2) => new Promise(resolve => {
+      triedModels.add(m1)
+      let settled = false
+      let p2Started = false
+      let doneCount = 0
+      let totalStarted = 1
+      let hedgeTimer = 0
+      const finish = win => {
+        if (settled) return
+        settled = true
+        clearTimeout(hedgeTimer)
+        if (win) state._abort?.()
+        resolve(win)
       }
-      if (!okRes && !sawAuth && lastStatus === 404 && !retriedFreshList && navigator.onLine !== false) {
-        retriedFreshList = true
+      const onResult = (res, isHedge) => {
+        if (settled) return
+        doneCount++
+        if (res?.cancelled || state._cancelled || state._seq !== mySeq) return finish(null)
+        if (res?.ok) {
+          if (isHedge) hedgedWon = true
+          return finish(res)
+        }
+        noteFail(res)
+        if (res?.auth || navigator.onLine === false) return finish(null)
+        // Se m1 falhou antes do timer do hedge, dispara m2 imediatamente sem esperar
+        if (!isHedge && m2 && !p2Started) {
+          clearTimeout(hedgeTimer)
+          startSecond()
+          return
+        }
+        if (doneCount >= totalStarted) finish(null)
+      }
+      const startSecond = () => {
+        if (settled || p2Started || !m2 || state._cancelled || state._seq !== mySeq) return
+        p2Started = true
+        totalStarted++
+        triedModels.add(m2)
+        attemptModel(m2, mainPrompt, mainSys, reqTimeoutMs).then(r => onResult(r, true))
+      }
+      if (m2) hedgeTimer = setTimeout(startSecond, hedgeDelayMs)
+      attemptModel(m1, mainPrompt, mainSys, reqTimeoutMs).then(r => onResult(r, false))
+    })
+
+    if (order.length >= 2) {
+      winner = await runHedgedPair(order[0], order[1])
+    } else if (order.length === 1) {
+      triedModels.add(order[0])
+      const r0 = await attemptModel(order[0], mainPrompt, mainSys, reqTimeoutMs)
+      if (r0?.ok) winner = r0
+      else noteFail(r0)
+    }
+
+    // Fallback rápido (no máximo 2 modelos extras se o par inicial falhou/expirou)
+    if (!winner && !sawAuth && !state._cancelled && state._seq === mySeq && navigator.onLine !== false) {
+      let extras = order.filter(m => !triedModels.has(m)).slice(0, 2)
+      if (!extras.length && lastStatus === 404) {
         const freshList = await refreshGemModelsInBackground(key, true)
         if (state._cancelled || state._seq !== mySeq) return
-        order = availableGemModels(freshList).filter(m => !triedModels.has(m))
-        if (!order.length) break
-      } else {
-        break
+        extras = availableGemModels(freshList).filter(m => !triedModels.has(m)).slice(0, 2)
+      }
+      for (const m of extras) {
+        if (state._cancelled || state._seq !== mySeq || navigator.onLine === false) break
+        triedModels.add(m)
+        const r = await attemptModel(m, mainPrompt, mainSys, 3500)
+        if (r?.ok) { winner = r; break }
+        noteFail(r)
+        if (r?.auth) break
       }
     }
 
     if (state._cancelled || state._seq !== mySeq) return
 
-    if (!okRes) {
+    if (!winner) {
       if (offlineHit) {
+        recordDiag('offline-fallback', offlineDetail?.kind || '-', '-')
         renderActiveTranslation(state, resolveRenderMode(offlineHit), offlineHit, false, isPhraseFor(offlineHit))
         return
       }
@@ -17955,96 +18175,47 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
         const info = errStatus ? (errDetail ? `${errStatus} · ${errDetail}` : `HTTP ${errStatus}`) : (errDetail || 'tente novamente')
         msg = `Erro na tradução (${info}).`
       }
+      recordDiag('error', lastDetail || String(errStatus || '-'), '-')
       renderActiveTranslation(state, 'popover', msg, true, isLongSelection)
       return
     }
 
-    const retryStrictIfLeaked = async textVal => {
-      const leaked = isContextLeak(textVal)
-      const truncated = !leaked && isTruncatedTrad(textVal)
-      if (!leaked && !truncated) return { text: textVal, leaked: false }
-      try {
-        const mName = okModel || order[0]
-        const rr = await callModel(mName, false, getGemThinkingMode(mName), truncated ? fullRetryPrompt : strictPrompt)
-        if (rr.ok) {
-          const rj = await rr.json()
-          const rRaw = extractGemTextParts(rj?.candidates?.[0]?.content?.parts).trim()
-          const rClean = rRaw.replace(/^["'“”«»]+|["'“”«»]+$/g, '').trim()
-          if (rClean && !isContextLeak(rClean) && !isTruncatedTrad(rClean)) return { text: rClean, leaked: false }
-        }
-      } catch {}
-      return { text: textVal, leaked: true }
+    if (gemModelTier(winner.model) === 0 || !activeList.some(m => gemModelTier(m) === 0)) {
+      try { localStorage.setItem('gemModel', winner.model) } catch {}
     }
 
-    const res = okRes
-    if (useStream && res.body) {
-      const reader = res.body.getReader()
-      const decoder = new TextDecoder()
-      let buf = '', rawAcc = ''
-      const stripQuotes = s => s.replace(/^["'“”«»]+|["'“”«»]+$/g, '').trim()
-      const consumeLine = line => {
-        if (!line.startsWith('data:')) return
-        const payload = line.slice(5).trim()
-        if (!payload || payload === '[DONE]') return
-        try {
-          const json = JSON.parse(payload)
-          const chunk = extractGemTextParts(json?.candidates?.[0]?.content?.parts)
-          if (!chunk) return
-          rawAcc += chunk
-          if (!state._cancelled && state._seq === mySeq) {
-            const acc = stripQuotes(rawAcc)
-            if (acc && !isContextLeak(acc)) updateStreamingTrad(state, resolveRenderMode(acc), acc, isPhraseFor(acc))
-          }
-        } catch {}
-      }
-      while (true) {
-        const { done, value } = await reader.read()
-        if (state._cancelled || state._seq !== mySeq) { try { reader.cancel() } catch {}; return }
-        if (done) break
-        buf += decoder.decode(value, { stream: true })
-        const lines = buf.split('\n')
-        buf = lines.pop() || ''
-        for (const line of lines) consumeLine(line.trim())
-      }
-      buf += decoder.decode()
-      if (buf.trim()) consumeLine(buf.trim())
+    let finalText = winner.text
+    let leakedFlag = false
+    const leaked = isContextLeak(finalText)
+    const truncated = !leaked && isTruncatedTrad(finalText)
+    if (leaked || truncated) {
+      const retryRes = await attemptModel(winner.model, truncated ? fullRetryPrompt : strictPrompt, sysStrict, 3200)
       if (state._cancelled || state._seq !== mySeq) return
-      const cleaned = stripQuotes(rawAcc)
-      if (!cleaned) {
-        renderActiveTranslation(state, 'popover', 'Erro na tradução (resposta vazia).', true, isLongSelection)
-        return
+      if (retryRes?.ok && retryRes.text && !isContextLeak(retryRes.text) && !isTruncatedTrad(retryRes.text)) {
+        finalText = retryRes.text
+      } else {
+        leakedFlag = leaked
       }
-      const checked = await retryStrictIfLeaked(cleaned)
-      if (state._cancelled || state._seq !== mySeq) return
-      if (!checked.leaked) {
-        saveTradCacheEntry(cacheId, checked.text)
-        if (rec?.id) saveSingleTradToChapStore(rec.id, targetLang, chapIdx, cleanText, cleanSentence, checked.text).catch(() => {})
-      }
-      renderActiveTranslation(state, resolveRenderMode(checked.text), checked.text, false, isPhraseFor(checked.text))
-      markWordsDirtyAndSync()
-      return
     }
 
-    const data = await res.json()
     if (state._cancelled || state._seq !== mySeq) return
-    const raw = extractGemTextParts(data?.candidates?.[0]?.content?.parts).trim()
-    const cleaned = raw.replace(/^["'“”«»]+|["'“”«»]+$/g, '').trim()
-    if (!cleaned) {
-      renderActiveTranslation(state, 'popover', 'Erro na tradução (resposta vazia).', true, isLongSelection)
-      return
+    if (!leakedFlag) {
+      saveTradCacheEntry(cacheId, finalText)
+      if (wordCount <= 2) saveTradCacheEntry(quickKey, finalText)
+      if (rec?.id) saveSingleTradToChapStore(rec.id, targetLang, chapIdx, cleanText, cleanSentence, finalText).catch(() => {})
     }
-    const checked = await retryStrictIfLeaked(cleaned)
-    if (state._cancelled || state._seq !== mySeq) return
-    if (!checked.leaked) {
-      saveTradCacheEntry(cacheId, checked.text)
-      if (wordCount <= 2) saveTradCacheEntry(quickKey, checked.text)
-      if (rec?.id) saveSingleTradToChapStore(rec.id, targetLang, chapIdx, cleanText, cleanSentence, checked.text).catch(() => {})
-    }
-    renderActiveTranslation(state, resolveRenderMode(checked.text), checked.text, false, isPhraseFor(checked.text))
+    recordDiag(
+      hedgedWon ? 'hedge' : 'api',
+      winner.model,
+      winner.tMode,
+      leaked ? (leakedFlag ? 'leak!' : 'leak->retry') : (truncated ? 'trunc->retry' : '')
+    )
+    renderActiveTranslation(state, resolveRenderMode(finalText), finalText, false, isPhraseFor(finalText))
     markWordsDirtyAndSync()
   } catch (err) {
     if (!state._cancelled && state._seq === mySeq) {
       if (offlineHit) {
+        recordDiag('offline-fallback', offlineDetail?.kind || '-', '-')
         renderActiveTranslation(state, resolveRenderMode(offlineHit), offlineHit, false, isPhraseFor(offlineHit))
         return
       }
@@ -18055,10 +18226,11 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
       renderActiveTranslation(state, 'popover', msg, true, isLongSelection)
     }
   } finally {
+    state._abort = null
     userTradActiveCount = Math.max(0, userTradActiveCount - 1)
     lastUserTradAt = Date.now()
-    if (userTradActiveCount === 0 && tradSessionActive && book && rec) {
-      schedulePrefetchChunk(1800)
+    if (userTradActiveCount === 0 && tradSessionActive && book && rec && offlineTradJobs.size === 0) {
+      schedulePrefetchChunk(4500)
     }
   }
 }
