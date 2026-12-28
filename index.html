@@ -6721,6 +6721,9 @@ const dbFonts = async (mode, fn) => {
   })
 }
 const chapTradMem = new Map()
+const bookWordsMem = new Map()
+let _bookWordsLoadedScope = ''
+let _bookWordsLoadingPromise = null
 const dbTrads = async (mode, fn) => {
   const t = (await dbp).transaction('trads', mode)
   const r = fn(t.objectStore('trads'))
@@ -6735,18 +6738,30 @@ async function getChapTrad(bookId, lang, ci) {
   const key = chapTradKey(bookId, lang, ci)
   if (chapTradMem.has(key)) return chapTradMem.get(key)
   const rec = await dbTrads('readonly', s => s.get(key)).catch(() => null)
-  if (rec) chapTradMem.set(key, rec)
+  if (rec) {
+    chapTradMem.set(key, rec)
+    if (typeof mergeWordsIntoBookIndex === 'function' && _chapTradScope && key.startsWith(`${_chapTradScope}|`)) {
+      mergeWordsIntoBookIndex(rec)
+    }
+  }
   return rec || null
 }
 async function putChapTrad(rec) {
   if (!rec?.key) return
   chapTradMem.set(rec.key, rec)
+  if (typeof mergeWordsIntoBookIndex === 'function' && _chapTradScope && rec.key.startsWith(`${_chapTradScope}|`)) {
+    mergeWordsIntoBookIndex(rec)
+  }
   return dbTrads('readwrite', s => s.put(rec)).catch(() => {})
 }
 async function deleteBookTrads(bookId) {
   const prefix = `${bookId}|`
   for (const k of [...chapTradMem.keys()]) {
     if (k.startsWith(prefix)) chapTradMem.delete(k)
+  }
+  if (_chapTradScope && _chapTradScope.startsWith(prefix)) {
+    bookWordsMem.clear()
+    _bookWordsLoadedScope = ''
   }
   const d = await dbp
   return new Promise((ok, no) => {
@@ -10784,27 +10799,49 @@ function openBookPopover(b, anchor) {
         $('#coverFile').click()
       },
     }),
-    (() => {
+    ...(() => {
       const lang = prefs.trad?.targetLang || 'pt-BR'
       const cacheKey = offlineMetaCacheKey(b.id, lang)
+      const confirmClearOffline = async () => {
+        closePopovers(false)
+        const ok = await openModalConfirm({
+          title: t('offline_del_title'),
+          msg: t('offline_del_msg', { name: b.title }),
+          okLabel: t('delete'),
+          danger: true,
+        })
+        if (!ok) return
+        await clearOfflineBookTrad(b.id, lang)
+        saveOfflineAutoResume(b.id, '', false)
+      }
       const resolveState = meta => {
         const isRunning = offlineTradJobs.has(b.id)
         const rawStatus = meta?.status || 'idle'
-        const status = isRunning ? 'running' : (rawStatus === 'running' ? 'paused_user' : rawStatus)
+        const needsUpgrade = Boolean(meta && (meta.schemaVer || 1) < OFFLINE_TRAD_SCHEMA_VER && ((meta.doneChunksCount || 0) > 0 || rawStatus === 'done'))
+        const status = isRunning ? 'running' : (needsUpgrade ? 'paused_user' : (rawStatus === 'running' ? 'paused_user' : rawStatus))
         const doneCh = meta?.doneChapters || 0
         const totCh = meta?.totalChapters || 0
         const pct = meta?.totalChunks ? Math.min(100, Math.round(((meta.doneChunksCount || 0) / meta.totalChunks) * 100)) : 0
+        const showDeletePartial = status !== 'done' && (
+          status === 'paused_quota'
+          || status === 'paused_user'
+          || doneCh > 0
+        )
         if (status === 'running') {
           return {
             label: t('offline_pause'),
             sub: totCh ? `Cap. ${doneCh}/${totCh} · ${pct}%` : t('offline_prep'),
+            showDeletePartial,
             action: () => { closePopovers(false); pauseOfflineBookTrad(b.id) },
           }
         }
         if (status === 'paused_quota' || status === 'paused_user') {
           return {
             label: t('offline_resume'),
-            sub: totCh ? `Cap. ${doneCh}/${totCh} · ${pct}%` : t('offline_resume_sub'),
+            sub: needsUpgrade
+              ? 'Atualizar p/ frases + todas as palavras'
+              : (totCh ? `Cap. ${doneCh}/${totCh} · ${pct}%` : t('offline_resume_sub')),
+            showDeletePartial: true,
             action: () => { closePopovers(false); startOfflineBookTrad(b) },
           }
         }
@@ -10812,21 +10849,14 @@ function openBookPopover(b, anchor) {
           return {
             label: t('offline_ready'),
             sub: t('offline_ready_sub'),
-            action: async () => {
-              closePopovers(false)
-              const ok = await openModalConfirm({
-                title: t('offline_del_title'),
-                msg: t('offline_del_msg', { name: b.title }),
-                okLabel: t('delete'),
-                danger: true,
-              })
-              if (ok) await clearOfflineBookTrad(b.id, lang)
-            },
+            showDeletePartial: false,
+            action: confirmClearOffline,
           }
         }
         return {
           label: t('offline_start'),
           sub: t('offline_start_sub'),
+          showDeletePartial,
           action: () => { closePopovers(false); startOfflineBookTrad(b) },
         }
       }
@@ -10838,6 +10868,12 @@ function openBookPopover(b, anchor) {
       })
       itemBtn.dataset.offlineBookId = b.id
       itemBtn.dataset.offlineLang = lang
+      const delBtn = popItem('Apagar Traduções Offline', {
+        icon: iconTrash(),
+        danger: true,
+        onclick: confirmClearOffline,
+      })
+      delBtn.hidden = !curState.showDeletePartial
       const applyOfflineItemMeta = m => {
         if (!itemBtn.isConnected) return
         curState = resolveState(m)
@@ -10848,6 +10884,7 @@ function openBookPopover(b, anchor) {
           if (lblEl) lblEl.textContent = curState.label
           if (subEl) subEl.textContent = curState.sub
         }
+        delBtn.hidden = !curState.showDeletePartial
       }
       itemBtn._applyOfflineMeta = applyOfflineItemMeta
       if (!offlineMetaCache.has(cacheKey)) {
@@ -10856,7 +10893,7 @@ function openBookPopover(b, anchor) {
           applyOfflineItemMeta(m)
         }).catch(() => {})
       }
-      return itemBtn
+      return [itemBtn, delBtn]
     })(),
     el('div', { className: 'popover-sep' }),
   )
@@ -12063,6 +12100,9 @@ function buildChapterCss(isScrollMode = false) {
   const colFontScale = !isScrollMode && useTwo && W < 520 ? Math.max(11, Math.round(prefs.size * 0.80)) : prefs.size
   const finalFontSize = Math.round(colFontScale * (sp.base.scale || 1) * 10) / 10
   const rlTextColor = sp.dark ? '#3FD09B' : '#1FA270'
+  const rlTightBg = sp.dark
+    ? `color-mix(in srgb, ${sp.pal.bg} 92%, #2C2C2E)`
+    : `color-mix(in srgb, ${sp.pal.bg} 96%, #FFFFFF)`
   const rlFontCss = '-apple-system,"SF Pro Text",system-ui,sans-serif'
   const rlFontStyle = prefs.trad?.typography === 'normal' ? 'normal' : 'italic'
   const rlFontWeight = '500'
@@ -12120,7 +12160,7 @@ ${sp.justify ? '.c p:not([class*="chap" i]):not([class*="title" i]):not([class*=
   user-select:none;
   font-style:inherit;
 }
-.rl-wrap.rl-hl,.rl-wrap.rl-ul{
+.rl-wrap.rl-hl,.rl-wrap.rl-ul,.rl-wrap.rl-multi{
   display:inline-block!important;
   position:relative!important;
   vertical-align:baseline!important;
@@ -12128,11 +12168,17 @@ ${sp.justify ? '.c p:not([class*="chap" i]):not([class*="title" i]):not([class*=
   padding-top:1.38em!important;
   margin:0 1px!important;
   text-indent:0!important;
+  break-inside:avoid!important;
+  page-break-inside:avoid!important;
+  -webkit-column-break-inside:avoid!important;
 }
 .rl-orig{
   display:inline-block!important;
   text-indent:0!important;
   line-height:1.18!important;
+  break-inside:avoid!important;
+  page-break-inside:avoid!important;
+  -webkit-column-break-inside:avoid!important;
 }
 .rl-tr{
   position:absolute!important;
@@ -12202,15 +12248,18 @@ ${sp.justify ? '.c p:not([class*="chap" i]):not([class*="title" i]):not([class*=
 }
 .rl-wrap.rl-tight .rl-tr{
   top:auto!important;
-  bottom:calc(100% + 2px)!important;
-  font-size:0.68em!important;
-  line-height:1.1!important;
-  background:${sp.pal.bg}!important;
-  padding:0 3px!important;
-  border-radius:3px!important;
+  bottom:calc(100% + 8px)!important;
+  z-index:12!important;
+  font-size:0.72em!important;
+  line-height:1.22!important;
+  background:${rlTightBg}!important;
+  border:0.75px solid rgba(38,180,128,0.28)!important;
+  padding:3px 7px!important;
+  border-radius:8px!important;
+  box-shadow:0 4px 12px rgba(0,0,0,0.10)!important;
 }
 .rl-wrap.rl-hl.rl-tight .rl-orig::before{
-  top:-3.5px;
+  top:-4.5px;
   border-left:4px solid transparent;
   border-right:4px solid transparent;
   border-bottom:5px solid #26B480;
@@ -12229,9 +12278,25 @@ ${sp.justify ? '.c p:not([class*="chap" i]):not([class*="title" i]):not([class*=
   padding-top:0!important;
 }
 .rl-wrap.rl-multi.rl-tight .rl-tr{
-  background:${sp.pal.bg}!important;
-  padding:2px 5px!important;
-  border-radius:5px!important;
+  top:auto!important;
+  bottom:calc(100% + 8px)!important;
+  left:0!important;
+  right:0!important;
+  transform:none!important;
+  z-index:12!important;
+  width:auto!important;
+  max-width:${Math.max(180, flowWidth - 8)}px!important;
+  background:${rlTightBg}!important;
+  border:0.75px solid rgba(38,180,128,0.32)!important;
+  border-radius:14px!important;
+  padding:8px 12px!important;
+  box-shadow:0 8px 24px rgba(0,0,0,0.14)!important;
+  text-align:left!important;
+  line-height:1.32!important;
+  max-height:40vh!important;
+  overflow-y:auto!important;
+  pointer-events:auto!important;
+  -webkit-overflow-scrolling:touch;
 }
 /* Substituir (Replace) */
 .rl-wrap.rl-rep{
@@ -15320,10 +15385,82 @@ function markGemModelHealthy(model) {
   if (!model) return
   gemModelFailCount.delete(model)
 }
+const OFFLINE_TRAD_SCHEMA_VER = 2
+
 function normTradKey(s) {
-  return String(s || '').replace(/\s+/g, ' ').trim().toLowerCase().slice(0, 100)
+  return String(s || '')
+    .replace(/[\u2018\u2019\u201A\u201B]/g, "'")
+    .replace(/[\u201C\u201D\u201E\u201F]/g, '"')
+    .replace(/[\u2013\u2014\u2212]/g, '-')
+    .replace(/\u00A0/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '')
+    .toLowerCase()
 }
-function splitTextChunks(text, maxChars = 1800) {
+
+function normWordVariants(word) {
+  const base = normTradKey(word)
+  if (!base) return []
+  const out = [base]
+  if (base.endsWith("'s") || base.endsWith("s'")) {
+    const stem = base.replace(/'s$|s'$/, '')
+    if (stem.length >= 2 && !out.includes(stem)) out.push(stem)
+  } else if (base.endsWith("n't") && base.length > 4) {
+    if (base === "can't" && !out.includes('can')) out.push('can')
+    else if (base === "won't" && !out.includes('will')) out.push('will')
+    else if (base === "shan't" && !out.includes('shall')) out.push('shall')
+    else {
+      const stem = base.slice(0, -3)
+      if (stem.length >= 2 && !out.includes(stem)) out.push(stem)
+    }
+  } else if (/'(ll|re|ve|m|d)$/.test(base)) {
+    const stem = base.replace(/'(ll|re|ve|m|d)$/, '')
+    if (stem.length >= 1 && !out.includes(stem)) out.push(stem)
+  }
+  return out
+}
+
+function extractUniqueWords(sentences) {
+  const seen = new Set()
+  const out = []
+  const joined = Array.isArray(sentences) ? sentences.join(' ') : String(sentences || '')
+  const matches = joined.match(/[\p{L}\p{N}]+(?:['\u2019\u2018-][\p{L}\p{N}]+)*/gu) || []
+  for (const tok of matches) {
+    const nk = normTradKey(tok)
+    if (!nk || /^\d+$/.test(nk)) continue
+    if (!seen.has(nk)) {
+      seen.add(nk)
+      out.push(nk)
+    }
+  }
+  return out
+}
+
+function normalizeSentencesToArray(raw) {
+  if (Array.isArray(raw)) {
+    const out = []
+    for (const it of raw) {
+      if (!it || typeof it !== 'object') continue
+      const origNorm = normTradKey(it.origNorm || it.orig || '')
+      const tr = typeof it.tr === 'string' ? it.tr.trim() : (typeof it.t === 'string' ? it.t.trim() : '')
+      if (origNorm && tr) out.push({ origNorm, tr })
+    }
+    return out
+  }
+  if (raw && typeof raw === 'object') {
+    const out = []
+    for (const [k, v] of Object.entries(raw)) {
+      const origNorm = normTradKey(k)
+      const tr = typeof v === 'string' ? v.trim() : (typeof v?.t === 'string' ? v.t.trim() : '')
+      if (origNorm && tr) out.push({ origNorm, tr })
+    }
+    return out
+  }
+  return []
+}
+
+function splitTextChunks(text, maxChars = 2200) {
   const clean = String(text || '').replace(/\s+/g, ' ').trim()
   if (!clean) return []
   const sentences = clean.split(/(?<=[.!?])\s+/).map(s => s.trim()).filter(Boolean)
@@ -15345,15 +15482,28 @@ function splitTextChunks(text, maxChars = 1800) {
   if (cur.length) chunks.push({ idx: chunks.length, sentences: cur })
   return chunks
 }
+
 async function gemTranslateChunk(sentences, targetLangCode, opts = {}) {
   const key = getGemKey()
   const extSignal = opts?.signal
-  const timeoutMs = Number(opts?.timeoutMs) > 0 ? Number(opts.timeoutMs) : 28000
+  const timeoutMs = Number(opts?.timeoutMs) > 0 ? Number(opts.timeoutMs) : 32000
   const preferredModel = opts?.preferredModel || ''
   if (!key || !Array.isArray(sentences) || !sentences.length || extSignal?.aborted) return null
   const langLabel = TRAD_LANG_LABELS[targetLangCode] || 'português do Brasil'
+  const uniqueWords = extractUniqueWords(sentences)
   const numbered = sentences.map((s, i) => `${i}: ${s}`).join('\n')
-  const prompt = `Traduza cada frase numerada para ${langLabel}. Retorne APENAS JSON estrito: {"s":[{"t":"tradução natural","w":{"palavra_ou_expressao_min":"tradução curta contextual"}}]}. Em "w", inclua palavras de conteúdo e expressões (sem nomes próprios/números). Mesma contagem e ordem.\n\n${numbered}`
+  const wordListStr = uniqueWords.join(', ')
+  const prompt = `Traduza para ${langLabel} as frases abaixo. Retorne APENAS JSON estrito com exatamente 2 campos:
+{"s":["tradução natural da frase 0"],"w":{"palavra":"tradução curta contextual"}}
+Regras obrigatórias:
+1. Em "s": exatamente ${sentences.length} strings, na mesma ordem exata das frases numeradas.
+2. Em "w": traduza TODAS as ${uniqueWords.length} palavras da lista abaixo (NÃO omita palavras curtas, artigos, preposições, pronomes, verbos comuns nem contrações). Mantenha as chaves iguais à lista e use tradução curta (1 a 4 palavras) no contexto.
+
+Frases:
+${numbered}
+
+Palavras (${uniqueWords.length}):
+${wordListStr}`
   const activeList = Array.isArray(opts?.modelPool) && opts.modelPool.length
     ? mergeGemModels(opts.modelPool)
     : await getActiveGemModels(key)
@@ -15366,7 +15516,7 @@ async function gemTranslateChunk(sentences, targetLangCode, opts = {}) {
   for (const model of models) {
     if (extSignal?.aborted) return null
     const runChunkReq = async useThinking => {
-      const cfg = { temperature: 0, responseMimeType: 'application/json' }
+      const cfg = { temperature: 0, responseMimeType: 'application/json', maxOutputTokens: 8192 }
       if (useThinking && shouldSendThinkingBudget(model)) cfg.thinkingConfig = { thinkingBudget: 0 }
       const reqCtrl = new AbortController()
       const onExtAbort = () => { try { reqCtrl.abort() } catch {} }
@@ -15434,9 +15584,9 @@ async function gemTranslateChunk(sentences, targetLangCode, opts = {}) {
       const data = await res.json()
       if (extSignal?.aborted) return null
       const raw = data?.candidates?.[0]?.content?.parts?.map(p => p.text || '').join('').trim() || ''
-      const jsonStr = raw.replace(/^```(?:json)?\s*|\s*```$/gi, '').trim()
+      const jsonStr = raw.replace(/^```(?:json)?\s*|\s*```$/gi, '').trim().replace(/,\s*([}\]])/g, '$1')
       const parsed = JSON.parse(jsonStr)
-      if (!Array.isArray(parsed?.s)) continue
+      if (!Array.isArray(parsed?.s) || !parsed.s.length) continue
       markGemModelHealthy(model)
       if (!preferredModel) {
         try { localStorage.setItem('gemModel', model) } catch {}
@@ -15453,42 +15603,96 @@ async function gemTranslateChunk(sentences, targetLangCode, opts = {}) {
   if (sawNetworkErr) return { networkError: true }
   return null
 }
+
 function isValidSingleWordTrad(v) {
   if (typeof v !== 'string') return false
   const t = v.trim()
-  if (!t || t.length > 38) return false
-  return t.split(/\s+/).filter(Boolean).length <= 4
+  if (!t || t.length > 48) return false
+  return t.split(/\s+/).filter(Boolean).length <= 5
 }
-async function mergeChunkIntoStore(bookId, lang, ci, chunkIdx, origSentences, parsed) {
+
+async function mergeChunkIntoStore(bookId, lang, ci, chunkIdx, origSentences, parsed, opts = {}) {
   if (!bookId || !Array.isArray(parsed?.s)) return
   const key = chapTradKey(bookId, lang, ci)
+  const totalChunksInChapter = Number(opts?.totalChunksInChapter) || 0
+  const chunkSize = Number(opts?.chunkSize) || 0
   // Serializa gravações do mesmo capítulo para workers paralelos não sobrescreverem chunks
   const prevLock = chapWriteLocks.get(key) || Promise.resolve()
   const runWrite = prevLock.catch(() => {}).then(async () => {
     const existing = (await getChapTrad(bookId, lang, ci)) || {
-      key, bookId, lang, ci, doneChunks: [], sentences: {}, words: {}, updatedAt: Date.now(),
+      key, bookId, lang, ci, schemaVer: OFFLINE_TRAD_SCHEMA_VER, complete: false,
+      doneChunks: [], sentences: [], words: {}, updatedAt: Date.now(),
     }
-    if (!Array.isArray(existing.doneChunks)) existing.doneChunks = []
-    if (!existing.sentences || typeof existing.sentences !== 'object') existing.sentences = {}
-    if (!existing.words || typeof existing.words !== 'object') existing.words = {}
+    const prevVer = Number(existing.schemaVer || 1)
+    const chunkSizeChanged = chunkSize > 0 && Number(existing.chunkSize || 0) > 0 && Number(existing.chunkSize) !== chunkSize
+    if (prevVer < OFFLINE_TRAD_SCHEMA_VER || chunkSizeChanged) {
+      // Migra palavras antigas com chaves normalizadas sem perder o que já existe
+      const migratedWords = {}
+      if (existing.words && typeof existing.words === 'object') {
+        for (const [k, v] of Object.entries(existing.words)) {
+          const nk = normTradKey(k)
+          if (nk && isValidSingleWordTrad(v)) migratedWords[nk] = v.trim()
+        }
+      }
+      existing.words = migratedWords
+      existing.sentences = normalizeSentencesToArray(existing.sentences)
+      existing.doneChunks = []
+      existing.complete = false
+      existing.schemaVer = OFFLINE_TRAD_SCHEMA_VER
+      if (chunkSize > 0) existing.chunkSize = chunkSize
+    } else {
+      if (!Array.isArray(existing.doneChunks)) existing.doneChunks = []
+      if (!existing.words || typeof existing.words !== 'object') existing.words = {}
+      if (!Array.isArray(existing.sentences)) existing.sentences = normalizeSentencesToArray(existing.sentences)
+    }
+
+    const sentIdxByNorm = new Map()
+    for (let j = 0; j < existing.sentences.length; j++) {
+      const it = existing.sentences[j]
+      if (it?.origNorm) sentIdxByNorm.set(it.origNorm, j)
+    }
+
+    // Salva todas as palavras retornadas no campo top-level "w"
+    if (parsed.w && typeof parsed.w === 'object' && !Array.isArray(parsed.w)) {
+      for (const [k, v] of Object.entries(parsed.w)) {
+        const nk = normTradKey(k)
+        const nv = typeof v === 'string' ? v.trim() : ''
+        if (!nk || !isValidSingleWordTrad(nv)) continue
+        existing.words[nk] = nv
+      }
+    }
+
+    // Salva tradução de cada frase na ordem exata (suporta string ou formato legado { t, w })
     for (let i = 0; i < origSentences.length; i++) {
       const item = parsed.s[i]
-      if (!item || typeof item !== 'object') continue
-      const sKey = normTradKey(origSentences[i])
-      const t = typeof item.t === 'string' ? item.t.trim() : ''
-      const w = {}
-      if (item.w && typeof item.w === 'object') {
+      const tr = typeof item === 'string'
+        ? item.trim()
+        : (item && typeof item.t === 'string' ? item.t.trim() : '')
+      if (item && typeof item === 'object' && item.w && typeof item.w === 'object') {
         for (const [k, v] of Object.entries(item.w)) {
-          const nk = String(k || '').trim().toLowerCase()
+          const nk = normTradKey(k)
           const nv = typeof v === 'string' ? v.trim() : ''
           if (!nk || !isValidSingleWordTrad(nv)) continue
-          w[nk] = nv
           if (!existing.words[nk]) existing.words[nk] = nv
         }
       }
-      if (sKey) existing.sentences[sKey] = { t, w }
+      const origNorm = normTradKey(origSentences[i])
+      if (origNorm && tr) {
+        if (sentIdxByNorm.has(origNorm)) {
+          existing.sentences[sentIdxByNorm.get(origNorm)].tr = tr
+        } else {
+          sentIdxByNorm.set(origNorm, existing.sentences.length)
+          existing.sentences.push({ origNorm, tr })
+        }
+      }
     }
+
     if (!existing.doneChunks.includes(chunkIdx)) existing.doneChunks.push(chunkIdx)
+    if (chunkSize > 0) existing.chunkSize = chunkSize
+    if (totalChunksInChapter > 0) {
+      existing.totalChunks = totalChunksInChapter
+      existing.complete = existing.schemaVer >= OFFLINE_TRAD_SCHEMA_VER && existing.doneChunks.length >= totalChunksInChapter
+    }
     existing.updatedAt = Date.now()
     await putChapTrad(existing)
   })
@@ -15499,88 +15703,234 @@ async function mergeChunkIntoStore(bookId, lang, ci, chunkIdx, origSentences, pa
     if (chapWriteLocks.get(key) === runWrite) chapWriteLocks.delete(key)
   }
 }
+
 async function saveSingleTradToChapStore(bookId, lang, ci, origText, sentence, translated) {
   if (!bookId || !translated) return
   const key = chapTradKey(bookId, lang, ci)
   const existing = (await getChapTrad(bookId, lang, ci)) || {
-    key, bookId, lang, ci, doneChunks: [], sentences: {}, words: {}, updatedAt: Date.now(),
+    key, bookId, lang, ci, schemaVer: 1, complete: false,
+    doneChunks: [], sentences: [], words: {}, updatedAt: Date.now(),
   }
   if (!Array.isArray(existing.doneChunks)) existing.doneChunks = []
-  if (!existing.sentences || typeof existing.sentences !== 'object') existing.sentences = {}
   if (!existing.words || typeof existing.words !== 'object') existing.words = {}
   const wCount = String(origText || '').trim().split(/\s+/).filter(Boolean).length
-  const sKey = normTradKey(sentence || origText)
   if (wCount <= 3) {
-    const rawL = String(origText || '').trim().toLowerCase()
-    const cleanL = rawL.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '') || rawL
-    if (cleanL) existing.words[cleanL] = translated
-    if (sKey) {
-      if (!existing.sentences[sKey]) existing.sentences[sKey] = { t: '', w: {} }
-      if (!existing.sentences[sKey].w) existing.sentences[sKey].w = {}
-      if (cleanL) existing.sentences[sKey].w[cleanL] = translated
-    }
+    const nk = normTradKey(origText)
+    if (nk && isValidSingleWordTrad(translated)) existing.words[nk] = translated.trim()
   } else {
     const pKey = normTradKey(origText || sentence)
     if (pKey) {
-      const prev = existing.sentences[pKey] || { t: '', w: {} }
-      existing.sentences[pKey] = { t: translated, w: prev.w || {} }
+      if (Array.isArray(existing.sentences)) {
+        const hit = existing.sentences.find(it => it && it.origNorm === pKey)
+        if (hit) hit.tr = translated
+        else existing.sentences.push({ origNorm: pKey, tr: translated })
+      } else {
+        if (!existing.sentences || typeof existing.sentences !== 'object') existing.sentences = {}
+        const prev = existing.sentences[pKey] || { t: '', w: {} }
+        existing.sentences[pKey] = { t: translated, w: prev.w || {} }
+      }
     }
   }
   existing.updatedAt = Date.now()
   await putChapTrad(existing)
 }
+
 let _chapTradScope = ''
 function ensureChapTradScope(bookId, lang) {
   const scope = `${bookId || ''}|${lang || ''}`
   if (scope !== _chapTradScope) {
     chapTradMem.clear()
+    bookWordsMem.clear()
+    _bookWordsLoadedScope = ''
     _chapTradScope = scope
   }
 }
-function lookupOfflineTrad(bookId, lang, ci, origText, sentence, isPhrase) {
+
+function mergeWordsIntoBookIndex(rec) {
+  if (!rec?.words || typeof rec.words !== 'object') return
+  for (const [k, v] of Object.entries(rec.words)) {
+    const nk = normTradKey(k)
+    if (!nk || !isValidSingleWordTrad(v)) continue
+    if (!bookWordsMem.has(nk)) bookWordsMem.set(nk, v.trim())
+  }
+}
+
+async function ensureBookWordsLoaded(bookId, lang) {
+  if (!bookId) return
+  ensureChapTradScope(bookId, lang)
+  const scope = `${bookId}|${lang}`
+  if (_bookWordsLoadedScope === scope) return
+  if (_bookWordsLoadingPromise) return _bookWordsLoadingPromise
+  const prefix = `${bookId}|${lang}|`
+  _bookWordsLoadingPromise = (async () => {
+    try {
+      const d = await dbp
+      await new Promise(ok => {
+        const t = d.transaction('trads', 'readonly')
+        const s = t.objectStore('trads')
+        const req = s.openCursor()
+        req.onsuccess = e => {
+          const cur = e.target.result
+          if (!cur) return
+          const k = String(cur.key || '')
+          if (k.startsWith(prefix) && !k.endsWith('|__meta')) {
+            const val = cur.value
+            if (val) {
+              if (!chapTradMem.has(k)) chapTradMem.set(k, val)
+              mergeWordsIntoBookIndex(val)
+            }
+          }
+          cur.continue()
+        }
+        t.oncomplete = () => ok()
+        t.onerror = t.onabort = () => ok()
+      })
+      _bookWordsLoadedScope = scope
+    } finally {
+      _bookWordsLoadingPromise = null
+    }
+  })()
+  return _bookWordsLoadingPromise
+}
+
+function lookupWordInStoreCascade(store, word) {
+  const variants = normWordVariants(word)
+  if (!variants.length) return null
+  // 1) Mapa de palavras do capítulo atual (normalizado + variantes sem 's / n't / contrações)
+  if (store?.words) {
+    for (const v of variants) {
+      const hit = store.words[v]
+      if (isValidSingleWordTrad(hit)) return hit.trim()
+    }
+    // Compatibilidade com chaves legadas não-normalizadas (ex.: apóstrofo curvo salvo em v1)
+    for (const [k, val] of Object.entries(store.words)) {
+      if (variants.includes(normTradKey(k)) && isValidSingleWordTrad(val)) return val.trim()
+    }
+  }
+  // 2) Legado v1: mapa .w dentro de store.sentences objeto
+  if (store?.sentences && !Array.isArray(store.sentences) && typeof store.sentences === 'object') {
+    for (const entry of Object.values(store.sentences)) {
+      if (!entry?.w) continue
+      for (const v of variants) {
+        const hit = entry.w[v]
+        if (isValidSingleWordTrad(hit)) return hit.trim()
+      }
+    }
+  }
+  // 3) Cascata entre TODOS os capítulos já baixados daquele livro/idioma
+  for (const v of variants) {
+    const hit = bookWordsMem.get(v)
+    if (isValidSingleWordTrad(hit)) return hit.trim()
+  }
+  return null
+}
+
+function lookupOfflineTradDetail(bookId, lang, ci, origText, sentence, isPhrase, opts = {}) {
   if (!bookId) return null
   ensureChapTradScope(bookId, lang)
-  const store = chapTradMem.get(chapTradKey(bookId, lang, ci))
-  if (!store) {
+  const store = chapTradMem.get(chapTradKey(bookId, lang, ci)) || null
+  if (!store && !bookWordsMem.size) {
     getChapTrad(bookId, lang, ci).catch(() => {})
     return null
   }
-  const rawLower = String(origText || '').trim().toLowerCase()
-  const wordLower = rawLower.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '') || rawLower
-  const sKey = normTradKey(sentence)
   const pKey = normTradKey(origText)
+  const sKey = normTradKey(sentence)
+  const wordCount = String(origText || '').trim().split(/\s+/).filter(Boolean).length
 
-  if (!isPhrase) {
-    const directW = store.sentences?.[sKey]?.w
-    const directHit = directW && (directW[wordLower] || directW[rawLower])
-    if (isValidSingleWordTrad(directHit)) return directHit
-    for (const [k, entry] of Object.entries(store.sentences || {})) {
-      if (entry?.w && (k.includes(wordLower) || (sKey && k === sKey))) {
-        const hit = entry.w[wordLower] || entry.w[rawLower]
-        if (isValidSingleWordTrad(hit)) return hit
+  if (!isPhrase && wordCount <= 1) {
+    const wHit = lookupWordInStoreCascade(store, origText)
+    return wHit ? { text: wHit, kind: 'exact_word' } : null
+  }
+
+  // Expressão curta ou frase: primeiro verifica se existe exata no mapa de palavras
+  if (pKey && wordCount <= 4) {
+    const exprHit = lookupWordInStoreCascade(store, origText)
+    if (exprHit) return { text: exprHit, kind: 'exact_word' }
+  }
+
+  const sentList = normalizeSentencesToArray(store?.sentences)
+  // 1) Correspondência exata em sentences do capítulo
+  if (pKey) {
+    const exact = sentList.find(it => it.origNorm === pKey)
+    if (exact?.tr) return { text: exact.tr, kind: 'exact_sentence' }
+  }
+
+  // 2) Trecho multi-frase (2 ou 3 frases seguidas selecionadas)
+  const parts = splitTextChunks(origText, 4000).flatMap(c => c.sentences)
+  if (parts.length >= 2 && sentList.length) {
+    const found = []
+    for (const part of parts) {
+      const pn = normTradKey(part)
+      if (!pn) continue
+      const hit = sentList.find(it => it.origNorm === pn)
+        || (pn.length >= 12 ? sentList.find(it => it.origNorm.includes(pn) || pn.includes(it.origNorm)) : null)
+      if (hit?.tr) found.push(hit.tr)
+    }
+    if (found.length === parts.length && found.length) {
+      return { text: found.join(' '), kind: 'exact_sentence' }
+    }
+    if (found.length > 0 && opts?.allowPartial) {
+      return { text: found.join(' '), kind: 'partial_sentence' }
+    }
+  }
+
+  // 3) Contenção em sentences do capítulo (em ordem natural)
+  if (pKey && sentList.length) {
+    const contained = sentList.filter(it => it.origNorm.length >= 12 && pKey.includes(it.origNorm))
+    if (contained.length) {
+      return { text: contained.map(it => it.tr).join(' '), kind: 'partial_sentence' }
+    }
+    if (pKey.length >= 10) {
+      const inside = sentList.find(it => it.origNorm.includes(pKey))
+      if (inside?.tr) {
+        const strongRatio = pKey.length >= inside.origNorm.length * 0.65
+        if (strongRatio || opts?.allowPartial) {
+          return { text: inside.tr, kind: strongRatio ? 'exact_sentence' : 'partial_sentence' }
+        }
       }
     }
-    const wordHit = store.words?.[wordLower] || store.words?.[rawLower] || null
-    return isValidSingleWordTrad(wordHit) ? wordHit : null
+  }
+  if (sKey && sentList.length && (sKey === pKey || (opts?.allowPartial && pKey.length >= 10 && sKey.includes(pKey)))) {
+    const sHit = sentList.find(it => it.origNorm === sKey)
+    if (sHit?.tr) return { text: sHit.tr, kind: sKey === pKey ? 'exact_sentence' : 'partial_sentence' }
   }
 
-  // Frase longa (> 3 palavras)
-  if (pKey && store.sentences?.[pKey]?.t) return store.sentences[pKey].t
-  if (sKey && store.sentences?.[sKey]?.t && (sKey === pKey || (pKey.length >= 20 && sKey.includes(pKey)))) {
-    return store.sentences[sKey].t
+  // 4) Busca em frases já carregadas de outros capítulos (ex.: epígrafes/frases repetidas)
+  if (pKey && pKey.length >= 12) {
+    for (const [k, otherRec] of chapTradMem.entries()) {
+      if (k === chapTradKey(bookId, lang, ci) || !otherRec?.sentences) continue
+      const oList = normalizeSentencesToArray(otherRec.sentences)
+      const hit = oList.find(it => it.origNorm === pKey)
+      if (hit?.tr) return { text: hit.tr, kind: 'exact_sentence' }
+    }
   }
-  const parts = splitTextChunks(origText, 1800).flatMap(c => c.sentences)
-  if (parts.length) {
-    const found = parts.map(p => store.sentences?.[normTradKey(p)]?.t).filter(Boolean)
-    if (found.length === parts.length && found.length) return found.join(' ')
+
+  // 5) Fallback final offline: monta glosa combinando as palavras traduzidas do capítulo / livro
+  const tokens = String(origText || '').match(/[\p{L}\p{N}]+(?:['\u2019\u2018-][\p{L}\p{N}]+)*/gu) || []
+  if (tokens.length >= 2 && tokens.length <= 24) {
+    const gloss = []
+    let hits = 0
+    for (const tok of tokens) {
+      const wTr = lookupWordInStoreCascade(store, tok)
+      if (wTr) {
+        gloss.push(wTr)
+        hits++
+      } else {
+        gloss.push(tok)
+      }
+    }
+    if (hits > 0 && hits >= Math.ceil(tokens.length * 0.45)) {
+      return { text: gloss.join(' '), kind: 'gloss' }
+    }
   }
-  const matched = []
-  for (const [k, entry] of Object.entries(store.sentences || {})) {
-    if (entry?.t && k.length >= 16 && pKey.includes(k)) matched.push(entry.t)
-  }
-  if (matched.length) return matched.join(' ')
-  return store.words?.[wordLower] || store.words?.[rawLower] || null
+
+  return null
 }
+
+function lookupOfflineTrad(bookId, lang, ci, origText, sentence, isPhrase) {
+  return lookupOfflineTradDetail(bookId, lang, ci, origText, sentence, isPhrase, { allowPartial: true })?.text || null
+}
+
 let tradSessionActive = false
 let prefetchAbortCtrl = null
 let prefetchTimer = 0
@@ -15610,7 +15960,7 @@ async function prefetchCurrentChunk() {
     } catch { return }
   }
   if (!text || !book || !rec || rec.id !== bookId || !tradSessionActive) return
-  const chunks = splitTextChunks(text, 1800)
+  const chunks = splitTextChunks(text, OFFLINE_CHUNK_SIZE)
   if (!chunks.length) return
   const chunkIdxAtOffset = pos => {
     let acc = 0, found = 0
@@ -15628,7 +15978,8 @@ async function prefetchCurrentChunk() {
   const targetIdxs = [startIdx]
   if (aheadIdx !== startIdx) targetIdxs.push(aheadIdx)
   else if (startIdx + 1 < chunks.length) targetIdxs.push(startIdx + 1)
-  const doneSet = new Set(Array.isArray(store?.doneChunks) ? store.doneChunks : [])
+  const upToDate = (store?.schemaVer || 1) >= OFFLINE_TRAD_SCHEMA_VER && Number(store?.chunkSize || OFFLINE_CHUNK_SIZE) === OFFLINE_CHUNK_SIZE
+  const doneSet = new Set(upToDate && Array.isArray(store?.doneChunks) ? store.doneChunks : [])
   if (prefetchAbortCtrl) {
     try { prefetchAbortCtrl.abort() } catch {}
     prefetchAbortCtrl = null
@@ -15646,7 +15997,11 @@ async function prefetchCurrentChunk() {
       try {
         const parsed = await gemTranslateChunk(ch.sentences, lang, { signal: ctrl.signal })
         if (ctrl.signal.aborted || !parsed || parsed.quotaExhausted) return parsed
-        await mergeChunkIntoStore(bookId, lang, ci, idx, ch.sentences, parsed)
+        await mergeChunkIntoStore(bookId, lang, ci, idx, ch.sentences, parsed, {
+          totalChunksInChapter: chunks.length,
+          chunkSize: OFFLINE_CHUNK_SIZE,
+          resetForUpgrade: !upToDate && !doneSet.size,
+        })
         doneSet.add(idx)
         return parsed
       } finally {
@@ -15666,9 +16021,9 @@ async function prefetchCurrentChunk() {
 // =========================================================
 // Camada 2: Tradução offline do livro inteiro (pool multi-modelo Gemini 2.5)
 // =========================================================
-const OFFLINE_CHUNK_SIZE = 3800
-const OFFLINE_FETCH_TIMEOUT_MS = 28000
-const OFFLINE_WATCHDOG_STALL_MS = 20000
+const OFFLINE_CHUNK_SIZE = 2200
+const OFFLINE_FETCH_TIMEOUT_MS = 32000
+const OFFLINE_WATCHDOG_STALL_MS = 22000
 const OFFLINE_AUTO_RESUME_KEY = 'offlineTradAutoResume'
 const offlineTradJobs = new Map() // bookId -> job
 const offlineMetaCache = new Map() // `${bookId}|${lang}` -> meta
@@ -15784,7 +16139,7 @@ async function handleOfflineResumeEvent() {
       }
       const useLang = ar.lang || prefs.trad?.targetLang || 'pt-BR'
       const meta = await getOfflineTradMeta(ar.bookId, useLang)
-      if (meta?.status === 'done' || meta?.status === 'paused_quota') {
+      if ((meta?.status === 'done' && (meta?.schemaVer || 1) >= OFFLINE_TRAD_SCHEMA_VER) || meta?.status === 'paused_quota') {
         saveOfflineAutoResume(ar.bookId, '', false)
         return
       }
@@ -15860,6 +16215,10 @@ async function clearOfflineBookTrad(bookId, lang) {
   for (const k of [...chapTradMem.keys()]) {
     if (k.startsWith(prefix)) chapTradMem.delete(k)
   }
+  if (_chapTradScope === `${bookId}|${useLang}`) {
+    bookWordsMem.clear()
+    _bookWordsLoadedScope = ''
+  }
   const d = await dbp
   await new Promise((ok, no) => {
     const t = d.transaction('trads', 'readwrite')
@@ -15931,9 +16290,10 @@ async function startOfflineBookTrad(b, opts = {}) {
   let meta = null
   try {
     const prevMeta = await getOfflineTradMeta(b.id, lang)
-    const useChunkSize = Number(prevMeta?.chunkSize) > 0
-      ? Number(prevMeta.chunkSize)
-      : ((prevMeta?.doneChunksCount || 0) > 0 ? 1800 : OFFLINE_CHUNK_SIZE)
+    const prevNeedsUpgrade = (prevMeta?.schemaVer || 1) < OFFLINE_TRAD_SCHEMA_VER
+    const useChunkSize = prevNeedsUpgrade
+      ? OFFLINE_CHUNK_SIZE
+      : (Number(prevMeta?.chunkSize) > 0 ? Number(prevMeta.chunkSize) : OFFLINE_CHUNK_SIZE)
 
     const useOpenBook = rec?.id === b.id && book
     const srcBook = useOpenBook
@@ -15990,7 +16350,11 @@ async function startOfflineBookTrad(b, opts = {}) {
     let doneChapters = 0
     for (const ch of orderedChapters) {
       const chapRec = await getChapTrad(b.id, lang, ch.ci)
-      const doneSet = new Set(Array.isArray(chapRec?.doneChunks) ? chapRec.doneChunks : [])
+      const chapUpToDate = (chapRec?.schemaVer || 1) >= OFFLINE_TRAD_SCHEMA_VER
+        && Number(chapRec?.chunkSize || useChunkSize) === useChunkSize
+      const doneSet = chapUpToDate && Array.isArray(chapRec?.doneChunks)
+        ? new Set(chapRec.doneChunks)
+        : new Set()
       doneSets.set(ch.ci, doneSet)
       let chDone = 0
       for (const chunk of ch.chunks) {
@@ -15998,7 +16362,7 @@ async function startOfflineBookTrad(b, opts = {}) {
         else pendingTasks.push({ ch, chunk })
       }
       doneChunksCount += chDone
-      if (chDone >= ch.chunks.length) doneChapters++
+      if (chapUpToDate && chDone >= ch.chunks.length) doneChapters++
     }
 
     const computeRealProgress = () => {
@@ -16018,10 +16382,15 @@ async function startOfflineBookTrad(b, opts = {}) {
       key: offlineMetaKey(b.id, lang),
       bookId: b.id,
       lang,
+      schemaVer: OFFLINE_TRAD_SCHEMA_VER,
       chunkSize: useChunkSize,
       totalChunks,
-      doneChunksCount: Math.max(prevMeta?.totalChunks === totalChunks ? (prevMeta?.doneChunksCount || 0) : 0, doneChunksCount),
-      doneChapters: Math.max(prevMeta?.totalChunks === totalChunks ? (prevMeta?.doneChapters || 0) : 0, doneChapters),
+      doneChunksCount: (!prevNeedsUpgrade && prevMeta?.totalChunks === totalChunks)
+        ? Math.max(prevMeta?.doneChunksCount || 0, doneChunksCount)
+        : doneChunksCount,
+      doneChapters: (!prevNeedsUpgrade && prevMeta?.totalChunks === totalChunks)
+        ? Math.max(prevMeta?.doneChapters || 0, doneChapters)
+        : doneChapters,
       totalChapters,
       status: 'running',
       autoResume: true,
@@ -16032,13 +16401,13 @@ async function startOfflineBookTrad(b, opts = {}) {
     if (job.cancel) {
       meta.status = 'paused_user'
       meta.autoResume = false
-      await putOfflineTradMeta(meta)
+      await putOfflineTradMeta(meta, { allowRegress: prevNeedsUpgrade })
       offlineTradJobs.delete(b.id)
       showToast('Tradução offline pausada')
       return
     }
 
-    await putOfflineTradMeta(meta)
+    await putOfflineTradMeta(meta, { allowRegress: prevNeedsUpgrade })
 
     if (!totalChunks || !pendingTasks.length) {
       meta.doneChunksCount = totalChunks
@@ -16149,7 +16518,10 @@ async function startOfflineBookTrad(b, opts = {}) {
         if (parsed && Array.isArray(parsed.s)) {
           failStreak = 0
           job.lastActivityAt = Date.now()
-          await mergeChunkIntoStore(b.id, lang, ch.ci, chunk.idx, chunk.sentences, parsed)
+          await mergeChunkIntoStore(b.id, lang, ch.ci, chunk.idx, chunk.sentences, parsed, {
+            totalChunksInChapter: ch.chunks.length,
+            chunkSize: useChunkSize,
+          })
           doneSet.add(chunk.idx)
           await saveProgressMonotonic()
         } else {
@@ -16670,26 +17042,108 @@ function resolveInlineTradCollisions(root, activeWrap) {
   }
 }
 
-function guardInlineTradColumn(wrap) {
-  if (!wrap || !wrap.isConnected || isScrolling()) return
+function shouldActivateTightTrad({ hr, origRect, trH, curPadTop = 0, hasMulti = false, wasTight = false, rects = [], useTwo = false, colWidth = 0 }) {
+  if (!hr || !origRect) return false
+  let rectSplit = false
+  if (rects.length > 1) {
+    if (rects.some(c => c.left < hr.left - 2 || c.right > hr.right + 2)) {
+      rectSplit = true
+    } else if (useTwo && colWidth > 0) {
+      const col1End = hr.left + marginX + colWidth
+      const firstIn1 = rects[0].left < col1End - 6
+      const lastIn2 = rects[rects.length - 1].right > col1End + 6
+      if (firstIn1 && lastIn2) rectSplit = true
+    }
+  }
+  const origOut = origRect.width > 0 && (
+    origRect.left >= hr.right - 4 ||
+    origRect.right <= hr.left + 4 ||
+    origRect.left < hr.left - 2 ||
+    origRect.right > hr.right + 2 ||
+    rectSplit
+  )
+  const neededPad = hasMulti ? Math.max(20, trH + 7) : 0
+  const extraPush = wasTight ? neededPad : Math.max(0, neededPad - curPadTop)
+  const baseSingleSpace = (!hasMulti && wasTight) ? Math.max(18, trH + 6) : 0
+  const neededBottom = Math.max(extraPush, baseSingleSpace)
+  const tightBottom = origRect.height > 0 && (origRect.bottom + neededBottom + 14 > hr.bottom)
+  return origOut || tightBottom
+}
+
+function guardInlineTradColumn(wrap, trEl = null, state = null) {
+  if (!wrap || !wrap.isConnected || isScrolling()) return 'ok'
   const hostEl = wrap.getRootNode()?.host
-  if (!hostEl) return
-  wrap.classList.remove('rl-tight')
+  if (!hostEl) return 'ok'
+  const tr = trEl || wrap.querySelector('.rl-tr')
+  const origEl = wrap.querySelector('.rl-orig') || wrap
   const hr = hostEl.getBoundingClientRect()
-  const wr = wrap.getBoundingClientRect()
-  if (wr.left >= hr.right - 4 || wr.right <= hr.left + 4) {
+  const { useTwo, colWidth } = getColMetrics()
+  const hasMulti = wrap.classList.contains('rl-multi')
+  const wasTight = wrap.classList.contains('rl-tight')
+  const curPadTop = parseFloat(wrap.style.paddingTop) || 0
+  const trH = Math.ceil(tr?.getBoundingClientRect().height || 0)
+  const origRect = origEl.getBoundingClientRect()
+  const rects = origEl.getClientRects
+    ? [...origEl.getClientRects()].filter(c => c.width > 0.5 && c.height > 0.5)
+    : []
+
+  const shouldTight = shouldActivateTightTrad({
+    hr, origRect, trH, curPadTop, hasMulti, wasTight, rects, useTwo, colWidth,
+  })
+
+  if (shouldTight) {
     wrap.classList.add('rl-tight')
     wrap.style.removeProperty('padding-top')
+    if (tr?.isConnected) {
+      const origRect2 = origEl.getBoundingClientRect()
+      const trH2 = Math.ceil(tr.getBoundingClientRect().height || trH || 0)
+      const availAbove = Math.floor(origRect2.top - hr.top - 16)
+      if (origRect2.top - trH2 - 12 < hr.top) {
+        if (availAbove >= 48) {
+          tr.style.setProperty('max-height', `${availAbove}px`, 'important')
+        } else if (state && !state._cancelled && state.trText && typeof positionTradPopover === 'function') {
+          state.mode = 'popover'
+          wrap.className = 'rl-wrap rl-pop'
+          wrap.style.removeProperty('padding-top')
+          wrap.textContent = state.origText
+          activePopState = state
+          positionTradPopover(wrap, state.trText, false, true)
+          return 'popover'
+        } else {
+          tr.style.setProperty('max-height', `${Math.max(36, availAbove)}px`, 'important')
+        }
+      } else {
+        tr.style.removeProperty('max-height')
+      }
+    }
+    return 'tight'
   }
+
+  // Só remove rl-tight quando houver folga vertical segura para evitar oscilação entre colunas
+  if (wasTight) {
+    const neededPad = hasMulti ? Math.max(20, trH + 7) : Math.max(18, trH + 6)
+    if (origRect.bottom + neededPad + 24 <= hr.bottom) {
+      wrap.classList.remove('rl-tight')
+      tr?.style.removeProperty('max-height')
+      syncMultiTradPadding(wrap, tr, hasMulti)
+    }
+  } else {
+    tr?.style.removeProperty('max-height')
+  }
+  return 'ok'
 }
 
 function clampInlineTradX(wrap, trEl) {
   if (!wrap?.isConnected || !trEl?.isConnected) return
   trEl.style.removeProperty('transform')
-  const r = trEl.getBoundingClientRect()
+  trEl.style.removeProperty('left')
+  trEl.style.removeProperty('right')
+  trEl.style.removeProperty('width')
+  const isMultiTight = wrap.classList.contains('rl-multi') && wrap.classList.contains('rl-tight')
   const hostEl = wrap.getRootNode()?.host
   let minLeft = 10
   let maxRight = window.innerWidth - 10
+  let maxBoxW = Math.max(180, window.innerWidth - 20)
   if (hostEl && !isScrolling()) {
     const hr = hostEl.getBoundingClientRect()
     const { useTwo, flowWidth } = getColMetrics()
@@ -16699,7 +17153,24 @@ function clampInlineTradX(wrap, trEl) {
     const clipRightSafe = Math.max(0, clipRight - trBleed)
     minLeft = Math.max(10, hr.left + clipLeft + 2)
     maxRight = Math.min(window.innerWidth - 10, hr.right - clipRightSafe - 2)
+    maxBoxW = Math.max(180, Math.min(flowWidth - 8, maxRight - minLeft))
   }
+  if (isMultiTight) {
+    const wr = wrap.getBoundingClientRect()
+    if (wr.width < Math.min(200, maxBoxW - 12)) {
+      trEl.style.setProperty('width', 'max-content', 'important')
+      trEl.style.setProperty('right', 'auto', 'important')
+      const nr = trEl.getBoundingClientRect()
+      const targetW = Math.min(nr.width, maxBoxW)
+      let desiredLeft = wr.left
+      if (desiredLeft + targetW > maxRight) desiredLeft = maxRight - targetW
+      if (desiredLeft < minLeft) desiredLeft = minLeft
+      trEl.style.setProperty('left', `${(desiredLeft - wr.left).toFixed(1)}px`, 'important')
+    }
+    trEl.style.setProperty('transform', 'none', 'important')
+    return
+  }
+  const r = trEl.getBoundingClientRect()
   let dx = 0
   if (r.left < minLeft) dx = minLeft - r.left
   else if (r.right > maxRight) dx = maxRight - r.right
@@ -16736,15 +17207,16 @@ function updateStreamingTrad(state, mode, translation, isPhrase = false) {
       const origEl = el('span', { className: 'rl-orig', textContent: origText })
       wrap.replaceChildren(origEl, trEl)
       syncMultiTradPadding(wrap, trEl, isMulti)
-      guardInlineTradColumn(wrap)
+      if (guardInlineTradColumn(wrap, trEl, state) === 'popover') return
     } else {
       trEl.textContent = translation
       syncMultiTradPadding(wrap, trEl, isMulti)
+      if (guardInlineTradColumn(wrap, trEl, state) === 'popover') return
     }
     requestAnimationFrame(() => {
       if (state._cancelled || !trEl.isConnected || !wrap.isConnected) return
       syncMultiTradPadding(wrap, trEl, isMulti)
-      guardInlineTradColumn(wrap)
+      if (guardInlineTradColumn(wrap, trEl, state) === 'popover') return
       clampInlineTradX(wrap, trEl)
       resolveInlineTradCollisions(wrap.getRootNode(), wrap)
     })
@@ -16795,12 +17267,12 @@ function renderActiveTranslation(state, mode, translation, isError = false, isPh
     const origEl = el('span', { className: 'rl-orig', textContent: origText })
     wrap.replaceChildren(origEl, trEl)
     syncMultiTradPadding(wrap, trEl, isMulti)
-    guardInlineTradColumn(wrap)
+    if (guardInlineTradColumn(wrap, trEl, state) === 'popover') return
     // Evita pulo de coluna na última linha, corte lateral e resolve colisões vizinhas
     requestAnimationFrame(() => {
       if (state._cancelled || !trEl.isConnected || !wrap.isConnected) return
       syncMultiTradPadding(wrap, trEl, isMulti)
-      guardInlineTradColumn(wrap)
+      if (guardInlineTradColumn(wrap, trEl, state) === 'popover') return
       clampInlineTradX(wrap, trEl)
       resolveInlineTradCollisions(wrap.getRootNode(), wrap)
     })
@@ -16946,13 +17418,26 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
   const chapIdx = anchor?.chapterIndex ?? 0
   if (rec?.id) {
     ensureChapTradScope(rec.id, targetLang)
+    await ensureBookWordsLoaded(rec.id, targetLang)
     if (!chapTradMem.has(chapTradKey(rec.id, targetLang, chapIdx))) {
       await getChapTrad(rec.id, targetLang, chapIdx)
     }
   }
-  const offlineHit = rec?.id ? lookupOfflineTrad(rec.id, targetLang, chapIdx, cleanText, cleanSentence, isPhraseLong) : null
   const isOffline = navigator.onLine === false
-  const hasInstantOffline = Boolean(offlineHit && (!isPhraseLong || isOffline || !getGemKey()))
+  const hasGemKey = Boolean(getGemKey())
+  const chapStoreNow = rec?.id ? chapTradMem.get(chapTradKey(rec.id, targetLang, chapIdx)) : null
+  const offlineDetail = rec?.id
+    ? lookupOfflineTradDetail(rec.id, targetLang, chapIdx, cleanText, cleanSentence, isPhraseLong, { allowPartial: isOffline || !hasGemKey || Boolean(chapStoreNow?.complete) })
+    : null
+  const offlineHit = offlineDetail?.text || null
+  const hasInstantOffline = Boolean(
+    offlineDetail && (
+      offlineDetail.kind === 'exact_word'
+      || offlineDetail.kind === 'exact_sentence'
+      || (offlineDetail.kind === 'partial_sentence' && (isOffline || !hasGemKey || Boolean(chapStoreNow?.complete)))
+      || (offlineDetail.kind === 'gloss' && (isOffline || !hasGemKey))
+    )
+  )
 
   // BUG FIX CRÍTICO: Nunca exiba loading/shimmer antes de confirmar chave salva!
   let key = getGemKey()
@@ -17279,6 +17764,36 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
   }
 }
 
+function getUnwrappedBlockText(block) {
+  if (!block) return ''
+  if (!block.querySelector('.rl-wrap')) return block.textContent || ''
+  const walk = document.createTreeWalker(block, NodeFilter.SHOW_TEXT)
+  let out = ''
+  for (let t; (t = walk.nextNode());) {
+    if (t.parentElement?.closest?.('.rl-wrap')) continue
+    out += t.data
+  }
+  return out
+}
+
+function expandSelectionQuotesPunct(full, startOff, endOff) {
+  if (typeof full !== 'string' || startOff == null || endOff == null) return { startOff, endOff }
+  let s = Math.max(0, Math.min(startOff, full.length))
+  let e = Math.max(s, Math.min(endOff, full.length))
+  const selected = full.slice(s, e)
+  if (!/\s/.test(selected)) return { startOff: s, endOff: e }
+  if (s > 0) {
+    const prev = full[s - 1]
+    if (prev === '\u201C' || (prev === '"' && (s - 1 === 0 || /[\s([\u2014\u2013\-]/.test(full[s - 2])))) {
+      s--
+    }
+  }
+  while (e < full.length && /[,.;:!?\u201D"]/.test(full[e])) {
+    e++
+  }
+  return { startOff: s, endOff: e }
+}
+
 function extractCleanBlockSelection(block, range) {
   if (!block || !range) return null
   const overlaps = [...block.querySelectorAll('.rl-wrap')].filter(w => {
@@ -17286,13 +17801,22 @@ function extractCleanBlockSelection(block, range) {
     try { return range.intersectsNode(w) } catch { return false }
   })
   if (!overlaps.length) {
-    const text = range.toString().trim()
-    if (!text) return null
-    return {
-      text,
-      startOff: blockOffsetOf(block, range.startContainer, range.startOffset),
-      endOff: blockOffsetOf(block, range.endContainer, range.endOffset),
+    const raw = range.toString()
+    const trimmed = raw.trim()
+    if (!trimmed) return null
+    let startOff = blockOffsetOf(block, range.startContainer, range.startOffset)
+    let endOff = blockOffsetOf(block, range.endContainer, range.endOffset)
+    const leadTrim = raw.length - raw.trimStart().length
+    const trailTrim = raw.length - raw.trimEnd().length
+    startOff += leadTrim
+    endOff = Math.max(startOff, endOff - trailTrim)
+    const full = getUnwrappedBlockText(block)
+    const exp = expandSelectionQuotesPunct(full, startOff, endOff)
+    if (exp.startOff !== startOff || exp.endOff !== endOff) {
+      const expText = full.slice(exp.startOff, exp.endOff).trim()
+      if (expText) return { text: expText, startOff: exp.startOff, endOff: exp.endOff }
     }
+    return { text: trimmed, startOff, endOff }
   }
   const cleanTextFromFrag = frag => {
     frag.querySelectorAll('.rl-tr').forEach(n => n.remove())
@@ -17309,13 +17833,15 @@ function extractCleanBlockSelection(block, range) {
   const text = selCleanRaw.trim()
   for (const w of overlaps) removeTrad(w)
   if (!text) return null
-  const full = block.textContent || ''
+  const full = getUnwrappedBlockText(block)
   const leadTrim = selCleanRaw.length - selCleanRaw.trimStart().length
   const approxStart = Math.max(0, beforeLen + leadTrim)
   let startOff = full.indexOf(text, Math.max(0, approxStart - 4))
   if (startOff === -1) startOff = full.indexOf(text)
   if (startOff === -1) return { text, startOff: null, endOff: null }
-  return { text, startOff, endOff: startOff + text.length }
+  const exp = expandSelectionQuotesPunct(full, startOff, startOff + text.length)
+  const finalText = full.slice(exp.startOff, exp.endOff).trim() || text
+  return { text: finalText, startOff: exp.startOff, endOff: exp.endOff }
 }
 
 async function translate(a, b) {
