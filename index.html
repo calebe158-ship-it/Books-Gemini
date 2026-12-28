@@ -8,7 +8,7 @@ A CSP no <head> usa nonce="biblioteca": mantenha o nonce no <script>.
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'nonce-biblioteca' https://cdn.jsdelivr.net/gh/johnfactotum/foliate-js@78914ae/; style-src 'self' 'unsafe-inline' blob:; img-src 'self' blob: data:; font-src 'self' blob: data:; media-src blob:; frame-src blob:; connect-src 'self' blob: data: https://cdn.jsdelivr.net https://generativelanguage.googleapis.com https://*.supabase.co; worker-src 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'nonce-biblioteca' https://cdn.jsdelivr.net/gh/johnfactotum/foliate-js@78914ae/; style-src 'self' 'unsafe-inline' blob:; img-src 'self' blob: data:; font-src 'self' blob: data:; media-src blob:; frame-src blob:; connect-src 'self' blob: data: https://cdn.jsdelivr.net https://generativelanguage.googleapis.com https://*.supabase.co; worker-src 'self'">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" id="metaThemeColor" content="#FFFFFF">
@@ -2485,12 +2485,52 @@ html.theme-morphing .glass-btn{
 .solid-hdr-mid strong{display:block;font-size:17px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .solid-hdr-mid small{display:block;font-size:12px;color:var(--ui-muted);font-variant-numeric:tabular-nums;margin-top:2px}
 .solid-hdr-btn{
+  position:relative;isolation:isolate;border:0;
   width:44px;height:44px;border-radius:50%;
   display:inline-flex;align-items:center;justify-content:center;
   background:var(--ui-surface);color:var(--ui-fg);flex:none;
+  touch-action:none;-webkit-tap-highlight-color:transparent;
+  will-change:transform,opacity;
+  transform:translate3d(var(--bx,0px),var(--by,0px),0) rotate(var(--ba,0deg)) scale(var(--bsx,1),var(--bsy,1)) rotate(calc(var(--ba,0deg) * -1));
+  transition:transform var(--tap-out) var(--tap-ease-out),opacity 200ms var(--ease-settle),background-color 260ms var(--ease-fluid),color 260ms var(--ease-fluid);
+}
+.solid-hdr-btn::after,#wsheet header button::after{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:var(--btn-bloom);
+  opacity:0;transition:opacity var(--tap-out) var(--ease-settle);
+}
+.solid-hdr-btn.is-quick-release,#wsheet header button.is-quick-release{
+  transition:transform var(--tap-out-quick) var(--tap-ease-out),opacity 180ms var(--ease-settle);
+}
+.solid-hdr-btn.is-quick-release::after,#wsheet header button.is-quick-release::after{
+  transition:opacity var(--tap-out-quick) var(--ease-settle);
+}
+.solid-hdr-btn.is-pressed,.solid-hdr-btn:active,#wsheet header button.is-pressed,#wsheet header button:active{
+  transform:translate3d(var(--bx,0px),var(--by,0px),0) rotate(var(--ba,0deg)) scale(calc(var(--tap-scale) * var(--bsx,1)),calc(var(--tap-scale) * var(--bsy,1))) rotate(calc(var(--ba,0deg) * -1));
+  transition:transform var(--tap-in) var(--tap-ease-in),opacity 120ms ease;
+}
+.solid-hdr-btn.is-pressed.is-held,#wsheet header button.is-pressed.is-held{
+  transform:translate3d(var(--bx,0px),var(--by,0px),0) rotate(var(--ba,0deg)) scale(calc(var(--tap-scale-hold) * var(--bsx,1)),calc(var(--tap-scale-hold) * var(--bsy,1))) rotate(calc(var(--ba,0deg) * -1));
+  transition:transform 200ms var(--tap-ease-in),opacity 160ms ease;
+}
+.solid-hdr-btn.is-dragging-btn,#wsheet header button.is-dragging-btn{transition:none!important}
+.solid-hdr-btn.is-pressed::after,.solid-hdr-btn:active::after,#wsheet header button.is-pressed::after,#wsheet header button:active::after{
+  opacity:var(--tap-glow);transition:opacity var(--tap-in) var(--tap-ease-in);
+}
+.solid-hdr-btn.is-pressed.is-held::after,#wsheet header button.is-pressed.is-held::after{
+  opacity:var(--tap-glow-hold);transition:opacity 200ms var(--tap-ease-in);
+}
+html[data-ui="dark"] .solid-hdr-btn.is-pressed::after,html[data-ui="dark"] .solid-hdr-btn:active::after,html[data-ui="dark"] #wsheet header button:not(.ws-clear-btn).is-pressed::after,html[data-ui="dark"] #wsheet header button:not(.ws-clear-btn):active::after{
+  opacity:var(--tap-glow-dark);
+}
+html[data-ui="dark"] .solid-hdr-btn.is-pressed.is-held::after,html[data-ui="dark"] #wsheet header button:not(.ws-clear-btn).is-pressed.is-held::after{
+  opacity:var(--tap-glow-dark-hold);
 }
 .solid-hdr-btn.confirm{background:var(--ui-fg);color:var(--ui-sheet-solid)}
-.solid-hdr-btn.is-touching{opacity:.68}
+.solid-hdr-btn.confirm::after{background:radial-gradient(120% 120% at var(--tx,50%) var(--ty,50%),rgba(255,255,255,0.26) 0%,rgba(255,255,255,0.10) 52%,rgba(255,255,255,0) 100%)!important}
+.solid-hdr-btn.confirm.is-pressed::after,.solid-hdr-btn.confirm:active::after{opacity:0.78!important}
+.solid-hdr-btn.confirm.is-pressed.is-held::after{opacity:1!important}
+html[data-ui="dark"] #collectionsSheet .solid-hdr-btn.confirm::after{background:radial-gradient(120% 120% at var(--tx,50%) var(--ty,50%),rgba(0,0,0,0.14) 0%,rgba(0,0,0,0.06) 54%,rgba(0,0,0,0) 100%)!important}
 .solid-hdr-spacer{width:44px;height:44px;flex:none}
 .solid-body{
   flex:1;
@@ -2876,7 +2916,6 @@ html[data-ui="dark"] #collectionsSheet .solid-hdr-mid strong{color:#F5F5F7}
   backdrop-filter:blur(20px) saturate(180%);
   color:#000000;
   box-shadow:var(--btn-shadow);
-  transition:transform 460ms cubic-bezier(0.22,1.06,0.32,1),background-color 360ms var(--ease-fluid),color 320ms var(--ease-fluid),box-shadow 360ms var(--ease-fluid),opacity 340ms var(--ease-fluid);
 }
 html[data-ui="dark"] #collectionsSheet .solid-hdr-btn{
   background-color:var(--lg-bg);
@@ -2884,7 +2923,6 @@ html[data-ui="dark"] #collectionsSheet .solid-hdr-btn{
   color:#F5F5F7;
   box-shadow:var(--btn-shadow);
 }
-#collectionsSheet .solid-hdr-btn:active{transform:scale(0.94);transition-duration:120ms}
 @keyframes colHdrMorph{
   0%{opacity:0.45;transform:scale(0.86)}
   60%{transform:scale(1.04)}
@@ -4535,7 +4573,7 @@ html[data-ui="dark"] .popover.lg-popover{
 }
 
 /* Borda especular direcional (Fresnel) nas cascas principais de Liquid Glass */
-#options::before,.popover::before,#tabbar::before,.glass-circle::before,.lib-pill-btn::before,.opt-x::before,#toast::before,#appModal::before,#gemModal::before,#motionPanel::before,#libSelDock .sel-dock-item::before,#wbar::before,#returnBtn::before,#selCap::before,.search-capsule::before{
+#options::before,.popover::before,#tabbar::before,.glass-circle::before,.lib-pill-btn::before,.opt-x::before,.solid-hdr-btn::before,#wsheet header button:not(.ws-clear-btn)::before,#toast::before,#appModal::before,#gemModal::before,#motionPanel::before,#libSelDock .sel-dock-item::before,#wbar::before,#returnBtn::before,#selCap::before,.search-capsule::before{
   content:"";position:absolute;inset:0;border-radius:inherit;
   padding:1px;pointer-events:none;z-index:2;
   background:var(--lg-rim);
@@ -4661,6 +4699,7 @@ html[data-ui="dark"] #wbar{background:rgba(32,32,36,.74)!important;border-color:
 #wsheet h2{font:700 28px/1.15 "New York",Georgia,serif;margin:0;letter-spacing:-0.015em;min-width:0}
 #wsheet .ws-hdr-actions{display:flex;align-items:center;gap:8px;flex:none}
 #wsheet header button{
+  position:relative;isolation:isolate;border:0;
   width:44px;height:44px;padding:0;margin:0;border-radius:50%;
   display:inline-flex;align-items:center;justify-content:center;
   background-color:rgba(255,255,255,0.42);
@@ -4669,6 +4708,10 @@ html[data-ui="dark"] #wbar{background:rgba(32,32,36,.74)!important;border-color:
   backdrop-filter:blur(20px) saturate(180%);
   box-shadow:var(--btn-shadow);
   color:#000000;font-size:16px;font-weight:600;
+  touch-action:none;-webkit-tap-highlight-color:transparent;
+  will-change:transform,opacity;
+  transform:translate3d(var(--bx,0px),var(--by,0px),0) rotate(var(--ba,0deg)) scale(var(--bsx,1),var(--bsy,1)) rotate(calc(var(--ba,0deg) * -1));
+  transition:transform var(--tap-out) var(--tap-ease-out),opacity 200ms var(--ease-settle),background-color 260ms var(--ease-fluid),color 260ms var(--ease-fluid);
 }
 html[data-ui="dark"] #wsheet header button:not(.ws-clear-btn){
   background-color:var(--lg-bg);
@@ -4696,6 +4739,11 @@ html[data-ui="dark"] #tradClose,html[data-ui="dark"] #tradLangClose,html[data-ui
   background:rgba(255,69,58,0.12);color:#FF453A;
   font-size:13.5px;font-weight:600;white-space:nowrap;
 }
+#wsheet header button.ws-clear-btn::after{
+  background:radial-gradient(120% 120% at var(--tx,50%) var(--ty,50%),rgba(255,69,58,0.24) 0%,rgba(255,69,58,0.10) 54%,rgba(255,69,58,0) 100%)!important;
+}
+#wsheet header button.ws-clear-btn.is-pressed::after,#wsheet header button.ws-clear-btn:active::after{opacity:0.85!important}
+#wsheet header button.ws-clear-btn.is-pressed.is-held::after{opacity:1!important}
 #wsheet article{padding:14px 0;border-bottom:0.5px solid var(--ui-divider)}
 #wsheet article:last-child{border-bottom:0}
 #wsheet b{font-size:18px;font-weight:700;margin-right:10px}
@@ -4827,7 +4875,7 @@ html[data-ui="dark"] #tradClose,html[data-ui="dark"] #tradLangClose,html[data-ui
   #searchSheet{top:max(8px,var(--sat));height:calc(100dvh - max(8px,var(--sat)))}
 }
 @media (prefers-reduced-motion: reduce){
-  #options,.solid-sheet,.popover,#toast,#bmNotice,#appModal,#gemModal,#sheetBackdrop,#modalBackdrop,#gemModalBackdrop,#rTop,#rBot,#vscroll,#vthumb,.seg-thumb,.tab-lens,#tabbar,#tabbar button.tab-item,.glass-btn,.opt-x,.theme-card,.book-card,.cover-btn,.opt-customize,.home-hero,.cust-switch::after,#libSelDock .sel-dock-item,.list-row,.toc-row,.col-row,.font-row,.trad-lang-row,.search-row,.search-recent-row,.acc-btn-row,.book-meta,#tocList.toc-fade,.search-dock{
+  #options,.solid-sheet,.popover,#toast,#bmNotice,#appModal,#gemModal,#sheetBackdrop,#modalBackdrop,#gemModalBackdrop,#rTop,#rBot,#vscroll,#vthumb,.seg-thumb,.tab-lens,#tabbar,#tabbar button.tab-item,.glass-btn,.opt-x,.solid-hdr-btn,#wsheet header button,.theme-card,.book-card,.cover-btn,.opt-customize,.home-hero,.cust-switch::after,#libSelDock .sel-dock-item,.list-row,.toc-row,.col-row,.font-row,.trad-lang-row,.search-row,.search-recent-row,.acc-btn-row,.book-meta,#tocList.toc-fade,.search-dock{
     transition-property:opacity!important;
     transition-duration:120ms!important;
     transition-timing-function:linear!important;
@@ -5070,7 +5118,7 @@ html[data-ui="dark"] #tradClose,html[data-ui="dark"] #tradLangClose,html[data-ui
       <span>Personalizar</span>
     </button>
   </div>
-  <button id="appVerBtn" class="opt-ver" type="button" aria-label="Versão do aplicativo">v63</button>
+  <button id="appVerBtn" class="opt-ver" type="button" aria-label="Versão do aplicativo">v64</button>
 </div>
 
 <!-- ==================== ÍNDICE (OPACO, 3 ABAS) ==================== -->
@@ -5438,7 +5486,13 @@ html[data-ui="dark"] #tradClose,html[data-ui="dark"] #tradLangClose,html[data-ui
 <div id="toast" class="glass" role="status" aria-live="polite"></div>
 
 <script type="module" nonce="biblioteca">
-const FOLIATE_URL = 'https://cdn.jsdelivr.net/gh/johnfactotum/foliate-js@78914ae/view.js'
+const FOLIATE_CDN_BASE = 'https://cdn.jsdelivr.net/gh/johnfactotum/foliate-js@78914ae/'
+const FOLIATE_URL = FOLIATE_CDN_BASE + 'view.js'
+function foliateBase() {
+  return navigator.serviceWorker?.controller
+    ? new URL('./foliate/', location.href).href
+    : FOLIATE_CDN_BASE
+}
 let _makeBookFn = null
 let _makeBookPromise = null
 let _makeBookFailedOnce = false
@@ -5447,15 +5501,23 @@ async function loadMakeBook() {
   if (_makeBookPromise) return _makeBookPromise
   _makeBookPromise = (async () => {
     let mod
+    const base = foliateBase()
+    const primaryUrl = base + 'view.js'
+    const isVirtual = base !== FOLIATE_CDN_BASE
     const target = _makeBookFailedOnce && navigator.onLine !== false
-      ? `${FOLIATE_URL}?retry=${Date.now()}`
-      : FOLIATE_URL
+      ? `${primaryUrl}?retry=${Date.now()}`
+      : primaryUrl
     try {
       mod = await import(target)
     } catch (firstErr) {
-      if (target !== FOLIATE_URL || navigator.onLine === false) throw firstErr
-      // Evita ficar preso em rejection cacheado do ES module map no WebKit
-      mod = await import(`${FOLIATE_URL}?retry=${Date.now()}`)
+      if (isVirtual && navigator.onLine !== false) {
+        mod = await import(FOLIATE_URL)
+      } else if (target !== primaryUrl || navigator.onLine === false) {
+        throw firstErr
+      } else {
+        // Evita ficar preso em rejection cacheado do ES module map no WebKit
+        mod = await import(`${primaryUrl}?retry=${Date.now()}`)
+      }
     }
     if (typeof mod?.makeBook !== 'function') throw new Error('Leitor inválido')
     _makeBookFn = mod.makeBook
@@ -6523,7 +6585,7 @@ function applyStaticI18n() {
   setTxt('#libSelAddCol span', 'add_to')
   setTxt('#options .opt-title', 'themes_settings')
   setTxt('#customizeBtn span', 'customize')
-  const appVer = $('#appVerBtn'); if (appVer) appVer.textContent = 'v63'
+  const appVer = $('#appVerBtn'); if (appVer) appVer.textContent = 'v64'
   setAttr('#toc', 'aria-label', 'toc')
   setTxt('#tocTitle', 'book_word')
   const tocTabs = $$('#tocSeg button')
@@ -8268,7 +8330,7 @@ function popItem(label, opts = {}) {
 // =========================================================
 // Reação física ao toque (Liquid Glass + toque rápido vs longo + arraste elástico 360°)
 // =========================================================
-const ELASTIC_BTN_SEL = '.glass-btn, .glass-circle, .opt-x, #returnBtn, #libSelAllBtn, #libSelExitBtn, #libSelDock .sel-dock-item'
+const ELASTIC_BTN_SEL = '.glass-btn, .glass-circle, .opt-x, .solid-hdr-btn, #wsheet header button, #returnBtn, #libSelAllBtn, #libSelExitBtn, #libSelDock .sel-dock-item'
 let activePressEl = null
 let activePressStart = 0
 let activePressTimer = 0
@@ -8372,7 +8434,7 @@ function clearTouch(e) {
   if (activeSwitchEl) { activeSwitchEl.classList.remove('is-pressing'); activeSwitchEl = null }
 }
 document.addEventListener('pointerdown', e => {
-  const g = e.target.closest?.('.glass-btn, .glass, .pressable, #tabbar button, #returnBtn, .opt-x, #libSelDock .sel-dock-item, .sel-badge')
+  const g = e.target.closest?.('.glass-btn, .glass, .pressable, #tabbar button, #returnBtn, .opt-x, .solid-hdr-btn, #wsheet header button, #libSelDock .sel-dock-item, .sel-badge')
   if (g && !(g.classList.contains('popover') && e.target.closest?.('.pop-item, .pop-shortcut'))) {
     clearTimeout(activePressTimer)
     clearTimeout(activeHoldTimer)
@@ -8401,7 +8463,7 @@ document.addEventListener('pointerdown', e => {
     sw.classList.add('is-pressing')
     activeSwitchEl = sw
   }
-  const t = e.target.closest?.('.pop-item, .pop-shortcut, .opt-cap button, .book-more, .solid-hdr-btn, .opt-customize, .toc-row, .search-row')
+  const t = e.target.closest?.('.pop-item, .pop-shortcut, .opt-cap button, .book-more, .opt-customize, .toc-row, .search-row')
   if (t) {
     touchStartY = e.clientY
     t.classList.add('is-touching')
@@ -9682,7 +9744,7 @@ function bindSheetSwipeClose(sheetSel, onClose) {
     if ((!sheet.classList.contains('open') && !isAnim) || e.touches.length !== 1) return
     const target = e.target
     if (!target || !target.closest) return
-    if (target.closest('input, textarea, select, .ios-slider-wrap, [data-no-swipe]')) return
+    if (target.closest('input, textarea, select, .ios-slider-wrap, [data-no-swipe], .solid-hdr-btn, .opt-x, .glass-btn, #wsheet header button')) return
     const inTop = Boolean(target.closest('.solid-hdr, .toc-top, .cust-top-zone, .trad-top-zone'))
     const bodyEl = target.closest('.solid-body')
     if (!inTop && !bodyEl) return
@@ -13305,8 +13367,14 @@ async function openBook(b) {
     console.error(err)
     hideReaderLoadHint()
     if (isOfflineOrNetworkError(err)) {
-      const swState = navigator.serviceWorker?.controller ? 'ativo' : 'inativo'
-      const diag = `(SW: ${swState} · ${String(err?.message || err).slice(0, 90)})`
+      const swStatus = navigator.serviceWorker?.controller ? 'ativo' : 'inativo'
+      let cdnCount = '?'
+      try {
+        const c = await caches.open('foliate-78914ae')
+        cdnCount = (await c.keys()).length
+      } catch {}
+      const errMsg = String(err?.message || err).slice(0, 90)
+      const diag = `(SW: ${swStatus} · cache: ${cdnCount} arq · ${errMsg})`
       await openModalConfirm({ title: 'Sem conexão', msg: `${OFFLINE_OPEN_MSG}\n\n${diag}`, okLabel: 'OK', danger: false, hideCancel: true })
     } else {
       const detail = String(err?.message || err || '').trim().slice(0, 120)
@@ -14937,10 +15005,10 @@ function warmOfflineEngine(reg = null) {
   } catch {}
   if (navigator.onLine === false) return
   if (_offlineEngineWarmPromise) return
+  const base = foliateBase()
   _offlineEngineWarmPromise = Promise.allSettled([
     loadMakeBook(),
-    import('https://cdn.jsdelivr.net/gh/johnfactotum/foliate-js@78914ae/epub.js'),
-    import('https://cdn.jsdelivr.net/gh/johnfactotum/foliate-js@78914ae/vendor/zip.js'),
+    ...['epub.js', 'epubcfi.js', 'uri-template.js', 'vendor/zip.js'].map(f => import(base + f)),
   ]).finally(() => {
     _offlineEngineWarmPromise = null
   })
@@ -15285,7 +15353,7 @@ async function gemTranslateChunk(sentences, targetLangCode, opts = {}) {
   if (!key || !Array.isArray(sentences) || !sentences.length || extSignal?.aborted) return null
   const langLabel = TRAD_LANG_LABELS[targetLangCode] || 'português do Brasil'
   const numbered = sentences.map((s, i) => `${i}: ${s}`).join('\n')
-  const prompt = `Traduza cada frase numerada para ${langLabel}. Retorne APENAS JSON estrito no formato {"s":[{"t":"tradução natural da frase","w":{"palavra_ou_expressao_em_minusculas":"tradução contextual curta"}}]}. Em "w", inclua todas as palavras de conteúdo e expressões idiomáticas daquela frase (evitando nomes próprios e números), traduzidas conforme o sentido exato na frase. Mantenha a mesma quantidade e ordem das frases.\n\n${numbered}`
+  const prompt = `Traduza cada frase numerada para ${langLabel}. Retorne APENAS JSON estrito: {"s":[{"t":"tradução natural","w":{"palavra_ou_expressao_min":"tradução curta contextual"}}]}. Em "w", inclua palavras de conteúdo e expressões (sem nomes próprios/números). Mesma contagem e ordem.\n\n${numbered}`
   const activeList = Array.isArray(opts?.modelPool) && opts.modelPool.length
     ? mergeGemModels(opts.modelPool)
     : await getActiveGemModels(key)
@@ -15337,7 +15405,7 @@ async function gemTranslateChunk(sentences, targetLangCode, opts = {}) {
       if (res.status === 429 || res.status === 503) {
         sawQuota = true
         if (!firstErrStatus) firstErrStatus = res.status
-        markGemModelCooldown(model, 30000)
+        markGemModelCooldown(model, 25000)
         continue
       }
       if (res.status === 401 || res.status === 403) {
@@ -15598,9 +15666,10 @@ async function prefetchCurrentChunk() {
 // =========================================================
 // Camada 2: Tradução offline do livro inteiro (pool multi-modelo Gemini 2.5)
 // =========================================================
-const OFFLINE_CHUNK_SIZE = 3000
+const OFFLINE_CHUNK_SIZE = 3800
 const OFFLINE_FETCH_TIMEOUT_MS = 28000
-const OFFLINE_WATCHDOG_STALL_MS = 30000
+const OFFLINE_WATCHDOG_STALL_MS = 20000
+const OFFLINE_AUTO_RESUME_KEY = 'offlineTradAutoResume'
 const offlineTradJobs = new Map() // bookId -> job
 const offlineMetaCache = new Map() // `${bookId}|${lang}` -> meta
 const offlineResumeBookRefs = new Map() // bookId -> book record
@@ -15608,6 +15677,29 @@ const offlineMetaKey = (bookId, lang) => `${bookId}|${lang}|__meta`
 const offlineMetaCacheKey = (bookId, lang) => `${bookId}|${lang}`
 let offlineWakeLock = null
 let offlineWatchdogTimer = 0
+let _offlineAutoResumeBusy = false
+
+function loadOfflineAutoResume() {
+  try {
+    const raw = JSON.parse(localStorage.getItem(OFFLINE_AUTO_RESUME_KEY) || 'null')
+    return raw && typeof raw === 'object' && raw.bookId && raw.wantRunning ? raw : null
+  } catch { return null }
+}
+function saveOfflineAutoResume(bookId, lang, wantRunning = true) {
+  try {
+    if (!wantRunning) {
+      const cur = loadOfflineAutoResume()
+      if (!bookId || !cur || cur.bookId === bookId) localStorage.removeItem(OFFLINE_AUTO_RESUME_KEY)
+      return
+    }
+    localStorage.setItem(OFFLINE_AUTO_RESUME_KEY, JSON.stringify({
+      bookId,
+      lang: lang || prefs.trad?.targetLang || 'pt-BR',
+      wantRunning: true,
+      ts: Date.now(),
+    }))
+  } catch {}
+}
 
 async function acquireOfflineWakeLock() {
   try {
@@ -15637,6 +15729,13 @@ function abortJobInFlight(job) {
   }
   job.inFlightCtrls.clear()
 }
+function triggerStalledJobRestart(job) {
+  if (!job || job.cancel || job.restartOnExit) return
+  job.restartOnExit = true
+  job.cancel = true
+  job.lastActivityAt = Date.now()
+  abortJobInFlight(job)
+}
 function startOfflineWatchdog() {
   if (offlineWatchdogTimer) return
   offlineWatchdogTimer = setInterval(() => {
@@ -15650,13 +15749,12 @@ function startOfflineWatchdog() {
     for (const job of [...offlineTradJobs.values()]) {
       if (job.cancel) continue
       if (now - (job.lastActivityAt || now) > OFFLINE_WATCHDOG_STALL_MS) {
-        abortJobInFlight(job)
-        job.lastActivityAt = now
+        triggerStalledJobRestart(job)
       }
     }
   }, 5000)
 }
-function handleOfflineResumeEvent() {
+async function handleOfflineResumeEvent() {
   if (document.visibilityState !== 'visible') {
     releaseOfflineWakeLock()
     return
@@ -15666,25 +15764,51 @@ function handleOfflineResumeEvent() {
     const now = Date.now()
     for (const job of [...offlineTradJobs.values()]) {
       if (!job.cancel && now - (job.lastActivityAt || now) > OFFLINE_WATCHDOG_STALL_MS) {
-        abortJobInFlight(job)
-        job.lastActivityAt = now
+        triggerStalledJobRestart(job)
       }
     }
     return
   }
-  if (navigator.onLine === false) return
-  for (const [bookId, bookRef] of [...offlineResumeBookRefs.entries()]) {
-    const lang = prefs.trad?.targetLang || 'pt-BR'
-    const cached = offlineMetaCache.get(offlineMetaCacheKey(bookId, lang))
-    if (cached?.autoResume && cached?.status !== 'done' && cached?.status !== 'paused_quota') {
+  if (navigator.onLine === false || !getGemKey() || _offlineAutoResumeBusy) return
+  _offlineAutoResumeBusy = true
+  try {
+    const ar = loadOfflineAutoResume()
+    if (ar?.bookId) {
+      let bookRef = offlineResumeBookRefs.get(ar.bookId) || null
+      if (!bookRef) {
+        try { bookRef = await db('readonly', s => s.get(ar.bookId)) } catch {}
+      }
+      if (!bookRef) {
+        saveOfflineAutoResume(ar.bookId, '', false)
+        return
+      }
+      const useLang = ar.lang || prefs.trad?.targetLang || 'pt-BR'
+      const meta = await getOfflineTradMeta(ar.bookId, useLang)
+      if (meta?.status === 'done' || meta?.status === 'paused_quota') {
+        saveOfflineAutoResume(ar.bookId, '', false)
+        return
+      }
+      offlineResumeBookRefs.set(ar.bookId, bookRef)
       startOfflineBookTrad(bookRef, { isAutoResume: true }).catch(() => {})
-      break
+      return
     }
+    for (const [bookId, bookRef] of [...offlineResumeBookRefs.entries()]) {
+      const lang = prefs.trad?.targetLang || 'pt-BR'
+      const cached = offlineMetaCache.get(offlineMetaCacheKey(bookId, lang))
+      if (cached?.autoResume && cached?.status !== 'done' && cached?.status !== 'paused_quota') {
+        startOfflineBookTrad(bookRef, { isAutoResume: true }).catch(() => {})
+        break
+      }
+    }
+  } finally {
+    _offlineAutoResumeBusy = false
   }
 }
 document.addEventListener('visibilitychange', handleOfflineResumeEvent)
 window.addEventListener('pageshow', handleOfflineResumeEvent)
+window.addEventListener('focus', handleOfflineResumeEvent)
 window.addEventListener('online', handleOfflineResumeEvent)
+setTimeout(() => { if (document.visibilityState === 'visible') handleOfflineResumeEvent() }, 1000)
 
 async function getOfflineTradMeta(bookId, lang) {
   if (!bookId) return null
@@ -15715,13 +15839,14 @@ async function putOfflineTradMeta(meta, opts = {}) {
 
 function pauseOfflineBookTrad(bookId, opts = {}) {
   const job = offlineTradJobs.get(bookId)
-  if (!job) {
-    if (!opts.keepAutoResume) offlineResumeBookRefs.delete(bookId)
-    return
+  if (!opts.keepAutoResume) {
+    offlineResumeBookRefs.delete(bookId)
+    saveOfflineAutoResume(bookId, '', false)
   }
+  if (!job) return
   job.cancel = true
+  job.restartOnExit = false
   job.userPaused = !opts.keepAutoResume
-  if (!opts.keepAutoResume) offlineResumeBookRefs.delete(bookId)
   abortJobInFlight(job)
 }
 
@@ -15789,6 +15914,7 @@ async function startOfflineBookTrad(b, opts = {}) {
   const lang = prefs.trad?.targetLang || 'pt-BR'
   const job = {
     cancel: false,
+    restartOnExit: false,
     userPaused: false,
     bookId: b.id,
     lang,
@@ -15797,6 +15923,7 @@ async function startOfflineBookTrad(b, opts = {}) {
   }
   offlineTradJobs.set(b.id, job)
   offlineResumeBookRefs.set(b.id, b)
+  saveOfflineAutoResume(b.id, lang, true)
   startOfflineWatchdog()
   acquireOfflineWakeLock()
 
@@ -15843,11 +15970,25 @@ async function startOfflineBookTrad(b, opts = {}) {
     const totalChapters = chapters.length
     if (!opts.isAutoResume) showToast('Preparando traduções offline…')
 
+    let startCi = 0
+    if (useOpenBook && Number.isFinite(anchor?.chapterIndex)) {
+      startCi = anchor.chapterIndex
+    } else if (Number.isFinite(b.anchor?.chapterIndex)) {
+      startCi = b.anchor.chapterIndex
+    } else if ((b.fraction || 0) > 0 && sections.length > 0) {
+      startCi = Math.min(sections.length - 1, Math.floor((b.fraction || 0) * sections.length))
+    }
+    let startPos = chapters.findIndex(ch => ch.ci >= startCi)
+    if (startPos < 0) startPos = 0
+    const orderedChapters = startPos > 0
+      ? [...chapters.slice(startPos), ...chapters.slice(0, startPos)]
+      : chapters
+
     const doneSets = new Map()
     const pendingTasks = []
     let doneChunksCount = 0
     let doneChapters = 0
-    for (const ch of chapters) {
+    for (const ch of orderedChapters) {
       const chapRec = await getChapTrad(b.id, lang, ch.ci)
       const doneSet = new Set(Array.isArray(chapRec?.doneChunks) ? chapRec.doneChunks : [])
       doneSets.set(ch.ci, doneSet)
@@ -15906,8 +16047,9 @@ async function startOfflineBookTrad(b, opts = {}) {
       meta.autoResume = false
       await putOfflineTradMeta(meta)
       offlineResumeBookRefs.delete(b.id)
+      saveOfflineAutoResume(b.id, '', false)
       offlineTradJobs.delete(b.id)
-      showToast('Traduções offline prontas', b.title)
+      showToast('Traduções offline prontas ✓', b.title)
       return
     }
 
@@ -15918,7 +16060,8 @@ async function startOfflineBookTrad(b, opts = {}) {
       if (live.length) modelPool = live
       return modelPool
     }
-    const concurrency = Math.min(3, Math.max(1, Math.min(pendingTasks.length, modelPool.length >= 2 ? 3 : 2)))
+    const distinctFastModels = modelPool.filter(m => !gemInvalidModels.has(m))
+    const concurrency = Math.min(5, Math.max(1, Math.min(pendingTasks.length, Math.max(1, distinctFastModels.length) * 2)))
     let taskCursor = 0
     let failStreak = 0
     let pauseReason = '' // 'user' | 'offline' | 'quota' | 'auth' | 'fail'
@@ -15936,11 +16079,15 @@ async function startOfflineBookTrad(b, opts = {}) {
     }
 
     const worker = async workerIdx => {
-      let modelTurn = workerIdx
       while (!job.cancel && !pauseReason) {
         if (navigator.onLine === false) {
           pauseReason = 'offline'
           break
+        }
+        // Dá prioridade absoluta à tradução de toque ao vivo
+        if (userTradActiveCount > 0) {
+          await sleepOfflineCancellable(250, job)
+          continue
         }
         const task = retryQueue.length ? retryQueue.shift() : pendingTasks[taskCursor++]
         if (!task) break
@@ -15949,8 +16096,9 @@ async function startOfflineBookTrad(b, opts = {}) {
         if (doneSet?.has(chunk.idx)) continue
 
         const livePool = getLivePool()
-        const preferredModel = livePool.length ? livePool[modelTurn % livePool.length] : ''
-        modelTurn++
+        const assignedModel = livePool.length ? livePool[workerIdx % livePool.length] : ''
+        const aliveNow = availableGemModels(livePool, assignedModel)
+        const preferredModel = aliveNow.includes(assignedModel) ? assignedModel : (aliveNow[0] || '')
         const ctrl = new AbortController()
         job.inFlightCtrls.add(ctrl)
         job.lastActivityAt = Date.now()
@@ -15967,7 +16115,7 @@ async function startOfflineBookTrad(b, opts = {}) {
         }
 
         if (job.cancel) {
-          pauseReason = 'user'
+          if (!job.restartOnExit) pauseReason = 'user'
           break
         }
         if (navigator.onLine === false) {
@@ -15985,7 +16133,7 @@ async function startOfflineBookTrad(b, opts = {}) {
           if (leftModels.length) {
             // Ainda existe outro modelo rápido ativo: re-enfileira chunk sem pausar o livro
             retryQueue.push(task)
-            await sleepOfflineCancellable(350, job)
+            await sleepOfflineCancellable(250, job)
             continue
           }
           task.retries = (task.retries || 0) + 1
@@ -16008,7 +16156,7 @@ async function startOfflineBookTrad(b, opts = {}) {
           task.retries = (task.retries || 0) + 1
           if (task.retries <= 2) {
             retryQueue.push(task)
-            await sleepOfflineCancellable(600, job)
+            await sleepOfflineCancellable(500, job)
             continue
           }
           failStreak++
@@ -16029,60 +16177,69 @@ async function startOfflineBookTrad(b, opts = {}) {
     meta.doneChapters = Math.max(meta.doneChapters || 0, realChaps)
     meta.lastActivityAt = Date.now()
 
-    if (job.cancel || pauseReason === 'user') {
+    if (job.restartOnExit) {
+      meta.status = 'running'
+      meta.autoResume = true
+      await putOfflineTradMeta(meta)
+    } else if (job.cancel || pauseReason === 'user') {
       meta.status = 'paused_user'
       meta.autoResume = false
       offlineResumeBookRefs.delete(b.id)
+      saveOfflineAutoResume(b.id, '', false)
       await putOfflineTradMeta(meta)
       showToast('Tradução offline pausada', `Cap. ${meta.doneChapters}/${meta.totalChapters}`)
     } else if (pauseReason === 'offline') {
       meta.status = 'paused_user'
       meta.autoResume = true
       await putOfflineTradMeta(meta)
-      showToast('Sem conexão — pausado', `Retomará em Cap. ${meta.doneChapters}/${meta.totalChapters}`)
     } else if (pauseReason === 'quota') {
       meta.status = 'paused_quota'
       meta.autoResume = false
+      saveOfflineAutoResume(b.id, '', false)
       await putOfflineTradMeta(meta)
       showToast('Limite da API atingido', `Pausado em Cap. ${meta.doneChapters}/${meta.totalChapters} — retome depois`)
     } else if (pauseReason === 'auth') {
       meta.status = 'paused_user'
       meta.autoResume = false
       offlineResumeBookRefs.delete(b.id)
+      saveOfflineAutoResume(b.id, '', false)
       await putOfflineTradMeta(meta)
       showToast('Chave Gemini inválida', 'Verifique sua chave em Traduções')
     } else if (pauseReason === 'fail') {
       meta.status = 'paused_user'
       meta.autoResume = true
       await putOfflineTradMeta(meta)
-      showToast('Falha de rede ao traduzir', `Pausado em Cap. ${meta.doneChapters}/${meta.totalChapters} — toque em Continuar`)
     } else if (realChunks >= totalChunks) {
       meta.doneChunksCount = totalChunks
       meta.doneChapters = totalChapters
       meta.status = 'done'
       meta.autoResume = false
       offlineResumeBookRefs.delete(b.id)
+      saveOfflineAutoResume(b.id, '', false)
       await putOfflineTradMeta(meta)
-      showToast('Traduções offline prontas', b.title)
+      showToast('Traduções offline prontas ✓', b.title)
     } else {
       meta.status = 'paused_user'
       meta.autoResume = true
       await putOfflineTradMeta(meta)
-      showToast('Tradução offline pausada', `Cap. ${meta.doneChapters}/${meta.totalChapters} salvos`)
     }
   } catch (err) {
     console.warn('startOfflineBookTrad:', err)
-    if (meta) {
+    if (meta && !job.restartOnExit) {
       meta.status = 'paused_user'
-      meta.autoResume = false
+      meta.autoResume = true
       await putOfflineTradMeta(meta)
     }
-    showToast('Falha ao preparar traduções offline')
+    if (!opts.isAutoResume) showToast('Falha ao preparar traduções offline')
   } finally {
+    const shouldRestart = job.restartOnExit && navigator.onLine !== false && !job.userPaused
     abortJobInFlight(job)
     offlineTradJobs.delete(b.id)
-    if (!offlineTradJobs.size) releaseOfflineWakeLock()
+    if (!offlineTradJobs.size && !shouldRestart) releaseOfflineWakeLock()
     try { tmpBook?.destroy?.() } catch {}
+    if (shouldRestart) {
+      setTimeout(() => startOfflineBookTrad(b, { isAutoResume: true }).catch(() => {}), 80)
+    }
   }
 }
 let tradStateSeq = 0

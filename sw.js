@@ -1,4 +1,4 @@
-const CACHE = 'leitor-v63', CDN_CACHE = 'foliate-78914ae', CDN = 'https://cdn.jsdelivr.net/gh/johnfactotum/foliate-js@78914ae/'
+const CACHE = 'leitor-v64', CDN_CACHE = 'foliate-78914ae', CDN = 'https://cdn.jsdelivr.net/gh/johnfactotum/foliate-js@78914ae/'
 const CDN_ROOTS = [
   'view.js',
   'paginator.js',
@@ -9,10 +9,12 @@ const CDN_ROOTS = [
   'overlayer.js',
   'text-walker.js',
   'search.js',
+  'uri-template.js',
+  'smil.js',
   'vendor/zip.js',
   'vendor/fflate.js',
 ].map(f => CDN + f)
-const IMPORT_RE = /(?:\bfrom\s*|\bimport\s*\(\s*|\bimport\s+|\bnew\s+URL\s*\(\s*)['"](\.\.?\/[^'"]+\.js)['"]/g
+const IMPORT_RE = /['"](\.\.?\/[^'"\s]+\.js)['"]/g
 
 function fetchWithTimeout(target, opts = {}, ms = 3500) {
   const ctrl = new AbortController()
@@ -32,6 +34,16 @@ async function toCleanCdnResponse(res) {
   })
 }
 
+function makeSameOriginJsResponse(buf) {
+  return new Response(buf, {
+    status: 200,
+    headers: {
+      'Content-Type': 'application/javascript; charset=utf-8',
+      'Cache-Control': 'public, max-age=31536000',
+    },
+  })
+}
+
 async function precacheCdn(c) {
   const seen = new Set()
   const queue = [...CDN_ROOTS]
@@ -44,7 +56,7 @@ async function precacheCdn(c) {
       let res = await c.match(url, { ignoreSearch: true, ignoreVary: true })
       if (res && res.headers.has('vary')) {
         try {
-          const clean = await toCleanCdnResponse(res)
+          const clean = makeSameOriginJsResponse(await res.clone().arrayBuffer())
           await c.put(url, clean.clone())
           res = clean
         } catch {}
@@ -52,7 +64,7 @@ async function precacheCdn(c) {
       if (!res) {
         res = await fetchWithTimeout(url, { mode: 'cors', credentials: 'omit' }, 6000)
         if (res && !res.redirected && res.ok) {
-          const clean = await toCleanCdnResponse(res)
+          const clean = makeSameOriginJsResponse(await res.clone().arrayBuffer())
           await c.put(url, clean.clone())
           res = clean
         } else {
@@ -151,6 +163,31 @@ self.addEventListener('fetch', e => {
   }
 
   const scopePath = new URL(self.registration.scope).pathname
+  const foliatePrefix = scopePath + 'foliate/'
+  if (own && url.pathname.startsWith(foliatePrefix)) {
+    const rel = url.pathname.slice(foliatePrefix.length)
+    if (!rel || rel.includes('..')) return
+    const cdnUrl = CDN + rel
+    e.respondWith((async () => {
+      const c = await caches.open(CDN_CACHE)
+      const hit = await c.match(cdnUrl, { ignoreSearch: true, ignoreVary: true })
+      if (hit) {
+        const buf = await hit.clone().arrayBuffer()
+        return makeSameOriginJsResponse(buf)
+      }
+      try {
+        const res = await fetchWithTimeout(cdnUrl, { mode: 'cors', credentials: 'omit' }, 6000)
+        if (!res || !res.ok) return Response.error()
+        const buf = await res.arrayBuffer()
+        try { await c.put(cdnUrl, makeSameOriginJsResponse(buf.slice(0))) } catch {}
+        return makeSameOriginJsResponse(buf)
+      } catch {
+        return Response.error()
+      }
+    })())
+    return
+  }
+
   const isShell = req.mode === 'navigate' || url.pathname === scopePath || url.pathname === scopePath + 'index.html'
 
   const updateOwn = async (saveShellAliases = false) => {
