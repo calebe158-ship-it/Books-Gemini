@@ -4395,9 +4395,11 @@ html[data-ui="dark"] #bookPop .popover-sep{background:rgba(255,255,255,0.12)}
 html[data-ui="dark"] #bookPop .pop-item{color:var(--glass-fg)}
 #bookPop .pop-item.danger{color:#E62B2B}
 html[data-ui="dark"] #bookPop .pop-item.danger{color:#FF453A}
-#bookPop .pop-item .ico-left{gap:16px;align-items:center}
+#bookPop .pop-item .ico-left{gap:16px;align-items:center;flex:1;min-width:0}
 #bookPop .pop-item .ico-left>span:first-child{width:24px;justify-content:center;flex:none}
 #bookPop .pop-item .ico-left span:last-child{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.22}
+#bookPop .pop-item .pop-lbl-stack{flex:1;min-width:0;gap:2px}
+#bookPop .pop-item .pop-lbl-stack > span{display:block;max-width:100%;white-space:normal;overflow:visible;text-overflow:clip;line-height:1.22}
 #bookPop .pop-item .ico-left svg{width:21px;height:21px}
 #bookPop .popover-head{font-size:13.5px;font-weight:500;padding:10px 14px 6px}
 #libMenuPop{
@@ -5602,7 +5604,7 @@ const I18N = {
     mark_done: 'Marcar como Concluído', mark_undone: 'Marcar como Não Concluído',
     marked_done: 'Marcado como concluído', marked_undone: 'Marcado como não concluído',
     rename_dots: 'Renomear...', rename_book: 'Renomear Livro', new_name: 'Novo nome',
-    title_updated: 'Título atualizado', change_cover: 'Alterar Capa...', download: 'Baixar',
+    title_updated: 'Título atualizado', change_cover: 'Alterar Capa', download: 'Baixar',
     book_downloaded: 'Livro baixado', remove_dots: 'Remover...', remove: 'Remover',
     remove_book_title: 'Remover livro?', remove_book_msg: '“{name}” será removido permanentemente deste dispositivo.',
     book_removed: 'Livro removido', cloud_avail: 'Disponível na nuvem',
@@ -5664,9 +5666,10 @@ const I18N = {
     words_title: 'Palavras salvas ({n})', words_empty: 'Traduza uma palavra no livro e toque em Salvar.',
     wordsClearAll: 'Apagar tudo', wordsClearTitle: 'Apagar todas as palavras?',
     wordsClearMsg: 'Todas as palavras salvas serão removidas deste aparelho e da sua conta.', wordsCleared: 'Palavras apagadas',
-    offline_pause: 'Pausar Tradução Offline', offline_resume: 'Continuar Tradução Offline',
-    offline_ready: 'Traduções Offline Prontas ✓', offline_ready_sub: 'Toque para apagar deste aparelho',
-    offline_start: 'Traduzir p/ Offline', offline_start_sub: 'Baixar traduções com contexto',
+    offline_pause: 'Pausar Offline', offline_resume: 'Retomar Offline',
+    offline_ready: 'Offline Pronto ✓', offline_ready_sub: 'Toque para apagar deste aparelho',
+    offline_start: 'Tradução Offline', offline_start_sub: 'Baixar traduções com contexto',
+    offline_del: 'Apagar Offline',
     offline_prep: 'Preparando capítulos…', offline_paused_sub: 'Pausado em {d}/{t} cap.',
     offline_resume_sub: 'Retomar download das traduções',
     offline_del_title: 'Apagar traduções offline?', offline_del_msg: 'As traduções offline de “{name}” serão removidas deste aparelho.',
@@ -5718,7 +5721,7 @@ const I18N = {
     mark_done: 'Mark as Finished', mark_undone: 'Mark as Unfinished',
     marked_done: 'Marked as finished', marked_undone: 'Marked as unfinished',
     rename_dots: 'Rename…', rename_book: 'Rename Book', new_name: 'New title',
-    title_updated: 'Title updated', change_cover: 'Change Cover…', download: 'Download',
+    title_updated: 'Title updated', change_cover: 'Change Cover', download: 'Download',
     book_downloaded: 'Book downloaded', remove_dots: 'Remove…', remove: 'Remove',
     remove_book_title: 'Remove Book?', remove_book_msg: '“{name}” will be permanently removed from this device.',
     book_removed: 'Book removed', cloud_avail: 'Available in cloud',
@@ -5780,9 +5783,10 @@ const I18N = {
     words_title: 'Saved Words ({n})', words_empty: 'Translate a word in a book and tap Save.',
     wordsClearAll: 'Clear All', wordsClearTitle: 'Clear all saved words?',
     wordsClearMsg: 'All saved words will be permanently removed from this device and your account.', wordsCleared: 'Saved words cleared',
-    offline_pause: 'Pause Offline Translation', offline_resume: 'Resume Offline Translation',
-    offline_ready: 'Offline Translations Ready ✓', offline_ready_sub: 'Tap to delete from this device',
-    offline_start: 'Translate for Offline', offline_start_sub: 'Download context-aware translations',
+    offline_pause: 'Pause Offline', offline_resume: 'Resume Offline',
+    offline_ready: 'Offline Ready ✓', offline_ready_sub: 'Tap to delete from this device',
+    offline_start: 'Translate Offline', offline_start_sub: 'Download context-aware translations',
+    offline_del: 'Delete Offline',
     offline_prep: 'Preparing chapters…', offline_paused_sub: 'Paused at {d}/{t} ch.',
     offline_resume_sub: 'Resume downloading translations',
     offline_del_title: 'Delete offline translations?', offline_del_msg: 'Offline translations for “{name}” will be removed from this device.',
@@ -5822,7 +5826,7 @@ const I18N = {
     mark_done: 'Marcar como terminado', mark_undone: 'Marcar como no terminado',
     marked_done: 'Marcado como terminado', marked_undone: 'Marcado como no terminado',
     rename_dots: 'Renombrar…', rename_book: 'Renombrar libro', new_name: 'Nuevo nombre',
-    title_updated: 'Título actualizado', change_cover: 'Cambiar portada…', download: 'Descargar',
+    title_updated: 'Título actualizado', change_cover: 'Cambiar portada', download: 'Descargar',
     book_downloaded: 'Libro descargado', remove_dots: 'Eliminar…', remove: 'Eliminar',
     remove_book_title: '¿Eliminar libro?', remove_book_msg: '“{name}” se eliminará permanentemente de este dispositivo.',
     book_removed: 'Libro eliminado', cloud_avail: 'Disponible en la nube',
@@ -5884,9 +5888,10 @@ const I18N = {
     words_title: 'Palabras guardadas ({n})', words_empty: 'Traduce una palabra en el libro y toca Guardar.',
     wordsClearAll: 'Borrar todo', wordsClearTitle: '¿Borrar todas las palabras?',
     wordsClearMsg: 'Todas las palabras guardadas se eliminarán de este dispositivo y de tu cuenta.', wordsCleared: 'Palabras borradas',
-    offline_pause: 'Pausar traducción offline', offline_resume: 'Reanudar traducción offline',
-    offline_ready: 'Traducciones offline listas ✓', offline_ready_sub: 'Toca para borrar de este dispositivo',
-    offline_start: 'Traducir para offline', offline_start_sub: 'Descargar traducciones con contexto',
+    offline_pause: 'Pausar offline', offline_resume: 'Reanudar offline',
+    offline_ready: 'Offline listo ✓', offline_ready_sub: 'Toca para borrar de este dispositivo',
+    offline_start: 'Traducir offline', offline_start_sub: 'Descargar traducciones con contexto',
+    offline_del: 'Borrar offline',
     offline_prep: 'Preparando capítulos…', offline_paused_sub: 'Pausado en {d}/{t} cap.',
     offline_resume_sub: 'Reanudar descarga de traducciones',
     offline_del_title: '¿Eliminar traducciones offline?', offline_del_msg: 'Las traducciones offline de “{name}” se eliminarán de este dispositivo.',
@@ -5932,7 +5937,7 @@ const I18N = {
     mark_done: 'Als fertig markieren', mark_undone: 'Als ungelesen markieren',
     marked_done: 'Als fertig markiert', marked_undone: 'Als ungelesen markiert',
     rename_dots: 'Umbenennen…', rename_book: 'Buch umbenennen', new_name: 'Neuer Titel',
-    title_updated: 'Titel aktualisiert', change_cover: 'Cover ändern…', download: 'Laden',
+    title_updated: 'Titel aktualisiert', change_cover: 'Cover ändern', download: 'Laden',
     book_downloaded: 'Buch geladen', remove_dots: 'Entfernen…', remove: 'Entfernen',
     remove_book_title: 'Buch entfernen?', remove_book_msg: '„{name}“ wird dauerhaft von diesem Gerät entfernt.',
     book_removed: 'Buch entfernt', cloud_avail: 'In der Cloud verfügbar',
@@ -5994,9 +5999,10 @@ const I18N = {
     words_title: 'Gespeicherte Wörter ({n})', words_empty: 'Übersetze ein Wort im Buch und tippe auf Sichern.',
     wordsClearAll: 'Alle löschen', wordsClearTitle: 'Alle Wörter löschen?',
     wordsClearMsg: 'Alle gespeicherten Wörter werden von diesem Gerät und deinem Account entfernt.', wordsCleared: 'Wörter gelöscht',
-    offline_pause: 'Offline-Übersetzung pausieren', offline_resume: 'Offline-Übersetzung fortsetzen',
-    offline_ready: 'Offline-Übersetzungen bereit ✓', offline_ready_sub: 'Zum Löschen tippen',
+    offline_pause: 'Offline pausieren', offline_resume: 'Offline fortsetzen',
+    offline_ready: 'Offline bereit ✓', offline_ready_sub: 'Zum Löschen tippen',
     offline_start: 'Offline übersetzen', offline_start_sub: 'Übersetzungen mit Kontext laden',
+    offline_del: 'Offline löschen',
     offline_prep: 'Kapitel vorbereiten…', offline_paused_sub: 'Pausiert bei {d}/{t} Kap.',
     offline_resume_sub: 'Download fortsetzen',
     offline_del_title: 'Offline-Übersetzungen löschen?', offline_del_msg: 'Offline-Übersetzungen für „{name}“ werden gelöscht.',
@@ -6036,7 +6042,7 @@ const I18N = {
     mark_done: 'Marquer comme terminé', mark_undone: 'Marquer comme non terminé',
     marked_done: 'Marqué comme terminé', marked_undone: 'Marqué comme non terminé',
     rename_dots: 'Renommer…', rename_book: 'Renommer le livre', new_name: 'Nouveau titre',
-    title_updated: 'Titre mis à jour', change_cover: 'Changer la couverture…', download: 'Télécharger',
+    title_updated: 'Titre mis à jour', change_cover: 'Changer la couverture', download: 'Télécharger',
     book_downloaded: 'Livre téléchargé', remove_dots: 'Supprimer…', remove: 'Supprimer',
     remove_book_title: 'Supprimer le livre ?', remove_book_msg: '« {name} » sera définitivement supprimé de cet appareil.',
     book_removed: 'Livre supprimé', cloud_avail: 'Disponible dans le cloud',
@@ -6098,9 +6104,10 @@ const I18N = {
     words_title: 'Mots enregistrés ({n})', words_empty: 'Traduisez un mot dans le livre et touchez Enregistrer.',
     wordsClearAll: 'Tout effacer', wordsClearTitle: 'Effacer tous les mots ?',
     wordsClearMsg: 'Tous les mots enregistrés seront supprimés de cet appareil et de votre compte.', wordsCleared: 'Mots effacés',
-    offline_pause: 'Mettre en pause hors ligne', offline_resume: 'Reprendre hors ligne',
-    offline_ready: 'Traductions hors ligne prêtes ✓', offline_ready_sub: 'Touchez pour supprimer',
+    offline_pause: 'Pause hors ligne', offline_resume: 'Reprendre hors ligne',
+    offline_ready: 'Hors ligne prêt ✓', offline_ready_sub: 'Touchez pour supprimer',
     offline_start: 'Traduire hors ligne', offline_start_sub: 'Télécharger avec contexte',
+    offline_del: 'Effacer hors ligne',
     offline_prep: 'Préparation des chapitres…', offline_paused_sub: 'En pause à {d}/{t} chap.',
     offline_resume_sub: 'Reprendre le téléchargement',
     offline_del_title: 'Supprimer les traductions hors ligne ?', offline_del_msg: 'Les traductions hors ligne de « {name} » seront supprimées.',
@@ -6140,7 +6147,7 @@ const I18N = {
     mark_done: 'Segna come terminato', mark_undone: 'Segna come non terminato',
     marked_done: 'Segnato come terminato', marked_undone: 'Segnato come non terminato',
     rename_dots: 'Rinomina…', rename_book: 'Rinomina libro', new_name: 'Nuovo titolo',
-    title_updated: 'Titolo aggiornato', change_cover: 'Cambia copertina…', download: 'Scarica',
+    title_updated: 'Titolo aggiornato', change_cover: 'Cambia copertina', download: 'Scarica',
     book_downloaded: 'Libro scaricato', remove_dots: 'Rimuovi…', remove: 'Rimuovi',
     remove_book_title: 'Rimuovere libro?', remove_book_msg: '“{name}” verrà rimosso definitivamente da questo dispositivo.',
     book_removed: 'Libro rimosso', cloud_avail: 'Disponibile nel cloud',
@@ -6202,9 +6209,10 @@ const I18N = {
     words_title: 'Parole salvate ({n})', words_empty: 'Traduci una parola nel libro e tocca Salva.',
     wordsClearAll: 'Cancella tutto', wordsClearTitle: 'Cancellare tutte le parole?',
     wordsClearMsg: 'Tutte le parole salvate verranno rimosse da questo dispositivo e dal tuo account.', wordsCleared: 'Parole cancellate',
-    offline_pause: 'Metti in pausa offline', offline_resume: 'Riprendi offline',
-    offline_ready: 'Traduzioni offline pronte ✓', offline_ready_sub: 'Tocca per eliminare',
+    offline_pause: 'Pausa offline', offline_resume: 'Riprendi offline',
+    offline_ready: 'Offline pronto ✓', offline_ready_sub: 'Tocca per eliminare',
     offline_start: 'Traduci offline', offline_start_sub: 'Scarica traduzioni con contesto',
+    offline_del: 'Elimina offline',
     offline_prep: 'Preparazione capitoli…', offline_paused_sub: 'In pausa a {d}/{t} cap.',
     offline_resume_sub: 'Riprendi download',
     offline_del_title: 'Eliminare traduzioni offline?', offline_del_msg: 'Le traduzioni offline di “{name}” verranno eliminate.',
@@ -6244,7 +6252,7 @@ const I18N = {
     mark_done: '読了にする', mark_undone: '未読にする',
     marked_done: '読了にしました', marked_undone: '未読にしました',
     rename_dots: '名称変更…', rename_book: 'タイトルを変更', new_name: '新しいタイトル',
-    title_updated: 'タイトルを更新しました', change_cover: '表紙を変更…', download: 'ダウンロード',
+    title_updated: 'タイトルを更新しました', change_cover: '表紙を変更', download: 'ダウンロード',
     book_downloaded: 'ダウンロードしました', remove_dots: '削除…', remove: '削除',
     remove_book_title: 'ブックを削除しますか？', remove_book_msg: '「{name}」はこのデバイスから完全に削除されます。',
     book_removed: 'ブックを削除しました', cloud_avail: 'クラウドに保存済み',
@@ -6306,9 +6314,10 @@ const I18N = {
     words_title: '保存した単語（{n}）', words_empty: 'ブック内の単語を翻訳して「保存」をタップしてください。',
     wordsClearAll: 'すべて削除', wordsClearTitle: '保存した単語をすべて削除しますか？',
     wordsClearMsg: '保存した単語はこのデバイスとアカウントから削除されます。', wordsCleared: '単語を削除しました',
-    offline_pause: 'オフライン翻訳を一時停止', offline_resume: 'オフライン翻訳を再開',
-    offline_ready: 'オフライン翻訳の準備完了 ✓', offline_ready_sub: 'タップして削除',
-    offline_start: 'オフライン用に翻訳', offline_start_sub: '文脈付き翻訳をダウンロード',
+    offline_pause: 'オフライン一時停止', offline_resume: 'オフライン再開',
+    offline_ready: 'オフライン完了 ✓', offline_ready_sub: 'タップして削除',
+    offline_start: 'オフライン翻訳', offline_start_sub: '文脈付き翻訳をダウンロード',
+    offline_del: 'オフライン削除',
     offline_prep: '章を準備中…', offline_paused_sub: '{d}/{t}章で一時停止',
     offline_resume_sub: 'ダウンロードを再開',
     offline_del_title: 'オフライン翻訳を削除しますか？', offline_del_msg: '「{name}」のオフライン翻訳を削除します。',
@@ -6348,7 +6357,7 @@ const I18N = {
     mark_done: '완독으로 표시', mark_undone: '미완독으로 표시',
     marked_done: '완독으로 표시됨', marked_undone: '미완독으로 표시됨',
     rename_dots: '이름 변경…', rename_book: '책 이름 변경', new_name: '새 제목',
-    title_updated: '제목이 업데이트됨', change_cover: '표지 변경…', download: '다운로드',
+    title_updated: '제목이 업데이트됨', change_cover: '표지 변경', download: '다운로드',
     book_downloaded: '다운로드 완료', remove_dots: '제거…', remove: '제거',
     remove_book_title: '책을 제거할까요?', remove_book_msg: '“{name}”이(가) 이 기기에서 영구적으로 제거됩니다.',
     book_removed: '책이 제거됨', cloud_avail: '클라우드에 저장됨',
@@ -6410,9 +6419,10 @@ const I18N = {
     words_title: '저장된 단어 ({n})', words_empty: '책에서 단어를 번역하고 저장을 탭하세요.',
     wordsClearAll: '모두 삭제', wordsClearTitle: '저장된 단어를 모두 삭제할까요?',
     wordsClearMsg: '저장된 모든 단어가 이 기기와 계정에서 삭제됩니다.', wordsCleared: '단어가 삭제됨',
-    offline_pause: '오프라인 번역 일시정지', offline_resume: '오프라인 번역 재개',
-    offline_ready: '오프라인 번역 준비됨 ✓', offline_ready_sub: '탭하여 기기에서 삭제',
-    offline_start: '오프라인용 번역', offline_start_sub: '문맥 번역 다운로드',
+    offline_pause: '오프라인 일시정지', offline_resume: '오프라인 재개',
+    offline_ready: '오프라인 완료 ✓', offline_ready_sub: '탭하여 기기에서 삭제',
+    offline_start: '오프라인 번역', offline_start_sub: '문맥 번역 다운로드',
+    offline_del: '오프라인 삭제',
     offline_prep: '장 준비 중…', offline_paused_sub: '{d}/{t}장에서 일시정지',
     offline_resume_sub: '다운로드 재개',
     offline_del_title: '오프라인 번역을 삭제할까요?', offline_del_msg: '“{name}”의 오프라인 번역이 삭제됩니다.',
@@ -6452,7 +6462,7 @@ const I18N = {
     mark_done: '标记为已读完', mark_undone: '标记为未读完',
     marked_done: '已标记为读完', marked_undone: '已标记为未读完',
     rename_dots: '重命名…', rename_book: '重命名图书', new_name: '新标题',
-    title_updated: '标题已更新', change_cover: '更改封面…', download: '下载',
+    title_updated: '标题已更新', change_cover: '更改封面', download: '下载',
     book_downloaded: '已下载图书', remove_dots: '移除…', remove: '移除',
     remove_book_title: '移除图书？', remove_book_msg: '“{name}”将从此设备永久移除。',
     book_removed: '已移除图书', cloud_avail: '云端可用',
@@ -6515,8 +6525,9 @@ const I18N = {
     wordsClearAll: '全部删除', wordsClearTitle: '删除所有生词？',
     wordsClearMsg: '所有生词将从此设备和你的账户中移除。', wordsCleared: '已清空生词本',
     offline_pause: '暂停离线翻译', offline_resume: '继续离线翻译',
-    offline_ready: '离线翻译已就绪 ✓', offline_ready_sub: '轻点从本机删除',
-    offline_start: '离线翻译本书', offline_start_sub: '下载结合上下文的翻译',
+    offline_ready: '离线已就绪 ✓', offline_ready_sub: '轻点从本机删除',
+    offline_start: '离线翻译', offline_start_sub: '下载结合上下文的翻译',
+    offline_del: '删除离线翻译',
     offline_prep: '正在准备章节…', offline_paused_sub: '已暂停于 {d}/{t} 章',
     offline_resume_sub: '继续下载翻译',
     offline_del_title: '删除离线翻译？', offline_del_msg: '“{name}”的离线翻译将从此设备删除。',
@@ -10868,7 +10879,7 @@ function openBookPopover(b, anchor) {
       })
       itemBtn.dataset.offlineBookId = b.id
       itemBtn.dataset.offlineLang = lang
-      const delBtn = popItem('Apagar Traduções Offline', {
+      const delBtn = popItem(t('offline_del'), {
         icon: iconTrash(),
         danger: true,
         onclick: confirmClearOffline,
@@ -11813,6 +11824,7 @@ let starts = []
 let totalChars = 1
 let chapCache = new Map()
 let chapTextCache = new Map()
+let chapBlocksCache = new Map()
 let pageCache = new Map() // layoutKey -> { counts: [], measured: Set, cpp }
 let layoutKey = ''
 let layoutVer = 0
@@ -12023,6 +12035,9 @@ function chapterContent(i) {
       if (isCoverChapter(body, i)) body.classList.add('is-cover')
       out.append(body)
       chapTextCache.set(i, (body.textContent || '').replace(/\s+/g, ' ').trim())
+      if (typeof extractCleanBlockLinesFromRoot === 'function') {
+        chapBlocksCache.set(i, extractCleanBlockLinesFromRoot(body).join('\n'))
+      }
       return out
     })())
   }
@@ -12100,9 +12115,6 @@ function buildChapterCss(isScrollMode = false) {
   const colFontScale = !isScrollMode && useTwo && W < 520 ? Math.max(11, Math.round(prefs.size * 0.80)) : prefs.size
   const finalFontSize = Math.round(colFontScale * (sp.base.scale || 1) * 10) / 10
   const rlTextColor = sp.dark ? '#3FD09B' : '#1FA270'
-  const rlTightBg = sp.dark
-    ? `color-mix(in srgb, ${sp.pal.bg} 92%, #2C2C2E)`
-    : `color-mix(in srgb, ${sp.pal.bg} 96%, #FFFFFF)`
   const rlFontCss = '-apple-system,"SF Pro Text",system-ui,sans-serif'
   const rlFontStyle = prefs.trad?.typography === 'normal' ? 'normal' : 'italic'
   const rlFontWeight = '500'
@@ -12159,6 +12171,7 @@ ${sp.justify ? '.c p:not([class*="chap" i]):not([class*="title" i]):not([class*=
   -webkit-user-select:none;
   user-select:none;
   font-style:inherit;
+  text-indent:0!important;
 }
 .rl-wrap.rl-hl,.rl-wrap.rl-ul,.rl-wrap.rl-multi{
   display:inline-block!important;
@@ -12179,6 +12192,12 @@ ${sp.justify ? '.c p:not([class*="chap" i]):not([class*="title" i]):not([class*=
   break-inside:avoid!important;
   page-break-inside:avoid!important;
   -webkit-column-break-inside:avoid!important;
+}
+.rl-wrap.rl-multi .rl-orig{
+  text-align:left!important;
+  text-indent:0!important;
+  -webkit-box-decoration-break:clone;
+  box-decoration-break:clone;
 }
 .rl-tr{
   position:absolute!important;
@@ -12242,61 +12261,29 @@ ${sp.justify ? '.c p:not([class*="chap" i]):not([class*="title" i]):not([class*=
   padding:0 1px 1px!important;
   line-height:1.18!important;
 }
-/* Guarda anti-pulo: última linha da coluna paginada não empurra a palavra para a página seguinte */
-.rl-wrap.rl-tight{
+/* Guarda anti-pulo: oculta .rl-tr interno e exibe a tradução no balão Liquid Glass #trad */
+.rl-wrap.rl-tight,
+.rl-wrap.rl-multi.rl-tight{
   padding-top:0!important;
+  text-indent:0!important;
 }
-.rl-wrap.rl-tight .rl-tr{
-  top:auto!important;
-  bottom:calc(100% + 8px)!important;
-  z-index:12!important;
-  font-size:0.72em!important;
-  line-height:1.22!important;
-  background:${rlTightBg}!important;
-  border:0.75px solid rgba(38,180,128,0.28)!important;
-  padding:3px 7px!important;
-  border-radius:8px!important;
-  box-shadow:0 4px 12px rgba(0,0,0,0.10)!important;
+.rl-wrap.rl-tight .rl-tr,
+.rl-wrap.rl-multi.rl-tight .rl-tr{
+  display:none!important;
 }
 .rl-wrap.rl-hl.rl-tight .rl-orig::before{
-  top:-4.5px;
-  border-left:4px solid transparent;
-  border-right:4px solid transparent;
-  border-bottom:5px solid #26B480;
+  display:none!important;
 }
-/* Tradução multilinha completa para frases em Destaque / Sublinhado */
+/* Tradução multilinha completa para frases em Destaque / Sublinhado no meio da página */
 .rl-wrap.rl-multi .rl-tr{
   white-space:normal!important;
   text-overflow:clip!important;
   overflow:visible!important;
-  max-width:${Math.max(180, flowWidth - 8)}px!important;
+  text-indent:0!important;
+  max-width:${Math.max(160, colWidth - 8)}px!important;
   width:max-content!important;
   text-align:center!important;
   line-height:1.22!important;
-}
-.rl-wrap.rl-multi.rl-tight{
-  padding-top:0!important;
-}
-.rl-wrap.rl-multi.rl-tight .rl-tr{
-  top:auto!important;
-  bottom:calc(100% + 8px)!important;
-  left:0!important;
-  right:0!important;
-  transform:none!important;
-  z-index:12!important;
-  width:auto!important;
-  max-width:${Math.max(180, flowWidth - 8)}px!important;
-  background:${rlTightBg}!important;
-  border:0.75px solid rgba(38,180,128,0.32)!important;
-  border-radius:14px!important;
-  padding:8px 12px!important;
-  box-shadow:0 8px 24px rgba(0,0,0,0.14)!important;
-  text-align:left!important;
-  line-height:1.32!important;
-  max-height:40vh!important;
-  overflow-y:auto!important;
-  pointer-events:auto!important;
-  -webkit-overflow-scrolling:touch;
 }
 /* Substituir (Replace) */
 .rl-wrap.rl-rep{
@@ -13390,6 +13377,7 @@ async function openBook(b) {
     book = await makeBook(new File([b.file], 'livro.epub', { type: 'application/epub+zip' }))
     chapCache = new Map()
     chapTextCache = new Map()
+    chapBlocksCache = new Map()
     pageCache = new Map()
     sizes = book.sections.map(s => s.linear === 'no' ? 0 : (s.size || 0))
     totalChars = 0
@@ -15437,23 +15425,70 @@ function extractUniqueWords(sentences) {
   return out
 }
 
+function stripSceneBreakPrefix(str) {
+  return String(str || '')
+    .replace(/^\s*(?:[*•·\-–—~_#]\s*){2,}/, '')
+    .replace(/\s*(?:[*•·\-–—~_#]\s*){2,}$/, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+function isSceneBreakText(str) {
+  const s = String(str || '').trim()
+  if (!s) return true
+  return /^[\s*•·.\-–—~_#]+$/.test(s)
+}
+
+function extractCleanBlockLinesFromRoot(body) {
+  if (!body) return []
+  const BLOCK_TAGS = new Set(['P', 'DIV', 'LI', 'BLOCKQUOTE', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6', 'BR', 'HR'])
+  const lines = []
+  let buf = ''
+  const flush = () => {
+    const cleaned = stripSceneBreakPrefix(buf.replace(/\s+/g, ' ').trim())
+    buf = ''
+    if (!cleaned || isSceneBreakText(cleaned)) return
+    lines.push(cleaned)
+  }
+  const walk = node => {
+    if (!node) return
+    if (node.nodeType === 3) {
+      buf += node.nodeValue || ''
+      return
+    }
+    if (node.nodeType !== 1) return
+    const tag = (node.tagName || '').toUpperCase()
+    if (tag === 'SCRIPT' || tag === 'STYLE' || tag === 'LINK' || tag === 'IFRAME') return
+    const isBlock = BLOCK_TAGS.has(tag)
+    if (isBlock) flush()
+    if (tag === 'BR' || tag === 'HR') return
+    for (let ch = node.firstChild; ch; ch = ch.nextSibling) walk(ch)
+    if (isBlock) flush()
+  }
+  walk(body)
+  flush()
+  return lines
+}
+
 function normalizeSentencesToArray(raw) {
   if (Array.isArray(raw)) {
     const out = []
     for (const it of raw) {
       if (!it || typeof it !== 'object') continue
-      const origNorm = normTradKey(it.origNorm || it.orig || '')
-      const tr = typeof it.tr === 'string' ? it.tr.trim() : (typeof it.t === 'string' ? it.t.trim() : '')
-      if (origNorm && tr) out.push({ origNorm, tr })
+      const cleanOrig = stripSceneBreakPrefix(it.origNorm || it.orig || '')
+      const origNorm = normTradKey(cleanOrig)
+      const tr = stripSceneBreakPrefix(typeof it.tr === 'string' ? it.tr : (typeof it.t === 'string' ? it.t : ''))
+      if (origNorm && tr && !isSceneBreakText(cleanOrig)) out.push({ origNorm, tr })
     }
     return out
   }
   if (raw && typeof raw === 'object') {
     const out = []
     for (const [k, v] of Object.entries(raw)) {
-      const origNorm = normTradKey(k)
-      const tr = typeof v === 'string' ? v.trim() : (typeof v?.t === 'string' ? v.t.trim() : '')
-      if (origNorm && tr) out.push({ origNorm, tr })
+      const cleanOrig = stripSceneBreakPrefix(k)
+      const origNorm = normTradKey(cleanOrig)
+      const tr = stripSceneBreakPrefix(typeof v === 'string' ? v : (typeof v?.t === 'string' ? v.t : ''))
+      if (origNorm && tr && !isSceneBreakText(cleanOrig)) out.push({ origNorm, tr })
     }
     return out
   }
@@ -15461,9 +15496,17 @@ function normalizeSentencesToArray(raw) {
 }
 
 function splitTextChunks(text, maxChars = 2200) {
-  const clean = String(text || '').replace(/\s+/g, ' ').trim()
-  if (!clean) return []
-  const sentences = clean.split(/(?<=[.!?])\s+/).map(s => s.trim()).filter(Boolean)
+  const blocks = String(text || '').split(/\r?\n+/).map(b => b.replace(/\s+/g, ' ').trim()).filter(Boolean)
+  if (!blocks.length) return []
+  const sentences = []
+  for (const blk of blocks) {
+    if (isSceneBreakText(blk)) continue
+    const parts = blk.split(/(?<=[.!?])\s+/).map(s => stripSceneBreakPrefix(s)).filter(Boolean)
+    for (const p of parts) {
+      if (!p || isSceneBreakText(p)) continue
+      sentences.push(p)
+    }
+  }
   if (!sentences.length) return []
   const chunks = []
   let cur = []
@@ -15676,13 +15719,15 @@ async function mergeChunkIntoStore(bookId, lang, ci, chunkIdx, origSentences, pa
           if (!existing.words[nk]) existing.words[nk] = nv
         }
       }
-      const origNorm = normTradKey(origSentences[i])
-      if (origNorm && tr) {
+      const cleanOrig = stripSceneBreakPrefix(origSentences[i])
+      const cleanTr = stripSceneBreakPrefix(tr)
+      const origNorm = normTradKey(cleanOrig)
+      if (origNorm && cleanTr && !isSceneBreakText(cleanOrig)) {
         if (sentIdxByNorm.has(origNorm)) {
-          existing.sentences[sentIdxByNorm.get(origNorm)].tr = tr
+          existing.sentences[sentIdxByNorm.get(origNorm)].tr = cleanTr
         } else {
           sentIdxByNorm.set(origNorm, existing.sentences.length)
-          existing.sentences.push({ origNorm, tr })
+          existing.sentences.push({ origNorm, tr: cleanTr })
         }
       }
     }
@@ -15833,66 +15878,76 @@ function lookupOfflineTradDetail(bookId, lang, ci, origText, sentence, isPhrase,
     getChapTrad(bookId, lang, ci).catch(() => {})
     return null
   }
-  const pKey = normTradKey(origText)
-  const sKey = normTradKey(sentence)
-  const wordCount = String(origText || '').trim().split(/\s+/).filter(Boolean).length
+  const cleanOrig = stripSceneBreakPrefix(origText)
+  const cleanSent = stripSceneBreakPrefix(sentence)
+  const pKey = normTradKey(cleanOrig)
+  const sKey = normTradKey(cleanSent)
+  const wordCount = cleanOrig.split(/\s+/).filter(Boolean).length
+  const cleanTrOut = s => stripSceneBreakPrefix(s) || String(s || '').trim()
 
   if (!isPhrase && wordCount <= 1) {
-    const wHit = lookupWordInStoreCascade(store, origText)
-    return wHit ? { text: wHit, kind: 'exact_word' } : null
+    const wHit = lookupWordInStoreCascade(store, cleanOrig)
+    return wHit ? { text: cleanTrOut(wHit), kind: 'exact_word' } : null
   }
 
   // Expressão curta ou frase: primeiro verifica se existe exata no mapa de palavras
   if (pKey && wordCount <= 4) {
-    const exprHit = lookupWordInStoreCascade(store, origText)
-    if (exprHit) return { text: exprHit, kind: 'exact_word' }
+    const exprHit = lookupWordInStoreCascade(store, cleanOrig)
+    if (exprHit) return { text: cleanTrOut(exprHit), kind: 'exact_word' }
   }
 
   const sentList = normalizeSentencesToArray(store?.sentences)
   // 1) Correspondência exata em sentences do capítulo
   if (pKey) {
     const exact = sentList.find(it => it.origNorm === pKey)
-    if (exact?.tr) return { text: exact.tr, kind: 'exact_sentence' }
+    if (exact?.tr) return { text: cleanTrOut(exact.tr), kind: 'exact_sentence' }
   }
 
   // 2) Trecho multi-frase (2 ou 3 frases seguidas selecionadas)
-  const parts = splitTextChunks(origText, 4000).flatMap(c => c.sentences)
+  const parts = splitTextChunks(cleanOrig, 4000).flatMap(c => c.sentences)
   if (parts.length >= 2 && sentList.length) {
     const found = []
+    let allExact = true
     for (const part of parts) {
       const pn = normTradKey(part)
       if (!pn) continue
-      const hit = sentList.find(it => it.origNorm === pn)
-        || (pn.length >= 12 ? sentList.find(it => it.origNorm.includes(pn) || pn.includes(it.origNorm)) : null)
-      if (hit?.tr) found.push(hit.tr)
+      const exactHit = sentList.find(it => it.origNorm === pn)
+      if (exactHit?.tr) {
+        found.push(cleanTrOut(exactHit.tr))
+        continue
+      }
+      if (pn.length >= 12) {
+        const partialHit = sentList.find(it => it.origNorm.includes(pn) || pn.includes(it.origNorm))
+        if (partialHit?.tr) {
+          allExact = false
+          found.push(cleanTrOut(partialHit.tr))
+        }
+      }
     }
     if (found.length === parts.length && found.length) {
-      return { text: found.join(' '), kind: 'exact_sentence' }
+      return { text: cleanTrOut(found.join(' ')), kind: allExact ? 'exact_sentence' : 'partial_sentence' }
     }
     if (found.length > 0 && opts?.allowPartial) {
-      return { text: found.join(' '), kind: 'partial_sentence' }
+      return { text: cleanTrOut(found.join(' ')), kind: 'partial_sentence' }
     }
   }
 
-  // 3) Contenção em sentences do capítulo (em ordem natural)
+  // 3) Contenção em sentences do capítulo (sempre marcada como partial_sentence para não substituir fragmento online!)
   if (pKey && sentList.length) {
     const contained = sentList.filter(it => it.origNorm.length >= 12 && pKey.includes(it.origNorm))
     if (contained.length) {
-      return { text: contained.map(it => it.tr).join(' '), kind: 'partial_sentence' }
+      return { text: cleanTrOut(contained.map(it => cleanTrOut(it.tr)).join(' ')), kind: 'partial_sentence' }
     }
-    if (pKey.length >= 10) {
+    if (pKey.length >= 10 && opts?.allowPartial) {
       const inside = sentList.find(it => it.origNorm.includes(pKey))
       if (inside?.tr) {
-        const strongRatio = pKey.length >= inside.origNorm.length * 0.65
-        if (strongRatio || opts?.allowPartial) {
-          return { text: inside.tr, kind: strongRatio ? 'exact_sentence' : 'partial_sentence' }
-        }
+        return { text: cleanTrOut(inside.tr), kind: 'partial_sentence' }
       }
     }
   }
   if (sKey && sentList.length && (sKey === pKey || (opts?.allowPartial && pKey.length >= 10 && sKey.includes(pKey)))) {
     const sHit = sentList.find(it => it.origNorm === sKey)
-    if (sHit?.tr) return { text: sHit.tr, kind: sKey === pKey ? 'exact_sentence' : 'partial_sentence' }
+    if (sHit?.tr) return { text: cleanTrOut(sHit.tr), kind: sKey === pKey ? 'exact_sentence' : 'partial_sentence' }
   }
 
   // 4) Busca em frases já carregadas de outros capítulos (ex.: epígrafes/frases repetidas)
@@ -15901,26 +15956,26 @@ function lookupOfflineTradDetail(bookId, lang, ci, origText, sentence, isPhrase,
       if (k === chapTradKey(bookId, lang, ci) || !otherRec?.sentences) continue
       const oList = normalizeSentencesToArray(otherRec.sentences)
       const hit = oList.find(it => it.origNorm === pKey)
-      if (hit?.tr) return { text: hit.tr, kind: 'exact_sentence' }
+      if (hit?.tr) return { text: cleanTrOut(hit.tr), kind: 'exact_sentence' }
     }
   }
 
   // 5) Fallback final offline: monta glosa combinando as palavras traduzidas do capítulo / livro
-  const tokens = String(origText || '').match(/[\p{L}\p{N}]+(?:['\u2019\u2018-][\p{L}\p{N}]+)*/gu) || []
+  const tokens = cleanOrig.match(/[\p{L}\p{N}]+(?:['\u2019\u2018-][\p{L}\p{N}]+)*/gu) || []
   if (tokens.length >= 2 && tokens.length <= 24) {
     const gloss = []
     let hits = 0
     for (const tok of tokens) {
       const wTr = lookupWordInStoreCascade(store, tok)
       if (wTr) {
-        gloss.push(wTr)
+        gloss.push(cleanTrOut(wTr))
         hits++
       } else {
         gloss.push(tok)
       }
     }
     if (hits > 0 && hits >= Math.ceil(tokens.length * 0.45)) {
-      return { text: gloss.join(' '), kind: 'gloss' }
+      return { text: cleanTrOut(gloss.join(' ')), kind: 'gloss' }
     }
   }
 
@@ -15928,7 +15983,8 @@ function lookupOfflineTradDetail(bookId, lang, ci, origText, sentence, isPhrase,
 }
 
 function lookupOfflineTrad(bookId, lang, ci, origText, sentence, isPhrase) {
-  return lookupOfflineTradDetail(bookId, lang, ci, origText, sentence, isPhrase, { allowPartial: true })?.text || null
+  const txt = lookupOfflineTradDetail(bookId, lang, ci, origText, sentence, isPhrase, { allowPartial: true })?.text || null
+  return txt ? (stripSceneBreakPrefix(txt) || txt) : null
 }
 
 let tradSessionActive = false
@@ -15952,11 +16008,11 @@ async function prefetchCurrentChunk() {
   const ci = anchor?.chapterIndex ?? 0
   ensureChapTradScope(bookId, lang)
   const store = await getChapTrad(bookId, lang, ci)
-  let text = chapTextCache.get(ci)
+  let text = chapBlocksCache.get(ci) || chapTextCache.get(ci)
   if (!text) {
     try {
       await chapterContent(ci)
-      text = chapTextCache.get(ci)
+      text = chapBlocksCache.get(ci) || chapTextCache.get(ci)
     } catch { return }
   }
   if (!text || !book || !rec || rec.id !== bookId || !tradSessionActive) return
@@ -16244,7 +16300,7 @@ async function extractSectionPlainText(sec) {
   const body = doc.querySelector('body')
   if (!body) return ''
   body.querySelectorAll('script, link, style, iframe').forEach(n => n.remove())
-  return (body.textContent || '').replace(/\s+/g, ' ').trim()
+  return extractCleanBlockLinesFromRoot(body).join('\n')
 }
 
 async function sleepOfflineCancellable(ms, job) {
@@ -16311,10 +16367,10 @@ async function startOfflineBookTrad(b, opts = {}) {
       let txt = ''
       try {
         if (useOpenBook) {
-          txt = chapTextCache.get(i) || ''
+          txt = chapBlocksCache.get(i) || ''
           if (!txt) {
             await chapterContent(i)
-            txt = chapTextCache.get(i) || ''
+            txt = chapBlocksCache.get(i) || chapTextCache.get(i) || ''
           }
         } else {
           txt = await extractSectionPlainText(sec)
@@ -16791,7 +16847,9 @@ function removeTrad(target) {
 
 function hideTrad() {
   tradBox.hidden = true
-  tradBox.classList.remove('is-below', 'is-error', 'is-phrase')
+  tradBox.classList.remove('is-below', 'is-error', 'is-phrase', 'is-shown')
+  tradBox.style.removeProperty('max-height')
+  tradPopTxt.style.removeProperty('max-height')
   if (activePopState) {
     activePopState._cancelled = true
     activePopState = null
@@ -16981,25 +17039,51 @@ function positionTradPopover(targetOrRect, text, isError = false, isPhrase = fal
   tradBox.classList.add(typo === 'normal' ? 'rl-font-normal' : 'rl-font-italic')
   if (isError) tradBox.classList.add('is-error')
   if (isPhrase) tradBox.classList.add('is-phrase')
+  tradBox.style.removeProperty('max-height')
+  tradPopTxt.style.removeProperty('max-height')
   tradPopTxt.textContent = text
   tradBox.style.left = '0px'
   tradBox.style.top = '0px'
   tradBox.style.bottom = 'auto'
   tradBox.hidden = false
-  const rect = typeof targetOrRect?.getBoundingClientRect === 'function' ? targetOrRect.getBoundingClientRect() : targetOrRect
+  const anchorEl = (targetOrRect && typeof targetOrRect.querySelector === 'function' && targetOrRect.classList?.contains?.('rl-wrap'))
+    ? (targetOrRect.querySelector('.rl-orig') || targetOrRect)
+    : targetOrRect
+  const rect = typeof anchorEl?.getBoundingClientRect === 'function' ? anchorEl.getBoundingClientRect() : anchorEl
   if (!rect) return
   const vw = window.innerWidth
   const vh = window.innerHeight
+  const satPx = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--sat')) || 0
+  const safeTop = Math.max(14, satPx + 14)
+  const gap = 9
   const pw = tradBox.offsetWidth || 160
   const ph = tradBox.offsetHeight || 42
   const cx = rect.left + rect.width / 2
-  const left = clamp(cx - pw / 2, 12, Math.max(12, vw - pw - 12))
-  // Se estiver nas primeiras 3 linhas da tela, posiciona ABAIXO automaticamente para nunca cobrir o topo
-  const placeBelow = rect.top < ph + (isPhrase ? 84 : 68)
-  let top = placeBelow ? rect.bottom + 10 : rect.top - ph - 10
-  top = clamp(top, 12, Math.max(12, vh - ph - 12))
+  const left = isPhrase
+    ? clamp((vw - pw) / 2, 12, Math.max(12, vw - pw - 12))
+    : clamp(cx - pw / 2, 12, Math.max(12, vw - pw - 12))
+  // Se estiver no topo da tela sem espaço acima da margem segura, posiciona abaixo
+  const availAbove = Math.floor(rect.top - gap - safeTop)
+  const placeBelow = availAbove < Math.min(ph, isPhrase ? 68 : 44)
+  if (!placeBelow) {
+    const bottomPx = Math.max(12, vh - rect.top + gap)
+    tradBox.style.top = 'auto'
+    tradBox.style.bottom = `${bottomPx.toFixed(1)}px`
+    if (ph > availAbove && availAbove >= 40) {
+      tradBox.style.maxHeight = `${availAbove}px`
+      tradPopTxt.style.maxHeight = `${Math.max(28, availAbove - (isPhrase ? 24 : 18))}px`
+    }
+  } else {
+    const topPx = clamp(rect.bottom + gap, safeTop, Math.max(safeTop, vh - Math.min(ph, vh - safeTop - 12) - 12))
+    const availBelow = Math.floor(vh - topPx - 12)
+    tradBox.style.bottom = 'auto'
+    tradBox.style.top = `${topPx.toFixed(1)}px`
+    if (ph > availBelow && availBelow >= 40) {
+      tradBox.style.maxHeight = `${availBelow}px`
+      tradPopTxt.style.maxHeight = `${Math.max(28, availBelow - (isPhrase ? 24 : 18))}px`
+    }
+  }
   tradBox.style.left = `${left.toFixed(1)}px`
-  tradBox.style.top = `${top.toFixed(1)}px`
   tradBox.classList.toggle('is-below', placeBelow)
   const ox = clamp(cx - left, 16, Math.max(16, pw - 16))
   tradBox.style.transformOrigin = `${ox.toFixed(1)}px ${placeBelow ? '0px' : '100%'}`
@@ -17081,7 +17165,9 @@ function guardInlineTradColumn(wrap, trEl = null, state = null) {
   const hasMulti = wrap.classList.contains('rl-multi')
   const wasTight = wrap.classList.contains('rl-tight')
   const curPadTop = parseFloat(wrap.style.paddingTop) || 0
-  const trH = Math.ceil(tr?.getBoundingClientRect().height || 0)
+  const measuredTrH = Math.ceil(tr?.getBoundingClientRect().height || 0)
+  const trH = measuredTrH > 0 ? measuredTrH : (state?._tightTrH || 24)
+  if (measuredTrH > 0 && state) state._tightTrH = measuredTrH
   const origRect = origEl.getBoundingClientRect()
   const rects = origEl.getClientRects
     ? [...origEl.getClientRects()].filter(c => c.width > 0.5 && c.height > 0.5)
@@ -17094,29 +17180,14 @@ function guardInlineTradColumn(wrap, trEl = null, state = null) {
   if (shouldTight) {
     wrap.classList.add('rl-tight')
     wrap.style.removeProperty('padding-top')
-    if (tr?.isConnected) {
-      const origRect2 = origEl.getBoundingClientRect()
-      const trH2 = Math.ceil(tr.getBoundingClientRect().height || trH || 0)
-      const availAbove = Math.floor(origRect2.top - hr.top - 16)
-      if (origRect2.top - trH2 - 12 < hr.top) {
-        if (availAbove >= 48) {
-          tr.style.setProperty('max-height', `${availAbove}px`, 'important')
-        } else if (state && !state._cancelled && state.trText && typeof positionTradPopover === 'function') {
-          state.mode = 'popover'
-          wrap.className = 'rl-wrap rl-pop'
-          wrap.style.removeProperty('padding-top')
-          wrap.textContent = state.origText
-          activePopState = state
-          positionTradPopover(wrap, state.trText, false, true)
-          return 'popover'
-        } else {
-          tr.style.setProperty('max-height', `${Math.max(36, availAbove)}px`, 'important')
-        }
-      } else {
-        tr.style.removeProperty('max-height')
-      }
+    tr?.style.removeProperty('max-height')
+    const popText = (state?.trText || tr?.textContent || '').trim()
+    const isPhrase = Boolean(hasMulti || (state?.wordCount || 1) > 2 || popText.length > 26)
+    if (popText && (!state || !state._cancelled)) {
+      if (state) activePopState = state
+      positionTradPopover(origEl, popText, false, isPhrase)
     }
-    return 'tight'
+    return 'tight-popover'
   }
 
   // Só remove rl-tight quando houver folga vertical segura para evitar oscilação entre colunas
@@ -17125,52 +17196,66 @@ function guardInlineTradColumn(wrap, trEl = null, state = null) {
     if (origRect.bottom + neededPad + 24 <= hr.bottom) {
       wrap.classList.remove('rl-tight')
       tr?.style.removeProperty('max-height')
+      if (activePopState && activePopState === state) {
+        tradBox.hidden = true
+        tradBox.classList.remove('is-below', 'is-error', 'is-phrase', 'is-shown')
+        tradBox.style.removeProperty('max-height')
+        tradPopTxt.style.removeProperty('max-height')
+        activePopState = null
+      }
       syncMultiTradPadding(wrap, tr, hasMulti)
+      return 'ok'
     }
-  } else {
-    tr?.style.removeProperty('max-height')
+    const popText = (state?.trText || tr?.textContent || '').trim()
+    const isPhrase = Boolean(hasMulti || (state?.wordCount || 1) > 2 || popText.length > 26)
+    if (popText && (!state || !state._cancelled)) {
+      if (state) activePopState = state
+      positionTradPopover(origEl, popText, false, isPhrase)
+    }
+    return 'tight-popover'
   }
+  tr?.style.removeProperty('max-height')
   return 'ok'
 }
 
 function clampInlineTradX(wrap, trEl) {
-  if (!wrap?.isConnected || !trEl?.isConnected) return
+  if (!wrap?.isConnected || !trEl?.isConnected || wrap.classList.contains('rl-tight')) return
   trEl.style.removeProperty('transform')
-  trEl.style.removeProperty('left')
-  trEl.style.removeProperty('right')
-  trEl.style.removeProperty('width')
-  const isMultiTight = wrap.classList.contains('rl-multi') && wrap.classList.contains('rl-tight')
+  trEl.style.removeProperty('text-align')
+  const r = trEl.getBoundingClientRect()
   const hostEl = wrap.getRootNode()?.host
   let minLeft = 10
   let maxRight = window.innerWidth - 10
-  let maxBoxW = Math.max(180, window.innerWidth - 20)
   if (hostEl && !isScrolling()) {
     const hr = hostEl.getBoundingClientRect()
-    const { useTwo, flowWidth } = getColMetrics()
+    const { useTwo, colWidth, colStep, flowWidth } = getColMetrics()
     const clipRight = Math.max(0, W - marginX - flowWidth)
     const trBleed = useTwo ? Math.min(6, Math.max(0, marginX - 6)) : Math.min(18, Math.max(0, marginX - 10))
     const clipLeft = Math.max(0, marginX - trBleed)
     const clipRightSafe = Math.max(0, clipRight - trBleed)
-    minLeft = Math.max(10, hr.left + clipLeft + 2)
-    maxRight = Math.min(window.innerWidth - 10, hr.right - clipRightSafe - 2)
-    maxBoxW = Math.max(180, Math.min(flowWidth - 8, maxRight - minLeft))
-  }
-  if (isMultiTight) {
-    const wr = wrap.getBoundingClientRect()
-    if (wr.width < Math.min(200, maxBoxW - 12)) {
-      trEl.style.setProperty('width', 'max-content', 'important')
-      trEl.style.setProperty('right', 'auto', 'important')
-      const nr = trEl.getBoundingClientRect()
-      const targetW = Math.min(nr.width, maxBoxW)
-      let desiredLeft = wr.left
-      if (desiredLeft + targetW > maxRight) desiredLeft = maxRight - targetW
-      if (desiredLeft < minLeft) desiredLeft = minLeft
-      trEl.style.setProperty('left', `${(desiredLeft - wr.left).toFixed(1)}px`, 'important')
+    if (useTwo) {
+      const wr = wrap.getBoundingClientRect()
+      const col1End = hr.left + marginX + colWidth
+      const inCol2 = (wr.left + wr.width / 2) > (col1End + (colStep - colWidth) / 2)
+      if (inCol2) {
+        minLeft = Math.max(10, hr.left + marginX + colStep - trBleed + 2)
+        maxRight = Math.min(window.innerWidth - 10, hr.right - clipRightSafe - 2)
+      } else {
+        minLeft = Math.max(10, hr.left + clipLeft + 2)
+        maxRight = Math.min(window.innerWidth - 10, col1End + trBleed - 2)
+      }
+    } else {
+      minLeft = Math.max(10, hr.left + clipLeft + 2)
+      maxRight = Math.min(window.innerWidth - 10, hr.right - clipRightSafe - 2)
     }
-    trEl.style.setProperty('transform', 'none', 'important')
+  }
+  const colSpanW = Math.max(120, maxRight - minLeft)
+  if (wrap.classList.contains('rl-multi') && r.width >= colSpanW * 0.72) {
+    const dx = minLeft - r.left
+    trEl.style.setProperty('text-align', 'left', 'important')
+    if (Math.abs(dx) > 0.5) trEl.style.setProperty('transform', `translateX(calc(-50% + ${dx.toFixed(1)}px))`, 'important')
     return
   }
-  const r = trEl.getBoundingClientRect()
   let dx = 0
   if (r.left < minLeft) dx = minLeft - r.left
   else if (r.right > maxRight) dx = maxRight - r.right
@@ -17207,16 +17292,23 @@ function updateStreamingTrad(state, mode, translation, isPhrase = false) {
       const origEl = el('span', { className: 'rl-orig', textContent: origText })
       wrap.replaceChildren(origEl, trEl)
       syncMultiTradPadding(wrap, trEl, isMulti)
-      if (guardInlineTradColumn(wrap, trEl, state) === 'popover') return
+      if (guardInlineTradColumn(wrap, trEl, state) === 'tight-popover') {
+        requestAnimationFrame(() => {
+          if (state._cancelled || !wrap.isConnected) return
+          guardInlineTradColumn(wrap, trEl, state)
+        })
+        return
+      }
     } else {
       trEl.textContent = translation
+      state.trText = translation
       syncMultiTradPadding(wrap, trEl, isMulti)
-      if (guardInlineTradColumn(wrap, trEl, state) === 'popover') return
+      if (guardInlineTradColumn(wrap, trEl, state) === 'tight-popover') return
     }
     requestAnimationFrame(() => {
       if (state._cancelled || !trEl.isConnected || !wrap.isConnected) return
       syncMultiTradPadding(wrap, trEl, isMulti)
-      if (guardInlineTradColumn(wrap, trEl, state) === 'popover') return
+      if (guardInlineTradColumn(wrap, trEl, state) === 'tight-popover') return
       clampInlineTradX(wrap, trEl)
       resolveInlineTradCollisions(wrap.getRootNode(), wrap)
     })
@@ -17267,12 +17359,18 @@ function renderActiveTranslation(state, mode, translation, isError = false, isPh
     const origEl = el('span', { className: 'rl-orig', textContent: origText })
     wrap.replaceChildren(origEl, trEl)
     syncMultiTradPadding(wrap, trEl, isMulti)
-    if (guardInlineTradColumn(wrap, trEl, state) === 'popover') return
+    if (guardInlineTradColumn(wrap, trEl, state) === 'tight-popover') {
+      requestAnimationFrame(() => {
+        if (state._cancelled || !wrap.isConnected) return
+        guardInlineTradColumn(wrap, trEl, state)
+      })
+      return
+    }
     // Evita pulo de coluna na última linha, corte lateral e resolve colisões vizinhas
     requestAnimationFrame(() => {
       if (state._cancelled || !trEl.isConnected || !wrap.isConnected) return
       syncMultiTradPadding(wrap, trEl, isMulti)
-      if (guardInlineTradColumn(wrap, trEl, state) === 'popover') return
+      if (guardInlineTradColumn(wrap, trEl, state) === 'tight-popover') return
       clampInlineTradX(wrap, trEl)
       resolveInlineTradCollisions(wrap.getRootNode(), wrap)
     })
@@ -17425,17 +17523,15 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
   }
   const isOffline = navigator.onLine === false
   const hasGemKey = Boolean(getGemKey())
-  const chapStoreNow = rec?.id ? chapTradMem.get(chapTradKey(rec.id, targetLang, chapIdx)) : null
   const offlineDetail = rec?.id
-    ? lookupOfflineTradDetail(rec.id, targetLang, chapIdx, cleanText, cleanSentence, isPhraseLong, { allowPartial: isOffline || !hasGemKey || Boolean(chapStoreNow?.complete) })
+    ? lookupOfflineTradDetail(rec.id, targetLang, chapIdx, cleanText, cleanSentence, isPhraseLong, { allowPartial: true })
     : null
-  const offlineHit = offlineDetail?.text || null
+  const offlineHit = offlineDetail?.text ? (stripSceneBreakPrefix(offlineDetail.text) || offlineDetail.text) : null
   const hasInstantOffline = Boolean(
-    offlineDetail && (
+    offlineDetail && offlineHit && (
       offlineDetail.kind === 'exact_word'
       || offlineDetail.kind === 'exact_sentence'
-      || (offlineDetail.kind === 'partial_sentence' && (isOffline || !hasGemKey || Boolean(chapStoreNow?.complete)))
-      || (offlineDetail.kind === 'gloss' && (isOffline || !hasGemKey))
+      || ((offlineDetail.kind === 'partial_sentence' || offlineDetail.kind === 'gloss') && (isOffline || !hasGemKey))
     )
   )
 
