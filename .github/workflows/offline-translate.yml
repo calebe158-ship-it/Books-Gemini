@@ -1,0 +1,42 @@
+name: Traducao Offline na Nuvem
+
+on:
+  schedule:
+    - cron: '10 8 * * *'
+    - cron: '15 */3 * * *'
+  workflow_dispatch:
+    inputs:
+      target_lang:
+        description: 'Idioma de destino (ex.: pt-BR, pt-PT, en, es-419, es-ES, de, fr, it, ja, ko, zh-CN)'
+        required: false
+        default: 'pt-BR'
+        type: string
+
+concurrency:
+  group: offline-translate
+  cancel-in-progress: false
+
+jobs:
+  translate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 55
+
+    steps:
+      - name: Checkout do repositório
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Instalar dependências leves (adm-zip e cheerio)
+        run: npm install --no-save adm-zip cheerio
+
+      - name: Executar tradução offline na nuvem
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          TARGET_LANG: ${{ inputs.target_lang || 'pt-BR' }}
+        run: node scripts/translate-cloud.mjs
