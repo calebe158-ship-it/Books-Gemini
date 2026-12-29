@@ -5172,7 +5172,7 @@ html[data-ui="dark"] #tradClose,html[data-ui="dark"] #tradLangClose,html[data-ui
       <span>Personalizar</span>
     </button>
   </div>
-  <button id="appVerBtn" class="opt-ver" type="button" aria-label="Versão do aplicativo">v70</button>
+  <button id="appVerBtn" class="opt-ver" type="button" aria-label="Versão do aplicativo">v71</button>
 </div>
 
 <!-- ==================== ÍNDICE (OPACO, 3 ABAS) ==================== -->
@@ -6675,7 +6675,7 @@ function applyStaticI18n() {
   setTxt('#libSelAddCol span', 'add_to')
   setTxt('#options .opt-title', 'themes_settings')
   setTxt('#customizeBtn span', 'customize')
-  const appVer = $('#appVerBtn'); if (appVer) appVer.textContent = 'v70'
+  const appVer = $('#appVerBtn'); if (appVer) appVer.textContent = 'v71'
   setTxt('#readerLoadHint span:last-child', 'opening_book')
   setAttr('#toc', 'aria-label', 'toc')
   setTxt('#tocTitle', 'book_word')
@@ -16659,11 +16659,12 @@ async function gemTranslateChunk(sentences, targetLangCode, opts = {}) {
   const uniqueWords = extractUniqueWords(sentences)
   const numbered = sentences.map((s, i) => `${i}: ${s}`).join('\n')
   const wordListStr = uniqueWords.join(', ')
-  const prompt = `Traduza para ${langLabel} as frases abaixo. Retorne APENAS JSON estrito com exatamente 2 campos:
-{"s":["tradução natural da frase 0"],"w":{"palavra":"tradução curta contextual"}}
+  const prompt = `Traduza para ${langLabel} as frases abaixo. Retorne APENAS JSON estrito com exatamente 3 campos:
+{"s":["tradução natural da frase 0"],"w":{"palavra":"tradução curta contextual"},"p":{"expressão exata":"tradução contextual"}}
 Regras obrigatórias:
 1. Em "s": exatamente ${sentences.length} strings, na mesma ordem exata das frases numeradas.
 2. Em "w": traduza TODAS as ${uniqueWords.length} palavras da lista abaixo (NÃO omita palavras curtas, artigos, preposições, pronomes, verbos comuns nem contrações). Mantenha as chaves iguais à lista e use tradução curta (1 a 4 palavras) no contexto.
+3. Em "p" (opcional, máx. 25 itens): inclua APENAS phrasal verbs (inclusive separados por pronome, ex.: "cooled him off", "figure it out"), locuções e expressões idiomáticas de 2 a 4 palavras cujo sentido conjunto difere das palavras isoladas, usando a forma exata em que aparecem nas frases acima. NÃO inclua frases inteiras nem combinações literais/triviais (ex.: "the house", "in the room", "he said"). Se não houver nenhuma, retorne {}.
 
 Frases:
 ${numbered}
@@ -16863,6 +16864,29 @@ function isValidSingleWordTrad(v) {
   return t.split(/\s+/).filter(Boolean).length <= 5
 }
 
+function isValidPhraseTrad(v, origKey = '') {
+  if (typeof v !== 'string') return false
+  const t = sanitizeTradDelims(v)
+  if (!t || t.length > 72) return false
+  if (t.split(/\s+/).filter(Boolean).length > 8) return false
+  if (origKey && isSuspiciousTradLeak(origKey, t)) return false
+  return true
+}
+
+function normForChunkContains(s) {
+  return String(s || '')
+    .replace(/\u00AD/g, '')
+    .replace(/[\u2018\u2019\u201A\u201B]/g, "'")
+    .replace(/[\u201C\u201D\u201E\u201F]/g, '"')
+    .replace(/[\u2013\u2014\u2212]/g, '-')
+    .replace(/\u00A0/g, ' ')
+    .replace(/[^\p{L}\p{N}'-]+/gu, ' ')
+    .replace(/(?:^|\s)['-]+|['-]+(?=\s|$)/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase()
+}
+
 async function mergeChunkIntoStore(bookId, lang, ci, chunkIdx, origSentences, parsed, opts = {}) {
   if (!bookId || !Array.isArray(parsed?.s)) return
   const key = chapTradKey(bookId, lang, ci)
@@ -16873,7 +16897,7 @@ async function mergeChunkIntoStore(bookId, lang, ci, chunkIdx, origSentences, pa
   const runWrite = prevLock.catch(() => {}).then(async () => {
     const existing = (await getChapTrad(bookId, lang, ci)) || {
       key, bookId, lang, ci, schemaVer: OFFLINE_TRAD_SCHEMA_VER, complete: false,
-      doneChunks: [], sentences: [], words: {}, updatedAt: Date.now(),
+      doneChunks: [], sentences: [], words: {}, phrases: {}, updatedAt: Date.now(),
     }
     const prevVer = Number(existing.schemaVer || 1)
     const chunkSizeChanged = chunkSize > 0 && Number(existing.chunkSize || 0) > 0 && Number(existing.chunkSize) !== chunkSize
@@ -16887,6 +16911,15 @@ async function mergeChunkIntoStore(bookId, lang, ci, chunkIdx, origSentences, pa
         }
       }
       existing.words = migratedWords
+      const migratedPhrases = {}
+      if (existing.phrases && typeof existing.phrases === 'object' && !Array.isArray(existing.phrases)) {
+        for (const [k, v] of Object.entries(existing.phrases)) {
+          const nk = normTradKey(k)
+          const wc = nk ? nk.split(/\s+/).filter(Boolean).length : 0
+          if (nk && wc >= 2 && wc <= 4 && isValidPhraseTrad(v, nk)) migratedPhrases[nk] = sanitizeTradDelims(v)
+        }
+      }
+      existing.phrases = migratedPhrases
       existing.sentences = normalizeSentencesToArray(existing.sentences)
       existing.doneChunks = []
       existing.complete = false
@@ -16895,6 +16928,7 @@ async function mergeChunkIntoStore(bookId, lang, ci, chunkIdx, origSentences, pa
     } else {
       if (!Array.isArray(existing.doneChunks)) existing.doneChunks = []
       if (!existing.words || typeof existing.words !== 'object') existing.words = {}
+      if (!existing.phrases || typeof existing.phrases !== 'object' || Array.isArray(existing.phrases)) existing.phrases = {}
       if (!Array.isArray(existing.sentences)) existing.sentences = normalizeSentencesToArray(existing.sentences)
     }
 
@@ -16911,6 +16945,26 @@ async function mergeChunkIntoStore(bookId, lang, ci, chunkIdx, origSentences, pa
         const nv = typeof v === 'string' ? v.trim() : ''
         if (!nk || !isValidSingleWordTrad(nv)) continue
         existing.words[nk] = nv
+      }
+    }
+
+    // Salva expressões compostas / phrasal verbs (2 a 4 palavras) retornados em "p" (ou "phrases")
+    const rawPhrases = (parsed.p && typeof parsed.p === 'object' && !Array.isArray(parsed.p))
+      ? parsed.p
+      : ((parsed.phrases && typeof parsed.phrases === 'object' && !Array.isArray(parsed.phrases)) ? parsed.phrases : null)
+    if (rawPhrases) {
+      const chunkSearch = ` ${normForChunkContains(origSentences.join(' '))} `
+      let addedP = 0
+      for (const [k, v] of Object.entries(rawPhrases)) {
+        if (addedP >= 30) break
+        const nk = normTradKey(k)
+        const wc = nk ? nk.split(/\s+/).filter(Boolean).length : 0
+        const nv = typeof v === 'string' ? sanitizeTradDelims(v) : ''
+        if (!nk || wc < 2 || wc > 4 || !isValidPhraseTrad(nv, nk)) continue
+        const kSearch = normForChunkContains(nk)
+        if (!kSearch || !chunkSearch.includes(` ${kSearch} `)) continue
+        existing.phrases[nk] = nv
+        addedP++
       }
     }
 
@@ -16970,16 +17024,19 @@ async function saveSingleTradToChapStore(bookId, lang, ci, origText, sentence, t
   const runWrite = prevLock.catch(() => {}).then(async () => {
     const existing = (await getChapTrad(bookId, lang, ci)) || {
       key, bookId, lang, ci, schemaVer: OFFLINE_TRAD_SCHEMA_VER, complete: false,
-      doneChunks: [], sentences: [], words: {}, updatedAt: Date.now(),
+      doneChunks: [], sentences: [], words: {}, phrases: {}, updatedAt: Date.now(),
     }
     if (!Array.isArray(existing.doneChunks)) existing.doneChunks = []
     if (!existing.words || typeof existing.words !== 'object') existing.words = {}
-    const wCount = cleanOrig.split(/\s+/).filter(Boolean).length
-    if (wCount <= 3) {
-      const nk = normTradKey(cleanOrig)
+    if (!existing.phrases || typeof existing.phrases !== 'object' || Array.isArray(existing.phrases)) existing.phrases = {}
+    const nk = normTradKey(cleanOrig)
+    const wCount = nk ? nk.split(/\s+/).filter(Boolean).length : 0
+    if (wCount === 1) {
       if (nk && isValidSingleWordTrad(cleanTr)) existing.words[nk] = cleanTr
+    } else if (wCount >= 2 && wCount <= 4) {
+      if (nk && isValidPhraseTrad(cleanTr, cleanOrig)) existing.phrases[nk] = cleanTr
     } else if (!isSceneBreakText(cleanOrig)) {
-      const pKey = normTradKey(cleanOrig)
+      const pKey = nk
       if (pKey) {
         if (Array.isArray(existing.sentences)) {
           const hit = existing.sentences.find(it => it && it.origNorm === pKey)
@@ -17112,6 +17169,21 @@ function lookupWordInStoreCascade(store, word) {
   return lookupWordInStoreDetail(store, word)?.text || null
 }
 
+function lookupPhraseInChapterStore(store, origText) {
+  const phrases = store?.phrases
+  if (!phrases || typeof phrases !== 'object' || Array.isArray(phrases)) return null
+  const pKey = normTradKey(origText)
+  if (!pKey) return null
+  const direct = phrases[pKey]
+  if (isValidPhraseTrad(direct, origText)) return sanitizeTradDelims(direct)
+  for (const [k, val] of Object.entries(phrases)) {
+    if (normTradKey(k) === pKey && isValidPhraseTrad(val, origText)) {
+      return sanitizeTradDelims(val)
+    }
+  }
+  return null
+}
+
 function lookupOfflineTradDetail(bookId, lang, ci, origText, sentence, isPhrase, opts = {}) {
   if (!bookId) return null
   ensureChapTradScope(bookId, lang)
@@ -17125,6 +17197,7 @@ function lookupOfflineTradDetail(bookId, lang, ci, origText, sentence, isPhrase,
   const pKey = normTradKey(cleanOrig)
   const sKey = normTradKey(cleanSent)
   const wordCount = cleanOrig.split(/\s+/).filter(Boolean).length
+  const pWordCount = pKey ? pKey.split(/\s+/).filter(Boolean).length : wordCount
   const cleanTrOut = s => sanitizeTradDelims(stripSceneBreakPrefix(s) || String(s || '').trim())
 
   if (!isPhrase && wordCount <= 1) {
@@ -17133,8 +17206,14 @@ function lookupOfflineTradDetail(bookId, lang, ci, origText, sentence, isPhrase,
     return { text: cleanTrOut(wHit.text), kind: wHit.scope === 'book' ? 'book_word' : 'exact_word' }
   }
 
-  // Expressão curta ou frase: primeiro verifica se existe exata no mapa de palavras
-  if (pKey && wordCount <= 4) {
+  // Expressão composta / phrasal verb (2–4 palavras) no capítulo atual (hit 0ms contextual)
+  if (pKey && pWordCount >= 2 && pWordCount <= 4) {
+    const phHit = lookupPhraseInChapterStore(store, cleanOrig)
+    if (phHit) return { text: cleanTrOut(phHit), kind: 'exact_phrase' }
+  }
+
+  // Retrocompatibilidade: expressão curta salva anteriormente no mapa de palavras
+  if (pKey && pWordCount <= 4) {
     const exprHit = lookupWordInStoreDetail(store, cleanOrig)
     if (exprHit?.text) {
       return { text: cleanTrOut(exprHit.text), kind: exprHit.scope === 'book' ? 'book_word' : 'exact_word' }
@@ -19287,7 +19366,7 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
     if (!cleanDet) return false
     // Online com chave: rejeita qualquer cache offline envenenado para traduzir limpo e sobrescrever no IndexedDB
     if (!isOffline && hasGemKey && isSuspiciousTradLeak(cleanText, cleanDet)) return false
-    if (det.kind === 'exact_word' || det.kind === 'exact_sentence') return true
+    if (det.kind === 'exact_word' || det.kind === 'exact_phrase' || det.kind === 'exact_sentence') return true
     // Palavra vinda de outro capítulo (bookWordsMem): definitiva só offline/sem chave/sem contexto
     if (det.kind === 'book_word') return !useCtx || isOffline || !hasGemKey
     return (det.kind === 'partial_sentence' || det.kind === 'gloss') && (isOffline || !hasGemKey)
