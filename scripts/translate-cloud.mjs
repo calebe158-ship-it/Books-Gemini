@@ -1,0 +1,1467 @@
+#!/usr/bin/env node
+import path from 'node:path'
+import { gzipSync, gunzipSync } from 'node:zlib'
+import AdmZip from 'adm-zip'
+import * as cheerio from 'cheerio'
+
+// =========================================================
+// Configuração (via variáveis de ambiente — nunca logar segredos)
+// =========================================================
+const SUPABASE_URL = String(process.env.SUPABASE_URL || '').trim().replace(/\/+$/, '')
+const SUPABASE_SERVICE_ROLE_KEY = String(process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim()
+const GEMINI_API_KEY = String(process.env.GEMINI_API_KEY || '').trim()
+const TARGET_LANG = String(process.env.TARGET_LANG || 'pt-BR').trim() || 'pt-BR'
+const IS_SCHEDULED = process.env.GITHUB_EVENT_NAME === 'schedule'
+
+const STORAGE_BUCKET = 'library'
+const OFFLINE_TRAD_SCHEMA_VER = 2
+const OFFLINE_CHUNK_SIZE = 2200
+const OFFLINE_FETCH_TIMEOUT_MS = 45_000
+const SB_FETCH_TIMEOUT_MS = 60_000
+const MAX_RUN_MS = 45 * 60 * 1000
+const RUN_START_MS = Date.now()
+
+const TRAD_LANG_LABELS = {
+  'pt-BR': 'português do Brasil',
+  'pt-PT': 'português de Portugal',
+  en: 'inglês',
+  'es-419': 'espanhol latino-americano',
+  'es-ES': 'espanhol da Espanha',
+  de: 'alemão',
+  fr: 'francês',
+  it: 'italiano',
+  ja: 'japonês',
+  ko: 'coreano',
+  'zh-CN': 'chinês simplificado',
+}
+
+// =========================================================
+// Pool offline exclusivo de alta precisão (idêntico ao index.html)
+// ZERO modelos legados (1.0/1.5/2.0), ZERO flash-lite, ZERO 2.5-flash
+// =========================================================
+const GEM_OFFLINE_PRECISION_FALLBACK = ['gemini-3.8-flash', 'gemini-3.6-flash']
+const GEM_LEGACY_VER_RE = /(?:^|[-/])(1\.0|1\.5|2\.0)(?:[-.]|$)/i
+const GEM_LEGACY_PRO_RE = /^gemini-pro(?:-vision|-latest)?$/i
+const GEM_MODELS_EXCLUDE_RE = /(embedding|imagen|image|nano-banana|veo|lyria|tts|audio|live|native-audio|vision-only|thinking|aqa|robotics|computer-use|deep-research|learnlm|gemma|helium|hydrogen|neon|carbon|argon)/i
+const GEM_PRO_MODEL_RE = /(?:^|[-/])pro(?:[-.]|$)/i
+const GEM_LITE_MODEL_RE = /(?:^|[-/])lite(?:[-.]|$)|flash-lite/i
+
+const gemModelCooldown = new Map()
+const gemModelFailCount = new Map()
+const gemInvalidModels = new Set()
+const gemOfflineZeroQuotaModels = new Set()
+const gemDailyQuotaModels = new Set()
+const gemNoThinkingModels = new Set()
+const gemThinkingModes = new Map()
+
+function log(...args) {
+  const elapsedSec = Math.floor((Date.now() - RUN_START_MS) / 1000)
+  const mm = String(Math.floor(elapsedSec / 60)).padStart(2, '0')
+  const ss = String(elapsedSec % 60).padStart(2, '0')
+  console.log(`[${mm}:${ss}]`, ...args)
+}
+
+function timeLeftMs() {
+  return MAX_RUN_MS - (Date.now() - RUN_START_MS)
+}
+
+function isTimeBudgetExceeded(reserveMs = 30_000) {
+  return timeLeftMs() <= reserveMs
+}
+
+function sleep(ms) {
+  return new Promise(resolve => setTimeout(resolve, Math.max(0, ms)))
+}
+
+async function timedFetch(url, init = {}, timeoutMs = SB_FETCH_TIMEOUT_MS) {
+  const ctrl = new AbortController()
+  const timer = setTimeout(() => { try { ctrl.abort() } catch {} }, timeoutMs)
+  try {
+    return await fetch(url, { ...init, signal: ctrl.signal })
+  } finally {
+    clearTimeout(timer)
+  }
+}
+
+// =========================================================
+// Supabase REST + Storage (suporta JWT service_role e sb_secret_...)
+// =========================================================
+function sbHeaders(extra = {}) {
+  return {
+    apikey: SUPABASE_SERVICE_ROLE_KEY,
+    Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
+    ...extra,
+  }
+}
+
+function encodeStoragePath(p) {
+  return String(p || '')
+    .replace(/^\/+/, '')
+    .split('/')
+    .map(seg => encodeURIComponent(seg))
+    .join('/')
+}
+
+function tradCloudPath(uid, bookId, lang) {
+  const safeLang = String(lang || 'pt-BR').replace(/[^a-zA-Z0-9_-]/g, '') || 'pt-BR'
+  return `${uid}/trads/${bookId}_${safeLang}.json.gz`
+}
+
+const chapTradKey = (bookId, lang, ci) => `${bookId}|${lang}|${ci}`
+const offlineMetaKey = (bookId, lang) => `${bookId}|${lang}|__meta`
+
+async function sbParseError(res) {
+  try {
+    const j = await res.json()
+    return j?.error_description || j?.msg || j?.message || j?.error || `HTTP ${res.status}`
+  } catch {
+    return `HTTP ${res.status}`
+  }
+}
+
+async function fetchSyncedBooks() {
+  const query = [
+    'select=id,user_id,title,author,epub_path,epub_size,anchor,fraction,opened,updated_at,deleted_at',
+    'deleted_at=is.null',
+    'epub_path=not.is.null',
+    'order=opened.desc.nullslast,updated_at.desc.nullslast',
+  ].join('&')
+  const res = await timedFetch(`${SUPABASE_URL}/rest/v1/library_books?${query}`, {
+    method: 'GET',
+    headers: sbHeaders({ Accept: 'application/json' }),
+  }, 20_000)
+  if (!res.ok) {
+    throw new Error(`Falha ao consultar library_books: ${await sbParseError(res)}`)
+  }
+  const rows = await res.json()
+  return Array.isArray(rows) ? rows.filter(r => r?.id && r?.user_id && r?.epub_path && !r?.deleted_at) : []
+}
+
+async function downloadStorageBuffer(objectPath, { allowNotFound = false } = {}) {
+  const enc = encodeStoragePath(objectPath)
+  const urls = [
+    `${SUPABASE_URL}/storage/v1/object/authenticated/${STORAGE_BUCKET}/${enc}`,
+    `${SUPABASE_URL}/storage/v1/object/${STORAGE_BUCKET}/${enc}`,
+  ]
+  let lastRes = null
+  for (const url of urls) {
+    const res = await timedFetch(url, { method: 'GET', headers: sbHeaders() }, SB_FETCH_TIMEOUT_MS)
+    if (res.ok) {
+      return Buffer.from(await res.arrayBuffer())
+    }
+    lastRes = res
+    if (res.status === 404 || res.status === 400) {
+      const txt = await res.clone().text().catch(() => '')
+      if (/not[_\s-]?found|no such|404/i.test(txt) || res.status === 404) {
+        if (allowNotFound) return null
+      }
+    }
+  }
+  // Fallback via signed URL (compatível com todas as variantes de chave)
+  const signRes = await timedFetch(`${SUPABASE_URL}/storage/v1/object/sign/${STORAGE_BUCKET}/${enc}`, {
+    method: 'POST',
+    headers: sbHeaders({ 'Content-Type': 'application/json' }),
+    body: JSON.stringify({ expiresIn: 120 }),
+  }, 20_000)
+  if (signRes.ok) {
+    const signData = await signRes.json().catch(() => null)
+    const sUrl = signData?.signedURL || signData?.signedUrl || ''
+    if (sUrl) {
+      const fullSigned = `${SUPABASE_URL}/storage/v1${sUrl.startsWith('/') ? '' : '/'}${sUrl}`
+      const dlRes = await timedFetch(fullSigned, { method: 'GET' }, SB_FETCH_TIMEOUT_MS)
+      if (dlRes.ok) return Buffer.from(await dlRes.arrayBuffer())
+      if (allowNotFound && dlRes.status === 404) return null
+      throw new Error(`Falha ao baixar via URL assinada (${dlRes.status})`)
+    }
+  }
+  if (allowNotFound && (!lastRes || lastRes.status === 404 || lastRes.status === 400)) return null
+  throw new Error(`Falha ao baixar ${objectPath}: ${lastRes ? await sbParseError(lastRes) : 'sem resposta'}`)
+}
+
+async function downloadBookTradFromCloud(uid, bookId, lang) {
+  const objPath = tradCloudPath(uid, bookId, lang)
+  const buf = await downloadStorageBuffer(objPath, { allowNotFound: true })
+  if (!buf || !buf.length) return null
+  try {
+    const isGzip = buf.length >= 2 && buf[0] === 0x1f && buf[1] === 0x8b
+    const jsonText = (isGzip ? gunzipSync(buf) : buf).toString('utf8')
+    const parsed = JSON.parse(jsonText)
+    if (!parsed?.meta || !Array.isArray(parsed.chapters)) return null
+    return parsed
+  } catch (err) {
+    log(`Aviso: .json.gz corrompido ou ilegível para ${bookId} (${err?.message || err}); iniciando do zero.`)
+    return null
+  }
+}
+
+async function uploadBookTradToCloud(uid, bookId, lang, meta, chaptersMap) {
+  const chapters = [...chaptersMap.values()].sort((a, b) => Number(a.ci || 0) - Number(b.ci || 0))
+  const payload = {
+    ver: 1,
+    schemaVer: meta.schemaVer || OFFLINE_TRAD_SCHEMA_VER,
+    bookId,
+    lang,
+    exportedAt: Date.now(),
+    meta,
+    chapters,
+  }
+  const gzBytes = gzipSync(Buffer.from(JSON.stringify(payload), 'utf8'))
+  const objPath = tradCloudPath(uid, bookId, lang)
+  const enc = encodeStoragePath(objPath)
+  const res = await timedFetch(`${SUPABASE_URL}/storage/v1/object/${STORAGE_BUCKET}/${enc}`, {
+    method: 'POST',
+    headers: sbHeaders({
+      'Content-Type': 'application/octet-stream',
+      'x-upsert': 'true',
+    }),
+    body: gzBytes,
+  }, SB_FETCH_TIMEOUT_MS)
+  if (!res.ok) {
+    throw new Error(`Falha upload ${objPath}: ${await sbParseError(res)}`)
+  }
+  return { bytes: gzBytes.length, path: objPath }
+}
+
+// =========================================================
+// Idioma e normalização (idêntico ao index.html)
+// =========================================================
+function normalizeHyphenLangTag(raw) {
+  const norm = String(raw || '').trim().replace(/_/g, '-')
+  if (!norm) return ''
+  const parts = norm.split('-').filter(Boolean)
+  if (!parts.length) return ''
+  const lang = parts[0].toLowerCase()
+  if (lang === 'und' || lang === 'zxx' || !/^[a-z]{2,3}$/.test(lang)) return ''
+  if (parts.length === 1) return lang
+  const region = parts[1].length === 2 ? parts[1].toUpperCase() : parts[1]
+  return `${lang}-${region}`
+}
+
+function baseLangCode(raw) {
+  const norm = normalizeHyphenLangTag(raw)
+  return norm ? norm.split('-')[0].toLowerCase() : ''
+}
+
+function guessTextHyphenLang(sample) {
+  const s = String(sample || '').slice(0, 1200).toLowerCase()
+  if (s.length < 40) return ''
+  const score = re => (s.match(re) || []).length
+  const en = score(/\b(the|and|that|with|from|they|have|this|were|would|there|their|about|which|when|what|your)\b/g)
+  const pt = score(/\b(que|não|para|com|uma|por|mais|como|mas|foi|seu|sua|também|pelo|pela|entre|quando|muito)\b/g)
+  const es = score(/\b(que|los|las|por|con|una|para|pero|como|más|sus|cuando|donde|entre|sobre|también)\b/g)
+  const fr = score(/\b(les|des|que|dans|pour|avec|une|pas|mais|plus|comme|sur|elle|nous|vous|tout)\b/g)
+  const de = score(/\b(der|die|das|und|nicht|mit|sich|auf|für|ist|ein|eine|dem|den|auch|aber)\b/g)
+  const best = [['en', en], ['pt-BR', pt], ['es', es], ['fr', fr], ['de', de]].sort((a, b) => b[1] - a[1])[0]
+  return best && best[1] >= 4 ? best[0] : ''
+}
+
+function normTradKey(s) {
+  return String(s || '')
+    .replace(/\u00AD/g, '')
+    .replace(/[\u2018\u2019\u201A\u201B]/g, "'")
+    .replace(/[\u201C\u201D\u201E\u201F]/g, '"')
+    .replace(/[\u2013\u2014\u2212]/g, '-')
+    .replace(/\u00A0/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}]+$/gu, '')
+    .toLowerCase()
+}
+
+function extractUniqueWords(sentences) {
+  const seen = new Set()
+  const out = []
+  const joined = Array.isArray(sentences) ? sentences.join(' ') : String(sentences || '')
+  const matches = joined.match(/[\p{L}\p{N}]+(?:['\u2019\u2018-][\p{L}\p{N}]+)*/gu) || []
+  for (const tok of matches) {
+    const nk = normTradKey(tok)
+    if (!nk || /^\d+$/.test(nk)) continue
+    if (!seen.has(nk)) {
+      seen.add(nk)
+      out.push(nk)
+    }
+  }
+  return out
+}
+
+function stripSceneBreakPrefix(str) {
+  return String(str || '')
+    .replace(/^\s*(?:[*∗⁎•·\-–—~_#✦✧❖⁂§※❦❧]\s*){2,}/u, '')
+    .replace(/\s*(?:[*∗⁎•·\-–—~_#✦✧❖⁂§※❦❧]\s*){2,}$/u, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+function isSceneBreakText(str) {
+  const s = String(str || '').trim()
+  if (!s) return true
+  return /^[\s*∗⁎•·.\-–—~_#✦✧❖⁂§※❦❧]+$/u.test(s)
+}
+
+function countRealWords(s) {
+  return (String(s || '').match(/[\p{L}\p{N}]+/gu) || []).length
+}
+
+function countFinalSents(s) {
+  return (String(s || '').replace(/\.{2,}/g, '…').match(/[.!?]+(?=\s|$|["'”’»)\]])/g) || []).length
+}
+
+function sanitizeTradDelims(s) {
+  return String(s || '')
+    .replace(/<<<\s*(?:TARGET|END|ALVO|FIM)?\s*>>>?/gi, '')
+    .replace(/<<<|>>>/g, '')
+    .replace(/[ \t]{2,}/g, ' ')
+    .trim()
+}
+
+function isSuspiciousTradLeak(origText, trText) {
+  const orig = String(origText || '').trim()
+  const outStr = sanitizeTradDelims(trText)
+  if (!orig || !outStr) return false
+  const inWords = Math.max(1, countRealWords(orig))
+  const outWords = countRealWords(outStr)
+  const inSents = countFinalSents(orig)
+  const outSents = countFinalSents(outStr)
+  const origEndsSent = /[.!?…]["'”’»)\]]*$/.test(orig)
+  if (inWords <= 3) {
+    return outWords > Math.max(8, inWords * 3 + 2)
+      || outStr.length > Math.max(48, Math.ceil(orig.length * 3.2))
+      || (inSents === 0 && outSents >= 2)
+      || (outSents >= inSents + 1 && outWords >= inWords + 4)
+      || (!origEndsSent && inWords >= 2 && outSents >= 1 && outWords >= inWords + 4)
+  }
+  const completedExtraSent = !origEndsSent && outSents >= inSents + 1 && outWords >= inWords + 3
+  const wordAndLenLeak = outWords > Math.max(inWords + 6, Math.ceil(inWords * 1.85))
+    && outStr.length > Math.max(orig.length + 30, Math.ceil(orig.length * 1.65))
+  const hardLenLeak = outStr.length > Math.max(orig.length + 55, Math.ceil(orig.length * 2.15))
+  const multiSentLeak = outSents >= inSents + 2 && outWords > inWords + 3
+  return completedExtraSent || wordAndLenLeak || hardLenLeak || multiSentLeak
+}
+
+function isValidSingleWordTrad(v) {
+  if (typeof v !== 'string') return false
+  const t = sanitizeTradDelims(v)
+  if (!t || t.length > 48) return false
+  return t.split(/\s+/).filter(Boolean).length <= 5
+}
+
+function isValidPhraseTrad(v, origKey = '') {
+  if (typeof v !== 'string') return false
+  const t = sanitizeTradDelims(v)
+  if (!t || t.length > 72) return false
+  if (t.split(/\s+/).filter(Boolean).length > 8) return false
+  if (origKey && isSuspiciousTradLeak(origKey, t)) return false
+  return true
+}
+
+function normForChunkContains(s) {
+  return String(s || '')
+    .replace(/\u00AD/g, '')
+    .replace(/[\u2018\u2019\u201A\u201B]/g, "'")
+    .replace(/[\u201C\u201D\u201E\u201F]/g, '"')
+    .replace(/[\u2013\u2014\u2212]/g, '-')
+    .replace(/\u00A0/g, ' ')
+    .replace(/[^\p{L}\p{N}'-]+/gu, ' ')
+    .replace(/(?:^|\s)['-]+|['-]+(?=\s|$)/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .toLowerCase()
+}
+
+function normalizeSentencesToArray(raw) {
+  if (Array.isArray(raw)) {
+    const out = []
+    for (const it of raw) {
+      if (!it || typeof it !== 'object') continue
+      const origRaw = typeof it.orig === 'string' ? stripSceneBreakPrefix(it.orig) : ''
+      const cleanOrig = stripSceneBreakPrefix(it.origNorm || origRaw || '')
+      const origNorm = normTradKey(cleanOrig)
+      const tr = stripSceneBreakPrefix(typeof it.tr === 'string' ? it.tr : (typeof it.t === 'string' ? it.t : ''))
+      if (origNorm && tr && !isSceneBreakText(cleanOrig)) out.push({ origNorm, orig: origRaw, tr })
+    }
+    return out
+  }
+  if (raw && typeof raw === 'object') {
+    const out = []
+    for (const [k, v] of Object.entries(raw)) {
+      const cleanOrig = stripSceneBreakPrefix(k)
+      const origNorm = normTradKey(cleanOrig)
+      const tr = stripSceneBreakPrefix(typeof v === 'string' ? v : (typeof v?.t === 'string' ? v.t : ''))
+      if (origNorm && tr && !isSceneBreakText(cleanOrig)) out.push({ origNorm, orig: cleanOrig, tr })
+    }
+    return out
+  }
+  return []
+}
+
+const SENTENCE_SPLIT_RE = /([.!?…]+["'”’»)\]]*|[—–]["”’»])\s+/g
+
+function splitTextChunks(text, maxChars = OFFLINE_CHUNK_SIZE) {
+  const rawBlocks = Array.isArray(text) ? text : String(text || '').split(/\r?\n+/)
+  const blocks = rawBlocks.map(b => String(b || '').replace(/\s+/g, ' ').trim()).filter(Boolean)
+  if (!blocks.length) return []
+  const sentences = []
+  for (const blk of blocks) {
+    if (isSceneBreakText(blk)) continue
+    const parts = blk
+      .replace(SENTENCE_SPLIT_RE, '$1\n')
+      .split('\n')
+      .map(s => stripSceneBreakPrefix(s))
+      .filter(Boolean)
+    for (const p of parts) {
+      if (!p || isSceneBreakText(p)) continue
+      sentences.push(p)
+    }
+  }
+  if (!sentences.length) return []
+  const chunks = []
+  let cur = []
+  let curLen = 0
+  for (const sent of sentences) {
+    const addLen = sent.length + (cur.length ? 1 : 0)
+    if (cur.length && curLen + addLen > maxChars) {
+      chunks.push({ idx: chunks.length, sentences: cur })
+      cur = [sent]
+      curLen = sent.length
+    } else {
+      cur.push(sent)
+      curLen += addLen
+    }
+  }
+  if (cur.length) chunks.push({ idx: chunks.length, sentences: cur })
+  return chunks
+}
+
+// =========================================================
+// Extração EPUB compatível com foliate-js (book.sections / spine)
+// =========================================================
+const BLOCK_TAGS = new Set([
+  'P', 'DIV', 'LI', 'BLOCKQUOTE', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6',
+  'BR', 'HR', 'SECTION', 'ARTICLE', 'ASIDE', 'HEADER', 'FOOTER',
+  'FIGCAPTION', 'DT', 'DD', 'PRE', 'TR', 'TD', 'TH',
+])
+const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'LINK', 'IFRAME', 'SVG', 'NOSCRIPT', 'TEMPLATE'])
+
+function extractCleanBlockLinesFromRoot(rootNode) {
+  if (!rootNode) return []
+  const lines = []
+  let buf = ''
+  const flush = () => {
+    const cleaned = stripSceneBreakPrefix(buf.replace(/\s+/g, ' ').trim())
+    buf = ''
+    if (!cleaned || isSceneBreakText(cleaned)) return
+    lines.push(cleaned)
+  }
+  const walk = node => {
+    if (!node) return
+    if (node.type === 'text') {
+      buf += node.data || ''
+      return
+    }
+    if (node.type !== 'tag' && node.type !== 'script' && node.type !== 'style') {
+      if (Array.isArray(node.children)) {
+        for (const ch of node.children) walk(ch)
+      }
+      return
+    }
+    const tag = String(node.name || '').toUpperCase()
+    if (SKIP_TAGS.has(tag)) return
+    const isBlock = BLOCK_TAGS.has(tag)
+    if (isBlock) flush()
+    if (tag === 'BR' || tag === 'HR') return
+    if (Array.isArray(node.children)) {
+      for (const ch of node.children) walk(ch)
+    }
+    if (isBlock) flush()
+  }
+  walk(rootNode)
+  flush()
+  return lines
+}
+
+function extractPlainTextFromXhtml(raw, href = '') {
+  const looksXml = /\.(?:xhtml|xml)$/i.test(href) || /xmlns="http:\/\/www\.w3\.org\/1999\/xhtml"/i.test(raw)
+  let $ = cheerio.load(raw, { xmlMode: looksXml })
+  let body = $('body').get(0)
+  if (!body && looksXml) {
+    $ = cheerio.load(raw, { xmlMode: false })
+    body = $('body').get(0) || $.root().get(0)
+  } else if (!body) {
+    body = $.root().get(0)
+  }
+  if (!body) return ''
+  $('script, link, style, iframe, svg, noscript, template').remove()
+  return extractCleanBlockLinesFromRoot(body).join('\n')
+}
+
+function buildZipEntryIndex(zip) {
+  const exact = new Map()
+  const lower = new Map()
+  for (const entry of zip.getEntries()) {
+    const clean = entry.entryName.replace(/^\/+/, '')
+    exact.set(clean, entry)
+    lower.set(clean.toLowerCase(), entry)
+  }
+  const find = targetPath => {
+    const norm = path.posix.normalize(String(targetPath || '').replace(/\\/g, '/')).replace(/^\/+/, '')
+    const candidates = [norm]
+    try {
+      const dec = decodeURIComponent(norm)
+      if (dec !== norm) candidates.push(dec)
+    } catch {}
+    for (const c of candidates) {
+      if (exact.has(c)) return exact.get(c)
+      const lo = c.toLowerCase()
+      if (lower.has(lo)) return lower.get(lo)
+    }
+    return null
+  }
+  return { find }
+}
+
+function parseEpubSections(epubBuffer, useChunkSize) {
+  const zip = new AdmZip(epubBuffer)
+  const zIdx = buildZipEntryIndex(zip)
+
+  const containerEntry = zIdx.find('META-INF/container.xml')
+  if (!containerEntry) throw new Error('META-INF/container.xml não encontrado no EPUB')
+  const containerXml = containerEntry.getData().toString('utf8')
+  const $cont = cheerio.load(containerXml, { xmlMode: true })
+  const opfPathRaw = $cont('rootfile').first().attr('full-path') || ''
+  if (!opfPathRaw) throw new Error('rootfile full-path não encontrado em container.xml')
+
+  const opfEntry = zIdx.find(opfPathRaw)
+  if (!opfEntry) throw new Error(`OPF não encontrado: ${opfPathRaw}`)
+  const opfDir = path.posix.dirname(opfEntry.entryName.replace(/^\/+/, ''))
+  const opfXml = opfEntry.getData().toString('utf8')
+  const $opf = cheerio.load(opfXml, { xmlMode: true })
+
+  // Idioma do livro via <dc:language>
+  const opfLangs = []
+  $opf('metadata *').each((_, el) => {
+    const local = String(el.name || '').split(':').pop().toLowerCase()
+    if (local === 'language') {
+      const txt = $opf(el).text().trim()
+      if (txt) opfLangs.push(txt)
+    }
+  })
+  const bookLangFromMeta = normalizeHyphenLangTag(opfLangs.find(v => normalizeHyphenLangTag(v)) || '')
+
+  // Manifest: id -> { href, mediaType }
+  const manifest = new Map()
+  $opf('manifest item').each((_, el) => {
+    const id = $opf(el).attr('id')
+    const href = $opf(el).attr('href')
+    const mediaType = $opf(el).attr('media-type') || ''
+    if (id && href) manifest.set(id, { href, mediaType })
+  })
+
+  // Spine: preserva índices exatos `ci` de `foliate-js` (book.sections)
+  const sections = []
+  $opf('spine itemref').each((_, el) => {
+    const idref = $opf(el).attr('idref')
+    const item = idref ? manifest.get(idref) : null
+    if (!item) return
+    const linear = String($opf(el).attr('linear') || 'yes').toLowerCase()
+    const cleanHref = item.href.split('#')[0]
+    const resolved = opfDir && opfDir !== '.'
+      ? path.posix.normalize(path.posix.join(opfDir, cleanHref))
+      : path.posix.normalize(cleanHref)
+    sections.push({
+      ci: sections.length,
+      href: resolved,
+      linear,
+      mediaType: item.mediaType,
+    })
+  })
+
+  const chapters = []
+  let totalChunks = 0
+  let langSample = ''
+
+  for (const sec of sections) {
+    if (sec.linear === 'no') continue
+    const entry = zIdx.find(sec.href)
+    if (!entry) continue
+    let raw = ''
+    try {
+      raw = entry.getData().toString('utf8')
+    } catch {
+      continue
+    }
+    const txt = extractPlainTextFromXhtml(raw, sec.href)
+    if (!txt) continue
+    if (langSample.length < 1500) langSample += (langSample ? '\n' : '') + txt.slice(0, 800)
+    const chunks = splitTextChunks(txt, useChunkSize)
+    if (!chunks.length) continue
+    chapters.push({ ci: sec.ci, chunks })
+    totalChunks += chunks.length
+  }
+
+  const detectedLang = bookLangFromMeta || guessTextHyphenLang(langSample)
+  return { bookLang: detectedLang, chapters, totalChunks }
+}
+
+// =========================================================
+// Gemini: descoberta dinâmica + pool offline alta precisão (>= 3.0)
+// =========================================================
+function normalizeGemModelName(raw) {
+  return String(raw || '').replace(/^models\//, '').trim()
+}
+
+function parseGemModelVer(name) {
+  const m = String(name || '').match(/(?:gemini|helium)[-_](\d+)(?:\.(\d+))?/i)
+  if (!m) return 0
+  return parseFloat(`${m[1]}.${m[2] || 0}`)
+}
+
+function isRetiredGemModel(name) {
+  const n = normalizeGemModelName(name)
+  if (!n) return true
+  if (GEM_LEGACY_VER_RE.test(n) || GEM_LEGACY_PRO_RE.test(n)) return true
+  if (GEM_MODELS_EXCLUDE_RE.test(n)) return true
+  return false
+}
+
+function isOfflinePrecisionGemModel(name) {
+  const n = normalizeGemModelName(name)
+  const low = n.toLowerCase()
+  if (!n || isRetiredGemModel(n) || gemInvalidModels.has(n) || gemOfflineZeroQuotaModels.has(n)) return false
+  if (!low.includes('gemini')) return false
+  if (GEM_LITE_MODEL_RE.test(low)) return false
+  const ver = parseGemModelVer(low)
+  if (ver < 3.0) return false
+  return GEM_PRO_MODEL_RE.test(low) || low.includes('flash') || ver >= 4.0
+}
+
+function offlinePrecisionGemTier(name) {
+  const low = String(name || '').toLowerCase()
+  if (GEM_PRO_MODEL_RE.test(low) || (parseGemModelVer(low) >= 4.0 && !low.includes('flash'))) return 0
+  if (low.includes('flash')) return 1
+  return 2
+}
+
+function sortOfflinePrecisionGemModels(list) {
+  return [...list].sort((a, b) => {
+    const al = a.toLowerCase(), bl = b.toLowerCase()
+    const aTier = offlinePrecisionGemTier(al), bTier = offlinePrecisionGemTier(bl)
+    if (aTier !== bTier) return aTier - bTier
+    const aVer = parseGemModelVer(al), bVer = parseGemModelVer(bl)
+    if (aVer !== bVer) return bVer - aVer
+    const aPre = /(?:preview|exp|beta)/i.test(al) ? 1 : 0
+    const bPre = /(?:preview|exp|beta)/i.test(bl) ? 1 : 0
+    if (aPre !== bPre) return aPre - bPre
+    const aLatest = al.includes('latest') ? 0 : 1
+    const bLatest = bl.includes('latest') ? 0 : 1
+    if (aLatest !== bLatest) return aLatest - bLatest
+    return al.localeCompare(bl)
+  })
+}
+
+function mergeOfflinePrecisionGemModels(list) {
+  const out = []
+  const seen = new Set()
+  const validInput = Array.isArray(list)
+    ? list.map(normalizeGemModelName).filter(m => m && isOfflinePrecisionGemModel(m))
+    : []
+  const base = validInput.length ? validInput : [...GEM_OFFLINE_PRECISION_FALLBACK]
+  for (const m of sortOfflinePrecisionGemModels([...new Set(base)])) {
+    const name = normalizeGemModelName(m)
+    if (!name || seen.has(name) || !isOfflinePrecisionGemModel(name)) continue
+    seen.add(name)
+    out.push(name)
+  }
+  return out
+}
+
+async function discoverOfflinePrecisionModels() {
+  try {
+    const res = await timedFetch('https://generativelanguage.googleapis.com/v1beta/models', {
+      method: 'GET',
+      headers: { 'x-goog-api-key': GEMINI_API_KEY },
+    }, 15_000)
+    if (res.ok) {
+      const data = await res.json()
+      const rawModels = Array.isArray(data?.models) ? data.models : []
+      const allGen = rawModels
+        .filter(m => Array.isArray(m?.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+        .map(m => normalizeGemModelName(m?.name))
+        .filter(Boolean)
+      const precision = mergeOfflinePrecisionGemModels(allGen)
+      if (precision.length) return precision
+    } else {
+      log(`Aviso: /v1beta/models retornou HTTP ${res.status}; usando fallback de alta precisão.`)
+    }
+  } catch (err) {
+    log(`Aviso: falha ao listar modelos Gemini (${err?.message || err}); usando fallback de alta precisão.`)
+  }
+  return mergeOfflinePrecisionGemModels([])
+}
+
+function defaultGemThinkingMode(model) {
+  const n = normalizeGemModelName(model).toLowerCase()
+  if (!n) return 'none'
+  const ver = parseGemModelVer(n)
+  if (ver >= 4.0) return 'low'
+  if (ver >= 3.0) {
+    if ((ver >= 3.8 && !n.includes('lite')) || GEM_PRO_MODEL_RE.test(n)) return 'low'
+    return 'minimal'
+  }
+  return 'none'
+}
+
+function getGemThinkingMode(model) {
+  const n = normalizeGemModelName(model)
+  if (!n || gemNoThinkingModels.has(n)) return 'none'
+  return gemThinkingModes.get(n) || defaultGemThinkingMode(n)
+}
+
+function saveGemThinkingMode(model, mode) {
+  const n = normalizeGemModelName(model)
+  if (!n || !['minimal', 'low', 'none'].includes(mode)) return
+  if (mode === 'none') gemNoThinkingModels.add(n)
+  gemThinkingModes.set(n, mode)
+}
+
+function applyGemThinkingConfig(cfg, mode) {
+  if (mode === 'minimal') cfg.thinkingConfig = { thinkingLevel: 'MINIMAL' }
+  else if (mode === 'low') cfg.thinkingConfig = { thinkingLevel: 'LOW' }
+}
+
+function nextFallbackThinkingMode(curMode, errTxt = '') {
+  const msg = String(errTxt || '')
+  if (!/thinking|budget|level|minimal/i.test(msg)) return null
+  if (curMode === 'minimal') return 'low'
+  if (curMode === 'low') return 'none'
+  return null
+}
+
+function extractGemTextParts(parts) {
+  if (!Array.isArray(parts)) return ''
+  return parts.filter(p => p && !p.thought && typeof p.text === 'string').map(p => p.text).join('')
+}
+
+function availableOfflinePrecisionModels(pool) {
+  const now = Date.now()
+  return pool.filter(m =>
+    !gemInvalidModels.has(m)
+    && !gemOfflineZeroQuotaModels.has(m)
+    && !gemDailyQuotaModels.has(m)
+    && (gemModelCooldown.get(m) || 0) <= now
+  )
+}
+
+function markGemModelCooldown(model, baseMs = 25_000) {
+  const fails = (gemModelFailCount.get(model) || 0) + 1
+  gemModelFailCount.set(model, fails)
+  const backoffMs = Math.min(180_000, baseMs * Math.pow(2, Math.max(0, fails - 1)))
+  gemModelCooldown.set(model, Date.now() + backoffMs)
+  return backoffMs
+}
+
+function markGemModelHealthy(model) {
+  if (!model) return
+  gemModelFailCount.delete(model)
+}
+
+function parseRetryDelayMs(errJson, errMsg = '') {
+  const details = Array.isArray(errJson?.error?.details) ? errJson.error.details : []
+  for (const d of details) {
+    const raw = typeof d?.retryDelay === 'string' ? d.retryDelay : ''
+    const m = raw.match(/(\d+(?:\.\d+)?)s/i)
+    if (m) return Math.ceil(parseFloat(m[1]) * 1000)
+  }
+  const m2 = String(errMsg || '').match(/retry in\s+(\d+(?:\.\d+)?)s/i)
+  if (m2) return Math.ceil(parseFloat(m2[1]) * 1000)
+  return 0
+}
+
+function nextGeminiQuotaResetTs(nowMs = Date.now()) {
+  try {
+    const dtf = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'America/Los_Angeles',
+      year: 'numeric', month: '2-digit', day: '2-digit',
+      hour: '2-digit', minute: '2-digit', second: '2-digit',
+      hourCycle: 'h23',
+    })
+    const partsOf = ms => {
+      const out = {}
+      for (const p of dtf.formatToParts(new Date(ms))) {
+        if (p.type !== 'literal') out[p.type] = Number(p.value)
+      }
+      return out
+    }
+    const cur = partsOf(nowMs)
+    const targetDayUtc = Date.UTC(cur.year, cur.month - 1, cur.day + 1, 0, 5, 0)
+    let guess = targetDayUtc + 8 * 3600 * 1000
+    for (let i = 0; i < 3; i++) {
+      const p = partsOf(guess)
+      const hr = p.hour === 24 ? 0 : p.hour
+      const asUtc = Date.UTC(p.year, p.month - 1, p.day, hr, p.minute, p.second)
+      const diff = targetDayUtc - asUtc
+      if (!diff) break
+      guess += diff
+    }
+    if (guess <= nowMs + 60_000) return nowMs + 24 * 3600 * 1000
+    return guess
+  } catch {
+    return nowMs + 24 * 3600 * 1000
+  }
+}
+
+async function gemTranslateChunk(sentences, targetLangCode, modelPool) {
+  if (!Array.isArray(sentences) || !sentences.length) return null
+  const langLabel = TRAD_LANG_LABELS[targetLangCode] || 'português do Brasil'
+  const uniqueWords = extractUniqueWords(sentences)
+  const numbered = sentences.map((s, i) => `${i}: ${s}`).join('\n')
+  const wordListStr = uniqueWords.join(', ')
+
+  const prompt = `Traduza para ${langLabel} as frases abaixo. Retorne APENAS JSON estrito com exatamente 3 campos:
+{"s":["tradução natural da frase 0"],"w":{"palavra":"tradução curta contextual"},"p":{"expressão exata":"tradução contextual"}}
+Regras obrigatórias:
+1. Em "s": exatamente ${sentences.length} strings, na mesma ordem exata das frases numeradas.
+2. Em "w": traduza TODAS as ${uniqueWords.length} palavras da lista abaixo (NÃO omita palavras curtas, artigos, preposições, pronomes, verbos comuns nem contrações). Mantenha as chaves iguais à lista e use tradução curta (1 a 4 palavras) no contexto.
+3. Em "p" (opcional, máx. 25 itens): inclua APENAS phrasal verbs (inclusive separados por pronome, ex.: "cooled him off", "figure it out"), locuções e expressões idiomáticas de 2 a 4 palavras cujo sentido conjunto difere das palavras isoladas, usando a forma exata em que aparecem nas frases acima. NÃO inclua frases inteiras nem combinações literais/triviais (ex.: "the house", "in the room", "he said"). Se não houver nenhuma, retorne {}.
+
+Frases:
+${numbered}
+
+Palavras (${uniqueWords.length}):
+${wordListStr}`
+
+  const models = availableOfflinePrecisionModels(modelPool)
+  if (!models.length) return { quotaExhausted: true }
+
+  let sawQuota = false
+  let sawDailyQuota = false
+  let sawNetworkErr = false
+
+  for (const model of models) {
+    const t0 = Date.now()
+    const runChunkReq = async tMode => {
+      // ZERO temperature em modelos Gemini 3.x+
+      const cfg = { responseMimeType: 'application/json', maxOutputTokens: 8192 }
+      applyGemThinkingConfig(cfg, tMode)
+      return timedFetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_API_KEY },
+        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: cfg }),
+      }, OFFLINE_FETCH_TIMEOUT_MS)
+    }
+
+    try {
+      let tMode = getGemThinkingMode(model)
+      let res = await runChunkReq(tMode)
+      for (let tries = 0; tries < 2 && res.status === 400; tries++) {
+        let errTxt = ''
+        try {
+          const ej = await res.clone().json()
+          errTxt = String(ej?.error?.message || ej?.error?.status || '')
+        } catch {}
+        const nextMode = nextFallbackThinkingMode(tMode, errTxt)
+        if (!nextMode) break
+        tMode = nextMode
+        saveGemThinkingMode(model, tMode)
+        res = await runChunkReq(tMode)
+      }
+      if (res.ok) saveGemThinkingMode(model, tMode)
+
+      if (res.status === 429 || res.status === 503) {
+        const dt = Date.now() - t0
+        sawQuota = true
+        if (res.status === 429) {
+          let ej = null
+          let errMsg = ''
+          try {
+            ej = await res.json()
+            errMsg = String(ej?.error?.message || ej?.error?.status || '')
+          } catch {}
+          if (/limit:\s*0|free[_ ]?tier.*0|quota.*limit:\s*0|0\s*requests/i.test(errMsg)) {
+            gemOfflineZeroQuotaModels.add(model)
+            log(`  [Gemini] ${model} · zero-quota (HTTP 429, ${dt}ms) — descartado`)
+            continue
+          }
+          if (/per[_ ]?day|daily|rpd|requests[_ ]?per[_ ]?day/i.test(errMsg)) {
+            sawDailyQuota = true
+            gemDailyQuotaModels.add(model)
+            log(`  [Gemini] ${model} · cota diária RPD atingida (HTTP 429, ${dt}ms)`)
+            continue
+          }
+          const retryMs = parseRetryDelayMs(ej, errMsg)
+          const waitMs = retryMs > 0
+            ? Math.min(180_000, retryMs + 1000)
+            : markGemModelCooldown(model, 25_000)
+          if (retryMs > 0) gemModelCooldown.set(model, Date.now() + waitMs)
+          log(`  [Gemini] ${model} · cooldown RPM ${Math.ceil(waitMs / 1000)}s (HTTP 429, ${dt}ms)`)
+          continue
+        }
+        const waitMs = markGemModelCooldown(model, 25_000)
+        log(`  [Gemini] ${model} · indisponível HTTP 503 (${dt}ms) — cooldown ${Math.ceil(waitMs / 1000)}s`)
+        continue
+      }
+
+      if (res.status === 401 || res.status === 403) {
+        const dt = Date.now() - t0
+        if (res.status === 403) {
+          let errMsg = ''
+          try {
+            const ej = await res.json()
+            errMsg = String(ej?.error?.message || ej?.error?.status || '')
+          } catch {}
+          if (!/api[_ ]?key|invalid.*key|key.*invalid/i.test(errMsg)) {
+            gemOfflineZeroQuotaModels.add(model)
+            log(`  [Gemini] ${model} · sem permissão/cota (HTTP 403, ${dt}ms) — descartado`)
+            continue
+          }
+        }
+        log(`  [Gemini] ${model} · erro de autenticação (HTTP ${res.status}, ${dt}ms)`)
+        return { authError: true, status: res.status }
+      }
+
+      if (res.status === 404) {
+        gemInvalidModels.add(model)
+        gemOfflineZeroQuotaModels.add(model)
+        log(`  [Gemini] ${model} · HTTP 404 — descartado`)
+        continue
+      }
+
+      if (res.status === 400) {
+        let msg400 = ''
+        try {
+          const ej = await res.json()
+          msg400 = String(ej?.error?.message || ej?.error?.status || '')
+        } catch {}
+        if (/api[_ ]?key/i.test(msg400)) return { authError: true, status: 400 }
+        log(`  [Gemini] ${model} · HTTP 400 (${msg400.slice(0, 80)})`)
+        continue
+      }
+
+      if (!res.ok) {
+        sawNetworkErr = true
+        log(`  [Gemini] ${model} · HTTP ${res.status}`)
+        continue
+      }
+
+      const data = await res.json()
+      const raw = extractGemTextParts(data?.candidates?.[0]?.content?.parts).trim()
+      const jsonStr = raw.replace(/^```(?:json)?\s*|\s*```$/gi, '').trim().replace(/,\s*([}\]])/g, '$1')
+      const parsed = JSON.parse(jsonStr)
+      if (!Array.isArray(parsed?.s) || !parsed.s.length) {
+        log(`  [Gemini] ${model} · JSON vazio (HTTP 200)`)
+        continue
+      }
+      markGemModelHealthy(model)
+      return { parsed, model, ms: Date.now() - t0 }
+    } catch (err) {
+      sawNetworkErr = true
+      log(`  [Gemini] ${model} · erro de rede/parse (${err?.name || 'Error'}: ${String(err?.message || '').slice(0, 80)})`)
+    }
+  }
+
+  const remain = availableOfflinePrecisionModels(modelPool)
+  if (sawQuota && !remain.length) return { quotaExhausted: true, dailyQuota: sawDailyQuota }
+  if (!remain.length) return { quotaExhausted: true, dailyQuota: sawDailyQuota }
+  if (sawNetworkErr) return { networkError: true }
+  return null
+}
+
+// =========================================================
+// Merge de chunk no registro de capítulo (idêntico a mergeChunkIntoStore)
+// =========================================================
+function mergeChunkIntoChapter(existing, bookId, lang, ci, chunkIdx, origSentences, parsed, { totalChunksInChapter, chunkSize }) {
+  const key = chapTradKey(bookId, lang, ci)
+  const rec = existing || {
+    key,
+    bookId,
+    lang,
+    ci,
+    schemaVer: OFFLINE_TRAD_SCHEMA_VER,
+    complete: false,
+    doneChunks: [],
+    sentences: [],
+    words: {},
+    phrases: {},
+    updatedAt: Date.now(),
+  }
+
+  const prevVer = Number(rec.schemaVer || 1)
+  const chunkSizeChanged = chunkSize > 0 && Number(rec.chunkSize || 0) > 0 && Number(rec.chunkSize) !== chunkSize
+  if (prevVer < OFFLINE_TRAD_SCHEMA_VER || chunkSizeChanged) {
+    const migratedWords = {}
+    if (rec.words && typeof rec.words === 'object') {
+      for (const [k, v] of Object.entries(rec.words)) {
+        const nk = normTradKey(k)
+        if (nk && isValidSingleWordTrad(v)) migratedWords[nk] = v.trim()
+      }
+    }
+    rec.words = migratedWords
+    const migratedPhrases = {}
+    if (rec.phrases && typeof rec.phrases === 'object' && !Array.isArray(rec.phrases)) {
+      for (const [k, v] of Object.entries(rec.phrases)) {
+        const nk = normTradKey(k)
+        const wc = nk ? nk.split(/\s+/).filter(Boolean).length : 0
+        if (nk && wc >= 2 && wc <= 4 && isValidPhraseTrad(v, nk)) migratedPhrases[nk] = sanitizeTradDelims(v)
+      }
+    }
+    rec.phrases = migratedPhrases
+    rec.sentences = normalizeSentencesToArray(rec.sentences)
+    rec.doneChunks = []
+    rec.complete = false
+    rec.schemaVer = OFFLINE_TRAD_SCHEMA_VER
+    if (chunkSize > 0) rec.chunkSize = chunkSize
+  } else {
+    if (!Array.isArray(rec.doneChunks)) rec.doneChunks = []
+    if (!rec.words || typeof rec.words !== 'object') rec.words = {}
+    if (!rec.phrases || typeof rec.phrases !== 'object' || Array.isArray(rec.phrases)) rec.phrases = {}
+    if (!Array.isArray(rec.sentences)) rec.sentences = normalizeSentencesToArray(rec.sentences)
+  }
+
+  const sentIdxByNorm = new Map()
+  for (let j = 0; j < rec.sentences.length; j++) {
+    const it = rec.sentences[j]
+    if (it?.origNorm) sentIdxByNorm.set(it.origNorm, j)
+  }
+
+  if (parsed.w && typeof parsed.w === 'object' && !Array.isArray(parsed.w)) {
+    for (const [k, v] of Object.entries(parsed.w)) {
+      const nk = normTradKey(k)
+      const nv = typeof v === 'string' ? v.trim() : ''
+      if (!nk || !isValidSingleWordTrad(nv)) continue
+      rec.words[nk] = nv
+    }
+  }
+
+  const rawPhrases = (parsed.p && typeof parsed.p === 'object' && !Array.isArray(parsed.p))
+    ? parsed.p
+    : ((parsed.phrases && typeof parsed.phrases === 'object' && !Array.isArray(parsed.phrases)) ? parsed.phrases : null)
+  if (rawPhrases) {
+    const chunkSearch = ` ${normForChunkContains(origSentences.join(' '))} `
+    let addedP = 0
+    for (const [k, v] of Object.entries(rawPhrases)) {
+      if (addedP >= 30) break
+      const nk = normTradKey(k)
+      const wc = nk ? nk.split(/\s+/).filter(Boolean).length : 0
+      const nv = typeof v === 'string' ? sanitizeTradDelims(v) : ''
+      if (!nk || wc < 2 || wc > 4 || !isValidPhraseTrad(nv, nk)) continue
+      const kSearch = normForChunkContains(nk)
+      if (!kSearch || !chunkSearch.includes(` ${kSearch} `)) continue
+      rec.phrases[nk] = nv
+      addedP++
+    }
+  }
+
+  for (let i = 0; i < origSentences.length; i++) {
+    const item = parsed.s[i]
+    const tr = typeof item === 'string'
+      ? item.trim()
+      : (item && typeof item.t === 'string' ? item.t.trim() : '')
+    if (item && typeof item === 'object' && item.w && typeof item.w === 'object') {
+      for (const [k, v] of Object.entries(item.w)) {
+        const nk = normTradKey(k)
+        const nv = typeof v === 'string' ? v.trim() : ''
+        if (!nk || !isValidSingleWordTrad(nv)) continue
+        if (!rec.words[nk]) rec.words[nk] = nv
+      }
+    }
+    const cleanOrig = stripSceneBreakPrefix(origSentences[i])
+    const cleanTr = sanitizeTradDelims(stripSceneBreakPrefix(tr))
+    const origNorm = normTradKey(cleanOrig)
+    if (origNorm && cleanTr && !isSceneBreakText(cleanOrig) && !isSuspiciousTradLeak(cleanOrig, cleanTr)) {
+      if (sentIdxByNorm.has(origNorm)) {
+        const prevSent = rec.sentences[sentIdxByNorm.get(origNorm)]
+        prevSent.tr = cleanTr
+        if (!prevSent.orig) prevSent.orig = cleanOrig
+      } else {
+        sentIdxByNorm.set(origNorm, rec.sentences.length)
+        rec.sentences.push({ origNorm, orig: cleanOrig, tr: cleanTr })
+      }
+    }
+  }
+
+  if (!rec.doneChunks.includes(chunkIdx)) rec.doneChunks.push(chunkIdx)
+  if (chunkSize > 0) rec.chunkSize = chunkSize
+  if (totalChunksInChapter > 0) {
+    rec.totalChunks = totalChunksInChapter
+    rec.complete = rec.schemaVer >= OFFLINE_TRAD_SCHEMA_VER && rec.doneChunks.length >= totalChunksInChapter
+  }
+  rec.updatedAt = Date.now()
+  return rec
+}
+
+// =========================================================
+// Processamento de cada livro
+// =========================================================
+function computeRealProgress(chapters, doneSets) {
+  let realChunks = 0
+  let realChaps = 0
+  let curChapDoneChunks = 0
+  let curChapTotalChunks = 0
+  for (const ch of chapters) {
+    const ds = doneSets.get(ch.ci)
+    let chDone = 0
+    for (const c of ch.chunks) if (ds?.has(c.idx)) chDone++
+    realChunks += chDone
+    if (chDone >= ch.chunks.length) realChaps++
+    else if (!curChapTotalChunks) {
+      curChapDoneChunks = chDone
+      curChapTotalChunks = ch.chunks.length
+    }
+  }
+  const totalChapters = chapters.length
+  const curChapNum = totalChapters ? Math.min(totalChapters, realChaps + 1) : 0
+  return { realChunks, realChaps, curChapNum, curChapDoneChunks, curChapTotalChunks }
+}
+
+async function processBook(row, modelPool) {
+  const uid = row.user_id
+  const bookId = row.id
+  const title = row.title || bookId
+  const lang = TARGET_LANG
+  const targetBase = baseLangCode(lang)
+
+  log(`\n=== Livro: "${title}" (${bookId}) ===`)
+
+  // 1) Verifica se já existe .json.gz na nuvem
+  const cloudTrad = await downloadBookTradFromCloud(uid, bookId, lang)
+  const prevMeta = cloudTrad?.meta || null
+  if (prevMeta?.status === 'done' && Number(prevMeta?.schemaVer || 1) >= OFFLINE_TRAD_SCHEMA_VER) {
+    log(`  Pulando: tradução ${lang} já está concluída na nuvem (${prevMeta.doneChapters}/${prevMeta.totalChapters} caps).`)
+    return { outcome: 'skipped_done' }
+  }
+  if (
+    IS_SCHEDULED
+    && prevMeta?.status === 'paused_quota'
+    && Number(prevMeta?.resumeAfter || 0) > Date.now()
+  ) {
+    const until = new Date(Number(prevMeta.resumeAfter)).toISOString()
+    log(`  Pulando (agendado): aguardando reset diário da cota até ${until}.`)
+    return { outcome: 'skipped_quota_wait' }
+  }
+
+  // 2) Baixa o EPUB do bucket `library`
+  log(`  Baixando EPUB: ${row.epub_path}`)
+  const epubBuf = await downloadStorageBuffer(row.epub_path)
+  if (!epubBuf?.length) {
+    log('  Aviso: arquivo EPUB vazio; pulando.')
+    return { outcome: 'skipped_empty' }
+  }
+
+  const prevNeedsUpgrade = !prevMeta || Number(prevMeta.schemaVer || 1) < OFFLINE_TRAD_SCHEMA_VER
+  const useChunkSize = prevNeedsUpgrade
+    ? OFFLINE_CHUNK_SIZE
+    : (Number(prevMeta.chunkSize) > 0 ? Number(prevMeta.chunkSize) : OFFLINE_CHUNK_SIZE)
+
+  // 3) Parse do OPF (manifest + spine) na ordem ci = 0, 1, 2...
+  const { bookLang, chapters, totalChunks } = parseEpubSections(epubBuf, useChunkSize)
+  const srcBase = baseLangCode(bookLang)
+  if (srcBase && targetBase && srcBase === targetBase) {
+    log(`  Pulando: idioma do livro (${bookLang}) coincide com o alvo (${lang}).`)
+    return { outcome: 'skipped_same_lang' }
+  }
+  if (!chapters.length || !totalChunks) {
+    log('  Pulando: nenhum conteúdo textual extraível no EPUB.')
+    return { outcome: 'skipped_empty' }
+  }
+
+  log(`  Idioma detectado: ${bookLang || 'desconhecido'} -> ${lang} | ${chapters.length} capítulos, ${totalChunks} lotes (chunkSize=${useChunkSize})`)
+
+  // 4) Carrega capítulos já traduzidos do .json.gz prévio
+  const chaptersMap = new Map()
+  const prefix = `${bookId}|${lang}|`
+  if (Array.isArray(cloudTrad?.chapters)) {
+    for (const ch of cloudTrad.chapters) {
+      if (!ch || typeof ch !== 'object' || !String(ch.key || '').startsWith(prefix)) continue
+      if (Number.isFinite(Number(ch.ci))) chaptersMap.set(Number(ch.ci), ch)
+    }
+  }
+
+  const doneSets = new Map()
+  let initialDoneChunks = 0
+  let initialDoneChapters = 0
+  for (const ch of chapters) {
+    const chapRec = chaptersMap.get(ch.ci)
+    const chapUpToDate = Number(chapRec?.schemaVer || 1) >= OFFLINE_TRAD_SCHEMA_VER
+      && Number(chapRec?.chunkSize || useChunkSize) === useChunkSize
+    const doneSet = chapUpToDate && Array.isArray(chapRec?.doneChunks)
+      ? new Set(chapRec.doneChunks)
+      : new Set()
+    doneSets.set(ch.ci, doneSet)
+    let chDone = 0
+    for (const ck of ch.chunks) {
+      if (doneSet.has(ck.idx)) chDone++
+    }
+    initialDoneChunks += chDone
+    if (chapUpToDate && chDone >= ch.chunks.length) initialDoneChapters++
+  }
+
+  const initProg = computeRealProgress(chapters, doneSets)
+  const meta = {
+    key: offlineMetaKey(bookId, lang),
+    bookId,
+    lang,
+    schemaVer: OFFLINE_TRAD_SCHEMA_VER,
+    chunkSize: useChunkSize,
+    totalChunks,
+    doneChunksCount: initialDoneChunks,
+    doneChapters: initialDoneChapters,
+    totalChapters: chapters.length,
+    curChapNum: initProg.curChapNum,
+    curChapDoneChunks: initProg.curChapDoneChunks,
+    curChapTotalChunks: initProg.curChapTotalChunks,
+    liveNote: '',
+    pauseNote: '',
+    status: 'running',
+    autoResume: false,
+    resumeAfter: 0,
+    lastActivityAt: Date.now(),
+    updatedAt: Date.now(),
+  }
+
+  const syncMetaFromProgress = (status, extra = {}) => {
+    const prog = computeRealProgress(chapters, doneSets)
+    meta.doneChunksCount = prog.realChunks
+    meta.doneChapters = prog.realChaps
+    meta.curChapNum = prog.curChapNum
+    meta.curChapDoneChunks = prog.curChapDoneChunks
+    meta.curChapTotalChunks = prog.curChapTotalChunks
+    meta.status = status
+    meta.liveNote = ''
+    meta.lastActivityAt = Date.now()
+    meta.updatedAt = Date.now()
+    Object.assign(meta, extra)
+    return prog
+  }
+
+  // Se todos os chunks já estavam completos mas o meta não era 'done'
+  if (initProg.realChunks >= totalChunks) {
+    syncMetaFromProgress('done', { autoResume: false, resumeAfter: 0, pauseNote: '' })
+    const up = await uploadBookTradToCloud(uid, bookId, lang, meta, chaptersMap)
+    log(`  Livro já completo — meta atualizado para done (${(up.bytes / 1024).toFixed(1)} KB).`)
+    return { outcome: 'done' }
+  }
+
+  if (initialDoneChunks > 0) {
+    log(`  Retomando progresso: ${initialDoneChapters}/${chapters.length} capítulos (${initialDoneChunks}/${totalChunks} lotes).`)
+  }
+
+  let dirtySinceUpload = false
+  let failStreak = 0
+  let stopReason = '' // 'quota' | 'zero_quota' | 'auth' | 'time_limit' | 'fail'
+
+  for (let chPos = 0; chPos < chapters.length && !stopReason; chPos++) {
+    const ch = chapters[chPos]
+    const doneSet = doneSets.get(ch.ci)
+    const pendingChunks = ch.chunks.filter(c => !doneSet.has(c.idx))
+    if (!pendingChunks.length) continue
+
+    let chapterProgressed = false
+    for (let pi = 0; pi < pendingChunks.length && !stopReason; pi++) {
+      if (isTimeBudgetExceeded()) {
+        stopReason = 'time_limit'
+        break
+      }
+
+      const chunk = pendingChunks[pi]
+      let rpmWaits = 0
+      let netRetries = 0
+      let chunkDone = false
+
+      while (!chunkDone && !stopReason) {
+        if (isTimeBudgetExceeded()) {
+          stopReason = 'time_limit'
+          break
+        }
+
+        const res = await gemTranslateChunk(chunk.sentences, lang, modelPool)
+
+        if (res?.authError) {
+          stopReason = 'auth'
+          break
+        }
+
+        if (res?.quotaExhausted) {
+          const leftAlive = availableOfflinePrecisionModels(modelPool)
+          if (leftAlive.length) {
+            await sleep(400)
+            continue
+          }
+          const nonPerm = modelPool.filter(m =>
+            !gemInvalidModels.has(m)
+            && !gemOfflineZeroQuotaModels.has(m)
+            && !gemDailyQuotaModels.has(m)
+          )
+          if (!res.dailyQuota && nonPerm.length) {
+            const minWait = Math.min(...nonPerm.map(m => Math.max(0, (gemModelCooldown.get(m) || 0) - Date.now())))
+            rpmWaits++
+            if (minWait > 0 && minWait <= 95_000 && rpmWaits <= 4 && timeLeftMs() > minWait + 45_000) {
+              log(`  Aguardando cooldown RPM (${Math.ceil(minWait / 1000)}s) — Cap. ci=${ch.ci}, lote ${chunk.idx + 1}/${ch.chunks.length}...`)
+              await sleep(minWait + 500)
+              continue
+            }
+          }
+          const allZeroPerm = !modelPool.length || modelPool.every(m => gemOfflineZeroQuotaModels.has(m) || gemInvalidModels.has(m))
+          stopReason = allZeroPerm ? 'zero_quota' : 'quota'
+          break
+        }
+
+        if (res?.parsed && Array.isArray(res.parsed.s)) {
+          failStreak = 0
+          const updatedChap = mergeChunkIntoChapter(
+            chaptersMap.get(ch.ci),
+            bookId,
+            lang,
+            ch.ci,
+            chunk.idx,
+            chunk.sentences,
+            res.parsed,
+            { totalChunksInChapter: ch.chunks.length, chunkSize: useChunkSize }
+          )
+          chaptersMap.set(ch.ci, updatedChap)
+          doneSet.add(chunk.idx)
+          dirtySinceUpload = true
+          chapterProgressed = true
+          chunkDone = true
+          log(`  ✓ Cap. ${chPos + 1}/${chapters.length} (ci=${ch.ci}) · lote ${chunk.idx + 1}/${ch.chunks.length} · ${res.model} · ${res.ms}ms (${res.parsed.s.length}s)`)
+        } else {
+          netRetries++
+          if (netRetries <= 2) {
+            await sleep(1500 * netRetries)
+            continue
+          }
+          failStreak++
+          log(`  ✗ Falha no lote ${chunk.idx + 1}/${ch.chunks.length} (ci=${ch.ci}) — sequência de falhas: ${failStreak}`)
+          if (failStreak >= 4) {
+            stopReason = 'fail'
+            break
+          }
+          break
+        }
+      }
+    }
+
+    // Upload de checkpoint .json.gz ao concluir cada capítulo
+    if (!stopReason && chapterProgressed && doneSet.size >= ch.chunks.length) {
+      const prog = syncMetaFromProgress(
+        computeRealProgress(chapters, doneSets).realChunks >= totalChunks ? 'done' : 'paused_user',
+        { autoResume: false, resumeAfter: 0, pauseNote: '' }
+      )
+      const up = await uploadBookTradToCloud(uid, bookId, lang, meta, chaptersMap)
+      dirtySinceUpload = false
+      log(`  ↑ Checkpoint salvo (${meta.status}): ${prog.realChaps}/${chapters.length} caps, ${prog.realChunks}/${totalChunks} lotes (${(up.bytes / 1024).toFixed(1)} KB)`)
+    }
+  }
+
+  // Finalização e upload parcial/final
+  const finalProg = computeRealProgress(chapters, doneSets)
+
+  if (stopReason === 'auth') {
+    if (dirtySinceUpload) {
+      syncMetaFromProgress('paused_user', { autoResume: false, resumeAfter: 0, pauseNote: '' })
+      await uploadBookTradToCloud(uid, bookId, lang, meta, chaptersMap).catch(() => {})
+    }
+    throw new Error('GEMINI_API_KEY inválida ou rejeitada pela API Gemini.')
+  }
+
+  if (stopReason === 'zero_quota') {
+    if (dirtySinceUpload || prevMeta) {
+      syncMetaFromProgress('paused_quota', {
+        autoResume: false,
+        resumeAfter: 0,
+        pauseNote: 'Sem cota Pro/Flash na chave',
+      })
+      const up = await uploadBookTradToCloud(uid, bookId, lang, meta, chaptersMap)
+      log(`  ⏸ Sem cota Pro/Flash na chave — salvo parcial (${(up.bytes / 1024).toFixed(1)} KB).`)
+    } else {
+      log('  ⏸ Sem cota Pro/Flash disponível nos modelos >= 3.0 para esta chave.')
+    }
+    return { outcome: 'zero_quota' }
+  }
+
+  if (stopReason === 'quota') {
+    const resetTs = nextGeminiQuotaResetTs()
+    syncMetaFromProgress('paused_quota', {
+      autoResume: true,
+      resumeAfter: resetTs,
+      pauseNote: '',
+    })
+    const up = await uploadBookTradToCloud(uid, bookId, lang, meta, chaptersMap)
+    log(`  ⏸ Cota diária (RPD) atingida em ${finalProg.realChaps}/${chapters.length} caps (${finalProg.realChunks}/${totalChunks} lotes). Salvo (${(up.bytes / 1024).toFixed(1)} KB). Reset: ${new Date(resetTs).toISOString()}`)
+    return { outcome: 'quota' }
+  }
+
+  if (stopReason === 'time_limit') {
+    if (dirtySinceUpload) {
+      syncMetaFromProgress('paused_user', { autoResume: false, resumeAfter: 0, pauseNote: '' })
+      const up = await uploadBookTradToCloud(uid, bookId, lang, meta, chaptersMap)
+      log(`  ⏱ Limite seguro de 45 min atingido — checkpoint salvo em ${finalProg.realChaps}/${chapters.length} caps (${(up.bytes / 1024).toFixed(1)} KB).`)
+    } else {
+      log('  ⏱ Limite seguro de 45 min atingido.')
+    }
+    return { outcome: 'time_limit' }
+  }
+
+  if (finalProg.realChunks >= totalChunks) {
+    if (dirtySinceUpload || meta.status !== 'done') {
+      syncMetaFromProgress('done', { autoResume: false, resumeAfter: 0, pauseNote: '' })
+      const up = await uploadBookTradToCloud(uid, bookId, lang, meta, chaptersMap)
+      log(`  ✅ Livro concluído e enviado: ${finalProg.realChaps}/${chapters.length} caps (${(up.bytes / 1024).toFixed(1)} KB).`)
+    }
+    return { outcome: 'done' }
+  }
+
+  if (dirtySinceUpload) {
+    syncMetaFromProgress('paused_user', { autoResume: false, resumeAfter: 0, pauseNote: '' })
+    const up = await uploadBookTradToCloud(uid, bookId, lang, meta, chaptersMap)
+    log(`  ↑ Progresso parcial salvo: ${finalProg.realChaps}/${chapters.length} caps (${(up.bytes / 1024).toFixed(1)} KB).`)
+  }
+  return { outcome: stopReason || 'partial' }
+}
+
+// =========================================================
+// Ponto de entrada
+// =========================================================
+async function main() {
+  if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY || !GEMINI_API_KEY) {
+    console.error('Erro: defina SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY e GEMINI_API_KEY.')
+    process.exit(1)
+  }
+
+  log(`Iniciando tradução offline na nuvem | alvo=${TARGET_LANG} | schemaVer=${OFFLINE_TRAD_SCHEMA_VER} | limite=45min`)
+
+  const modelPool = await discoverOfflinePrecisionModels()
+  log(`Pool Gemini alta precisão (>= 3.0, sem flash-lite): ${modelPool.join(', ')}`)
+  if (!modelPool.length) {
+    log('Nenhum modelo Gemini >= 3.0 de alta precisão disponível. Encerrando com código 0.')
+    return
+  }
+
+  const books = await fetchSyncedBooks()
+  log(`Livros sincronizados com EPUB encontrados: ${books.length}`)
+  if (!books.length) return
+
+  for (const row of books) {
+    if (isTimeBudgetExceeded()) {
+      log('Limite seguro de 45 min atingido antes do próximo livro. Encerrando com código 0.')
+      break
+    }
+    try {
+      const res = await processBook(row, modelPool)
+      if (res.outcome === 'quota' || res.outcome === 'zero_quota' || res.outcome === 'time_limit') {
+        log(`Execução encerrada graciosamente (${res.outcome}).`)
+        break
+      }
+    } catch (err) {
+      log(`Erro ao processar livro "${row.title || row.id}": ${err?.message || err}`)
+      if (/GEMINI_API_KEY inválida/i.test(String(err?.message || ''))) {
+        process.exit(1)
+      }
+    }
+  }
+
+  log('Finalizado.')
+}
+
+main().catch(err => {
+  console.error('Erro fatal:', err?.message || err)
+  process.exit(1)
+})
