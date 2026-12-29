@@ -2407,13 +2407,14 @@ html[data-ui="dark"] .opt-customize{background:rgba(255,255,255,0.14);color:#F5F
 }
 .solid-sheet.is-animating{will-change:transform}
 .solid-sheet.is-dragging-2d{
-  transform-origin:center center!important;
+  transform-origin:center top!important;
   overflow:hidden!important;
   box-shadow:0 24px 60px rgba(0,0,0,.38)!important;
 }
 .sheet-morph-ghost{
   position:fixed;
   left:0;top:0;
+  overflow:hidden;
   pointer-events:none;
   z-index:250;
   will-change:left,top,width,height,border-radius,opacity;
@@ -3459,10 +3460,10 @@ html[data-ui="dark"] #modalBackdrop{background:rgba(0,0,0,0.58)}
   width:100%;max-width:324px;
   border-radius:30px;
   padding:22px 18px 16px;
-  background-color:rgba(252,250,247,0.92)!important;
+  background-color:rgba(255,255,255,0.96)!important;
   background-image:var(--glass-sheen)!important;
-  -webkit-backdrop-filter:blur(34px) saturate(180%)!important;
-  backdrop-filter:blur(34px) saturate(180%)!important;
+  -webkit-backdrop-filter:blur(28px) saturate(180%)!important;
+  backdrop-filter:blur(28px) saturate(180%)!important;
   border:0!important;
   box-shadow:var(--glass-shadow)!important;
   will-change:transform,opacity;
@@ -3471,7 +3472,7 @@ html[data-ui="dark"] #modalBackdrop{background:rgba(0,0,0,0.58)}
   transition:transform 220ms var(--ease-settle),opacity 170ms ease-out;
 }
 html[data-ui="dark"] #appModal{
-  background-color:rgba(32,32,36,0.93)!important;
+  background-color:rgba(34,34,38,0.95)!important;
   background-image:var(--glass-sheen)!important;
   box-shadow:var(--glass-shadow)!important;
 }
@@ -3505,10 +3506,10 @@ html[data-ui="dark"] .modal-actions button.primary{background:#FFFFFF;color:#1C1
 .modal-actions.is-stacked #modalAlt{order:1}
 .modal-actions.is-stacked #modalOk{order:2}
 .modal-actions.is-stacked #modalCancel{order:3}
-.modal-actions.is-stacked button.secondary-opt{background:rgba(120,120,128,0.16);color:var(--ui-fg)}
-html[data-ui="dark"] .modal-actions.is-stacked button.secondary-opt{background:rgba(255,255,255,0.15);color:#F5F5F7}
-.modal-actions.is-stacked button.cancel-opt{background:rgba(120,120,128,0.10);color:var(--glass-fg);font-weight:500}
-html[data-ui="dark"] .modal-actions.is-stacked button.cancel-opt{background:rgba(255,255,255,0.09)}
+.modal-actions.is-stacked button.secondary-opt{background:rgba(118,118,128,0.19);color:var(--ui-fg);font-weight:600}
+html[data-ui="dark"] .modal-actions.is-stacked button.secondary-opt{background:rgba(255,255,255,0.18);color:#F5F5F7}
+.modal-actions.is-stacked button.cancel-opt{background:rgba(118,118,128,0.14);color:var(--ui-fg);font-weight:500}
+html[data-ui="dark"] .modal-actions.is-stacked button.cancel-opt{background:rgba(255,255,255,0.13);color:#F5F5F7}
 
 /* Hover apenas em dispositivos com mouse real (evita :hover grudado no Safari iOS) */
 @media (hover: hover) and (pointer: fine){
@@ -5171,7 +5172,7 @@ html[data-ui="dark"] #tradClose,html[data-ui="dark"] #tradLangClose,html[data-ui
       <span>Personalizar</span>
     </button>
   </div>
-  <button id="appVerBtn" class="opt-ver" type="button" aria-label="Versão do aplicativo">v69</button>
+  <button id="appVerBtn" class="opt-ver" type="button" aria-label="Versão do aplicativo">v70</button>
 </div>
 
 <!-- ==================== ÍNDICE (OPACO, 3 ABAS) ==================== -->
@@ -6674,7 +6675,7 @@ function applyStaticI18n() {
   setTxt('#libSelAddCol span', 'add_to')
   setTxt('#options .opt-title', 'themes_settings')
   setTxt('#customizeBtn span', 'customize')
-  const appVer = $('#appVerBtn'); if (appVer) appVer.textContent = 'v69'
+  const appVer = $('#appVerBtn'); if (appVer) appVer.textContent = 'v70'
   setTxt('#readerLoadHint span:last-child', 'opening_book')
   setAttr('#toc', 'aria-label', 'toc')
   setTxt('#tocTitle', 'book_word')
@@ -7461,7 +7462,7 @@ async function uploadBookTradToCloud(bookId, lang) {
       const path = tradCloudPath(uid, bookId, useLang)
       const res = await sbFetch(`/storage/v1/object/library/${path}`, {
         method: 'POST',
-        headers: { 'Content-Type': packed.contentType, 'x-upsert': 'true' },
+        headers: { 'Content-Type': 'application/octet-stream', 'x-upsert': 'true' },
         body: packed.bytes,
       })
       return Boolean(res?.ok)
@@ -8521,6 +8522,7 @@ try {
     const savedLang = st.targetLang === 'es' ? 'es-419' : (TRAD_LANG_LABELS[st.targetLang] ? st.targetLang : detectSystemTradLang())
     prefs.trad = {
       style: ['highlight', 'underline', 'replace', 'popover'].includes(st.style) ? st.style : 'highlight',
+      position: st.position === 'below' ? 'below' : 'above',
       typography: ['italic', 'normal'].includes(st.typography) ? st.typography : 'italic',
       context: typeof st.context === 'boolean' ? st.context : true,
       speechRate: ['normal', 'slow'].includes(st.speechRate) ? st.speechRate : 'normal',
@@ -10008,6 +10010,7 @@ function cancelActiveSheetMorph() {
   clearTimeout(m.bounceTimer)
   clearTimeout(m.cleanupTimer)
   try { m.ghostAnim?.cancel() } catch {}
+  try { m.contentAnim?.cancel() } catch {}
   try { m.btnAnim?.cancel() } catch {}
   try { m.ghost?.remove() } catch {}
 }
@@ -10021,25 +10024,61 @@ function playSheetMorphToOrigin(sheet, originEl, fromRect, initRadius) {
   const bg = (cs.backgroundColor && cs.backgroundColor !== 'rgba(0, 0, 0, 0)' && cs.backgroundColor !== 'transparent')
     ? cs.backgroundColor
     : (isDarkUi ? '#1c1c1e' : '#f2f2f7')
+  const baseW = Math.max(1, sheet.offsetWidth || fromRect.width)
+  const baseH = Math.max(1, sheet.offsetHeight || fromRect.height)
+  const sx0 = clamp(fromRect.width / baseW, 0.2, 1.2)
+  const sy0 = clamp(fromRect.height / baseH, 0.2, 1.2)
+
   const ghost = document.createElement('div')
   ghost.className = 'sheet-morph-ghost'
   ghost.style.backgroundColor = bg
   ghost.style.boxShadow = isDarkUi
-    ? '0 16px 42px rgba(0,0,0,0.52), 0 0 0 0.5px rgba(255,255,255,0.12)'
-    : '0 16px 38px rgba(0,0,0,0.18), 0 0 0 0.5px rgba(0,0,0,0.08)'
+    ? '0 18px 44px rgba(0,0,0,0.52), 0 0 0 0.5px rgba(255,255,255,0.12)'
+    : '0 18px 42px rgba(0,0,0,0.18), 0 0 0 0.5px rgba(0,0,0,0.08)'
   ghost.style.left = `${fromRect.left.toFixed(1)}px`
   ghost.style.top = `${fromRect.top.toFixed(1)}px`
   ghost.style.width = `${fromRect.width.toFixed(1)}px`
   ghost.style.height = `${fromRect.height.toFixed(1)}px`
   ghost.style.borderRadius = initRadius
+
+  // Clona o conteúdo visível sem reflow para fazer fade-out suave (~135ms) durante o morph
+  let cloneEl = null
+  let dstBody = null
+  let srcScrollTop = 0
+  try {
+    const nodeCount = sheet.getElementsByTagName('*').length
+    srcScrollTop = sheet.querySelector('.solid-body')?.scrollTop || 0
+    if (nodeCount <= 450) {
+      cloneEl = sheet.cloneNode(true)
+    } else {
+      cloneEl = document.createElement('div')
+      cloneEl.className = sheet.className
+      for (const ch of sheet.children) {
+        if (ch.matches?.('.solid-hdr, .toc-top, .cust-top-zone, .trad-top-zone')) {
+          cloneEl.append(ch.cloneNode(true))
+        }
+      }
+    }
+    cloneEl.removeAttribute('id')
+    cloneEl.querySelectorAll('[id]').forEach(n => n.removeAttribute('id'))
+    cloneEl.classList.remove('is-dragging-2d', 'is-animating')
+    cloneEl.style.cssText = `position:absolute;left:0;top:0;right:auto;bottom:auto;width:${baseW}px;height:${baseH}px;margin:0;border-radius:0;background:transparent;box-shadow:none;transform-origin:top left;transform:scale(${sx0.toFixed(4)},${sy0.toFixed(4)});opacity:1;visibility:visible;transition:none;pointer-events:none;`
+    dstBody = cloneEl.querySelector('.solid-body')
+    if (dstBody && srcScrollTop > 0) dstBody.style.overflow = 'hidden'
+    ghost.append(cloneEl)
+  } catch {
+    cloneEl = null
+    dstBody = null
+  }
   document.body.append(ghost)
+  if (dstBody && srcScrollTop > 0) dstBody.scrollTop = srcScrollTop
 
-  const midW = Math.max(toRect.width * 1.18, 48)
-  const midH = Math.max(toRect.height * 1.32, 54)
+  const midW = Math.max(toRect.width * 1.24, 52)
+  const midH = Math.max(toRect.height * 1.32, 56)
   const midLeft = toRect.left + (toRect.width - midW) / 2
-  const midTop = toRect.top + (toRect.height - midH) / 2 + 6
+  const midTop = toRect.top + (toRect.height - midH) / 2 + 5
 
-  const state = { ghost, ghostAnim: null, btnAnim: null, bounceTimer: 0, cleanupTimer: 0 }
+  const state = { ghost, ghostAnim: null, contentAnim: null, btnAnim: null, bounceTimer: 0, cleanupTimer: 0 }
   activeSheetMorph = state
   const cleanup = () => {
     clearTimeout(state.cleanupTimer)
@@ -10047,6 +10086,16 @@ function playSheetMorphToOrigin(sheet, originEl, fromRect, initRadius) {
     if (activeSheetMorph === state && !state.btnAnim) activeSheetMorph = null
   }
   try {
+    if (cloneEl) {
+      state.contentAnim = cloneEl.animate([
+        { opacity: 1, transform: `scale(${sx0.toFixed(4)},${sy0.toFixed(4)})` },
+        { opacity: 0, transform: `scale(${(sx0 * 0.90).toFixed(4)},${(sy0 * 0.90).toFixed(4)})` },
+      ], {
+        duration: 135,
+        easing: 'cubic-bezier(0.25, 0.80, 0.25, 1)',
+        fill: 'forwards',
+      })
+    }
     const anim = ghost.animate([
       {
         left: `${fromRect.left.toFixed(1)}px`,
@@ -10054,7 +10103,7 @@ function playSheetMorphToOrigin(sheet, originEl, fromRect, initRadius) {
         width: `${fromRect.width.toFixed(1)}px`,
         height: `${fromRect.height.toFixed(1)}px`,
         borderRadius: initRadius,
-        opacity: 0.98,
+        opacity: 1,
         offset: 0,
       },
       {
@@ -10062,9 +10111,9 @@ function playSheetMorphToOrigin(sheet, originEl, fromRect, initRadius) {
         top: `${midTop.toFixed(1)}px`,
         width: `${midW.toFixed(1)}px`,
         height: `${midH.toFixed(1)}px`,
-        borderRadius: '20px',
-        opacity: 0.88,
-        offset: 0.65,
+        borderRadius: '22px',
+        opacity: 0.90,
+        offset: 0.62,
       },
       {
         left: `${toRect.left.toFixed(1)}px`,
@@ -10076,14 +10125,14 @@ function playSheetMorphToOrigin(sheet, originEl, fromRect, initRadius) {
         offset: 1,
       },
     ], {
-      duration: 310,
-      easing: 'cubic-bezier(0.26, 0.90, 0.30, 1)',
+      duration: 360,
+      easing: 'cubic-bezier(0.22, 0.92, 0.28, 1)',
       fill: 'forwards',
     })
     state.ghostAnim = anim
     anim.onfinish = cleanup
     anim.oncancel = cleanup
-    state.cleanupTimer = setTimeout(cleanup, 380)
+    state.cleanupTimer = setTimeout(cleanup, 430)
   } catch {
     cleanup()
     return false
@@ -10108,7 +10157,7 @@ function playSheetMorphToOrigin(sheet, originEl, fromRect, initRadius) {
         if (activeSheetMorph === state && !ghost.isConnected) activeSheetMorph = null
       }
     } catch {}
-  }, 190)
+  }, 215)
 
   return true
 }
@@ -10293,6 +10342,27 @@ function bindSheetSwipeClose(sheetSel, onClose) {
   const sheet = $(sheetSel)
   if (!sheet) return
   let drag = null
+  const applySheetDrag2D = (d, dx, dy) => {
+    const p = clamp(Math.max(0, dy) / 300, 0, 1)
+    const s = 1 - p * 0.44
+    const tx = dx * 0.88
+    let ty
+    if (dy >= 0) {
+      const scaledH = d.baseH * s
+      const maxTy = Math.max(0, (d.vh - d.bottomClear) - d.baseTop - scaledH)
+      const rawTy = dy * 0.85
+      ty = rawTy <= maxTy ? rawTy : maxTy + rubberBand(rawTy - maxTy, 32)
+    } else {
+      ty = -Math.pow(-dy, 0.72) * 2.2
+    }
+    const rad = Math.round(38 + p * 6)
+    sheet.style.transform = `translate3d(${tx.toFixed(1)}px,${ty.toFixed(1)}px,0) scale(${s.toFixed(4)})`
+    sheet.style.borderRadius = `${rad}px`
+    if (d.dimBackdrop) {
+      sheetBackdrop.style.transition = 'none'
+      sheetBackdrop.style.opacity = String((1 - p * 0.88).toFixed(3))
+    }
+  }
   const finish = e => {
     if (!drag) return
     const { locked, dy, hist } = drag
@@ -10304,7 +10374,7 @@ function bindSheetSwipeClose(sheetSel, onClose) {
         const dtMs = last.t - first.t
         if (dtMs > 4 && dtMs < 250) vyPxPerMs = clamp((last.y - first.y) / dtMs, -4, 4)
       }
-      const shouldClose = Boolean(e && e.type === 'touchend' && !(dy < 110 && vyPxPerMs < 0.65))
+      const shouldClose = Boolean(e && e.type === 'touchend' && !(dy < 110 && vyPxPerMs < 0.65) && vyPxPerMs > -0.45)
       if (shouldClose) {
         const closedY = solidClosedY(sheet)
         const remaining = Math.max(1, closedY - Math.max(0, dy))
@@ -10363,10 +10433,19 @@ function bindSheetSwipeClose(sheetSel, onClose) {
     const t = e.touches[0]
     const now = e.timeStamp || performance.now()
     const otherOpen = ALL_BACKDROP_SHEETS.some(s => s !== sheetSel && $(s)?.classList.contains('open'))
+    const vh = window.innerHeight || 874
+    const { sab } = measureSafeInsets()
+    const baseTop = sheet.offsetTop
+    const baseH = Math.max(240, sheet.offsetHeight || (vh - baseTop))
+    const bottomClear = vh <= 540 ? Math.max(64, sab + 48) : Math.max(92, sab + 72)
     drag = {
       x0: t.clientX,
       y0: t.clientY,
       baseY,
+      baseTop,
+      baseH,
+      vh,
+      bottomClear,
       dx: 0,
       dy: baseY,
       hist: [{ y: t.clientY, t: now }],
@@ -10379,11 +10458,8 @@ function bindSheetSwipeClose(sheetSel, onClose) {
       sheet.classList.add('open', 'is-animating', 'is-dragging-2d')
       sheet.classList.remove('is-settled')
       sheet.style.transition = 'none'
-      sheet.style.transformOrigin = 'center center'
-      const p0 = clamp(Math.max(0, baseY) / 340, 0, 1)
-      const s0 = 1 - p0 * 0.48
-      sheet.style.transform = `translate3d(0,${(baseY * 0.68).toFixed(1)}px,0) scale(${s0.toFixed(4)})`
-      sheet.style.borderRadius = `${Math.round(38 + p0 * 6)}px`
+      sheet.style.transformOrigin = 'center top'
+      applySheetDrag2D(drag, 0, baseY)
     }
   }, { passive: true })
   sheet.addEventListener('touchmove', e => {
@@ -10415,7 +10491,7 @@ function bindSheetSwipeClose(sheetSel, onClose) {
         sheet.classList.add('is-animating', 'is-dragging-2d')
         sheet.classList.remove('is-settled')
         sheet.style.transition = 'none'
-        sheet.style.transformOrigin = 'center center'
+        sheet.style.transformOrigin = 'center top'
       } else {
         return
       }
@@ -10427,17 +10503,7 @@ function bindSheetSwipeClose(sheetSel, onClose) {
     const dy = drag.baseY + rawDelta
     drag.dx = dx
     drag.dy = dy
-    const p = clamp(Math.max(0, dy) / 340, 0, 1)
-    const s = 1 - p * 0.48
-    const tx = dx * 0.85
-    const ty = dy >= 0 ? dy * 0.68 : -Math.pow(-dy, 0.72) * 2.2
-    const rad = Math.round(38 + p * 6)
-    sheet.style.transform = `translate3d(${tx.toFixed(1)}px,${ty.toFixed(1)}px,0) scale(${s.toFixed(4)})`
-    sheet.style.borderRadius = `${rad}px`
-    if (drag.dimBackdrop) {
-      sheetBackdrop.style.transition = 'none'
-      sheetBackdrop.style.opacity = String((1 - p * 0.88).toFixed(3))
-    }
+    applySheetDrag2D(drag, dx, dy)
   }, { passive: false })
   sheet.addEventListener('touchend', finish, { passive: true })
   sheet.addEventListener('touchcancel', finish, { passive: true })
@@ -16618,6 +16684,7 @@ ${wordListStr}`
     : availableGemModels(activeList, preferredModel)
   if (!models.length) return { quotaExhausted: true }
   let sawQuota = false
+  let sawDailyQuota = false
   let sawNetworkErr = false
   let firstErrStatus = 0
   for (const model of models) {
@@ -16675,6 +16742,9 @@ ${wordListStr}`
           if (/limit:\s*0|free[_ ]?tier.*0|quota.*limit:\s*0|0\s*requests/i.test(errMsg)) {
             gemOfflineZeroQuotaModels.add(model)
             continue
+          }
+          if (/per[_ ]?day|daily|rpd|requests[_ ]?per[_ ]?day/i.test(errMsg)) {
+            sawDailyQuota = true
           }
         }
         markGemModelCooldown(model, 25000)
@@ -16742,9 +16812,9 @@ ${wordListStr}`
   const remainModels = isOfflinePrecision
     ? availableOfflinePrecisionModels(activeList)
     : availableGemModels(activeList)
-  if (sawQuota && !remainModels.length) return { quotaExhausted: true }
-  if (sawQuota && firstErrStatus === 429) return { quotaExhausted: true }
-  if (isOfflinePrecision && !remainModels.length) return { quotaExhausted: true }
+  if (sawQuota && !remainModels.length) return { quotaExhausted: true, dailyQuota: sawDailyQuota }
+  if (sawQuota && firstErrStatus === 429) return { quotaExhausted: true, dailyQuota: sawDailyQuota }
+  if (isOfflinePrecision && !remainModels.length) return { quotaExhausted: true, dailyQuota: sawDailyQuota }
   if (sawNetworkErr) return { networkError: true }
   return null
 }
@@ -17327,7 +17397,8 @@ function nextGeminiQuotaResetTs(nowMs = Date.now()) {
     let guess = targetDayUtc + 8 * 3600 * 1000
     for (let i = 0; i < 3; i++) {
       const p = partsOf(guess)
-      const asUtc = Date.UTC(p.year, p.month - 1, p.day, p.hour, p.minute, p.second)
+      const hr = p.hour === 24 ? 0 : p.hour
+      const asUtc = Date.UTC(p.year, p.month - 1, p.day, hr, p.minute, p.second)
       const diff = targetDayUtc - asUtc
       if (!diff) break
       guess += diff
@@ -17917,18 +17988,27 @@ async function startOfflineBookTrad(b, opts = {}) {
           break
         }
         if (parsed?.quotaExhausted) {
-          const leftModels = availableOfflinePrecisionModels(getLivePool())
+          const poolNow = getLivePool()
+          const leftModels = availableOfflinePrecisionModels(poolNow)
           if (leftModels.length) {
             // Ainda existe outro modelo de alta precisão ativo: re-enfileira chunk sem pausar o livro
             retryQueue.push(task)
             await sleepOfflineCancellable(250, job)
             continue
           }
-          task.retries = (task.retries || 0) + 1
-          if (task.retries <= 1) {
-            retryQueue.push(task)
-            await sleepOfflineCancellable(2000, job)
-            continue
+          if (!parsed.dailyQuota) {
+            const nonZero = poolNow.filter(m => !gemInvalidModels.has(m) && !gemOfflineZeroQuotaModels.has(m))
+            const minWait = nonZero.length
+              ? Math.min(...nonZero.map(m => Math.max(0, (gemModelCooldown.get(m) || 0) - Date.now())))
+              : 0
+            task.rpmWaits = (task.rpmWaits || 0) + 1
+            if (nonZero.length && minWait > 0 && minWait <= 65000 && task.rpmWaits <= 2) {
+              retryQueue.push(task)
+              job.lastActivityAt = Date.now()
+              await sleepOfflineCancellable(minWait + 400, job)
+              job.lastActivityAt = Date.now()
+              continue
+            }
           }
           // NUNCA rebaixa para flash-lite: pausa em cota e retoma automaticamente após o reset diário
           pauseReason = 'quota'
