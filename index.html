@@ -2427,14 +2427,14 @@ html[data-ui="dark"] .opt-customize{background:rgba(255,255,255,0.14);color:#F5F
   transform:translate3d(0,0,0) scale(1);
   transition:transform 560ms cubic-bezier(0.22,1.02,0.32,1),opacity 340ms var(--ease-fluid),visibility 0s linear 0s;
 }
-#toc,#customize,#fontSheet,#tradSheet,#tradLangSheet,#collectionsSheet,#accountSheet,#searchSheet{
+#toc,#customize,#fontSheet,#tradSheet,#tradLangSheet,#collectionsSheet,#accountSheet,#tradExportSheet,#searchSheet{
   opacity:1;
   visibility:hidden;
   pointer-events:none;
   transform:translate3d(0,100%,0);
   transition:transform 250ms cubic-bezier(0.32,0.72,0,1),visibility 0s linear 250ms;
 }
-#toc.open,#customize.open,#fontSheet.open,#tradSheet.open,#tradLangSheet.open,#collectionsSheet.open,#accountSheet.open,#searchSheet.open{
+#toc.open,#customize.open,#fontSheet.open,#tradSheet.open,#tradLangSheet.open,#collectionsSheet.open,#accountSheet.open,#tradExportSheet.open,#searchSheet.open{
   opacity:1;
   visibility:visible;
   pointer-events:auto;
@@ -2448,7 +2448,8 @@ html[data-ui="dark"] .opt-customize{background:rgba(255,255,255,0.14);color:#F5F
 .solid-sheet.is-animating #searchClose,
 .solid-sheet.is-animating .cust-top-zone,
 .solid-sheet.is-animating .tp-pop-bubble,
-#accountSheet.is-animating{
+#accountSheet.is-animating,
+#tradExportSheet.is-animating{
   -webkit-backdrop-filter:none!important;
   backdrop-filter:none!important;
 }
@@ -2457,7 +2458,7 @@ html[data-ui="dark"] .solid-sheet.is-animating .toc-top{background:rgba(28,28,30
 .solid-sheet.is-animating .cust-top-zone{background:var(--ui-sheet-solid)!important}
 .solid-sheet.is-animating .tp-pop-bubble{background:rgba(255,255,255,0.96)!important}
 html[data-ui="dark"] .solid-sheet.is-animating .tp-pop-bubble{background:rgba(44,44,48,0.96)!important}
-#accountSheet.is-animating{background:var(--ui-sheet-solid)!important}
+#accountSheet.is-animating,#tradExportSheet.is-animating{background:var(--ui-sheet-solid)!important}
 .solid-sheet.is-animating #tocClose{background-color:rgba(255,255,255,0.94)!important}
 html[data-ui="dark"] .solid-sheet.is-animating #tocClose{background-color:rgba(44,44,48,0.94)!important}
 .solid-sheet.is-animating .search-capsule,
@@ -3243,7 +3244,7 @@ html[data-ui="dark"] #collectionsSheet .col-restore-btn{
   color:#64A6FF;
 }
 /* Folha Conta e Sincronização (Liquid Glass, estilo iOS Settings) */
-#accountSheet{
+#accountSheet,#tradExportSheet{
   z-index:138;top:calc(var(--sat) + 6px);bottom:0;left:0;right:0;
   border-radius:34px 34px 0 0;
   background-color:var(--ui-sheet-solid);
@@ -3253,16 +3254,30 @@ html[data-ui="dark"] #collectionsSheet .col-restore-btn{
   box-shadow:0 -10px 40px rgba(0,0,0,0.16),0 0 0 0.5px rgba(0,0,0,0.06),inset 0 1.5px 1px rgba(255,255,255,0.88);
   color:var(--ui-fg);
 }
-html[data-ui="dark"] #accountSheet{
+html[data-ui="dark"] #accountSheet,html[data-ui="dark"] #tradExportSheet{
   background-color:rgba(28,28,30,0.94);
   box-shadow:0 -12px 44px rgba(0,0,0,0.52),0 0 0 0.5px rgba(255,255,255,0.14),inset 0 1.5px 1px rgba(255,255,255,0.22);
 }
-#accountSheet .solid-hdr{padding:16px 16px 10px}
-#accountSheet .solid-hdr-mid{text-align:left;padding-left:6px}
-#accountSheet .solid-hdr-mid strong{font-size:20px;font-weight:700}
-#accountClose{width:44px;height:44px;border-radius:50%;background-color:rgba(255,255,255,0.42);background-image:var(--glass-sheen);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);box-shadow:var(--btn-shadow);color:#000000}
-html[data-ui="dark"] #accountClose{background-color:var(--lg-bg);background-image:var(--glass-sheen);box-shadow:var(--btn-shadow);color:#F5F5F7}
-#accountBody{padding:6px 16px max(28px,calc(var(--sab) + 20px));display:flex;flex-direction:column;gap:14px}
+#accountSheet .solid-hdr,#tradExportSheet .solid-hdr{padding:16px 16px 10px}
+#accountSheet .solid-hdr-mid,#tradExportSheet .solid-hdr-mid{text-align:left;padding-left:6px}
+#accountSheet .solid-hdr-mid strong,#tradExportSheet .solid-hdr-mid strong{font-size:20px;font-weight:700}
+#accountClose,#tradExportClose{width:44px;height:44px;border-radius:50%;background-color:rgba(255,255,255,0.42);background-image:var(--glass-sheen);-webkit-backdrop-filter:blur(20px) saturate(180%);backdrop-filter:blur(20px) saturate(180%);box-shadow:var(--btn-shadow);color:#000000}
+html[data-ui="dark"] #accountClose,html[data-ui="dark"] #tradExportClose{background-color:var(--lg-bg);background-image:var(--glass-sheen);box-shadow:var(--btn-shadow);color:#F5F5F7}
+#accountBody,#tradExportBody{padding:6px 16px max(28px,calc(var(--sab) + 20px));display:flex;flex-direction:column;gap:14px}
+.trad-exp-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 16px;border-bottom:0.5px solid var(--ui-divider)}
+.trad-exp-row:last-child{border-bottom:0}
+.trad-exp-info{min-width:0;flex:1;display:flex;flex-direction:column;gap:3px}
+.trad-exp-title{font-size:15.5px;font-weight:600;color:var(--ui-fg);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trad-exp-sub{font-size:13px;color:var(--ui-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-variant-numeric:tabular-nums}
+.trad-exp-btn{
+  flex:none;border:0;border-radius:999px;padding:8px 14px;
+  font-size:13.5px;font-weight:600;cursor:pointer;
+  background:var(--ui-fg);color:var(--ui-bg);
+  transition:transform .16s ease,opacity .16s ease;
+}
+.trad-exp-btn:active{transform:scale(0.95)}
+.trad-exp-btn:disabled{opacity:.55;cursor:default}
+.trad-exp-empty{padding:36px 20px;text-align:center;color:var(--ui-muted);font-size:14.5px;line-height:1.5}
 .acc-card{border-radius:20px;background:var(--sheet-card-bg);overflow:hidden;border:0.5px solid var(--ui-divider)}
 .acc-field{display:flex;flex-direction:column;gap:4px;padding:12px 16px;border-bottom:0.5px solid var(--ui-divider)}
 .acc-field:last-child{border-bottom:0}
@@ -5039,7 +5054,7 @@ html[data-ui="dark"] #tradClose,html[data-ui="dark"] #tradLangClose,html[data-ui
     <p id="searchEmpty" hidden>Nenhum livro encontrado.</p>
     <div id="searchGrid"></div>
   </div>
-  <input id="file" type="file" accept=".epub,application/epub+zip" multiple hidden>
+  <input id="file" type="file" accept=".epub,.gz,.json,application/epub+zip,application/gzip,application/x-gzip,application/json" multiple hidden>
   <input id="coverFile" type="file" accept="image/*" hidden>
   <input id="fontFile" type="file" accept=".ttf,.otf,.woff,.woff2,font/ttf,font/otf,font/woff,font/woff2" hidden>
 </main>
@@ -5172,7 +5187,7 @@ html[data-ui="dark"] #tradClose,html[data-ui="dark"] #tradLangClose,html[data-ui
       <span>Personalizar</span>
     </button>
   </div>
-  <button id="appVerBtn" class="opt-ver" type="button" aria-label="Versão do aplicativo">v76</button>
+  <button id="appVerBtn" class="opt-ver" type="button" aria-label="Versão do aplicativo">v77</button>
 </div>
 
 <!-- ==================== ÍNDICE (OPACO, 3 ABAS) ==================== -->
@@ -5552,6 +5567,17 @@ html[data-ui="dark"] #tradClose,html[data-ui="dark"] #tradLangClose,html[data-ui
     </button>
   </div>
   <div id="accountBody" class="solid-body"></div>
+</div>
+
+<!-- ==================== EXPORTAR TRADUÇÕES OFFLINE ==================== -->
+<div id="tradExportSheet" class="solid-sheet near-full" role="dialog" aria-label="Baixar Traduções Offline">
+  <div class="solid-hdr">
+    <div class="solid-hdr-mid"><strong>Traduções Offline</strong></div>
+    <button id="tradExportClose" class="solid-hdr-btn" type="button" aria-label="Fechar Traduções Offline">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.15" stroke-linecap="round" aria-hidden="true"><path d="M5 5 19 19M19 5 5 19"/></svg>
+    </button>
+  </div>
+  <div id="tradExportBody" class="solid-body"></div>
 </div>
 
 <!-- ==================== OVERLAYS ==================== -->
@@ -6685,7 +6711,7 @@ function applyStaticI18n() {
   setTxt('#libSelAddCol span', 'add_to')
   setTxt('#options .opt-title', 'themes_settings')
   setTxt('#customizeBtn span', 'customize')
-  const appVer = $('#appVerBtn'); if (appVer) appVer.textContent = 'v76'
+  const appVer = $('#appVerBtn'); if (appVer) appVer.textContent = 'v77'
   setTxt('#readerLoadHint span:last-child', 'opening_book')
   setAttr('#toc', 'aria-label', 'toc')
   setTxt('#tocTitle', 'book_word')
@@ -7448,22 +7474,22 @@ async function readAllBookTradsLocal(bookId, lang) {
   })
 }
 const _tradCloudUploadInFlight = new Map()
-async function uploadBookTradToCloud(bookId, lang) {
+async function uploadBookTradToCloud(bookId, lang, opts = {}) {
   if (!bookId || navigator.onLine === false) return false
   const cfg = getSbCfg()
   const uid = getSbSession()?.user?.id
   if (!cfg || !uid) return false
   const useLang = lang || prefs.trad?.targetLang || 'pt-BR'
   const opKey = `${bookId}|${useLang}`
-  // Nunca sobrescreve .json.gz da nuvem quando o livro está no modo nuvem
+  // Nunca sobrescreve .json.gz da nuvem quando o livro está no modo nuvem (exceto importação explícita com opts.force)
   const cachedMeta = typeof offlineMetaCache !== 'undefined' ? offlineMetaCache.get(opKey) : null
-  if (_cloudTradActiveBooks.has(opKey) || cachedMeta?.cloudMode || cachedMeta?.status === 'cloud_running') return false
+  if (!opts?.force && (_cloudTradActiveBooks.has(opKey) || cachedMeta?.cloudMode || cachedMeta?.status === 'cloud_running')) return false
   if (_tradCloudUploadInFlight.has(opKey)) return _tradCloudUploadInFlight.get(opKey)
   const run = (async () => {
     try {
       const { meta, chapters } = await readAllBookTradsLocal(bookId, useLang)
       if (!meta || (!chapters.length && meta.status !== 'done')) return false
-      if (meta.cloudMode || meta.status === 'cloud_running' || _cloudTradActiveBooks.has(opKey)) return false
+      if (!opts?.force && (meta.cloudMode || meta.status === 'cloud_running' || _cloudTradActiveBooks.has(opKey))) return false
       const payload = {
         ver: 1,
         schemaVer: meta.schemaVer || OFFLINE_TRAD_SCHEMA_VER,
@@ -10637,6 +10663,7 @@ sheetBackdrop.onclick = () => {
   closeOptionsSheet()
   closeSolid('#collectionsSheet')
   closeSolid('#accountSheet')
+  closeSolid('#tradExportSheet')
 }
 $('#optClose').onclick = () => closeOptionsSheet()
 optSheet.addEventListener('pointerdown', e => {
@@ -10724,7 +10751,7 @@ const solidEndHandlers = new Map()
 const sheetOriginMap = new WeakMap()
 let activeSheetMorph = null
 
-const ALL_BACKDROP_SHEETS = ['#options', '#collectionsSheet', '#accountSheet', '#toc', '#searchSheet', '#customize', '#tradSheet', '#fontSheet', '#tradLangSheet']
+const ALL_BACKDROP_SHEETS = ['#options', '#collectionsSheet', '#accountSheet', '#tradExportSheet', '#toc', '#searchSheet', '#customize', '#tradSheet', '#fontSheet', '#tradLangSheet']
 function syncSheetBackdrop() {
   const anyOpen = ALL_BACKDROP_SHEETS.some(s => $(s)?.classList.contains('open'))
   sheetBackdrop.style.transition = ''
@@ -10752,7 +10779,7 @@ function isOriginVisible(btn) {
 
 function defaultSheetOriginCandidates(sel) {
   if (sel === '#collectionsSheet') return [$('#collectionsBtn')]
-  if (sel === '#accountSheet') return [$('#libMenuBtn')]
+  if (sel === '#accountSheet' || sel === '#tradExportSheet') return [$('#libMenuBtn')]
   if (sel === '#toc' || sel === '#searchSheet') return [$('#menu')]
   if (sel === '#customize') return [$('#customizeBtn'), $('#menu')]
   if (sel === '#tradSheet') return [$('#menu'), $('#libMenuBtn')]
@@ -11001,8 +11028,8 @@ function openSolid(sel, originEl = null) {
     closePopovers(true)
   }
   hideToast()
-  if (optSheet.classList.contains('open') && (sel === '#toc' || sel === '#searchSheet' || sel === '#customize' || sel === '#tradSheet' || sel === '#accountSheet')) closeOptionsSheet()
-  if (sel === '#toc' || sel === '#searchSheet' || sel === '#customize' || sel === '#tradSheet' || sel === '#collectionsSheet' || sel === '#accountSheet') {
+  if (optSheet.classList.contains('open') && (sel === '#toc' || sel === '#searchSheet' || sel === '#customize' || sel === '#tradSheet' || sel === '#accountSheet' || sel === '#tradExportSheet')) closeOptionsSheet()
+  if (sel === '#toc' || sel === '#searchSheet' || sel === '#customize' || sel === '#tradSheet' || sel === '#collectionsSheet' || sel === '#accountSheet' || sel === '#tradExportSheet') {
     sheetBackdrop.style.transition = ''
     sheetBackdrop.style.opacity = ''
     sheetBackdrop.classList.add('open')
@@ -11318,6 +11345,8 @@ function bindSheetSwipeClose(sheetSel, onClose) {
 }
 
 bindSheetSwipeClose('#accountSheet', () => closeSolid('#accountSheet'))
+bindSheetSwipeClose('#tradExportSheet', () => closeSolid('#tradExportSheet'))
+$('#tradExportClose')?.addEventListener('click', () => closeSolid('#tradExportSheet'))
 bindSheetSwipeClose('#collectionsSheet', () => { colEditing = false; colRevealedKey = null; closeSolid('#collectionsSheet') })
 bindSheetSwipeClose('#toc', () => closeSolid('#toc'))
 bindSheetSwipeClose('#customize', () => closeSolid('#customize'))
@@ -11384,6 +11413,247 @@ async function downloadHtmlAndSw() {
 }
 
 // =========================================================
+// Exportação, Compartilhamento e Importação de Traduções Offline
+// =========================================================
+function safeTradBaseName(title) {
+  return String(title || 'livro')
+    .replace(/[\\/:*?"<>|]+/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 96) || 'livro'
+}
+function buildTradExportFileName(title, lang, compressed = true) {
+  const safeTitle = safeTradBaseName(title)
+  const safeLang = String(lang || 'pt-BR').replace(/[^a-zA-Z0-9_-]/g, '_') || 'pt-BR'
+  return `${safeTitle}_${safeLang}.trad.json${compressed ? '.gz' : ''}`
+}
+async function resolveBookEpubSize(book) {
+  if (!book) return 0
+  const direct = Number(book.epubSize || book.size || book.file?.size || book.file?.byteLength || 0)
+  if (direct > 0) return direct
+  if (book.id) {
+    try {
+      const full = await db('readonly', s => s.get(book.id))
+      return Number(full?.epubSize || full?.size || full?.file?.size || full?.file?.byteLength || 0)
+    } catch {}
+  }
+  return 0
+}
+async function buildExportableTradPayload(book, lang) {
+  if (!book?.id) return null
+  const useLang = String(lang || prefs.trad?.targetLang || 'pt-BR').trim() || 'pt-BR'
+  let local = await readAllBookTradsLocal(book.id, useLang).catch(() => ({ meta: null, chapters: [] }))
+  if (navigator.onLine !== false && getSbCfg() && getSbSession() && typeof syncCloudTradForBook === 'function') {
+    const cloudJob = typeof getCloudTranslationJob === 'function' ? getCloudTranslationJob(book.id, useLang) : null
+    const localDone = local?.meta?.status === 'done' && (local?.meta?.schemaVer || 1) >= OFFLINE_TRAD_SCHEMA_VER
+    const cloudAhead = Boolean(cloudJob && (Number(cloudJob.done_chunks || 0) > Number(local?.meta?.doneChunksCount || 0) || (cloudJob.status === 'done' && !localDone)))
+    if (!local?.meta || !localDone || cloudAhead) {
+      await syncCloudTradForBook(book.id, useLang).catch(() => null)
+      local = await readAllBookTradsLocal(book.id, useLang).catch(() => ({ meta: null, chapters: [] }))
+    }
+  }
+  const meta = local?.meta || null
+  const chapters = Array.isArray(local?.chapters) ? local.chapters : []
+  if (!meta || (!chapters.length && meta.status !== 'done')) return null
+  const epubSize = await resolveBookEpubSize(book)
+  const normTitle = typeof normTradKey === 'function'
+    ? normTradKey(book.title || '')
+    : String(book.title || '').trim().toLowerCase()
+  return {
+    ver: 1,
+    schemaVer: meta.schemaVer || OFFLINE_TRAD_SCHEMA_VER,
+    bookId: book.id,
+    lang: useLang,
+    exportedAt: Date.now(),
+    bookInfo: {
+      title: book.title || '',
+      author: book.author || '',
+      epubSize,
+      normTitle,
+    },
+    meta,
+    chapters,
+  }
+}
+async function packExportableTradFile(payload, bookTitle, lang, { forcePlainJson = false } = {}) {
+  if (!payload) return null
+  const useLang = lang || payload.lang || prefs.trad?.targetLang || 'pt-BR'
+  if (forcePlainJson) {
+    const jsonBytes = new TextEncoder().encode(JSON.stringify(payload))
+    const filename = buildTradExportFileName(bookTitle, useLang, false)
+    const file = new File([jsonBytes], filename, { type: 'application/json' })
+    return { file, filename, bytes: jsonBytes, contentType: 'application/json', compressed: false, payload }
+  }
+  const packed = await gzipJson(payload)
+  const filename = buildTradExportFileName(bookTitle, useLang, packed.compressed)
+  const file = new File([packed.bytes], filename, { type: packed.contentType })
+  return { file, filename, bytes: packed.bytes, contentType: packed.contentType, compressed: packed.compressed, payload }
+}
+async function findCompletedTradLangForBook(book) {
+  if (!book?.id) return null
+  const prefLang = prefs.trad?.targetLang || 'pt-BR'
+  const candidateLangs = []
+  const addLang = l => {
+    const s = String(l || '').trim()
+    if (s && !candidateLangs.includes(s)) candidateLangs.push(s)
+  }
+  addLang(prefLang)
+  const localLangs = await listBookTradLangsLocal(book.id).catch(() => [])
+  for (const l of localLangs) addLang(l)
+  if (typeof cloudTradJobsMap !== 'undefined') {
+    for (const job of cloudTradJobsMap.values()) {
+      if (job?.book_id === book.id && job?.status === 'done') addLang(job.lang)
+    }
+  }
+  for (const l of candidateLangs) {
+    const meta = typeof getOfflineTradMeta === 'function' ? await getOfflineTradMeta(book.id, l).catch(() => null) : null
+    if (meta?.status === 'done' && (meta?.schemaVer || 1) >= OFFLINE_TRAD_SCHEMA_VER) return l
+    const job = typeof getCloudTranslationJob === 'function' ? getCloudTranslationJob(book.id, l) : null
+    if (job?.status === 'done') return l
+  }
+  return null
+}
+async function listExportableOfflineTrads() {
+  const allBooks = (await db('readonly', s => s.getAll()).catch(() => null)) || libBooksCache || []
+  const bookById = new Map(allBooks.map(b => [b.id, b]))
+  const map = new Map() // `${bookId}|${lang}` -> entry
+  try {
+    const d = await dbp
+    const metas = await new Promise((ok, no) => {
+      const list = []
+      const tx = d.transaction('trads', 'readonly')
+      const req = tx.objectStore('trads').openCursor()
+      req.onsuccess = e => {
+        const cur = e.target.result
+        if (!cur) return
+        const k = String(cur.key || '')
+        if (k.endsWith('|__meta') && cur.value?.bookId) list.push(cur.value)
+        cur.continue()
+      }
+      tx.oncomplete = () => ok(list)
+      tx.onerror = tx.onabort = () => no(tx.error)
+    }).catch(() => [])
+    for (const m of metas) {
+      const b = bookById.get(m.bookId)
+      if (!b) continue
+      const lang = m.lang || prefs.trad?.targetLang || 'pt-BR'
+      const doneCh = Number(m.doneChapters || 0)
+      const totCh = Number(m.totalChapters || 0)
+      const doneCk = Number(m.doneChunksCount || 0)
+      const totCk = Number(m.totalChunks || 0)
+      const isDone = m.status === 'done'
+      if (!isDone && doneCh <= 0 && doneCk <= 0) continue
+      map.set(`${b.id}|${lang}`, { book: b, lang, isDone, doneCh, totCh, doneCk, totCk, updatedAt: Number(m.updatedAt || 0) })
+    }
+  } catch {}
+  if (typeof cloudTradJobsMap !== 'undefined' && getSbCfg() && getSbSession()) {
+    for (const job of cloudTradJobsMap.values()) {
+      const b = bookById.get(job?.book_id)
+      if (!b) continue
+      const lang = job.lang || prefs.trad?.targetLang || 'pt-BR'
+      const doneCh = Number(job.done_chapters || 0)
+      const totCh = Number(job.total_chapters || 0)
+      const doneCk = Number(job.done_chunks || 0)
+      const totCk = Number(job.total_chunks || 0)
+      const isDone = job.status === 'done'
+      if (!isDone && doneCh <= 0 && doneCk <= 0) continue
+      const k = `${b.id}|${lang}`
+      const prev = map.get(k)
+      if (!prev || isDone || doneCk > prev.doneCk || doneCh > prev.doneCh) {
+        map.set(k, {
+          book: b,
+          lang,
+          isDone: Boolean(isDone || prev?.isDone),
+          doneCh: Math.max(doneCh, prev?.doneCh || 0),
+          totCh: Math.max(totCh, prev?.totCh || 0),
+          doneCk: Math.max(doneCk, prev?.doneCk || 0),
+          totCk: Math.max(totCk, prev?.totCk || 0),
+          updatedAt: Math.max(parseCloudJobTs(job.updated_at), prev?.updatedAt || 0),
+        })
+      }
+    }
+  }
+  return [...map.values()].sort((a, b) => {
+    if (a.isDone !== b.isDone) return a.isDone ? -1 : 1
+    return (b.updatedAt || 0) - (a.updatedAt || 0) || (a.book.title || '').localeCompare(b.book.title || '')
+  })
+}
+async function renderTradExportSheet() {
+  const body = $('#tradExportBody')
+  if (!body) return
+  body.replaceChildren(el('div', { className: 'trad-exp-empty', textContent: 'Carregando traduções offline…' }))
+  const items = await listExportableOfflineTrads()
+  if (!items.length) {
+    body.replaceChildren(
+      el('div', { className: 'acc-card' },
+        el('div', {
+          className: 'trad-exp-empty',
+          textContent: 'Nenhuma tradução offline disponível ainda. Inicie a tradução de um livro pelo menu ••• ou avance na leitura para gerar traduções exportáveis.',
+        }),
+      ),
+    )
+    return
+  }
+  const rows = items.map(item => {
+    const pct = item.totCk > 0
+      ? Math.min(100, Math.round((item.doneCk / item.totCk) * 100))
+      : (item.totCh > 0 ? Math.min(100, Math.round((item.doneCh / item.totCh) * 100)) : 0)
+    const statusText = item.isDone
+      ? `Pronta · ${item.lang}`
+      : (item.totCh > 0 ? `Cap. ${item.doneCh}/${item.totCh} · ${pct}% · ${item.lang}` : `${item.doneCh || 0} cap. · ${item.lang}`)
+    const dlBtn = el('button', {
+      type: 'button',
+      className: 'trad-exp-btn pressable',
+      textContent: 'Baixar',
+      onclick: async () => {
+        if (dlBtn.disabled) return
+        dlBtn.disabled = true
+        dlBtn.textContent = 'Preparando…'
+        try {
+          const payload = await buildExportableTradPayload(item.book, item.lang)
+          if (!payload) {
+            showToast('Tradução indisponível', 'Sincronize com a nuvem e tente novamente')
+            return
+          }
+          const packed = await packExportableTradFile(payload, item.book.title, item.lang)
+          triggerDownload(packed.filename, packed.bytes, packed.contentType)
+          showToast('Tradução offline baixada', packed.filename)
+        } catch (err) {
+          console.error(err)
+          showToast('Erro ao exportar tradução')
+        } finally {
+          dlBtn.disabled = false
+          dlBtn.textContent = 'Baixar'
+        }
+      },
+    })
+    return el('div', { className: 'trad-exp-row' },
+      el('div', { className: 'trad-exp-info' },
+        el('div', { className: 'trad-exp-title', textContent: item.book.title || 'Sem título' }),
+        el('div', { className: 'trad-exp-sub', textContent: statusText }),
+      ),
+      dlBtn,
+    )
+  })
+  body.replaceChildren(
+    el('div', { className: 'acc-card' }, ...rows),
+    el('p', {
+      className: 'acc-note',
+      textContent: 'Os arquivos .trad.json.gz podem ser importados novamente pelo botão + junto com o EPUB ou depois, em qualquer aparelho.',
+    }),
+  )
+}
+function openTradExportSheet() {
+  openSolid('#tradExportSheet', $('#libMenuBtn'))
+  renderTradExportSheet()
+  if (navigator.onLine !== false && getSbCfg() && getSbSession() && typeof fetchCloudTranslationJobs === 'function') {
+    fetchCloudTranslationJobs().then(() => {
+      if ($('#tradExportSheet')?.classList.contains('open')) renderTradExportSheet()
+    }).catch(() => {})
+  }
+}
+
+// =========================================================
 // Compartilhar (navigator.share com fallback de cópia)
 // =========================================================
 async function shareText(title, text) {
@@ -11406,7 +11676,8 @@ async function shareText(title, text) {
 async function shareBooks(books) {
   const list = (books || []).filter(Boolean)
   if (!list.length) return
-  const files = []
+  const epubFiles = []
+  const tradPayloads = [] // { book, lang, payload, gzPack }
   for (const b of list) {
     let buf = b.file
     if (!buf) {
@@ -11425,22 +11696,83 @@ async function shareBooks(books) {
       showToast('Baixe o livro primeiro')
       continue
     }
-    const safeName = (b.title || 'livro').replace(/[\\/:*?"<>|]+/g, '').trim() || 'livro'
-    files.push(new File([buf], `${safeName}.epub`, { type: 'application/epub+zip' }))
+    const safeName = safeTradBaseName(b.title)
+    epubFiles.push(new File([buf], `${safeName}.epub`, { type: 'application/epub+zip' }))
+    const doneLang = await findCompletedTradLangForBook(b).catch(() => null)
+    if (doneLang) {
+      const payload = await buildExportableTradPayload(b, doneLang).catch(() => null)
+      if (payload?.meta?.status === 'done') {
+        const gzPack = await packExportableTradFile(payload, b.title, doneLang, { forcePlainJson: false }).catch(() => null)
+        if (gzPack?.file) tradPayloads.push({ book: b, lang: doneLang, payload, gzPack })
+      }
+    }
   }
-  if (!files.length) return
+  if (!epubFiles.length) return
+  const shareTitle = list.length === 1 ? (list[0].title || 'EPUB') : `${epubFiles.length} livros`
+
+  // Caso haja tradução offline concluída, tenta compartilhar EPUB + tradução juntos
+  if (tradPayloads.length > 0) {
+    const gzBundle = [...epubFiles, ...tradPayloads.map(t => t.gzPack.file)]
+    try {
+      if (navigator.canShare?.({ files: gzBundle })) {
+        await navigator.share({ title: shareTitle, files: gzBundle })
+        return
+      }
+    } catch (err) {
+      if (err?.name === 'AbortError') return
+    }
+    // Fallback para Safari/iOS que recusa .gz em canShare: gera .trad.json (application/json)
+    const jsonPacks = await Promise.all(
+      tradPayloads.map(t => packExportableTradFile(t.payload, t.book.title, t.lang, { forcePlainJson: true }).catch(() => null)),
+    )
+    const validJsonFiles = jsonPacks.filter(p => p?.file).map(p => p.file)
+    if (validJsonFiles.length === tradPayloads.length) {
+      const jsonBundle = [...epubFiles, ...validJsonFiles]
+      try {
+        if (navigator.canShare?.({ files: jsonBundle })) {
+          await navigator.share({ title: shareTitle, files: jsonBundle })
+          return
+        }
+      } catch (err) {
+        if (err?.name === 'AbortError') return
+      }
+    }
+    // Fallback se o navegador não suportar múltiplos arquivos no navigator.share
+    try {
+      if (navigator.canShare?.({ files: epubFiles })) {
+        await navigator.share({ title: shareTitle, files: epubFiles })
+        tradPayloads.forEach((t, idx) => {
+          setTimeout(() => triggerDownload(t.gzPack.filename, t.gzPack.bytes, t.gzPack.contentType), 220 + idx * 180)
+        })
+        showToast('Tradução offline baixada separadamente')
+        return
+      }
+    } catch (err) {
+      if (err?.name === 'AbortError') return
+    }
+    epubFiles.forEach((f, idx) => {
+      setTimeout(() => triggerDownload(f.name, f, 'application/epub+zip'), idx * 180)
+    })
+    tradPayloads.forEach((t, idx) => {
+      setTimeout(() => triggerDownload(t.gzPack.filename, t.gzPack.bytes, t.gzPack.contentType), (epubFiles.length + idx) * 180)
+    })
+    showToast('EPUB + tradução prontos para compartilhar')
+    return
+  }
+
+  // Sem tradução concluída: comportamento original compartilhando apenas o(s) EPUB(s)
   try {
-    if (navigator.canShare?.({ files })) {
+    if (navigator.canShare?.({ files: epubFiles })) {
       await navigator.share({
-        files,
-        title: files.length === 1 ? (list[0].title || 'EPUB') : `${files.length} livros`,
+        files: epubFiles,
+        title: shareTitle,
       })
       return
     }
   } catch (err) {
     if (err?.name === 'AbortError') return
   }
-  files.forEach((f, idx) => {
+  epubFiles.forEach((f, idx) => {
     setTimeout(() => triggerDownload(f.name, f, 'application/epub+zip'), idx * 180)
   })
   showToast('EPUB pronto para compartilhar')
@@ -13015,6 +13347,7 @@ function openLibMenuPopover(anchor) {
       el('div', { className: 'popover-sep' }),
       libMenuItem(t('html_single'), { className: 'lm-sub-opt', checkLeft: false, onclick: () => { closePopovers(false); downloadSingleHtml() } }),
       libMenuItem(t('html_sw'), { className: 'lm-sub-opt', checkLeft: false, onclick: () => { closePopovers(false); downloadHtmlAndSw() } }),
+      libMenuItem('Baixar Traduções Offline', { className: 'lm-sub-opt', checkLeft: false, onclick: () => { closePopovers(false); openTradExportSheet() } }),
     ),
   )
   const subWrap = el('div', { className: 'lm-sub' }, exportTrigger, exportBody)
@@ -13431,8 +13764,94 @@ $('#libSelDelete').onclick = async () => {
   renderLibrary()
 }
 
+function isTradImportFile(file) {
+  const name = String(file?.name || '').toLowerCase()
+  return name.endsWith('.trad.json.gz')
+    || name.endsWith('.json.gz')
+    || name.endsWith('.trad.json')
+    || name.endsWith('.json')
+    || (name.endsWith('.gz') && !name.endsWith('.epub'))
+}
+function isEpubImportFile(file) {
+  const name = String(file?.name || '').toLowerCase()
+  return name.endsWith('.epub') || file?.type === 'application/epub+zip'
+}
+function normMatchTitle(s) {
+  return typeof normTradKey === 'function' ? normTradKey(s || '') : String(s || '').trim().toLowerCase()
+}
+function titlesCompatibleForTrad(a, b) {
+  if (!a || !b) return true
+  return a === b || a.includes(b) || b.includes(a)
+}
+async function syncImportedTradToCloud(targetBook, lang, remappedMeta, wasJustAdded = false) {
+  if (!targetBook?.id || navigator.onLine === false) return false
+  const cfg = getSbCfg()
+  const session = await sbValidSession()
+  const uid = session?.user?.id
+  if (!cfg || !session?.access_token || !uid) return false
+  try {
+    // Aguarda o EPUB subir primeiro se acabou de ser importado ou ainda não tem epubPath
+    let curRec = targetBook.epubPath ? targetBook : (await db('readonly', s => s.get(targetBook.id)).catch(() => null)) || targetBook
+    if ((wasJustAdded || !curRec?.epubPath) && typeof syncNow === 'function') {
+      let waited = 0
+      while (sbSyncBusy && waited < 20000) {
+        await new Promise(r => setTimeout(r, 350))
+        waited += 350
+      }
+      await syncNow(false).catch(() => {})
+    }
+    const uploaded = await uploadBookTradToCloud(targetBook.id, lang, { force: true }).catch(() => false)
+    const nowIso = new Date().toISOString()
+    const isDone = remappedMeta?.status === 'done'
+    const jobPayload = {
+      user_id: uid,
+      book_id: targetBook.id,
+      lang,
+      status: isDone ? 'done' : 'paused_user',
+      done_chapters: Number(remappedMeta?.doneChapters || 0),
+      total_chapters: Number(remappedMeta?.totalChapters || 0),
+      done_chunks: Number(remappedMeta?.doneChunksCount || 0),
+      total_chunks: Number(remappedMeta?.totalChunks || 0),
+      pause_note: '',
+      resume_after: 0,
+      updated_at: nowIso,
+    }
+    const res = await sbFetch('/rest/v1/translation_jobs?on_conflict=user_id,book_id,lang', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Prefer: 'resolution=merge-duplicates,return=minimal',
+      },
+      body: JSON.stringify(jobPayload),
+      timeoutMs: 12000,
+    })
+    if (res?.ok && typeof setCloudTranslationJob === 'function') {
+      setCloudTranslationJob(targetBook.id, lang, jobPayload)
+      if (isDone && typeof unmarkBookCloudTradActive === 'function') unmarkBookCloudTradActive(targetBook.id, lang)
+      if (typeof refreshOpenBookPopIfVisible === 'function') refreshOpenBookPopIfVisible()
+    }
+    return Boolean(uploaded && res?.ok)
+  } catch {
+    return false
+  }
+}
+
 $('#file').onchange = async e => {
-  for (const file of e.target.files) {
+  const picked = Array.from(e.target.files || [])
+  if (!picked.length) return
+  const epubFiles = []
+  const tradFiles = []
+  for (const f of picked) {
+    if (isTradImportFile(f)) tradFiles.push(f)
+    else if (isEpubImportFile(f)) epubFiles.push(f)
+    else epubFiles.push(f)
+  }
+
+  const addedBooks = []
+  const autoLocalCandidates = []
+
+  // 1) Importa primeiro todos os EPUBs normalmente
+  for (const file of epubFiles) {
     const fallbackTitle = file.name.replace(/\.epub$/i, '') || 'Livro sem título'
     try {
       let bk = null
@@ -13463,6 +13882,7 @@ $('#file').onchange = async e => {
       const newBook = {
         id: crypto.randomUUID(),
         file,
+        epubSize: Number(file.size || 0),
         title: name,
         author,
         cover,
@@ -13476,21 +13896,11 @@ $('#file').onchange = async e => {
       }
       await saveBook(newBook)
       navigator.storage?.persist?.()
+      addedBooks.push(newBook)
       if (metaPending) {
         showToast('Livro salvo offline', 'Capa e metadados serão extraídos quando o leitor carregar.')
       } else if (bookLang && getGemKey() && navigator.onLine !== false && !(getSbCfg() && getSbSession())) {
-        const targetLang = prefs.trad?.targetLang || 'pt-BR'
-        const srcBase = baseLangCode(bookLang)
-        const dstBase = baseLangCode(targetLang)
-        if (srcBase && dstBase && srcBase !== dstBase) {
-          Promise.resolve().then(async () => {
-            try {
-              const cloudRes = await syncCloudTradForBook(newBook.id, targetLang)
-              if (cloudRes?.done) return
-              enqueueOfflineAutoTrad(newBook, targetLang)
-            } catch {}
-          })
-        }
+        autoLocalCandidates.push({ book: newBook, bookLang })
       }
     } catch (err) {
       console.error(err)
@@ -13501,6 +13911,229 @@ $('#file').onchange = async e => {
       }
     }
   }
+
+  // 2) Processa arquivos de tradução offline (.trad.json.gz / .trad.json)
+  const linkedBookIds = new Set()
+  const linkedBooks = []
+  let linkedWithBatchEpub = 0
+  if (tradFiles.length) {
+    const allLibBooks = await db('readonly', s => s.getAll()).catch(() => [])
+    const bookSizeOf = b => Number(b?.epubSize || b?.size || b?.file?.size || b?.file?.byteLength || 0)
+    for (const tradFile of tradFiles) {
+      try {
+        const rawBuf = await tradFile.arrayBuffer()
+        const parsed = await gunzipJson(rawBuf)
+        if (!parsed || typeof parsed !== 'object' || !parsed.meta || typeof parsed.meta !== 'object' || !Array.isArray(parsed.chapters)) {
+          await openModalConfirm({
+            title: 'Arquivo de tradução inválido',
+            msg: `O arquivo “${tradFile.name}” não possui o formato de tradução offline esperado.`,
+            okLabel: 'OK',
+            danger: false,
+            hideCancel: true,
+          })
+          continue
+        }
+        const lang = String(parsed.lang || parsed.meta?.lang || prefs.trad?.targetLang || 'pt-BR').trim() || 'pt-BR'
+        const info = parsed.bookInfo && typeof parsed.bookInfo === 'object' ? parsed.bookInfo : {}
+        const fallbackTradTitle = tradFile.name
+          .replace(/(\.trad)?\.json(\.gz)?$/i, '')
+          .replace(/_[a-z]{2}(?:-[A-Z]{2})?$/i, '')
+          .trim()
+        const infoTitle = String(info.title || fallbackTradTitle || '').trim()
+        const infoNormTitle = String(info.normTitle || normMatchTitle(infoTitle) || '').trim()
+        const infoSize = Number(info.epubSize || 0)
+        const origBookId = String(parsed.bookId || parsed.meta?.bookId || '').trim()
+
+        // Prioridade 1: livros recém-importados neste lote
+        let targetBook = null
+        let matchedFromBatch = false
+        if (addedBooks.length) {
+          if (infoSize > 0) {
+            targetBook = addedBooks.find(b => bookSizeOf(b) === infoSize) || null
+          }
+          if (!targetBook && infoNormTitle) {
+            targetBook = addedBooks.find(b => normMatchTitle(b.title) === infoNormTitle) || null
+          }
+          if (!targetBook && addedBooks.length === 1 && tradFiles.length === 1) {
+            const singleNorm = normMatchTitle(addedBooks[0].title)
+            if (titlesCompatibleForTrad(singleNorm, infoNormTitle)) {
+              targetBook = addedBooks[0]
+            }
+          }
+          if (targetBook) matchedFromBatch = true
+        }
+
+        // Prioridade 2: livros já existentes na biblioteca
+        if (!targetBook) {
+          if (origBookId) {
+            targetBook = allLibBooks.find(b => b.id === origBookId) || null
+          }
+          if (!targetBook && infoSize > 0) {
+            targetBook = allLibBooks.find(b => {
+              if (bookSizeOf(b) !== infoSize) return false
+              return titlesCompatibleForTrad(normMatchTitle(b.title), infoNormTitle)
+            }) || null
+          }
+          if (!targetBook && infoNormTitle) {
+            targetBook = allLibBooks.find(b => normMatchTitle(b.title) === infoNormTitle) || null
+          }
+        }
+
+        if (!targetBook) {
+          const shownTitle = infoTitle || tradFile.name
+          await openModalConfirm({
+            title: 'Livro não encontrado',
+            msg: `Importe o EPUB de “${shownTitle}” primeiro ou selecione os dois arquivos juntos.`,
+            okLabel: 'OK',
+            danger: false,
+            hideCancel: true,
+          })
+          continue
+        }
+
+        // Remapeamento obrigatório de bookId em chapters e meta
+        const nowTs = Date.now()
+        const schemaVer = Math.max(OFFLINE_TRAD_SCHEMA_VER, Number(parsed.schemaVer || parsed.meta?.schemaVer || OFFLINE_TRAD_SCHEMA_VER))
+        const remappedChapters = []
+        for (const ch of parsed.chapters) {
+          if (!ch || typeof ch !== 'object') continue
+          let ci = Number(ch.ci)
+          if (!Number.isFinite(ci)) {
+            const parts = String(ch.key || '').split('|')
+            ci = Number(parts[parts.length - 1])
+          }
+          if (!Number.isFinite(ci)) continue
+          remappedChapters.push({
+            ...ch,
+            bookId: targetBook.id,
+            lang,
+            ci,
+            key: `${targetBook.id}|${lang}|${ci}`,
+            schemaVer,
+            updatedAt: Number(ch.updatedAt || nowTs),
+          })
+        }
+        const isDone = parsed.meta?.status === 'done'
+        const doneChapters = Number(parsed.meta?.doneChapters || remappedChapters.filter(c => c.complete).length || 0)
+        const totalChapters = Number(parsed.meta?.totalChapters || doneChapters || remappedChapters.length || 0)
+        const doneChunksCount = Number(
+          parsed.meta?.doneChunksCount
+          || remappedChapters.reduce((acc, c) => acc + (Array.isArray(c.doneChunks) ? c.doneChunks.length : 0), 0),
+        )
+        const totalChunks = Number(parsed.meta?.totalChunks || doneChunksCount || 0)
+        const remappedMeta = {
+          ...parsed.meta,
+          key: offlineMetaKey(targetBook.id, lang),
+          bookId: targetBook.id,
+          lang,
+          schemaVer,
+          status: isDone ? 'done' : 'paused_user',
+          doneChapters,
+          totalChapters,
+          doneChunksCount,
+          totalChunks,
+          cloudMode: false,
+          autoResume: false,
+          pauseNote: '',
+          resumeAfter: 0,
+          updatedAt: nowTs,
+        }
+
+        // Grava todos os capítulos e o meta remapeado no IndexedDB imediatamente
+        const d = await dbp
+        await new Promise((ok, no) => {
+          const tx = d.transaction('trads', 'readwrite')
+          const st = tx.objectStore('trads')
+          for (const ch of remappedChapters) st.put(ch)
+          st.put(remappedMeta)
+          tx.oncomplete = () => ok()
+          tx.onerror = tx.onabort = () => no(tx.error)
+        })
+        for (const ch of remappedChapters) {
+          chapTradMem.set(ch.key, ch)
+          if (typeof mergeWordsIntoBookIndex === 'function' && _chapTradScope === `${targetBook.id}|${lang}`) {
+            mergeWordsIntoBookIndex(ch)
+          }
+        }
+        offlineMetaCache.set(offlineMetaCacheKey(targetBook.id, lang), { ...remappedMeta })
+        if (typeof setCloudAutoSkip === 'function') setCloudAutoSkip(targetBook.id, lang, false)
+        if (isDone && typeof unmarkBookCloudTradActive === 'function') unmarkBookCloudTradActive(targetBook.id, lang)
+        if (typeof setCloudTranslationJob === 'function' && getSbCfg() && getSbSession()) {
+          setCloudTranslationJob(targetBook.id, lang, {
+            user_id: getSbSession()?.user?.id || '',
+            book_id: targetBook.id,
+            lang,
+            status: isDone ? 'done' : 'paused_user',
+            done_chapters: doneChapters,
+            total_chapters: totalChapters,
+            done_chunks: doneChunksCount,
+            total_chunks: totalChunks,
+            pause_note: '',
+            resume_after: 0,
+            updated_at: new Date(nowTs).toISOString(),
+          })
+        }
+        if (rec?.id === targetBook.id && typeof warmChapterTrads === 'function') {
+          warmChapterTrads(anchor?.chapterIndex ?? 0)
+        }
+        if (typeof refreshOpenBookPopOfflineUI === 'function') {
+          refreshOpenBookPopOfflineUI(targetBook.id, lang, remappedMeta)
+        }
+
+        linkedBookIds.add(targetBook.id)
+        linkedBooks.push(targetBook)
+        if (matchedFromBatch) linkedWithBatchEpub++
+
+        // Sincronização automática na nuvem (Storage .json.gz + upsert translation_jobs)
+        if (navigator.onLine !== false && getSbCfg() && getSbSession()) {
+          syncImportedTradToCloud(targetBook, lang, remappedMeta, matchedFromBatch).catch(() => {})
+        }
+      } catch (err) {
+        console.error(err)
+        await openModalConfirm({
+          title: 'Erro ao importar tradução',
+          msg: `Não consegui ler o arquivo “${tradFile.name}”. Verifique se ele não está corrompido.`,
+          okLabel: 'OK',
+          danger: false,
+          hideCancel: true,
+        })
+      }
+    }
+  }
+
+  // Fallback local automático apenas para livros sem tradução importada no lote (e somente fora do Supabase)
+  for (const item of autoLocalCandidates) {
+    if (linkedBookIds.has(item.book.id)) continue
+    const targetLang = prefs.trad?.targetLang || 'pt-BR'
+    const srcBase = baseLangCode(item.bookLang)
+    const dstBase = baseLangCode(targetLang)
+    if (srcBase && dstBase && srcBase !== dstBase) {
+      Promise.resolve().then(async () => {
+        try {
+          const cloudRes = await syncCloudTradForBook(item.book.id, targetLang)
+          if (cloudRes?.done) return
+          enqueueOfflineAutoTrad(item.book, targetLang)
+        } catch {}
+      })
+    }
+  }
+
+  // Feedback claro ao concluir
+  if (linkedBooks.length > 0) {
+    if (linkedWithBatchEpub > 0 && addedBooks.length > 0) {
+      showToast(
+        linkedBooks.length === 1 ? 'Livro + tradução offline importados' : `${linkedBooks.length} livros + traduções importados`,
+        '',
+        null,
+        2400,
+      )
+    } else if (linkedBooks.length === 1) {
+      showToast(`Tradução offline vinculada a “${linkedBooks[0].title}”`, '', null, 2400)
+    } else {
+      showToast(`${linkedBooks.length} traduções offline vinculadas`, '', null, 2400)
+    }
+  }
+
   e.target.value = ''
   renderLibrary(true)
 }
@@ -15544,7 +16177,7 @@ scrollBox.addEventListener('click', e => {
 let wheelAcc = 0, wheelLock = false, wheelIdle = 0
 addEventListener('wheel', e => {
   if (readerEl.classList.contains('hidden-view') || isScrolling() || openPopEl || optSheet.classList.contains('open')) return
-  if ($('#toc').classList.contains('open') || $('#customize').classList.contains('open') || $('#fontSheet').classList.contains('open') || $('#tradLangSheet').classList.contains('open') || $('#tradSheet').classList.contains('open') || $('#searchSheet').classList.contains('open') || $('#collectionsSheet').classList.contains('open') || $('#accountSheet').classList.contains('open') || !$('#modalBackdrop').hidden || !$('#gemModalBackdrop').hidden) return
+  if ($('#toc').classList.contains('open') || $('#customize').classList.contains('open') || $('#fontSheet').classList.contains('open') || $('#tradLangSheet').classList.contains('open') || $('#tradSheet').classList.contains('open') || $('#searchSheet').classList.contains('open') || $('#collectionsSheet').classList.contains('open') || $('#accountSheet').classList.contains('open') || $('#tradExportSheet').classList.contains('open') || !$('#modalBackdrop').hidden || !$('#gemModalBackdrop').hidden) return
   clearTimeout(wheelIdle)
   wheelIdle = setTimeout(() => { wheelAcc = 0; wheelLock = false }, 220)
   wheelAcc += Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY
@@ -15560,6 +16193,7 @@ addEventListener('keydown', e => {
     else if ($('#tradLangSheet').classList.contains('open')) closeTradLangSheet()
     else if ($('#fontSheet').classList.contains('open')) closeSolid('#fontSheet')
     else if ($('#collectionsSheet').classList.contains('open')) closeSolid('#collectionsSheet')
+    else if ($('#tradExportSheet').classList.contains('open')) closeSolid('#tradExportSheet')
     else if ($('#accountSheet').classList.contains('open')) closeSolid('#accountSheet')
     else if (optSheet.classList.contains('open')) closeOptionsSheet()
     else if ($('#tradSheet').classList.contains('open')) closeTradSheet(false)
@@ -15569,7 +16203,7 @@ addEventListener('keydown', e => {
     return
   }
   if (readerEl.classList.contains('hidden-view')) return
-  if ($('#searchSheet').classList.contains('open') || $('#toc').classList.contains('open') || $('#customize').classList.contains('open') || $('#tradLangSheet').classList.contains('open') || $('#tradSheet').classList.contains('open') || $('#fontSheet').classList.contains('open') || $('#collectionsSheet').classList.contains('open') || $('#accountSheet').classList.contains('open') || !$('#modalBackdrop').hidden || !$('#gemModalBackdrop').hidden) return
+  if ($('#searchSheet').classList.contains('open') || $('#toc').classList.contains('open') || $('#customize').classList.contains('open') || $('#tradLangSheet').classList.contains('open') || $('#tradSheet').classList.contains('open') || $('#fontSheet').classList.contains('open') || $('#collectionsSheet').classList.contains('open') || $('#accountSheet').classList.contains('open') || $('#tradExportSheet').classList.contains('open') || !$('#modalBackdrop').hidden || !$('#gemModalBackdrop').hidden) return
   const d = ['ArrowRight', 'PageDown', ' '].includes(e.key) ? 1 : ['ArrowLeft', 'PageUp'].includes(e.key) ? -1 : 0
   if (d) { e.preventDefault(); turnPage(d) }
 })
