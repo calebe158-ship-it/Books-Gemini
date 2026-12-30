@@ -5172,7 +5172,7 @@ html[data-ui="dark"] #tradClose,html[data-ui="dark"] #tradLangClose,html[data-ui
       <span>Personalizar</span>
     </button>
   </div>
-  <button id="appVerBtn" class="opt-ver" type="button" aria-label="Versão do aplicativo">v75</button>
+  <button id="appVerBtn" class="opt-ver" type="button" aria-label="Versão do aplicativo">v76</button>
 </div>
 
 <!-- ==================== ÍNDICE (OPACO, 3 ABAS) ==================== -->
@@ -6685,7 +6685,7 @@ function applyStaticI18n() {
   setTxt('#libSelAddCol span', 'add_to')
   setTxt('#options .opt-title', 'themes_settings')
   setTxt('#customizeBtn span', 'customize')
-  const appVer = $('#appVerBtn'); if (appVer) appVer.textContent = 'v75'
+  const appVer = $('#appVerBtn'); if (appVer) appVer.textContent = 'v76'
   setTxt('#readerLoadHint span:last-child', 'opening_book')
   setAttr('#toc', 'aria-label', 'toc')
   setTxt('#tocTitle', 'book_word')
@@ -7237,6 +7237,7 @@ async function sbSignOut() {
     } catch {}
   }
   setSbSession(null)
+  if (typeof clearCloudTranslationJobsCache === 'function') clearCloudTranslationJobsCache()
   sbLastSyncAt = 0
   sbCloudCount = 0
   sbStatusText = ''
@@ -7491,13 +7492,145 @@ async function uploadBookTradToCloud(bookId, lang) {
 }
 const _tradCloudDownloadInFlight = new Map()
 const CLOUD_TRAD_TRIGGER_COOLDOWN_MS = 45000
-const CLOUD_TRAD_POLL_MS = 25000
+const CLOUD_TRAD_POLL_MS = 15000
+const CLOUD_JOB_STALE_MS = 5 * 60 * 1000
+const CLOUD_TRAD_JOBS_STORAGE_KEY = 'cloudTradJobsV1'
+const CLOUD_TRAD_AUTO_SKIP_KEY = 'cloudTradAutoSkipV1'
 const _cloudTradTriggerLastAt = new Map()
 const _cloudTradTriggerInFlight = new Map()
 const _cloudTradActiveBooks = new Map() // `${bookId}|${lang}` -> { bookId, lang, startedAt }
+const cloudTradJobsMap = new Map() // `${bookId}|${lang}` -> row from public.translation_jobs
+let _cloudJobsFetchInFlight = null
+let _cloudJobsLastFetchAt = 0
+let _cloudJobsFetchedOnce = false
 let _cloudTradPollTimer = 0
 let _cloudTradPollBusy = false
 let _cloudTradsBulkSyncInFlight = null
+
+function cloudJobKey(bookId, lang) {
+  return `${bookId}|${lang || prefs.trad?.targetLang || 'pt-BR'}`
+}
+function loadCloudTranslationJobsCache() {
+  try {
+    const raw = localStorage.getItem(CLOUD_TRAD_JOBS_STORAGE_KEY)
+    if (!raw) return
+    const obj = JSON.parse(raw)
+    if (!obj || typeof obj !== 'object') return
+    cloudTradJobsMap.clear()
+    for (const [k, v] of Object.entries(obj)) {
+      if (v && typeof v === 'object' && v.book_id && v.lang) cloudTradJobsMap.set(k, v)
+    }
+  } catch {}
+}
+function saveCloudTranslationJobsCache() {
+  try {
+    const obj = {}
+    for (const [k, v] of cloudTradJobsMap.entries()) obj[k] = v
+    localStorage.setItem(CLOUD_TRAD_JOBS_STORAGE_KEY, JSON.stringify(obj))
+  } catch {}
+}
+function clearCloudTranslationJobsCache() {
+  cloudTradJobsMap.clear()
+  _cloudTradActiveBooks.clear()
+  _cloudJobsFetchedOnce = false
+  _cloudJobsLastFetchAt = 0
+  stopCloudTradPolling()
+  try { localStorage.removeItem(CLOUD_TRAD_JOBS_STORAGE_KEY) } catch {}
+}
+loadCloudTranslationJobsCache()
+
+function getCloudTranslationJob(bookId, lang) {
+  if (!bookId) return null
+  return cloudTradJobsMap.get(cloudJobKey(bookId, lang)) || null
+}
+function setCloudTranslationJob(bookId, lang, job) {
+  if (!bookId || !job) return
+  const useLang = lang || job.lang || prefs.trad?.targetLang || 'pt-BR'
+  cloudTradJobsMap.set(cloudJobKey(bookId, useLang), { ...job, book_id: bookId, lang: useLang })
+  saveCloudTranslationJobsCache()
+}
+function deleteCloudTranslationJobCache(bookId, lang = '') {
+  if (!bookId) return
+  if (lang) {
+    cloudTradJobsMap.delete(cloudJobKey(bookId, lang))
+  } else {
+    const prefix = `${bookId}|`
+    for (const k of [...cloudTradJobsMap.keys()]) {
+      if (k.startsWith(prefix)) cloudTradJobsMap.delete(k)
+    }
+  }
+  saveCloudTranslationJobsCache()
+}
+
+function readCloudAutoSkipMap() {
+  try {
+    const raw = localStorage.getItem(CLOUD_TRAD_AUTO_SKIP_KEY)
+    const obj = raw ? JSON.parse(raw) : null
+    return obj && typeof obj === 'object' ? obj : {}
+  } catch { return {} }
+}
+function isCloudAutoSkip(bookId, lang) {
+  if (!bookId) return false
+  const map = readCloudAutoSkipMap()
+  return Boolean(map[cloudJobKey(bookId, lang)])
+}
+function setCloudAutoSkip(bookId, lang, flag) {
+  if (!bookId) return
+  try {
+    const map = readCloudAutoSkipMap()
+    const key = cloudJobKey(bookId, lang)
+    if (flag) map[key] = true
+    else delete map[key]
+    localStorage.setItem(CLOUD_TRAD_AUTO_SKIP_KEY, JSON.stringify(map))
+  } catch {}
+}
+
+function parseCloudJobTs(val) {
+  if (val === null || val === undefined || val === '') return 0
+  if (typeof val === 'number' && Number.isFinite(val)) {
+    if (val <= 0) return 0
+    return val < 1e12 ? val * 1000 : val
+  }
+  const num = Number(val)
+  if (Number.isFinite(num) && num > 0) return num < 1e12 ? num * 1000 : num
+  const parsed = Date.parse(String(val))
+  return Number.isFinite(parsed) ? parsed : 0
+}
+function formatLocalResumeTime(val) {
+  const ms = parseCloudJobTs(val)
+  if (!ms) return ''
+  try {
+    return new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+  } catch {
+    return ''
+  }
+}
+function isCloudJobStale(job) {
+  if (!job || (job.status !== 'running' && job.status !== 'queued')) return false
+  const upd = parseCloudJobTs(job.updated_at || job.updatedAt)
+  return Boolean(upd && (Date.now() - upd) > CLOUD_JOB_STALE_MS)
+}
+function effectiveCloudJobStatus(job) {
+  if (!job?.status) return ''
+  if ((job.status === 'running' || job.status === 'queued') && isCloudJobStale(job)) return 'paused_user'
+  return String(job.status)
+}
+function hasActiveCloudJobs() {
+  for (const job of cloudTradJobsMap.values()) {
+    const st = effectiveCloudJobStatus(job)
+    if (st === 'queued' || st === 'running') return true
+  }
+  return false
+}
+function refreshOpenBookPopIfVisible() {
+  const pop = $('#bookPop')
+  if (!pop || !pop.classList.contains('open')) return
+  const btn = pop.querySelector('[data-offline-book-id]')
+  if (!btn || typeof btn._applyOfflineMeta !== 'function') return
+  const bid = btn.dataset.offlineBookId
+  const lng = btn.dataset.offlineLang || prefs.trad?.targetLang || 'pt-BR'
+  btn._applyOfflineMeta(offlineMetaCache.get(offlineMetaCacheKey(bid, lng)) || null)
+}
 
 function stopCloudTradPolling() {
   if (_cloudTradPollTimer) {
@@ -7506,7 +7639,7 @@ function stopCloudTradPolling() {
   }
 }
 function stopCloudTradPollingIfIdle() {
-  if (!_cloudTradActiveBooks.size) stopCloudTradPolling()
+  if (!hasActiveCloudJobs()) stopCloudTradPolling()
 }
 function markBookCloudTradActive(bookId, lang, startedAt = Date.now()) {
   if (!bookId) return
@@ -7527,29 +7660,272 @@ function unmarkBookCloudTradActive(bookId, lang = '') {
   }
   stopCloudTradPollingIfIdle()
 }
+async function fetchCloudTranslationJobs(opts = {}) {
+  if (navigator.onLine === false) return { ok: false, reason: 'offline', jobs: [] }
+  const cfg = getSbCfg()
+  const session = await sbValidSession()
+  const uid = session?.user?.id
+  if (!cfg || !session?.access_token || !uid) return { ok: false, reason: 'unauthenticated', jobs: [] }
+  if (_cloudJobsFetchInFlight) return _cloudJobsFetchInFlight
+  const now = Date.now()
+  if (!opts?.force && _cloudJobsLastFetchAt && (now - _cloudJobsLastFetchAt) < 2500) {
+    return { ok: true, cached: true, jobs: [...cloudTradJobsMap.values()] }
+  }
+  const run = (async () => {
+    try {
+      const res = await sbFetch(`/rest/v1/translation_jobs?select=*&user_id=eq.${encodeURIComponent(uid)}`, {
+        method: 'GET',
+        cache: 'no-store',
+        timeoutMs: 12000,
+      })
+      if (!res?.ok) {
+        const errMsg = await sbParseError(res).catch(() => `HTTP ${res?.status || 0}`)
+        return { ok: false, status: res?.status || 0, error: errMsg, jobs: [] }
+      }
+      const rows = await res.json().catch(() => null)
+      const list = Array.isArray(rows) ? rows : []
+      cloudTradJobsMap.clear()
+      _cloudTradActiveBooks.clear()
+      for (const job of list) {
+        if (!job?.book_id || !job?.lang) continue
+        const k = cloudJobKey(job.book_id, job.lang)
+        cloudTradJobsMap.set(k, job)
+        const eff = effectiveCloudJobStatus(job)
+        if (eff === 'queued' || eff === 'running') {
+          _cloudTradActiveBooks.set(k, {
+            bookId: job.book_id,
+            lang: job.lang,
+            startedAt: parseCloudJobTs(job.updated_at) || Date.now(),
+          })
+        }
+      }
+      _cloudJobsLastFetchAt = Date.now()
+      _cloudJobsFetchedOnce = true
+      saveCloudTranslationJobsCache()
+      refreshOpenBookPopIfVisible()
+
+      // Sincroniza .json.gz em segundo plano sempre que houver novos lotes ou conclusão na nuvem
+      for (const job of list) {
+        if (!job?.book_id || !job?.lang) continue
+        Promise.resolve().then(async () => {
+          try {
+            const localMeta = typeof getOfflineTradMeta === 'function'
+              ? await getOfflineTradMeta(job.book_id, job.lang).catch(() => null)
+              : null
+            const localChunks = Number(localMeta?.doneChunksCount || 0)
+            const jobChunks = Number(job.done_chunks || 0)
+            const localDone = localMeta?.status === 'done' && (localMeta?.schemaVer || 1) >= OFFLINE_TRAD_SCHEMA_VER
+            if (jobChunks > localChunks || (job.status === 'done' && !localDone)) {
+              await syncCloudTradForBook(job.book_id, job.lang)
+            }
+          } catch {}
+        })
+      }
+
+      if (hasActiveCloudJobs() && document.visibilityState === 'visible') {
+        startCloudTradPolling()
+      } else {
+        stopCloudTradPolling()
+      }
+      return { ok: true, jobs: list }
+    } catch (err) {
+      return { ok: false, error: err?.message || 'network', jobs: [] }
+    } finally {
+      _cloudJobsFetchInFlight = null
+    }
+  })()
+  _cloudJobsFetchInFlight = run
+  return run
+}
+async function enqueueCloudTranslation(bookId, targetLang, { silent = false, book = null } = {}) {
+  if (!bookId) return { ok: false, reason: 'no_book' }
+  const useLang = String(targetLang || prefs.trad?.targetLang || 'pt-BR').trim() || 'pt-BR'
+  if (navigator.onLine === false) {
+    if (!silent) showToast('Sem conexão para iniciar tradução na nuvem')
+    return { ok: false, reason: 'offline' }
+  }
+  const cfg = getSbCfg()
+  const session = await sbValidSession()
+  const uid = session?.user?.id
+  if (!cfg || !session?.access_token || !uid) {
+    return { ok: false, reason: 'unauthenticated' }
+  }
+  let b = book || (Array.isArray(libBooksCache) ? libBooksCache.find(x => x?.id === bookId) : null) || null
+  let fullRec = b?.epubPath ? b : (await db('readonly', s => s.get(bookId)).catch(() => null)) || b
+  let epubPath = b?.epubPath || fullRec?.epubPath || null
+  if (!epubPath && !silent && (fullRec?.file || b?.file)) {
+    showToast('Enviando livro para a nuvem…')
+    await syncNow(false).catch(() => {})
+    fullRec = (await db('readonly', s => s.get(bookId)).catch(() => null)) || fullRec
+    epubPath = fullRec?.epubPath || b?.epubPath || null
+    if (epubPath && b) b.epubPath = epubPath
+  }
+  if (!epubPath) {
+    if (!silent) showToast('Sincronize o livro com a nuvem primeiro')
+    return { ok: false, reason: 'no_epub_path' }
+  }
+  let userGemKey = getGemKey()
+  if (!userGemKey) {
+    const pulled = await pullUserGeminiKeyFromCloud().catch(() => null)
+    userGemKey = pulled?.key || getGemKey()
+  }
+  if (!userGemKey) {
+    if (!silent) {
+      showToast('Chave Gemini necessária', 'Cole sua chave Gemini API nas configurações primeiro.')
+      openGeminiKeyModal()
+    }
+    return { ok: false, reason: 'no_gemini_key' }
+  }
+  const keySync = await syncUserGeminiKeyToCloud(userGemKey).catch(() => ({ ok: false }))
+  if (!keySync?.ok) {
+    if (!silent) showToast('Não foi possível sincronizar sua chave Gemini', 'Verifique sua conexão e tente novamente.')
+    return { ok: false, reason: 'key_sync_failed' }
+  }
+  if (typeof pauseOfflineBookTrad === 'function') pauseOfflineBookTrad(bookId)
+  if (typeof saveOfflineAutoResume === 'function') saveOfflineAutoResume(bookId, '', false)
+  if (!silent) setCloudAutoSkip(bookId, useLang, false)
+  const localMeta = typeof getOfflineTradMeta === 'function' ? await getOfflineTradMeta(bookId, useLang).catch(() => null) : null
+  if (localMeta?.status === 'done' && (localMeta?.schemaVer || 1) >= OFFLINE_TRAD_SCHEMA_VER) {
+    if (!silent) showToast('Traduções offline prontas ✓', fullRec?.title || b?.title || '')
+    return { ok: true, alreadyDone: true }
+  }
+  await prioritizeBookForCloudTrad(fullRec || b || { id: bookId }).catch(() => false)
+  const nowIso = new Date().toISOString()
+  const prevJob = getCloudTranslationJob(bookId, useLang)
+  const payload = {
+    user_id: uid,
+    book_id: bookId,
+    lang: useLang,
+    status: 'queued',
+    pause_note: '',
+    resume_after: 0,
+    updated_at: nowIso,
+  }
+  try {
+    const res = await sbFetch('/rest/v1/translation_jobs?on_conflict=user_id,book_id,lang', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Prefer: 'resolution=merge-duplicates,return=minimal',
+      },
+      body: JSON.stringify(payload),
+      timeoutMs: 12000,
+    })
+    if (!res?.ok) {
+      const errMsg = await sbParseError(res).catch(() => `HTTP ${res?.status || 0}`)
+      if (!silent) showToast('Não foi possível iniciar na nuvem', 'Tente novamente em instantes')
+      return { ok: false, status: res?.status || 0, error: errMsg }
+    }
+  } catch (err) {
+    if (!silent) showToast('Não foi possível iniciar na nuvem', 'Tente novamente em instantes')
+    return { ok: false, error: err?.message || 'network' }
+  }
+  setCloudTranslationJob(bookId, useLang, { ...(prevJob || {}), ...payload })
+  markBookCloudTradActive(bookId, useLang, Date.now())
+  refreshOpenBookPopIfVisible()
+  const trig = await triggerCloudTranslation(useLang, { bookId })
+  if (silent) {
+    showToast('Tradução na nuvem iniciada', '', null, 2000)
+  } else if (trig?.ok) {
+    showToast('Na fila da nuvem…', 'O progresso será sincronizado automaticamente')
+  } else {
+    showToast('Adicionado à fila da nuvem', 'O servidor retomará automaticamente em breve')
+  }
+  return { ok: true, queued: true, trig }
+}
+async function pauseCloudTranslation(bookId, targetLang) {
+  if (!bookId) return false
+  const useLang = String(targetLang || prefs.trad?.targetLang || 'pt-BR').trim() || 'pt-BR'
+  if (navigator.onLine === false) {
+    showToast('Sem conexão para pausar na nuvem')
+    return false
+  }
+  const cfg = getSbCfg()
+  const session = await sbValidSession()
+  const uid = session?.user?.id
+  if (!cfg || !session?.access_token || !uid) return false
+  const prevJob = getCloudTranslationJob(bookId, useLang)
+  const nowIso = new Date().toISOString()
+  // Atualização otimista imediata na UI
+  setCloudTranslationJob(bookId, useLang, {
+    ...(prevJob || { user_id: uid, book_id: bookId, lang: useLang }),
+    status: 'paused_user',
+    updated_at: nowIso,
+  })
+  unmarkBookCloudTradActive(bookId, useLang)
+  refreshOpenBookPopIfVisible()
+  try {
+    const res = await sbFetch(
+      `/rest/v1/translation_jobs?user_id=eq.${encodeURIComponent(uid)}&book_id=eq.${encodeURIComponent(bookId)}&lang=eq.${encodeURIComponent(useLang)}`,
+      {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Prefer: 'return=minimal',
+        },
+        body: JSON.stringify({ status: 'paused_user', updated_at: nowIso }),
+        timeoutMs: 12000,
+      },
+    )
+    if (!res?.ok) {
+      if (prevJob) setCloudTranslationJob(bookId, useLang, prevJob)
+      else deleteCloudTranslationJobCache(bookId, useLang)
+      refreshOpenBookPopIfVisible()
+      showToast('Não foi possível pausar na nuvem')
+      return false
+    }
+    showToast('Tradução na nuvem pausada')
+    return true
+  } catch {
+    if (prevJob) setCloudTranslationJob(bookId, useLang, prevJob)
+    else deleteCloudTranslationJobCache(bookId, useLang)
+    refreshOpenBookPopIfVisible()
+    showToast('Não foi possível pausar na nuvem')
+    return false
+  }
+}
+async function deleteCloudTranslationJob(bookId, targetLang) {
+  if (!bookId || navigator.onLine === false) return false
+  const cfg = getSbCfg()
+  const session = await sbValidSession()
+  const uid = session?.user?.id
+  if (!cfg || !session?.access_token || !uid) return false
+  const useLang = String(targetLang || prefs.trad?.targetLang || 'pt-BR').trim() || 'pt-BR'
+  try {
+    const res = await sbFetch(
+      `/rest/v1/translation_jobs?user_id=eq.${encodeURIComponent(uid)}&book_id=eq.${encodeURIComponent(bookId)}&lang=eq.${encodeURIComponent(useLang)}`,
+      {
+        method: 'DELETE',
+        headers: { Prefer: 'return=minimal' },
+        timeoutMs: 12000,
+      },
+    )
+    return Boolean(res?.ok)
+  } catch {
+    return false
+  }
+}
 async function pollActiveCloudTrads() {
-  if (_cloudTradPollBusy || !_cloudTradActiveBooks.size) {
-    stopCloudTradPollingIfIdle()
+  if (_cloudTradPollBusy) return
+  if (!hasActiveCloudJobs()) {
+    stopCloudTradPolling()
     return
   }
   if (document.visibilityState !== 'visible' || navigator.onLine === false || !getSbCfg() || !getSbSession()) return
   _cloudTradPollBusy = true
   try {
-    for (const entry of [..._cloudTradActiveBooks.values()]) {
-      if (document.visibilityState !== 'visible' || navigator.onLine === false) break
-      await syncCloudTradForBook(entry.bookId, entry.lang).catch(() => null)
-    }
+    await fetchCloudTranslationJobs({ force: true })
   } finally {
     _cloudTradPollBusy = false
     stopCloudTradPollingIfIdle()
   }
 }
 function startCloudTradPolling() {
-  if (!_cloudTradActiveBooks.size) return
+  if (!hasActiveCloudJobs()) return
   if (document.visibilityState !== 'visible' || navigator.onLine === false) return
   if (_cloudTradPollTimer) return
   _cloudTradPollTimer = setInterval(() => {
-    if (document.visibilityState !== 'visible' || !_cloudTradActiveBooks.size) {
+    if (document.visibilityState !== 'visible' || !hasActiveCloudJobs()) {
       stopCloudTradPolling()
       return
     }
@@ -7558,39 +7934,9 @@ function startCloudTradPolling() {
 }
 async function restoreActiveCloudTradsFromDB() {
   if (!getSbCfg() || !getSbSession()) return
-  try {
-    const d = await dbp
-    const active = await new Promise((ok, no) => {
-      const list = []
-      const tx = d.transaction('trads', 'readonly')
-      const req = tx.objectStore('trads').openCursor()
-      req.onsuccess = e => {
-        const cur = e.target.result
-        if (!cur) return
-        const k = String(cur.key || '')
-        const v = cur.value
-        if (k.endsWith('|__meta') && v?.bookId && v?.status === 'cloud_running') {
-          list.push(v)
-        }
-        cur.continue()
-      }
-      tx.oncomplete = () => ok(list)
-      tx.onerror = tx.onabort = () => no(tx.error)
-    }).catch(() => [])
-    if (!active.length) return
-    for (const m of active) {
-      const useLang = m.lang || prefs.trad?.targetLang || 'pt-BR'
-      _cloudTradActiveBooks.set(`${m.bookId}|${useLang}`, {
-        bookId: m.bookId,
-        lang: useLang,
-        startedAt: Number(m.cloudTriggeredAt || m.updatedAt || Date.now()),
-      })
-    }
-    if (document.visibilityState === 'visible' && navigator.onLine !== false) {
-      pollActiveCloudTrads().catch(() => {})
-      startCloudTradPolling()
-    }
-  } catch {}
+  if (navigator.onLine !== false) {
+    await fetchCloudTranslationJobs({ force: true }).catch(() => {})
+  }
 }
 
 async function syncCloudTradForBook(bookId, lang, opts = {}) {
@@ -8482,7 +8828,10 @@ async function syncNow(manual = false) {
       }).catch(() => {})
     }
 
-    // Sincroniza traduções offline (.json.gz) da nuvem para o IndexedDB local
+    // Sincroniza status real dos jobs na nuvem (public.translation_jobs) + traduções (.json.gz)
+    if (typeof fetchCloudTranslationJobs === 'function') {
+      fetchCloudTranslationJobs({ force: manual }).catch(() => {})
+    }
     let tradSyncRes = null
     if (manual && typeof syncCloudTradsForBooks === 'function') {
       tradSyncRes = await syncCloudTradsForBooks(prefs.trad?.targetLang || 'pt-BR', { includeAll: true }).catch(() => null)
@@ -8621,6 +8970,7 @@ function renderAccountSheet() {
               sbAuthMsg = ''
               await syncNow(true)
               syncOrPullUserGeminiKeyOnAuth().catch(() => {})
+              fetchCloudTranslationJobs({ force: true }).catch(() => {})
             } else {
               sbAuthMsg = 'Verifique seu e-mail para confirmar a conta.'
               sbAuthMsgKind = 'ok'
@@ -8630,6 +8980,7 @@ function renderAccountSheet() {
             sbAuthMsg = ''
             await syncNow(true)
             syncOrPullUserGeminiKeyOnAuth().catch(() => {})
+            fetchCloudTranslationJobs({ force: true }).catch(() => {})
           }
         } catch (err) {
           sbAuthMsg = err?.message || 'Não foi possível autenticar.'
@@ -9389,7 +9740,7 @@ function parseToastHud(msg, sub, icon) {
   }
   return { title: s, sub: '', icon: iconCheck() }
 }
-function showToast(msg, sub, icon) {
+function showToast(msg, sub, icon, durationMs = 1500) {
   const t = $('#toast')
   const hud = parseToastHud(msg, sub, icon)
   const icoEl = el('div', { className: 'toast-ico' })
@@ -9399,7 +9750,7 @@ function showToast(msg, sub, icon) {
   t.replaceChildren(...nodes)
   t.classList.add('show')
   clearTimeout(toastTimer)
-  toastTimer = setTimeout(() => t.classList.remove('show'), 1500)
+  toastTimer = setTimeout(() => t.classList.remove('show'), Number(durationMs) > 0 ? Number(durationMs) : 1500)
 }
 
 // =========================================================
@@ -11947,31 +12298,110 @@ function openBookPopover(b, anchor) {
         saveOfflineAutoResume(b.id, '', false)
       }
       const resolveState = meta => {
+        const isSignedIn = Boolean(getSbCfg() && getSbSession())
+        if (isSignedIn) {
+          const job = typeof getCloudTranslationJob === 'function' ? getCloudTranslationJob(b.id, lang) : null
+          const jobStatus = job ? effectiveCloudJobStatus(job) : ''
+          const staleJob = Boolean(job && isCloudJobStale(job))
+          const localDone = Boolean(meta?.status === 'done' && (meta?.schemaVer || 1) >= OFFLINE_TRAD_SCHEMA_VER)
+          const doneCh = Math.max(Number(job?.done_chapters || 0), Number(meta?.doneChapters || 0))
+          const totCh = Number(job?.total_chapters || meta?.totalChapters || 0)
+          const doneCk = Math.max(Number(job?.done_chunks || 0), Number(meta?.doneChunksCount || 0))
+          const totCk = Number(job?.total_chunks || meta?.totalChunks || 0)
+          const curChapNum = Number(job?.cur_chap_num || meta?.curChapNum || 0)
+          const curChapDone = Number(job?.cur_chap_done ?? job?.cur_chap_done_chunks ?? meta?.curChapDoneChunks ?? 0)
+          const curChapTotal = Number(job?.cur_chap_total ?? job?.cur_chap_total_chunks ?? meta?.curChapTotalChunks ?? 0)
+          const pct = totCk > 0
+            ? Math.min(100, Math.round((doneCk / totCk) * 100))
+            : (totCh > 0 ? Math.min(100, Math.round((doneCh / totCh) * 100)) : 0)
+          const hasProgress = doneCh > 0 || doneCk > 0
+
+          if (jobStatus === 'done' || localDone) {
+            return {
+              label: t('offline_ready'),
+              sub: '',
+              showDeletePartial: false,
+              action: confirmClearOffline,
+            }
+          }
+          if (jobStatus === 'queued') {
+            return {
+              label: 'Pausar na nuvem',
+              sub: 'Na fila da nuvem...',
+              showDeletePartial: true,
+              action: () => { closePopovers(false); pauseCloudTranslation(b.id, lang) },
+            }
+          }
+          if (jobStatus === 'running') {
+            let runSub = 'Na nuvem...'
+            if (totCh > 0 && curChapNum > 0 && curChapTotal > 0) {
+              runSub = `Cap. ${curChapNum}/${totCh} · lote ${curChapDone}/${curChapTotal} · Na nuvem`
+            } else if (totCh > 0) {
+              runSub = `Cap. ${doneCh}/${totCh} · ${pct}% · Na nuvem`
+            }
+            return {
+              label: 'Pausar na nuvem',
+              sub: runSub,
+              showDeletePartial: true,
+              action: () => { closePopovers(false); pauseCloudTranslation(b.id, lang) },
+            }
+          }
+          if (jobStatus === 'paused_quota') {
+            const resumeTime = formatLocalResumeTime(job?.resume_after || meta?.resumeAfter)
+            const baseQuota = resumeTime
+              ? `Cota diária atingida · retoma às ${resumeTime}`
+              : 'Cota diária atingida'
+            const sub = hasProgress ? `${baseQuota} · ${pct}%` : baseQuota
+            return {
+              label: 'Retomar na nuvem',
+              sub,
+              showDeletePartial: true,
+              action: () => { closePopovers(false); enqueueCloudTranslation(b.id, lang, { silent: false, book: b }) },
+            }
+          }
+          if (jobStatus === 'auth_error') {
+            return {
+              label: 'Retomar na nuvem',
+              sub: String(job?.pause_note || '').trim() || 'Chave Gemini inválida',
+              showDeletePartial: true,
+              action: () => { closePopovers(false); enqueueCloudTranslation(b.id, lang, { silent: false, book: b }) },
+            }
+          }
+          if (jobStatus === 'paused_user' || hasProgress || meta?.status === 'paused_user' || meta?.status === 'paused_quota') {
+            let sub = 'Pausado · toque para retomar'
+            if (staleJob) {
+              sub = totCh > 0 ? `Cap. ${doneCh}/${totCh} · ${pct}% · Pausado · toque para retomar` : 'Pausado · toque para retomar'
+            } else if (totCh > 0) {
+              sub = `Cap. ${doneCh}/${totCh} · ${pct}% · Pausado`
+            }
+            return {
+              label: 'Retomar na nuvem',
+              sub,
+              showDeletePartial: true,
+              action: () => { closePopovers(false); enqueueCloudTranslation(b.id, lang, { silent: false, book: b }) },
+            }
+          }
+          return {
+            label: 'Traduzir Offline',
+            sub: '',
+            showDeletePartial: false,
+            action: () => { closePopovers(false); enqueueCloudTranslation(b.id, lang, { silent: false, book: b }) },
+          }
+        }
+
+        // Fallback local no navegador (apenas quando NÃO logado no Supabase)
         const isRunning = offlineTradJobs.has(b.id)
         const rawStatus = meta?.status || 'idle'
         const needsUpgrade = Boolean(meta && (meta.schemaVer || 1) < OFFLINE_TRAD_SCHEMA_VER && ((meta.doneChunksCount || 0) > 0 || rawStatus === 'done'))
-        const isCloudRunning = !isRunning && rawStatus !== 'done' && (rawStatus === 'cloud_running' || _cloudTradActiveBooks.has(cacheKey))
-        const status = isRunning ? 'running' : (isCloudRunning ? 'cloud_running' : (needsUpgrade ? 'paused_user' : (rawStatus === 'running' ? 'paused_user' : rawStatus)))
+        const status = isRunning ? 'running' : (needsUpgrade ? 'paused_user' : (rawStatus === 'running' ? 'paused_user' : rawStatus))
         const doneCh = meta?.doneChapters || 0
         const totCh = meta?.totalChapters || 0
         const pct = meta?.totalChunks ? Math.min(100, Math.round(((meta.doneChunksCount || 0) / meta.totalChunks) * 100)) : 0
         const showDeletePartial = status !== 'done' && (
-          status === 'cloud_running'
-          || status === 'paused_quota'
+          status === 'paused_quota'
           || status === 'paused_user'
           || doneCh > 0
         )
-        if (status === 'cloud_running') {
-          const cloudSub = totCh
-            ? `Cap. ${doneCh}/${totCh} · ${pct}% · Na nuvem`
-            : 'Na nuvem · sincronizando…'
-          return {
-            label: 'Traduzindo na nuvem…',
-            sub: cloudSub,
-            showDeletePartial,
-            action: () => { closePopovers(false); syncCloudTradForBook(b.id, lang, { notify: true }) },
-          }
-        }
         if (status === 'running') {
           let runSub = totCh ? `Cap. ${doneCh}/${totCh} · ${pct}%` : t('offline_prep')
           if (meta?.liveNote) {
@@ -12065,12 +12495,14 @@ function openBookPopover(b, anchor) {
           applyOfflineItemMeta(m)
         }).catch(() => {})
       }
-      if (b.epubPath && navigator.onLine !== false && typeof syncCloudTradForBook === 'function' && getSbCfg() && getSbSession()) {
-        syncCloudTradForBook(b.id, lang).then(res => {
-          if (res?.downloaded && res.meta && pop.classList.contains('open')) {
-            applyOfflineItemMeta(res.meta)
-          }
-        }).catch(() => {})
+      if (navigator.onLine !== false && getSbCfg() && getSbSession()) {
+        if (typeof fetchCloudTranslationJobs === 'function') {
+          fetchCloudTranslationJobs({ force: true }).then(() => {
+            if (pop.classList.contains('open')) {
+              applyOfflineItemMeta(offlineMetaCache.get(cacheKey) || null)
+            }
+          }).catch(() => {})
+        }
       }
       return [itemBtn, delBtn]
     })(),
@@ -14309,6 +14741,7 @@ function finishTurn(swap) {
     commitAnchorFromLayer(curLayer)
     if (typeof warmChapterTrads === 'function') warmChapterTrads(anchor.chapterIndex)
     if (typeof schedulePrefetchChunk === 'function') schedulePrefetchChunk()
+    if (typeof checkReaderAutoCloudTradOnTurn === 'function') checkReaderAutoCloudTradOnTurn()
   }
   else if (!isScrolling() && curLayer && curLayer._i !== undefined && curLayer._n) commitAnchorFromLayer(curLayer)
   else updateUIReadout(anchor)
@@ -14459,6 +14892,9 @@ function updateScrollPosition(scroller = activeScroller) {
   anchor = makeAnchor(ci, fracInCh * (sizes[ci] || 0))
   updateUIReadout(anchor)
   updateVThumb(src)
+  if (!scrollLoading && typeof checkReaderAutoCloudTradOnScroll === 'function') {
+    checkReaderAutoCloudTradOnScroll(scrollTopVal, src.clientHeight || window.innerHeight || 600)
+  }
 }
 
 function updateVThumb() {
@@ -14758,6 +15194,7 @@ async function openBook(b) {
     hideReaderLoadHint()
     applyGuide()
     busy = false
+    if (typeof resetReaderAutoCloudTradSession === 'function') resetReaderAutoCloudTradSession(b.id)
     syncCloudTradForBook(b.id, prefs.trad?.targetLang || 'pt-BR').then(res => {
       if (res?.downloaded && res.importedChapters > 0 && rec?.id === b.id) {
         showToast(
@@ -14812,6 +15249,7 @@ async function openBook(b) {
 
 function closeReader() {
   hideReaderLoadHint()
+  if (typeof resetReaderAutoCloudTradSession === 'function') resetReaderAutoCloudTradSession('')
   if (readerEl.classList.contains('closing')) return
   clearTimeout(openReaderHideLibTimer)
   openReaderHideLibTimer = 0
@@ -18192,9 +18630,8 @@ async function handleOfflineResumeEvent() {
     if (typeof stopCloudTradPolling === 'function') stopCloudTradPolling()
     return
   }
-  if (typeof _cloudTradActiveBooks !== 'undefined' && _cloudTradActiveBooks.size && navigator.onLine !== false && getSbCfg() && getSbSession()) {
-    pollActiveCloudTrads().catch(() => {})
-    startCloudTradPolling()
+  if (navigator.onLine !== false && getSbCfg() && getSbSession() && typeof fetchCloudTranslationJobs === 'function') {
+    fetchCloudTranslationJobs().catch(() => {})
   }
   if (offlineTradJobs.size) {
     acquireOfflineWakeLock()
@@ -18250,9 +18687,89 @@ window.addEventListener('focus', handleOfflineResumeEvent)
 window.addEventListener('online', handleOfflineResumeEvent)
 setTimeout(() => {
   if (typeof syncOrPullUserGeminiKeyOnAuth === 'function') syncOrPullUserGeminiKeyOnAuth().catch(() => {})
-  if (typeof restoreActiveCloudTradsFromDB === 'function') restoreActiveCloudTradsFromDB().catch(() => {})
+  if (typeof fetchCloudTranslationJobs === 'function') fetchCloudTranslationJobs({ force: true }).catch(() => {})
   if (document.visibilityState === 'visible') handleOfflineResumeEvent()
 }, 1000)
+
+let _readerAutoTradState = {
+  bookId: '',
+  startChapterIndex: 0,
+  startGlobalCharOffset: 0,
+  startPageIndex: 0,
+  startScrollTop: null,
+  checked: false,
+}
+function resetReaderAutoCloudTradSession(bookId) {
+  _readerAutoTradState = {
+    bookId: bookId || '',
+    startChapterIndex: anchor?.chapterIndex ?? 0,
+    startGlobalCharOffset: anchor?.globalCharOffset ?? 0,
+    startPageIndex: curLayer?._p ?? 0,
+    startScrollTop: (bookId && isScrolling() && !scrollBox.hidden) ? scrollBox.scrollTop : null,
+    checked: false,
+  }
+}
+function maybeAutoEnqueueCloudTradOnReadAdvance() {
+  const targetBookId = rec?.id || ''
+  if (!targetBookId || _readerAutoTradState.bookId !== targetBookId || _readerAutoTradState.checked) return
+  _readerAutoTradState.checked = true
+  setTimeout(async () => {
+    try {
+      if (!rec || rec.id !== targetBookId) return
+      if (navigator.onLine === false || !getSbCfg() || !getSbSession()) return
+      if (!getGemKey()) return
+      const targetLang = prefs.trad?.targetLang || 'pt-BR'
+      if (isCloudAutoSkip(targetBookId, targetLang)) return
+
+      const fullRec = rec.epubPath ? rec : (await db('readonly', s => s.get(targetBookId)).catch(() => null)) || rec
+      if (!fullRec?.epubPath) return
+
+      const rawBookLang = fullRec.lang
+        || ([].concat(book?.metadata?.language).find(v => typeof v === 'string' && v.trim()) || '')
+        || guessTextHyphenLang(chapTextCache.get(anchor?.chapterIndex ?? 0) || '')
+      const srcBase = baseLangCode(rawBookLang)
+      const dstBase = baseLangCode(targetLang)
+      if (!srcBase || !dstBase || srcBase === dstBase) return
+
+      const localMeta = await getOfflineTradMeta(targetBookId, targetLang).catch(() => null)
+      if (localMeta?.status === 'done' && (localMeta?.schemaVer || 1) >= OFFLINE_TRAD_SCHEMA_VER) return
+
+      if (getCloudTranslationJob(targetBookId, targetLang)) return
+      if (!_cloudJobsFetchedOnce && typeof fetchCloudTranslationJobs === 'function') {
+        await fetchCloudTranslationJobs({ force: true }).catch(() => {})
+        if (getCloudTranslationJob(targetBookId, targetLang)) return
+      }
+      const localMetaAfter = await getOfflineTradMeta(targetBookId, targetLang).catch(() => null)
+      if (localMetaAfter?.status === 'done' && (localMetaAfter?.schemaVer || 1) >= OFFLINE_TRAD_SCHEMA_VER) return
+      if (isCloudAutoSkip(targetBookId, targetLang)) return
+
+      await enqueueCloudTranslation(targetBookId, targetLang, { silent: true, book: fullRec })
+    } catch {}
+  }, 120)
+}
+function checkReaderAutoCloudTradOnTurn() {
+  const s = _readerAutoTradState
+  if (!rec?.id || s.bookId !== rec.id || s.checked) return
+  const curCi = anchor?.chapterIndex ?? 0
+  const curOff = anchor?.globalCharOffset ?? 0
+  const curPi = curLayer?._p ?? 0
+  const advanced = curCi > s.startChapterIndex
+    || curOff > s.startGlobalCharOffset
+    || (curCi === s.startChapterIndex && curPi > s.startPageIndex)
+  if (advanced) maybeAutoEnqueueCloudTradOnReadAdvance()
+}
+function checkReaderAutoCloudTradOnScroll(scrollTopVal, viewportH) {
+  const s = _readerAutoTradState
+  if (!rec?.id || s.bookId !== rec.id || s.checked) return
+  if (s.startScrollTop === null) {
+    s.startScrollTop = scrollTopVal
+    return
+  }
+  const threshold = Math.max(240, (viewportH || 600) * 0.85)
+  if ((scrollTopVal - s.startScrollTop) >= threshold) {
+    maybeAutoEnqueueCloudTradOnReadAdvance()
+  }
+}
 setTimeout(() => { if (!(getSbCfg() && getSbSession())) checkScheduledOfflineResumes().catch(() => {}) }, 2200)
 setInterval(() => { if (document.visibilityState === 'visible' && !(getSbCfg() && getSbSession())) checkScheduledOfflineResumes().catch(() => {}) }, 5 * 60 * 1000)
 
@@ -18311,7 +18828,9 @@ async function clearOfflineBookTrad(bookId, lang) {
   if (!bookId) return
   pauseOfflineBookTrad(bookId)
   const useLang = lang || prefs.trad?.targetLang || 'pt-BR'
+  if (typeof deleteCloudTranslationJobCache === 'function') deleteCloudTranslationJobCache(bookId, useLang)
   if (typeof unmarkBookCloudTradActive === 'function') unmarkBookCloudTradActive(bookId, useLang)
+  if (typeof setCloudAutoSkip === 'function') setCloudAutoSkip(bookId, useLang, true)
   const prefix = `${bookId}|${useLang}|`
   offlineMetaCache.delete(offlineMetaCacheKey(bookId, useLang))
   offlineResumeBookRefs.delete(bookId)
@@ -18339,6 +18858,10 @@ async function clearOfflineBookTrad(bookId, lang) {
   if (typeof deleteBookTradFromCloud === 'function') {
     deleteBookTradFromCloud(bookId, useLang).catch(() => {})
   }
+  if (typeof deleteCloudTranslationJob === 'function') {
+    deleteCloudTranslationJob(bookId, useLang).catch(() => {})
+  }
+  if (typeof refreshOpenBookPopIfVisible === 'function') refreshOpenBookPopIfVisible()
   showToast('Traduções offline removidas')
 }
 
@@ -18377,106 +18900,8 @@ async function startOfflineBookTrad(b, opts = {}) {
   // Nunca executa loop local em paralelo com o GitHub Actions
   // =========================================================
   if (isSignedIn) {
-    if (navigator.onLine === false) {
-      if (isManualStart) showToast('Sem conexão para iniciar tradução na nuvem')
-      return
-    }
-    let fullRec = b.epubPath ? b : (await db('readonly', s => s.get(b.id)).catch(() => null)) || b
-    let epubPath = b.epubPath || fullRec?.epubPath || null
-    if (!epubPath && isManualStart && (fullRec?.file || b.file)) {
-      showToast('Enviando livro para a nuvem…')
-      await syncNow(false).catch(() => {})
-      fullRec = (await db('readonly', s => s.get(b.id)).catch(() => null)) || fullRec
-      epubPath = fullRec?.epubPath || b.epubPath || null
-      if (epubPath) b.epubPath = epubPath
-    }
-    if (epubPath) {
-      // Garante que não haja loop local concorrendo com o servidor
-      pauseOfflineBookTrad(b.id)
-      saveOfflineAutoResume(b.id, '', false)
-      const latest = await syncCloudTradForBook(b.id, lang).catch(() => null)
-      if (latest?.done) {
-        if (isManualStart) showToast('Traduções offline prontas ✓', b.title)
-        return
-      }
-      // 0) Garante chave Gemini individual do usuário sincronizada em public.user_api_keys antes do RPC
-      let userGemKey = getGemKey()
-      if (!userGemKey) {
-        const pulled = await pullUserGeminiKeyFromCloud().catch(() => null)
-        userGemKey = pulled?.key || getGemKey()
-      }
-      if (!userGemKey) {
-        if (isManualStart) {
-          showToast('Chave Gemini necessária', 'Cole sua chave Gemini API nas configurações primeiro.')
-          openGeminiKeyModal()
-        }
-        return
-      }
-      const keySync = await syncUserGeminiKeyToCloud(userGemKey).catch(() => ({ ok: false }))
-      if (!keySync?.ok) {
-        if (isManualStart) {
-          showToast('Não foi possível sincronizar sua chave Gemini', 'Verifique sua conexão e tente novamente.')
-        }
-        return
-      }
-      // 1) Atualiza `opened` em library_books para o robô priorizar exatamente este livro
-      await prioritizeBookForCloudTrad(fullRec || b)
-      // 2) Salva estado local `cloud_running` preservando o progresso real já baixado
-      const prevMeta = (await getOfflineTradMeta(b.id, lang).catch(() => null)) || latest?.meta || null
-      const prevNeedsUpgrade = (prevMeta?.schemaVer || 1) < OFFLINE_TRAD_SCHEMA_VER
-      const useChunkSize = prevNeedsUpgrade
-        ? OFFLINE_CHUNK_SIZE
-        : (Number(prevMeta?.chunkSize) > 0 ? Number(prevMeta.chunkSize) : OFFLINE_CHUNK_SIZE)
-      const triggerTs = Date.now()
-      const cloudMeta = {
-        key: offlineMetaKey(b.id, lang),
-        bookId: b.id,
-        lang,
-        schemaVer: Math.max(OFFLINE_TRAD_SCHEMA_VER, Number(prevMeta?.schemaVer || OFFLINE_TRAD_SCHEMA_VER)),
-        chunkSize: useChunkSize,
-        totalChunks: Number(prevMeta?.totalChunks || 0),
-        doneChunksCount: Number(prevMeta?.doneChunksCount || 0),
-        doneChapters: Number(prevMeta?.doneChapters || 0),
-        totalChapters: Number(prevMeta?.totalChapters || 0),
-        curChapNum: Number(prevMeta?.curChapNum || 0),
-        curChapDoneChunks: Number(prevMeta?.curChapDoneChunks || 0),
-        curChapTotalChunks: Number(prevMeta?.curChapTotalChunks || 0),
-        liveNote: '',
-        pauseNote: '',
-        status: 'cloud_running',
-        cloudMode: true,
-        cloudTriggeredAt: triggerTs,
-        cloudExportedAt: Number(prevMeta?.cloudExportedAt || 0),
-        autoResume: false,
-        resumeAfter: 0,
-        lastActivityAt: triggerTs,
-        updatedAt: triggerTs,
-      }
-      await putOfflineTradMeta(cloudMeta)
-      markBookCloudTradActive(b.id, lang, triggerTs)
-      // 3) Dispara o robô do GitHub Actions via RPC trigger_cloud_translation
-      const trig = await triggerCloudTranslation(lang, { bookId: b.id })
-      if (trig?.ok) {
-        if (isManualStart) {
-          const totCh = cloudMeta.totalChapters || 0
-          const pct = cloudMeta.totalChunks ? Math.min(100, Math.round(((cloudMeta.doneChunksCount || 0) / cloudMeta.totalChunks) * 100)) : 0
-          showToast(
-            'Traduzindo na nuvem…',
-            totCh ? `Cap. ${cloudMeta.doneChapters}/${totCh} · ${pct}% · sincroniza automaticamente` : 'O progresso será sincronizado automaticamente',
-          )
-        }
-      } else {
-        unmarkBookCloudTradActive(b.id, lang)
-        const revertMeta = {
-          ...cloudMeta,
-          status: prevMeta?.status && prevMeta.status !== 'cloud_running' ? prevMeta.status : 'paused_user',
-        }
-        await putOfflineTradMeta(revertMeta)
-        if (isManualStart) showToast('Não foi possível acionar a nuvem agora', 'Tente novamente em instantes')
-      }
-      return
-    }
-    // Se o EPUB não pôde ir para a nuvem (ex.: > 50 MB), cai no fallback local abaixo se houver chave Gemini
+    await enqueueCloudTranslation(b.id, lang, { silent: !isManualStart, book: b })
+    return
   }
 
   // =========================================================
