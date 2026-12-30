@@ -140,6 +140,67 @@ async function fetchSyncedBooks() {
   return Array.isArray(rows) ? rows.filter(r => r?.id && r?.user_id && r?.epub_path && !r?.deleted_at) : []
 }
 
+async function listUserTradFiles(uid) {
+  try {
+    const res = await timedFetch(`${SUPABASE_URL}/storage/v1/object/list/${STORAGE_BUCKET}`, {
+      method: 'POST',
+      headers: sbHeaders({ 'Content-Type': 'application/json' }),
+      body: JSON.stringify({
+        prefix: `${uid}/trads`,
+        limit: 1000,
+        offset: 0,
+      }),
+    }, 20_000)
+    if (!res.ok) {
+      log(`Aviso: não foi possível listar ${uid}/trads (${await sbParseError(res)}).`)
+      return []
+    }
+    const items = await res.json()
+    return Array.isArray(items) ? items.map(it => String(it?.name || '')).filter(Boolean) : []
+  } catch (err) {
+    log(`Aviso: erro ao listar ${uid}/trads (${err?.message || err}).`)
+    return []
+  }
+}
+
+async function buildTranslationQueue(books) {
+  if (!IS_SCHEDULED) {
+    return books.map(row => ({ row, lang: TARGET_LANG, fromStorage: false }))
+  }
+
+  const uniqueUids = [...new Set(books.map(r => r.user_id).filter(Boolean))]
+  const filesByUid = new Map()
+  for (const uid of uniqueUids) {
+    filesByUid.set(uid, await listUserTradFiles(uid))
+  }
+
+  const resumedTasks = []
+  const defaultTasks = []
+  const seen = new Set()
+
+  for (const row of books) {
+    const files = filesByUid.get(row.user_id) || []
+    const prefix = `${row.id}_`
+    for (const fname of files) {
+      if (!fname.startsWith(prefix) || !fname.endsWith('.json.gz')) continue
+      const lang = fname.slice(prefix.length, -'.json.gz'.length).trim()
+      if (!lang || !/^[a-z]{2,3}(?:-[a-zA-Z0-9]{2,4})?$/i.test(lang)) continue
+      const key = `${row.user_id}|${row.id}|${lang}`
+      if (seen.has(key)) continue
+      seen.add(key)
+      resumedTasks.push({ row, lang, fromStorage: true })
+    }
+
+    const defKey = `${row.user_id}|${row.id}|${TARGET_LANG}`
+    if (!seen.has(defKey)) {
+      seen.add(defKey)
+      defaultTasks.push({ row, lang: TARGET_LANG, fromStorage: false })
+    }
+  }
+
+  return [...resumedTasks, ...defaultTasks]
+}
+
 async function downloadStorageBuffer(objectPath, { allowNotFound = false } = {}) {
   const enc = encodeStoragePath(objectPath)
   const urls = [
@@ -1115,14 +1176,14 @@ function computeRealProgress(chapters, doneSets) {
   return { realChunks, realChaps, curChapNum, curChapDoneChunks, curChapTotalChunks }
 }
 
-async function processBook(row, modelPool) {
+async function processBook(row, modelPool, targetLang = TARGET_LANG) {
   const uid = row.user_id
   const bookId = row.id
   const title = row.title || bookId
-  const lang = TARGET_LANG
+  const lang = String(targetLang || TARGET_LANG).trim() || 'pt-BR'
   const targetBase = baseLangCode(lang)
 
-  log(`\n=== Livro: "${title}" (${bookId}) ===`)
+  log(`\n=== Livro: "${title}" (${bookId}) [${lang}] ===`)
 
   // 1) Verifica se já existe .json.gz na nuvem
   const cloudTrad = await downloadBookTradFromCloud(uid, bookId, lang)
@@ -1429,7 +1490,7 @@ async function main() {
     process.exit(1)
   }
 
-  log(`Iniciando tradução offline na nuvem | alvo=${TARGET_LANG} | schemaVer=${OFFLINE_TRAD_SCHEMA_VER} | limite=45min`)
+  log(`Iniciando tradução offline na nuvem | alvo=${TARGET_LANG} | modo=${IS_SCHEDULED ? 'agendado' : 'manual/app'} | schemaVer=${OFFLINE_TRAD_SCHEMA_VER} | limite=45min`)
 
   const modelPool = await discoverOfflinePrecisionModels()
   log(`Pool Gemini alta precisão (>= 3.0, sem flash-lite): ${modelPool.join(', ')}`)
@@ -1442,19 +1503,25 @@ async function main() {
   log(`Livros sincronizados com EPUB encontrados: ${books.length}`)
   if (!books.length) return
 
-  for (const row of books) {
+  const tasks = await buildTranslationQueue(books)
+  if (IS_SCHEDULED) {
+    const langs = [...new Set(tasks.map(t => t.lang))]
+    log(`Modo agendado: ${tasks.length} tarefa(s) na fila | idiomas: ${langs.join(', ')}`)
+  }
+
+  for (const task of tasks) {
     if (isTimeBudgetExceeded()) {
-      log('Limite seguro de 45 min atingido antes do próximo livro. Encerrando com código 0.')
+      log('Limite seguro de 45 min atingido antes da próxima tarefa. Encerrando com código 0.')
       break
     }
     try {
-      const res = await processBook(row, modelPool)
+      const res = await processBook(task.row, modelPool, task.lang)
       if (res.outcome === 'quota' || res.outcome === 'zero_quota' || res.outcome === 'time_limit') {
         log(`Execução encerrada graciosamente (${res.outcome}).`)
         break
       }
     } catch (err) {
-      log(`Erro ao processar livro "${row.title || row.id}": ${err?.message || err}`)
+      log(`Erro ao processar livro "${task.row.title || task.row.id}" [${task.lang}]: ${err?.message || err}`)
       if (/GEMINI_API_KEY inválida/i.test(String(err?.message || ''))) {
         process.exit(1)
       }
