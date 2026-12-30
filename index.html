@@ -5187,7 +5187,7 @@ html[data-ui="dark"] #tradClose,html[data-ui="dark"] #tradLangClose,html[data-ui
       <span>Personalizar</span>
     </button>
   </div>
-  <button id="appVerBtn" class="opt-ver" type="button" aria-label="Versão do aplicativo">v77</button>
+  <button id="appVerBtn" class="opt-ver" type="button" aria-label="Versão do aplicativo">v78</button>
 </div>
 
 <!-- ==================== ÍNDICE (OPACO, 3 ABAS) ==================== -->
@@ -6711,7 +6711,7 @@ function applyStaticI18n() {
   setTxt('#libSelAddCol span', 'add_to')
   setTxt('#options .opt-title', 'themes_settings')
   setTxt('#customizeBtn span', 'customize')
-  const appVer = $('#appVerBtn'); if (appVer) appVer.textContent = 'v77'
+  const appVer = $('#appVerBtn'); if (appVer) appVer.textContent = 'v78'
   setTxt('#readerLoadHint span:last-child', 'opening_book')
   setAttr('#toc', 'aria-label', 'toc')
   setTxt('#tocTitle', 'book_word')
@@ -8040,6 +8040,14 @@ async function syncCloudTradForBook(bookId, lang, opts = {}) {
           if (prevCh && prevVer >= remVer && prevChunks > remChunks) continue
           const isNewer = !prevCh || remVer > prevVer || remChunks > prevChunks || Number(ch.updatedAt || 0) > Number(prevCh.updatedAt || 0)
           if (!isNewer && localDone) continue
+          // A versão da nuvem pode vir sem alinhamento: mantém o que este aparelho já tinha
+          if (Array.isArray(ch.sentences) && Array.isArray(prevCh?.sentences)) {
+            for (const it of ch.sentences) {
+              if (!it || it.al) continue
+              const old = prevCh.sentences.find(o => o.origNorm === it.origNorm && o.tr === it.tr && o.al)
+              if (old) it.al = old.al
+            }
+          }
           st.put(ch)
           chapTradMem.set(ch.key, ch)
           if (typeof mergeWordsIntoBookIndex === 'function' && _chapTradScope === `${bookId}|${useLang}`) {
@@ -13935,10 +13943,11 @@ $('#file').onchange = async e => {
         }
         const lang = String(parsed.lang || parsed.meta?.lang || prefs.trad?.targetLang || 'pt-BR').trim() || 'pt-BR'
         const info = parsed.bookInfo && typeof parsed.bookInfo === 'object' ? parsed.bookInfo : {}
-        const fallbackTradTitle = tradFile.name
+        const rawFallbackTradTitle = tradFile.name
           .replace(/(\.trad)?\.json(\.gz)?$/i, '')
           .replace(/_[a-z]{2}(?:-[A-Z]{2})?$/i, '')
           .trim()
+        const fallbackTradTitle = rawFallbackTradTitle.toLowerCase() === lang.toLowerCase() ? '' : rawFallbackTradTitle
         const infoTitle = String(info.title || fallbackTradTitle || '').trim()
         const infoNormTitle = String(info.normTitle || normMatchTitle(infoTitle) || '').trim()
         const infoSize = Number(info.epubSize || 0)
@@ -13956,7 +13965,7 @@ $('#file').onchange = async e => {
           }
           if (!targetBook && addedBooks.length === 1 && tradFiles.length === 1) {
             const singleNorm = normMatchTitle(addedBooks[0].title)
-            if (titlesCompatibleForTrad(singleNorm, infoNormTitle)) {
+            if (!info.title || titlesCompatibleForTrad(singleNorm, infoNormTitle)) {
               targetBook = addedBooks[0]
             }
           }
@@ -18143,7 +18152,7 @@ function normalizeSentencesToArray(raw) {
       const cleanOrig = stripSceneBreakPrefix(it.origNorm || origRaw || '')
       const origNorm = normTradKey(cleanOrig)
       const tr = stripSceneBreakPrefix(typeof it.tr === 'string' ? it.tr : (typeof it.t === 'string' ? it.t : ''))
-      if (origNorm && tr && !isSceneBreakText(cleanOrig)) out.push({ origNorm, orig: origRaw, tr })
+      if (origNorm && tr && !isSceneBreakText(cleanOrig)) out.push({ origNorm, orig: origRaw, tr, ...(typeof it.al === 'string' ? { al: it.al } : {}) })
     }
     return out
   }
@@ -18187,7 +18196,7 @@ function splitBlockIntoSentenceSpans(rawBlockText) {
   return spans
 }
 
-function splitTextChunks(text, maxChars = 4000) {
+function splitTextChunks(text, maxChars = OFFLINE_CHUNK_SIZE) {
   const rawBlocks = Array.isArray(text) ? text : String(text || '').split(/\r?\n+/)
   const blocks = rawBlocks.map(b => String(b || '').replace(/\s+/g, ' ').trim()).filter(Boolean)
   if (!blocks.length) return []
@@ -18223,6 +18232,169 @@ function splitTextChunks(text, maxChars = 4000) {
   return chunks
 }
 
+// ---- Alinhamento palavra → trecho da tradução (qualquer seleção offline) ----
+const AL_TOKEN_RE = /[\p{L}\p{N}\u00AD]+(?:['\u2019\u2018-][\p{L}\p{N}\u00AD]+)*/gu
+
+function alTokens(text) {
+  return [...String(text || '').matchAll(AL_TOKEN_RE)]
+    .map(m => ({ s: m.index, e: m.index + m[0].length, norm: normTradKey(m[0]), r: null, ok: false }))
+}
+
+// al = "palavra=trecho|palavra=trecho|..."; devolve cada palavra com o intervalo [a,b] dela na tradução
+function alignSentence(src, tr, al) {
+  const toks = alTokens(src)
+  const low = x => String(x).replace(/[\u2018\u2019]/g, "'").toLowerCase()
+  const trLow = low(tr)
+  const isWordChar = c => Boolean(c) && /[\p{L}\p{N}]/u.test(c)
+  const used = []
+  let i = 0
+  for (const pair of String(al || '').split('|')) {
+    const eq = pair.indexOf('=')
+    if (eq < 1) continue
+    const words = alTokens(pair.slice(0, eq)).map(t => t.norm)
+    if (!words.length) continue
+    let j = i
+    while (j <= i + 4 && !words.every((w, k) => toks[j + k]?.norm === w)) j++
+    if (j > i + 4) continue
+    const tgt = low(pair.slice(eq + 1).trim())
+    let range = null
+    if (tgt) {
+      const expected = toks[j].s / Math.max(1, src.length) * tr.length
+      let best = null
+      for (let at = trLow.indexOf(tgt); at !== -1; at = trLow.indexOf(tgt, at + 1)) {
+        const end = at + tgt.length
+        if (isWordChar(trLow[at - 1]) || isWordChar(trLow[end])) continue
+        // prefere uma ocorrência ainda livre; repetir só quando duas palavras formam uma unidade
+        const taken = used.some(u => at < u[1] && end > u[0])
+        const score = Math.abs(at - expected) + (taken ? 100000 : 0)
+        if (!best || score < best.score) best = { at, end, score }
+      }
+      if (best) {
+        range = [best.at, best.end]
+        used.push(range)
+      }
+    }
+    for (let k = 0; k < words.length; k++) {
+      toks[j + k].r = range
+      toks[j + k].ok = Boolean(range) || !tgt
+    }
+    i = j + words.length
+  }
+  return toks
+}
+
+function isUsableAlign(toks) {
+  return toks.length > 0 && toks.filter(t => t.ok).length >= toks.length * 0.8
+}
+
+const sameRange = (a, b) => Boolean(a && b && a[0] === b[0] && a[1] === b[1])
+
+// Junta os trechos das palavras escolhidas, sem puxar o que pertence a palavras não escolhidas
+function joinAligned(tr, toks, picked) {
+  const mine = picked.map(k => toks[k].r).filter(Boolean).sort((a, b) => a[0] - b[0])
+  if (!mine.length) return ''
+  const others = toks.filter((t, k) => !picked.includes(k) && t.r && !mine.some(m => sameRange(m, t.r))).map(t => t.r)
+  let out = tr.slice(mine[0][0], mine[0][1])
+  let end = mine[0][1]
+  for (const [a, b] of mine.slice(1)) {
+    if (b <= end) continue
+    const blocked = others.some(o => o[0] < a && o[1] > end)
+    out += blocked && a > end ? ` ${tr.slice(a, b)}` : tr.slice(end, b)
+    end = b
+  }
+  return out.trim()
+}
+
+// Texto do bloco contando também o original das traduções já abertas, com conversão de offsets
+function alignBlockView(block) {
+  let full = '', unwrapped = 0
+  const segs = []
+  const walk = node => {
+    for (let ch = node.firstChild; ch; ch = ch.nextSibling) {
+      if (ch.nodeType === 3) {
+        segs.push({ u: unwrapped, f: full.length, len: ch.data.length })
+        unwrapped += ch.data.length
+        full += ch.data
+      } else if (ch.nodeType === 1) {
+        if (ch.classList.contains('rl-wrap')) full += activeTrads.get(ch)?.origText || ''
+        else walk(ch)
+      }
+    }
+  }
+  walk(block)
+  const convert = (pos, from, to, isEnd) => {
+    const g = segs.find(q => isEnd ? pos > q[from] && pos <= q[from] + q.len : pos >= q[from] && pos < q[from] + q.len)
+    return g ? g[to] + (pos - g[from]) : null
+  }
+  return {
+    full,
+    toFull: (pos, isEnd) => convert(pos, 'u', 'f', isEnd),
+    toUnwrapped: (pos, isEnd) => convert(pos, 'f', 'u', isEnd),
+  }
+}
+
+// auto = toque numa palavra: se ela divide o trecho com outra (give up), a seleção cresce até as duas
+function lookupAligned(store, block, startOff, endOff, auto) {
+  if (!Array.isArray(store?.sentences) || !block || startOff == null || endOff == null) return null
+  const view = alignBlockView(block)
+  const fs = view.toFull(startOff, false)
+  const fe = view.toFull(endOff, true)
+  if (fs == null || fe == null) return null
+  const spans = splitBlockIntoSentenceSpans(view.full).filter(sp => sp.start < fe && sp.end > fs)
+  const pieces = []
+  let grown = null
+  for (const sp of spans) {
+    const item = store.sentences.find(it => it.origNorm === sp.norm && it.al)
+    if (!item) return null
+    const toks = alignSentence(sp.text, item.tr, item.al)
+    let picked = []
+    toks.forEach((t, k) => { if (sp.start + t.s < fe && sp.start + t.e > fs) picked.push(k) })
+    if (!picked.length) continue
+    if (picked.length === toks.length) {
+      pieces.push(item.tr)
+      continue
+    }
+    if (auto && spans.length === 1 && picked.length === 1) {
+      const at = picked[0]
+      const linked = []
+      toks.forEach((t, k) => { if (Math.abs(k - at) <= 5 && sameRange(t.r, toks[at].r)) linked.push(k) })
+      if (linked.length > 1) {
+        const lo = linked[0], hi = linked[linked.length - 1]
+        picked = Array.from({ length: hi - lo + 1 }, (_, n) => lo + n)
+        const start = view.toUnwrapped(sp.start + toks[lo].s, false)
+        const end = view.toUnwrapped(sp.start + toks[hi].e, true)
+        if (start == null || end == null) return null
+        grown = { start, end, src: view.full.slice(sp.start + toks[lo].s, sp.start + toks[hi].e) }
+      }
+    }
+    if (picked.some(k => !toks[k].ok)) return null
+    const piece = joinAligned(item.tr, toks, picked)
+    if (!piece) return null
+    pieces.push(piece)
+  }
+  if (!pieces.length) return null
+  return { text: pieces.join(' '), grown }
+}
+
+// Alimenta os dicionários "words" e "phrases" (usados fora da frase original) a partir do alinhamento
+function harvestAlignment(rec, src, toks, tr, wordsOnly = false) {
+  for (let k = 0; k < toks.length;) {
+    let n = k + 1
+    while (n < toks.length && sameRange(toks[n].r, toks[k].r)) n++
+    const linkedElsewhere = toks.some((t, x) => (x < k || x >= n) && sameRange(t.r, toks[k].r))
+    if (toks[k].ok && toks[k].r && !linkedElsewhere) {
+      const val = tr.slice(toks[k].r[0], toks[k].r[1]).trim()
+      const key = normTradKey(src.slice(toks[k].s, toks[n - 1].e))
+      if (n - k === 1) {
+        if (key && !rec.words[key] && isValidSingleWordTrad(val)) rec.words[key] = val
+      } else if (!wordsOnly && n - k <= 4 && key && !rec.phrases[key] && isValidPhraseTrad(val, key)) {
+        rec.phrases[key] = val
+      }
+    }
+    k = n
+  }
+}
+
 async function gemTranslateChunk(sentences, targetLangCode, opts = {}) {
   const key = getGemKey()
   const extSignal = opts?.signal
@@ -18230,21 +18402,17 @@ async function gemTranslateChunk(sentences, targetLangCode, opts = {}) {
   const preferredModel = opts?.preferredModel || ''
   if (!key || !Array.isArray(sentences) || !sentences.length || extSignal?.aborted) return null
   const langLabel = TRAD_LANG_LABELS[targetLangCode] || 'português do Brasil'
-  const uniqueWords = extractUniqueWords(sentences)
   const numbered = sentences.map((s, i) => `${i}: ${s}`).join('\n')
-  const wordListStr = uniqueWords.join(', ')
-  const prompt = `Traduza para ${langLabel} as frases abaixo. Retorne APENAS JSON estrito com exatamente 3 campos:
-{"s":["tradução natural da frase 0"],"w":{"palavra":"tradução curta contextual"},"p":{"expressão exata":"tradução contextual"}}
+  const prompt = `Traduza para ${langLabel} as frases abaixo. Retorne APENAS JSON estrito com exatamente 2 campos:
+{"s":["Ela apagou a luz antes de dormir."],"a":["She=Ela|turned=apagou|the=a|light=luz|off=apagou|before=antes de|bed=dormir"]}
 Regras obrigatórias:
-1. Em "s": exatamente ${sentences.length} strings, na mesma ordem exata das frases numeradas.
-2. Em "w": traduza TODAS as ${uniqueWords.length} palavras da lista abaixo (NÃO omita palavras curtas, artigos, preposições, pronomes, verbos comuns nem contrações). Mantenha as chaves iguais à lista e use tradução curta (1 a 4 palavras) no contexto.
-3. Em "p" (opcional, máx. 25 itens): inclua APENAS phrasal verbs (inclusive separados por pronome, ex.: "cooled him off", "figure it out"), locuções e expressões idiomáticas de 2 a 4 palavras cujo sentido conjunto difere das palavras isoladas, usando a forma exata em que aparecem nas frases acima. NÃO inclua frases inteiras nem combinações literais/triviais (ex.: "the house", "in the room", "he said"). Se não houver nenhuma, retorne {}.
+1. Em "s": exatamente ${sentences.length} strings, na mesma ordem exata das frases numeradas. Traduza com naturalidade, levando em conta o contexto das frases vizinhas.
+2. Em "a": exatamente ${sentences.length} strings, uma por frase, com TODAS as palavras da frase original, na ordem original, no formato palavra=trecho, separadas por "|". "palavra" é uma única palavra copiada da frase original. "trecho" é copiado letra por letra da tradução dessa frase em "s" e é o que corresponde àquela palavra ali (pode ter várias palavras).
+3. Quando várias palavras formam uma unidade (phrasal verb, mesmo separado, ou expressão idiomática), repita o MESMO trecho em cada uma delas.
+4. Palavra sem correspondente na tradução: deixe o trecho vazio (ex.: do=).
 
 Frases:
-${numbered}
-
-Palavras (${uniqueWords.length}):
-${wordListStr}`
+${numbered}`
   const isOfflinePrecision = Boolean(opts?.offlinePrecision)
   const activeList = isOfflinePrecision
     ? (Array.isArray(opts?.modelPool) && opts.modelPool.length
@@ -18615,6 +18783,12 @@ async function mergeChunkIntoStore(bookId, lang, ci, chunkIdx, origSentences, pa
           sentIdxByNorm.set(origNorm, existing.sentences.length)
           existing.sentences.push({ origNorm, orig: cleanOrig, tr: cleanTr })
         }
+        const rawAl = typeof parsed.a?.[i] === 'string' ? parsed.a[i] : ''
+        const toks = alignSentence(cleanOrig, cleanTr, rawAl)
+        const usable = isUsableAlign(toks)
+        // '' = frase sem alinhamento aproveitável (cai no comportamento antigo)
+        existing.sentences[sentIdxByNorm.get(origNorm)].al = usable ? rawAl : ''
+        harvestAlignment(existing, cleanOrig, toks, cleanTr, !usable)
       }
     }
 
@@ -18662,6 +18836,7 @@ async function saveSingleTradToChapStore(bookId, lang, ci, origText, sentence, t
         if (Array.isArray(existing.sentences)) {
           const hit = existing.sentences.find(it => it && it.origNorm === pKey)
           if (hit) {
+            if (hit.tr !== cleanTr) hit.al = ''
             hit.tr = cleanTr
             if (!hit.orig) hit.orig = cleanOrig
           } else {
@@ -19068,9 +19243,9 @@ async function prefetchCurrentChunk() {
 // =========================================================
 // Camada 2: Tradução offline do livro inteiro (pool multi-modelo Gemini 2.5)
 // =========================================================
-const OFFLINE_CHUNK_SIZE = 4000
-const OFFLINE_FETCH_TIMEOUT_MS = 45000
-const OFFLINE_WATCHDOG_STALL_MS = 60000
+const OFFLINE_CHUNK_SIZE = 2800
+const OFFLINE_FETCH_TIMEOUT_MS = 100_000
+const OFFLINE_WATCHDOG_STALL_MS = 120_000
 const OFFLINE_AUTO_RESUME_KEY = 'offlineTradAutoResume'
 const offlineTradJobs = new Map() // bookId -> job
 const offlineMetaCache = new Map() // `${bookId}|${lang}` -> meta
@@ -20983,9 +21158,17 @@ function findExpandedSentenceOffsets(block, startOff, endOff, offlineDetail) {
 
 let lastWbarArgs = null
 let lastWbarRects = []
-async function runGeminiTranslation({ text, sentence, block, startOff, endOff, anchorRect = null, forcePhraseCard = false }) {
-  const cleanText = (text || '').trim()
+async function runGeminiTranslation({ text, sentence, block, startOff, endOff, anchorRect = null, forcePhraseCard = false, autoExpr = false }) {
+  let cleanText = (text || '').trim()
   if (!cleanText) return
+  // Trecho alinhado já salvo: responde na hora só o que foi marcado (síncrono, antes de copiar e falar)
+  const alStore = rec?.id ? chapTradMem.get(chapTradKey(rec.id, prefs.trad?.targetLang || 'pt-BR', anchor?.chapterIndex ?? 0)) : null
+  const aligned = lookupAligned(alStore, block, startOff, endOff, autoExpr)
+  if (aligned?.grown) {
+    startOff = aligned.grown.start
+    endOff = aligned.grown.end
+    cleanText = aligned.grown.src
+  }
   // Cópia silenciosa síncrona no gesto do usuário (antes de qualquer await para funcionar no Safari iOS)
   copyTextSilently(cleanText)
   lastWbarArgs = { text: cleanText, sentence, block, startOff, endOff, anchorRect, forcePhraseCard }
@@ -21083,6 +21266,17 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
     }
   }
 
+  if (aligned) {
+    const aState = buildTradState(false)
+    if (!aState) return
+    const tr = sanitizeTradDelims(aligned.text)
+    recordDiag('offline-ram', 'align', '-')
+    renderActiveTranslation(aState, resolveRenderMode(tr), tr, false, isPhraseFor(tr))
+    markWordsDirtyAndSync()
+    if (tradSessionActive) schedulePrefetchChunk(4500)
+    return
+  }
+
   // Janela curta de contexto: apenas a frase imediata ao redor do alvo (nunca despeja um parágrafo inteiro!)
   const extractContextWindow = (fullCtx, target) => {
     const clean = stripSceneBreakPrefix(String(fullCtx || '').replace(/\s+/g, ' ').trim())
@@ -21170,6 +21364,28 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
     // 3) Somente se o capítulo ou índice do livro ainda não estiver em RAM, lê IndexedDB
     if (!chapTradMem.has(chapKey)) {
       await getChapTrad(rec.id, targetLang, chapIdx)
+      const lateAligned = lookupAligned(chapTradMem.get(chapKey), block, startOff, endOff, autoExpr)
+      if (lateAligned) {
+        if (lateAligned.grown) {
+          effStartOff = lateAligned.grown.start
+          effEndOff = lateAligned.grown.end
+          effText = lateAligned.grown.src
+          effWordCount = effText.split(/\s+/).filter(Boolean).length
+          effIsLead = canInline && getUnwrappedBlockText(block).slice(0, effStartOff).replace(/[\u200B-\u200D\uFEFF\u00AD]/g, '').trim().length === 0
+          isLongSelection = effWordCount > 3 || effText.length > 32 || (forcePhraseCard && effWordCount > 2)
+          lastWbarArgs = { text: effText, sentence: cleanSentence, block, startOff: effStartOff, endOff: effEndOff, anchorRect, forcePhraseCard }
+          const expRange = rangeFromBlockOffsets(block, effStartOff, effEndOff)
+          if (expRange) lastWbarRects = [...expRange.getClientRects()].map(c => ({ left: c.left, top: c.top, width: c.width, height: c.height }))
+        }
+        const aState = buildTradState(false)
+        if (!aState) return
+        const tr = sanitizeTradDelims(lateAligned.text)
+        recordDiag('offline-idb', 'align', '-')
+        renderActiveTranslation(aState, resolveRenderMode(tr), tr, false, isPhraseFor(tr))
+        markWordsDirtyAndSync()
+        if (tradSessionActive) schedulePrefetchChunk(4500)
+        return
+      }
       offlineDetail = lookupOfflineTradDetail(rec.id, targetLang, chapIdx, cleanText, cleanSentence, isPhraseLong, { allowPartial: true })
     }
     if (!isUsableOffline(offlineDetail) && _bookWordsLoadedScope !== `${rec.id}|${targetLang}`) {
@@ -21670,6 +21886,7 @@ async function translate(a, b) {
     endOff,
     anchorRect: rect,
     forcePhraseCard: false,
+    autoExpr: true,
   })
 }
 

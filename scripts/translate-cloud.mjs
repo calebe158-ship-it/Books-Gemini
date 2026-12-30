@@ -14,9 +14,9 @@ const IS_SCHEDULED = process.env.GITHUB_EVENT_NAME === 'schedule'
 
 const STORAGE_BUCKET = 'library'
 const OFFLINE_TRAD_SCHEMA_VER = 2
-const OFFLINE_CHUNK_SIZE = 4000
+const OFFLINE_CHUNK_SIZE = 2800
 const OFFLINE_MAX_OUTPUT_TOKENS = 16384
-const OFFLINE_FETCH_TIMEOUT_MS = 70_000
+const OFFLINE_FETCH_TIMEOUT_MS = 100_000
 const SB_FETCH_TIMEOUT_MS = 60_000
 const MAX_RUN_MS = 45 * 60 * 1000
 const RUN_START_MS = Date.now()
@@ -476,7 +476,7 @@ function normalizeSentencesToArray(raw) {
       const cleanOrig = stripSceneBreakPrefix(it.origNorm || origRaw || '')
       const origNorm = normTradKey(cleanOrig)
       const tr = stripSceneBreakPrefix(typeof it.tr === 'string' ? it.tr : (typeof it.t === 'string' ? it.t : ''))
-      if (origNorm && tr && !isSceneBreakText(cleanOrig)) out.push({ origNorm, orig: origRaw, tr })
+      if (origNorm && tr && !isSceneBreakText(cleanOrig)) out.push({ origNorm, orig: origRaw, tr, ...(typeof it.al === 'string' ? { al: it.al } : {}) })
     }
     return out
   }
@@ -911,23 +911,17 @@ function nextGeminiQuotaResetTs(nowMs = Date.now()) {
 async function gemTranslateChunk(sentences, targetLangCode, apiKey, gemState) {
   if (!Array.isArray(sentences) || !sentences.length) return null
   const langLabel = TRAD_LANG_LABELS[targetLangCode] || 'português do Brasil'
-  const uniqueWords = extractUniqueWords(sentences)
   const numbered = sentences.map((s, i) => `${i}: ${s}`).join('\n')
-  const wordListStr = uniqueWords.join(', ')
-
-  const prompt = `Traduza para ${langLabel} as frases abaixo. Retorne APENAS JSON estrito com exatamente 3 campos:
-{"s":["tradução natural da frase 0"],"w":{"palavra":"tradução curta contextual"},"p":{"expressão exata":"tradução contextual"}}
+  const prompt = `Traduza para ${langLabel} as frases abaixo. Retorne APENAS JSON estrito com exatamente 2 campos:
+{"s":["Ela apagou a luz antes de dormir."],"a":["She=Ela|turned=apagou|the=a|light=luz|off=apagou|before=antes de|bed=dormir"]}
 Regras obrigatórias:
-1. Em "s": exatamente ${sentences.length} strings, na mesma ordem exata das frases numeradas.
-2. Em "w": traduza TODAS as ${uniqueWords.length} palavras da lista abaixo (NÃO omita palavras curtas, artigos, preposições, pronomes, verbos comuns nem contrações). Mantenha as chaves iguais à lista e use tradução curta (1 a 4 palavras) no contexto.
-3. Em "p" (opcional, máx. 25 itens): inclua APENAS phrasal verbs (inclusive separados por pronome, ex.: "cooled him off", "figure it out"), locuções e expressões idiomáticas de 2 a 4 palavras cujo sentido conjunto difere das palavras isoladas, usando a forma exata em que aparecem nas frases acima. NÃO inclua frases inteiras nem combinações literais/triviais (ex.: "the house", "in the room", "he said"). Se não houver nenhuma, retorne {}.
+1. Em "s": exatamente ${sentences.length} strings, na mesma ordem exata das frases numeradas. Traduza com naturalidade, levando em conta o contexto das frases vizinhas.
+2. Em "a": exatamente ${sentences.length} strings, uma por frase, com TODAS as palavras da frase original, na ordem original, no formato palavra=trecho, separadas por "|". "palavra" é uma única palavra copiada da frase original. "trecho" é copiado letra por letra da tradução dessa frase em "s" e é o que corresponde àquela palavra ali (pode ter várias palavras).
+3. Quando várias palavras formam uma unidade (phrasal verb, mesmo separado, ou expressão idiomática), repita o MESMO trecho em cada uma delas.
+4. Palavra sem correspondente na tradução: deixe o trecho vazio (ex.: do=).
 
 Frases:
-${numbered}
-
-Palavras (${uniqueWords.length}):
-${wordListStr}`
-
+${numbered}`
   const models = availableOfflinePrecisionModels(gemState)
   if (!models.length) return { quotaExhausted: true }
 
@@ -1063,10 +1057,87 @@ ${wordListStr}`
   return null
 }
 
+// ---- Alinhamento palavra → trecho da tradução ----
+const AL_TOKEN_RE = /[\p{L}\p{N}\u00AD]+(?:['\u2019\u2018-][\p{L}\p{N}\u00AD]+)*/gu
+
+function alTokens(text) {
+  return [...String(text || '').matchAll(AL_TOKEN_RE)]
+    .map(m => ({ s: m.index, e: m.index + m[0].length, norm: normTradKey(m[0]), r: null, ok: false }))
+}
+
+// (mesmas funções do index.html)
+// al = "palavra=trecho|palavra=trecho|..."; devolve cada palavra com o intervalo [a,b] dela na tradução
+function alignSentence(src, tr, al) {
+  const toks = alTokens(src)
+  const low = x => String(x).replace(/[\u2018\u2019]/g, "'").toLowerCase()
+  const trLow = low(tr)
+  const isWordChar = c => Boolean(c) && /[\p{L}\p{N}]/u.test(c)
+  const used = []
+  let i = 0
+  for (const pair of String(al || '').split('|')) {
+    const eq = pair.indexOf('=')
+    if (eq < 1) continue
+    const words = alTokens(pair.slice(0, eq)).map(t => t.norm)
+    if (!words.length) continue
+    let j = i
+    while (j <= i + 4 && !words.every((w, k) => toks[j + k]?.norm === w)) j++
+    if (j > i + 4) continue
+    const tgt = low(pair.slice(eq + 1).trim())
+    let range = null
+    if (tgt) {
+      const expected = toks[j].s / Math.max(1, src.length) * tr.length
+      let best = null
+      for (let at = trLow.indexOf(tgt); at !== -1; at = trLow.indexOf(tgt, at + 1)) {
+        const end = at + tgt.length
+        if (isWordChar(trLow[at - 1]) || isWordChar(trLow[end])) continue
+        // prefere uma ocorrência ainda livre; repetir só quando duas palavras formam uma unidade
+        const taken = used.some(u => at < u[1] && end > u[0])
+        const score = Math.abs(at - expected) + (taken ? 100000 : 0)
+        if (!best || score < best.score) best = { at, end, score }
+      }
+      if (best) {
+        range = [best.at, best.end]
+        used.push(range)
+      }
+    }
+    for (let k = 0; k < words.length; k++) {
+      toks[j + k].r = range
+      toks[j + k].ok = Boolean(range) || !tgt
+    }
+    i = j + words.length
+  }
+  return toks
+}
+
+function isUsableAlign(toks) {
+  return toks.length > 0 && toks.filter(t => t.ok).length >= toks.length * 0.8
+}
+
+const sameRange = (a, b) => Boolean(a && b && a[0] === b[0] && a[1] === b[1])
+
+// Alimenta os dicionários "words" e "phrases" (usados fora da frase original) a partir do alinhamento
+function harvestAlignment(rec, src, toks, tr, wordsOnly = false) {
+  for (let k = 0; k < toks.length;) {
+    let n = k + 1
+    while (n < toks.length && sameRange(toks[n].r, toks[k].r)) n++
+    const linkedElsewhere = toks.some((t, x) => (x < k || x >= n) && sameRange(t.r, toks[k].r))
+    if (toks[k].ok && toks[k].r && !linkedElsewhere) {
+      const val = tr.slice(toks[k].r[0], toks[k].r[1]).trim()
+      const key = normTradKey(src.slice(toks[k].s, toks[n - 1].e))
+      if (n - k === 1) {
+        if (key && !rec.words[key] && isValidSingleWordTrad(val)) rec.words[key] = val
+      } else if (!wordsOnly && n - k <= 4 && key && !rec.phrases[key] && isValidPhraseTrad(val, key)) {
+        rec.phrases[key] = val
+      }
+    }
+    k = n
+  }
+}
+
 // =========================================================
 // Merge de chunk no registro de capítulo
 // =========================================================
-function mergeChunkIntoChapter(existing, bookId, lang, ci, chunkIdx, origSentences, parsed, { totalChunksInChapter, chunkSize }) {
+function mergeChunkIntoChapter(existing, bookId, lang, ci, chunkIdx, origSentences, parsed, { totalChunksInChapter, chunkSize, stats }) {
   const key = chapTradKey(bookId, lang, ci)
   const rec = existing || {
     key,
@@ -1148,6 +1219,8 @@ function mergeChunkIntoChapter(existing, bookId, lang, ci, chunkIdx, origSentenc
     }
   }
 
+  let alOk = 0
+  let alTotal = 0
   for (let i = 0; i < origSentences.length; i++) {
     const item = parsed.s[i]
     const tr = typeof item === 'string'
@@ -1173,7 +1246,19 @@ function mergeChunkIntoChapter(existing, bookId, lang, ci, chunkIdx, origSentenc
         sentIdxByNorm.set(origNorm, rec.sentences.length)
         rec.sentences.push({ origNorm, orig: cleanOrig, tr: cleanTr })
       }
+      alTotal++
+      const rawAl = typeof parsed.a?.[i] === 'string' ? parsed.a[i] : ''
+      const toks = alignSentence(cleanOrig, cleanTr, rawAl)
+      const usable = isUsableAlign(toks)
+      if (usable) alOk++
+      rec.sentences[sentIdxByNorm.get(origNorm)].al = usable ? rawAl : ''
+      harvestAlignment(rec, cleanOrig, toks, cleanTr, !usable)
     }
+  }
+
+  if (stats && typeof stats === 'object') {
+    stats.alOk = alOk
+    stats.alTotal = alTotal
   }
 
   if (!rec.doneChunks.includes(chunkIdx)) rec.doneChunks.push(chunkIdx)
@@ -1448,6 +1533,7 @@ async function processBookJob(row, job, apiKey, gemState) {
 
         if (res?.parsed && Array.isArray(res.parsed.s)) {
           failStreak = 0
+          const chunkStats = { alOk: 0, alTotal: 0 }
           const updatedChap = mergeChunkIntoChapter(
             chaptersMap.get(ch.ci),
             bookId,
@@ -1456,7 +1542,7 @@ async function processBookJob(row, job, apiKey, gemState) {
             chunk.idx,
             chunk.sentences,
             res.parsed,
-            { totalChunksInChapter: ch.chunks.length, chunkSize: useChunkSize }
+            { totalChunksInChapter: ch.chunks.length, chunkSize: useChunkSize, stats: chunkStats }
           )
           chaptersMap.set(ch.ci, updatedChap)
           doneSet.add(chunk.idx)
@@ -1465,7 +1551,7 @@ async function processBookJob(row, job, apiKey, gemState) {
           chunkDone = true
           const liveProg = computeRealProgress(chapters, doneSets)
           await upsertTranslationJob(uid, bookId, lang, jobPayloadFromProgress('running', liveProg, chapters.length, totalChunks))
-          log(`  ✓ Cap. ${chPos + 1}/${chapters.length} (ci=${ch.ci}) · lote ${chunk.idx + 1}/${ch.chunks.length} · ${res.model} · ${res.ms}ms (${res.parsed.s.length}s)`)
+          log(`  ✓ Cap. ${chPos + 1}/${chapters.length} (ci=${ch.ci}) · lote ${chunk.idx + 1}/${ch.chunks.length} · ${res.model} · ${res.ms}ms (${res.parsed.s.length}s · al=${chunkStats.alOk}/${chunkStats.alTotal})`)
         } else {
           netRetries++
           if (netRetries <= 2) {
@@ -1603,7 +1689,7 @@ async function main() {
     process.exit(1)
   }
 
-  log(`Iniciando tradução offline na nuvem | modo=${IS_SCHEDULED ? 'agendado' : 'manual/app'} | chunkSize=${OFFLINE_CHUNK_SIZE} | limite=45min`)
+  log(`Iniciando tradução offline na nuvem (v78) | modo=${IS_SCHEDULED ? 'agendado' : 'manual/app'} | schemaVer=${OFFLINE_TRAD_SCHEMA_VER} | chunkSize=${OFFLINE_CHUNK_SIZE} | limite=45min`)
 
   const userKeysMap = await fetchUserApiKeys()
   log(`Usuários com chave Gemini individual configurada: ${userKeysMap.size}`)
