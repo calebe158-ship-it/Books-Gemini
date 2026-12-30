@@ -9,14 +9,14 @@ import * as cheerio from 'cheerio'
 // =========================================================
 const SUPABASE_URL = String(process.env.SUPABASE_URL || '').trim().replace(/\/+$/, '')
 const SUPABASE_SERVICE_ROLE_KEY = String(process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim()
-const GEMINI_API_KEY = String(process.env.GEMINI_API_KEY || '').trim()
 const TARGET_LANG = String(process.env.TARGET_LANG || 'pt-BR').trim() || 'pt-BR'
 const IS_SCHEDULED = process.env.GITHUB_EVENT_NAME === 'schedule'
 
 const STORAGE_BUCKET = 'library'
 const OFFLINE_TRAD_SCHEMA_VER = 2
-const OFFLINE_CHUNK_SIZE = 2200
-const OFFLINE_FETCH_TIMEOUT_MS = 45_000
+const OFFLINE_CHUNK_SIZE = 4000
+const OFFLINE_MAX_OUTPUT_TOKENS = 16384
+const OFFLINE_FETCH_TIMEOUT_MS = 70_000
 const SB_FETCH_TIMEOUT_MS = 60_000
 const MAX_RUN_MS = 45 * 60 * 1000
 const RUN_START_MS = Date.now()
@@ -46,13 +46,19 @@ const GEM_MODELS_EXCLUDE_RE = /(embedding|imagen|image|nano-banana|veo|lyria|tts
 const GEM_PRO_MODEL_RE = /(?:^|[-/])pro(?:[-.]|$)/i
 const GEM_LITE_MODEL_RE = /(?:^|[-/])lite(?:[-.]|$)|flash-lite/i
 
-const gemModelCooldown = new Map()
-const gemModelFailCount = new Map()
-const gemInvalidModels = new Set()
-const gemOfflineZeroQuotaModels = new Set()
-const gemDailyQuotaModels = new Set()
-const gemNoThinkingModels = new Set()
-const gemThinkingModes = new Map()
+function createUserGemState() {
+  return {
+    modelPool: null,
+    exhaustedReason: '', // 'quota' | 'zero_quota' | 'auth'
+    cooldown: new Map(),
+    failCount: new Map(),
+    invalidModels: new Set(),
+    zeroQuotaModels: new Set(),
+    dailyQuotaModels: new Set(),
+    noThinkingModels: new Set(),
+    thinkingModes: new Map(),
+  }
+}
 
 function log(...args) {
   const elapsedSec = Math.floor((Date.now() - RUN_START_MS) / 1000)
@@ -120,6 +126,26 @@ async function sbParseError(res) {
   } catch {
     return `HTTP ${res.status}`
   }
+}
+
+async function fetchUserApiKeys() {
+  const res = await timedFetch(`${SUPABASE_URL}/rest/v1/user_api_keys?select=user_id,gemini_api_key`, {
+    method: 'GET',
+    headers: sbHeaders({ Accept: 'application/json' }),
+  }, 20_000)
+  if (!res.ok) {
+    throw new Error(`Falha ao consultar user_api_keys: ${await sbParseError(res)}`)
+  }
+  const rows = await res.json()
+  const map = new Map()
+  if (Array.isArray(rows)) {
+    for (const r of rows) {
+      const uid = String(r?.user_id || '').trim()
+      const key = String(r?.gemini_api_key || '').trim()
+      if (uid && key) map.set(uid, key)
+    }
+  }
+  return map
 }
 
 async function fetchSyncedBooks() {
@@ -221,7 +247,6 @@ async function downloadStorageBuffer(objectPath, { allowNotFound = false } = {})
       }
     }
   }
-  // Fallback via signed URL (compatível com todas as variantes de chave)
   const signRes = await timedFetch(`${SUPABASE_URL}/storage/v1/object/sign/${STORAGE_BUCKET}/${enc}`, {
     method: 'POST',
     headers: sbHeaders({ 'Content-Type': 'application/json' }),
@@ -600,7 +625,6 @@ function parseEpubSections(epubBuffer, useChunkSize) {
   const opfXml = opfEntry.getData().toString('utf8')
   const $opf = cheerio.load(opfXml, { xmlMode: true })
 
-  // Idioma do livro via <dc:language>
   const opfLangs = []
   $opf('metadata *').each((_, el) => {
     const local = String(el.name || '').split(':').pop().toLowerCase()
@@ -611,7 +635,6 @@ function parseEpubSections(epubBuffer, useChunkSize) {
   })
   const bookLangFromMeta = normalizeHyphenLangTag(opfLangs.find(v => normalizeHyphenLangTag(v)) || '')
 
-  // Manifest: id -> { href, mediaType }
   const manifest = new Map()
   $opf('manifest item').each((_, el) => {
     const id = $opf(el).attr('id')
@@ -620,7 +643,6 @@ function parseEpubSections(epubBuffer, useChunkSize) {
     if (id && href) manifest.set(id, { href, mediaType })
   })
 
-  // Spine: preserva índices exatos `ci` de `foliate-js` (book.sections)
   const sections = []
   $opf('spine itemref').each((_, el) => {
     const idref = $opf(el).attr('idref')
@@ -667,7 +689,7 @@ function parseEpubSections(epubBuffer, useChunkSize) {
 }
 
 // =========================================================
-// Gemini: descoberta dinâmica + pool offline alta precisão (>= 3.0)
+// Gemini: descoberta dinâmica + estado isolado por usuário
 // =========================================================
 function normalizeGemModelName(raw) {
   return String(raw || '').replace(/^models\//, '').trim()
@@ -687,10 +709,10 @@ function isRetiredGemModel(name) {
   return false
 }
 
-function isOfflinePrecisionGemModel(name) {
+function isOfflinePrecisionGemModel(name, gemState) {
   const n = normalizeGemModelName(name)
   const low = n.toLowerCase()
-  if (!n || isRetiredGemModel(n) || gemInvalidModels.has(n) || gemOfflineZeroQuotaModels.has(n)) return false
+  if (!n || isRetiredGemModel(n) || gemState.invalidModels.has(n) || gemState.zeroQuotaModels.has(n)) return false
   if (!low.includes('gemini')) return false
   if (GEM_LITE_MODEL_RE.test(low)) return false
   const ver = parseGemModelVer(low)
@@ -722,28 +744,31 @@ function sortOfflinePrecisionGemModels(list) {
   })
 }
 
-function mergeOfflinePrecisionGemModels(list) {
+function mergeOfflinePrecisionGemModels(list, gemState) {
   const out = []
   const seen = new Set()
   const validInput = Array.isArray(list)
-    ? list.map(normalizeGemModelName).filter(m => m && isOfflinePrecisionGemModel(m))
+    ? list.map(normalizeGemModelName).filter(m => m && isOfflinePrecisionGemModel(m, gemState))
     : []
   const base = validInput.length ? validInput : [...GEM_OFFLINE_PRECISION_FALLBACK]
   for (const m of sortOfflinePrecisionGemModels([...new Set(base)])) {
     const name = normalizeGemModelName(m)
-    if (!name || seen.has(name) || !isOfflinePrecisionGemModel(name)) continue
+    if (!name || seen.has(name) || !isOfflinePrecisionGemModel(name, gemState)) continue
     seen.add(name)
     out.push(name)
   }
   return out
 }
 
-async function discoverOfflinePrecisionModels() {
+async function discoverOfflinePrecisionModels(apiKey, gemState) {
   try {
     const res = await timedFetch('https://generativelanguage.googleapis.com/v1beta/models', {
       method: 'GET',
-      headers: { 'x-goog-api-key': GEMINI_API_KEY },
+      headers: { 'x-goog-api-key': apiKey },
     }, 15_000)
+    if (res.status === 401 || res.status === 403 || res.status === 400) {
+      return { authError: true, models: [] }
+    }
     if (res.ok) {
       const data = await res.json()
       const rawModels = Array.isArray(data?.models) ? data.models : []
@@ -751,15 +776,15 @@ async function discoverOfflinePrecisionModels() {
         .filter(m => Array.isArray(m?.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
         .map(m => normalizeGemModelName(m?.name))
         .filter(Boolean)
-      const precision = mergeOfflinePrecisionGemModels(allGen)
-      if (precision.length) return precision
+      const precision = mergeOfflinePrecisionGemModels(allGen, gemState)
+      if (precision.length) return { authError: false, models: precision }
     } else {
       log(`Aviso: /v1beta/models retornou HTTP ${res.status}; usando fallback de alta precisão.`)
     }
   } catch (err) {
     log(`Aviso: falha ao listar modelos Gemini (${err?.message || err}); usando fallback de alta precisão.`)
   }
-  return mergeOfflinePrecisionGemModels([])
+  return { authError: false, models: mergeOfflinePrecisionGemModels([], gemState) }
 }
 
 function defaultGemThinkingMode(model) {
@@ -774,17 +799,17 @@ function defaultGemThinkingMode(model) {
   return 'none'
 }
 
-function getGemThinkingMode(model) {
+function getGemThinkingMode(model, gemState) {
   const n = normalizeGemModelName(model)
-  if (!n || gemNoThinkingModels.has(n)) return 'none'
-  return gemThinkingModes.get(n) || defaultGemThinkingMode(n)
+  if (!n || gemState.noThinkingModels.has(n)) return 'none'
+  return gemState.thinkingModes.get(n) || defaultGemThinkingMode(n)
 }
 
-function saveGemThinkingMode(model, mode) {
+function saveGemThinkingMode(model, mode, gemState) {
   const n = normalizeGemModelName(model)
   if (!n || !['minimal', 'low', 'none'].includes(mode)) return
-  if (mode === 'none') gemNoThinkingModels.add(n)
-  gemThinkingModes.set(n, mode)
+  if (mode === 'none') gemState.noThinkingModels.add(n)
+  gemState.thinkingModes.set(n, mode)
 }
 
 function applyGemThinkingConfig(cfg, mode) {
@@ -805,27 +830,27 @@ function extractGemTextParts(parts) {
   return parts.filter(p => p && !p.thought && typeof p.text === 'string').map(p => p.text).join('')
 }
 
-function availableOfflinePrecisionModels(pool) {
+function availableOfflinePrecisionModels(gemState) {
   const now = Date.now()
-  return pool.filter(m =>
-    !gemInvalidModels.has(m)
-    && !gemOfflineZeroQuotaModels.has(m)
-    && !gemDailyQuotaModels.has(m)
-    && (gemModelCooldown.get(m) || 0) <= now
+  return (gemState.modelPool || []).filter(m =>
+    !gemState.invalidModels.has(m)
+    && !gemState.zeroQuotaModels.has(m)
+    && !gemState.dailyQuotaModels.has(m)
+    && (gemState.cooldown.get(m) || 0) <= now
   )
 }
 
-function markGemModelCooldown(model, baseMs = 25_000) {
-  const fails = (gemModelFailCount.get(model) || 0) + 1
-  gemModelFailCount.set(model, fails)
+function markGemModelCooldown(model, gemState, baseMs = 25_000) {
+  const fails = (gemState.failCount.get(model) || 0) + 1
+  gemState.failCount.set(model, fails)
   const backoffMs = Math.min(180_000, baseMs * Math.pow(2, Math.max(0, fails - 1)))
-  gemModelCooldown.set(model, Date.now() + backoffMs)
+  gemState.cooldown.set(model, Date.now() + backoffMs)
   return backoffMs
 }
 
-function markGemModelHealthy(model) {
+function markGemModelHealthy(model, gemState) {
   if (!model) return
-  gemModelFailCount.delete(model)
+  gemState.failCount.delete(model)
 }
 
 function parseRetryDelayMs(errJson, errMsg = '') {
@@ -873,7 +898,7 @@ function nextGeminiQuotaResetTs(nowMs = Date.now()) {
   }
 }
 
-async function gemTranslateChunk(sentences, targetLangCode, modelPool) {
+async function gemTranslateChunk(sentences, targetLangCode, apiKey, gemState) {
   if (!Array.isArray(sentences) || !sentences.length) return null
   const langLabel = TRAD_LANG_LABELS[targetLangCode] || 'português do Brasil'
   const uniqueWords = extractUniqueWords(sentences)
@@ -893,7 +918,7 @@ ${numbered}
 Palavras (${uniqueWords.length}):
 ${wordListStr}`
 
-  const models = availableOfflinePrecisionModels(modelPool)
+  const models = availableOfflinePrecisionModels(gemState)
   if (!models.length) return { quotaExhausted: true }
 
   let sawQuota = false
@@ -903,18 +928,17 @@ ${wordListStr}`
   for (const model of models) {
     const t0 = Date.now()
     const runChunkReq = async tMode => {
-      // ZERO temperature em modelos Gemini 3.x+
-      const cfg = { responseMimeType: 'application/json', maxOutputTokens: 8192 }
+      const cfg = { responseMimeType: 'application/json', maxOutputTokens: OFFLINE_MAX_OUTPUT_TOKENS }
       applyGemThinkingConfig(cfg, tMode)
       return timedFetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': GEMINI_API_KEY },
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
         body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: cfg }),
       }, OFFLINE_FETCH_TIMEOUT_MS)
     }
 
     try {
-      let tMode = getGemThinkingMode(model)
+      let tMode = getGemThinkingMode(model, gemState)
       let res = await runChunkReq(tMode)
       for (let tries = 0; tries < 2 && res.status === 400; tries++) {
         let errTxt = ''
@@ -925,10 +949,10 @@ ${wordListStr}`
         const nextMode = nextFallbackThinkingMode(tMode, errTxt)
         if (!nextMode) break
         tMode = nextMode
-        saveGemThinkingMode(model, tMode)
+        saveGemThinkingMode(model, tMode, gemState)
         res = await runChunkReq(tMode)
       }
-      if (res.ok) saveGemThinkingMode(model, tMode)
+      if (res.ok) saveGemThinkingMode(model, tMode, gemState)
 
       if (res.status === 429 || res.status === 503) {
         const dt = Date.now() - t0
@@ -941,25 +965,25 @@ ${wordListStr}`
             errMsg = String(ej?.error?.message || ej?.error?.status || '')
           } catch {}
           if (/limit:\s*0|free[_ ]?tier.*0|quota.*limit:\s*0|0\s*requests/i.test(errMsg)) {
-            gemOfflineZeroQuotaModels.add(model)
+            gemState.zeroQuotaModels.add(model)
             log(`  [Gemini] ${model} · zero-quota (HTTP 429, ${dt}ms) — descartado`)
             continue
           }
           if (/per[_ ]?day|daily|rpd|requests[_ ]?per[_ ]?day/i.test(errMsg)) {
             sawDailyQuota = true
-            gemDailyQuotaModels.add(model)
+            gemState.dailyQuotaModels.add(model)
             log(`  [Gemini] ${model} · cota diária RPD atingida (HTTP 429, ${dt}ms)`)
             continue
           }
           const retryMs = parseRetryDelayMs(ej, errMsg)
           const waitMs = retryMs > 0
             ? Math.min(180_000, retryMs + 1000)
-            : markGemModelCooldown(model, 25_000)
-          if (retryMs > 0) gemModelCooldown.set(model, Date.now() + waitMs)
+            : markGemModelCooldown(model, gemState, 25_000)
+          if (retryMs > 0) gemState.cooldown.set(model, Date.now() + waitMs)
           log(`  [Gemini] ${model} · cooldown RPM ${Math.ceil(waitMs / 1000)}s (HTTP 429, ${dt}ms)`)
           continue
         }
-        const waitMs = markGemModelCooldown(model, 25_000)
+        const waitMs = markGemModelCooldown(model, gemState, 25_000)
         log(`  [Gemini] ${model} · indisponível HTTP 503 (${dt}ms) — cooldown ${Math.ceil(waitMs / 1000)}s`)
         continue
       }
@@ -973,18 +997,18 @@ ${wordListStr}`
             errMsg = String(ej?.error?.message || ej?.error?.status || '')
           } catch {}
           if (!/api[_ ]?key|invalid.*key|key.*invalid/i.test(errMsg)) {
-            gemOfflineZeroQuotaModels.add(model)
+            gemState.zeroQuotaModels.add(model)
             log(`  [Gemini] ${model} · sem permissão/cota (HTTP 403, ${dt}ms) — descartado`)
             continue
           }
         }
-        log(`  [Gemini] ${model} · erro de autenticação (HTTP ${res.status}, ${dt}ms)`)
+        log(`  [Gemini] ${model} · erro de autenticação na chave do usuário (HTTP ${res.status}, ${dt}ms)`)
         return { authError: true, status: res.status }
       }
 
       if (res.status === 404) {
-        gemInvalidModels.add(model)
-        gemOfflineZeroQuotaModels.add(model)
+        gemState.invalidModels.add(model)
+        gemState.zeroQuotaModels.add(model)
         log(`  [Gemini] ${model} · HTTP 404 — descartado`)
         continue
       }
@@ -1014,7 +1038,7 @@ ${wordListStr}`
         log(`  [Gemini] ${model} · JSON vazio (HTTP 200)`)
         continue
       }
-      markGemModelHealthy(model)
+      markGemModelHealthy(model, gemState)
       return { parsed, model, ms: Date.now() - t0 }
     } catch (err) {
       sawNetworkErr = true
@@ -1022,7 +1046,7 @@ ${wordListStr}`
     }
   }
 
-  const remain = availableOfflinePrecisionModels(modelPool)
+  const remain = availableOfflinePrecisionModels(gemState)
   if (sawQuota && !remain.length) return { quotaExhausted: true, dailyQuota: sawDailyQuota }
   if (!remain.length) return { quotaExhausted: true, dailyQuota: sawDailyQuota }
   if (sawNetworkErr) return { networkError: true }
@@ -1030,7 +1054,7 @@ ${wordListStr}`
 }
 
 // =========================================================
-// Merge de chunk no registro de capítulo (idêntico a mergeChunkIntoStore)
+// Merge de chunk no registro de capítulo
 // =========================================================
 function mergeChunkIntoChapter(existing, bookId, lang, ci, chunkIdx, origSentences, parsed, { totalChunksInChapter, chunkSize }) {
   const key = chapTradKey(bookId, lang, ci)
@@ -1176,16 +1200,16 @@ function computeRealProgress(chapters, doneSets) {
   return { realChunks, realChaps, curChapNum, curChapDoneChunks, curChapTotalChunks }
 }
 
-async function processBook(row, modelPool, targetLang = TARGET_LANG) {
+async function processBook(row, apiKey, gemState, targetLang = TARGET_LANG) {
   const uid = row.user_id
   const bookId = row.id
   const title = row.title || bookId
   const lang = String(targetLang || TARGET_LANG).trim() || 'pt-BR'
   const targetBase = baseLangCode(lang)
+  const modelPool = gemState.modelPool || []
 
   log(`\n=== Livro: "${title}" (${bookId}) [${lang}] ===`)
 
-  // 1) Verifica se já existe .json.gz na nuvem
   const cloudTrad = await downloadBookTradFromCloud(uid, bookId, lang)
   const prevMeta = cloudTrad?.meta || null
   if (prevMeta?.status === 'done' && Number(prevMeta?.schemaVer || 1) >= OFFLINE_TRAD_SCHEMA_VER) {
@@ -1202,7 +1226,6 @@ async function processBook(row, modelPool, targetLang = TARGET_LANG) {
     return { outcome: 'skipped_quota_wait' }
   }
 
-  // 2) Baixa o EPUB do bucket `library`
   log(`  Baixando EPUB: ${row.epub_path}`)
   const epubBuf = await downloadStorageBuffer(row.epub_path)
   if (!epubBuf?.length) {
@@ -1215,7 +1238,6 @@ async function processBook(row, modelPool, targetLang = TARGET_LANG) {
     ? OFFLINE_CHUNK_SIZE
     : (Number(prevMeta.chunkSize) > 0 ? Number(prevMeta.chunkSize) : OFFLINE_CHUNK_SIZE)
 
-  // 3) Parse do OPF (manifest + spine) na ordem ci = 0, 1, 2...
   const { bookLang, chapters, totalChunks } = parseEpubSections(epubBuf, useChunkSize)
   const srcBase = baseLangCode(bookLang)
   if (srcBase && targetBase && srcBase === targetBase) {
@@ -1229,7 +1251,6 @@ async function processBook(row, modelPool, targetLang = TARGET_LANG) {
 
   log(`  Idioma detectado: ${bookLang || 'desconhecido'} -> ${lang} | ${chapters.length} capítulos, ${totalChunks} lotes (chunkSize=${useChunkSize})`)
 
-  // 4) Carrega capítulos já traduzidos do .json.gz prévio
   const chaptersMap = new Map()
   const prefix = `${bookId}|${lang}|`
   if (Array.isArray(cloudTrad?.chapters)) {
@@ -1296,7 +1317,6 @@ async function processBook(row, modelPool, targetLang = TARGET_LANG) {
     return prog
   }
 
-  // Se todos os chunks já estavam completos mas o meta não era 'done'
   if (initProg.realChunks >= totalChunks) {
     syncMetaFromProgress('done', { autoResume: false, resumeAfter: 0, pauseNote: '' })
     const up = await uploadBookTradToCloud(uid, bookId, lang, meta, chaptersMap)
@@ -1310,7 +1330,7 @@ async function processBook(row, modelPool, targetLang = TARGET_LANG) {
 
   let dirtySinceUpload = false
   let failStreak = 0
-  let stopReason = '' // 'quota' | 'zero_quota' | 'auth' | 'time_limit' | 'fail'
+  let stopReason = ''
 
   for (let chPos = 0; chPos < chapters.length && !stopReason; chPos++) {
     const ch = chapters[chPos]
@@ -1336,7 +1356,7 @@ async function processBook(row, modelPool, targetLang = TARGET_LANG) {
           break
         }
 
-        const res = await gemTranslateChunk(chunk.sentences, lang, modelPool)
+        const res = await gemTranslateChunk(chunk.sentences, lang, apiKey, gemState)
 
         if (res?.authError) {
           stopReason = 'auth'
@@ -1344,18 +1364,18 @@ async function processBook(row, modelPool, targetLang = TARGET_LANG) {
         }
 
         if (res?.quotaExhausted) {
-          const leftAlive = availableOfflinePrecisionModels(modelPool)
+          const leftAlive = availableOfflinePrecisionModels(gemState)
           if (leftAlive.length) {
             await sleep(400)
             continue
           }
           const nonPerm = modelPool.filter(m =>
-            !gemInvalidModels.has(m)
-            && !gemOfflineZeroQuotaModels.has(m)
-            && !gemDailyQuotaModels.has(m)
+            !gemState.invalidModels.has(m)
+            && !gemState.zeroQuotaModels.has(m)
+            && !gemState.dailyQuotaModels.has(m)
           )
           if (!res.dailyQuota && nonPerm.length) {
-            const minWait = Math.min(...nonPerm.map(m => Math.max(0, (gemModelCooldown.get(m) || 0) - Date.now())))
+            const minWait = Math.min(...nonPerm.map(m => Math.max(0, (gemState.cooldown.get(m) || 0) - Date.now())))
             rpmWaits++
             if (minWait > 0 && minWait <= 95_000 && rpmWaits <= 4 && timeLeftMs() > minWait + 45_000) {
               log(`  Aguardando cooldown RPM (${Math.ceil(minWait / 1000)}s) — Cap. ci=${ch.ci}, lote ${chunk.idx + 1}/${ch.chunks.length}...`)
@@ -1363,7 +1383,7 @@ async function processBook(row, modelPool, targetLang = TARGET_LANG) {
               continue
             }
           }
-          const allZeroPerm = !modelPool.length || modelPool.every(m => gemOfflineZeroQuotaModels.has(m) || gemInvalidModels.has(m))
+          const allZeroPerm = !modelPool.length || modelPool.every(m => gemState.zeroQuotaModels.has(m) || gemState.invalidModels.has(m))
           stopReason = allZeroPerm ? 'zero_quota' : 'quota'
           break
         }
@@ -1403,7 +1423,6 @@ async function processBook(row, modelPool, targetLang = TARGET_LANG) {
       }
     }
 
-    // Upload de checkpoint .json.gz ao concluir cada capítulo
     if (!stopReason && chapterProgressed && doneSet.size >= ch.chunks.length) {
       const prog = syncMetaFromProgress(
         computeRealProgress(chapters, doneSets).realChunks >= totalChunks ? 'done' : 'paused_user',
@@ -1415,15 +1434,15 @@ async function processBook(row, modelPool, targetLang = TARGET_LANG) {
     }
   }
 
-  // Finalização e upload parcial/final
   const finalProg = computeRealProgress(chapters, doneSets)
 
   if (stopReason === 'auth') {
     if (dirtySinceUpload) {
-      syncMetaFromProgress('paused_user', { autoResume: false, resumeAfter: 0, pauseNote: '' })
+      syncMetaFromProgress('paused_user', { autoResume: false, resumeAfter: 0, pauseNote: 'Chave Gemini inválida' })
       await uploadBookTradToCloud(uid, bookId, lang, meta, chaptersMap).catch(() => {})
     }
-    throw new Error('GEMINI_API_KEY inválida ou rejeitada pela API Gemini.')
+    log('  ✗ Chave Gemini do usuário inválida ou rejeitada — pulando demais livros deste usuário.')
+    return { outcome: 'auth' }
   }
 
   if (stopReason === 'zero_quota') {
@@ -1434,9 +1453,9 @@ async function processBook(row, modelPool, targetLang = TARGET_LANG) {
         pauseNote: 'Sem cota Pro/Flash na chave',
       })
       const up = await uploadBookTradToCloud(uid, bookId, lang, meta, chaptersMap)
-      log(`  ⏸ Sem cota Pro/Flash na chave — salvo parcial (${(up.bytes / 1024).toFixed(1)} KB).`)
+      log(`  ⏸ Sem cota Pro/Flash na chave do usuário — salvo parcial (${(up.bytes / 1024).toFixed(1)} KB).`)
     } else {
-      log('  ⏸ Sem cota Pro/Flash disponível nos modelos >= 3.0 para esta chave.')
+      log('  ⏸ Sem cota Pro/Flash disponível nos modelos >= 3.0 para a chave deste usuário.')
     }
     return { outcome: 'zero_quota' }
   }
@@ -1449,7 +1468,7 @@ async function processBook(row, modelPool, targetLang = TARGET_LANG) {
       pauseNote: '',
     })
     const up = await uploadBookTradToCloud(uid, bookId, lang, meta, chaptersMap)
-    log(`  ⏸ Cota diária (RPD) atingida em ${finalProg.realChaps}/${chapters.length} caps (${finalProg.realChunks}/${totalChunks} lotes). Salvo (${(up.bytes / 1024).toFixed(1)} KB). Reset: ${new Date(resetTs).toISOString()}`)
+    log(`  ⏸ Cota diária (RPD) do usuário atingida em ${finalProg.realChaps}/${chapters.length} caps (${finalProg.realChunks}/${totalChunks} lotes). Salvo (${(up.bytes / 1024).toFixed(1)} KB). Reset: ${new Date(resetTs).toISOString()}`)
     return { outcome: 'quota' }
   }
 
@@ -1485,17 +1504,17 @@ async function processBook(row, modelPool, targetLang = TARGET_LANG) {
 // Ponto de entrada
 // =========================================================
 async function main() {
-  if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY || !GEMINI_API_KEY) {
-    console.error('Erro: defina SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY e GEMINI_API_KEY.')
+  if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
+    console.error('Erro: defina SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY.')
     process.exit(1)
   }
 
-  log(`Iniciando tradução offline na nuvem | alvo=${TARGET_LANG} | modo=${IS_SCHEDULED ? 'agendado' : 'manual/app'} | schemaVer=${OFFLINE_TRAD_SCHEMA_VER} | limite=45min`)
+  log(`Iniciando tradução offline na nuvem | alvo=${TARGET_LANG} | modo=${IS_SCHEDULED ? 'agendado' : 'manual/app'} | chunkSize=${OFFLINE_CHUNK_SIZE} | limite=45min`)
 
-  const modelPool = await discoverOfflinePrecisionModels()
-  log(`Pool Gemini alta precisão (>= 3.0, sem flash-lite): ${modelPool.join(', ')}`)
-  if (!modelPool.length) {
-    log('Nenhum modelo Gemini >= 3.0 de alta precisão disponível. Encerrando com código 0.')
+  const userKeysMap = await fetchUserApiKeys()
+  log(`Usuários com chave Gemini individual configurada: ${userKeysMap.size}`)
+  if (!userKeysMap.size) {
+    log('Nenhuma chave individual cadastrada em user_api_keys. Encerrando com código 0.')
     return
   }
 
@@ -1509,22 +1528,60 @@ async function main() {
     log(`Modo agendado: ${tasks.length} tarefa(s) na fila | idiomas: ${langs.join(', ')}`)
   }
 
+  const userStates = new Map()
+
   for (const task of tasks) {
     if (isTimeBudgetExceeded()) {
       log('Limite seguro de 45 min atingido antes da próxima tarefa. Encerrando com código 0.')
       break
     }
+
+    const uid = task.row.user_id
+    const title = task.row.title || task.row.id
+    const apiKey = userKeysMap.get(uid)
+    if (!apiKey) {
+      log(`Pulando "${title}" [${task.lang}]: dono do livro não possui chave Gemini salva em user_api_keys.`)
+      continue
+    }
+
+    let gemState = userStates.get(uid)
+    if (!gemState) {
+      gemState = createUserGemState()
+      userStates.set(uid, gemState)
+    }
+
+    if (gemState.exhaustedReason) {
+      log(`Pulando "${title}" [${task.lang}]: cota/chave do usuário já encerrada nesta execução (${gemState.exhaustedReason}).`)
+      continue
+    }
+
+    if (!gemState.modelPool) {
+      const disc = await discoverOfflinePrecisionModels(apiKey, gemState)
+      if (disc.authError) {
+        gemState.exhaustedReason = 'auth'
+        log(`Usuário ${uid.slice(0, 8)}…: chave Gemini inválida ao listar modelos — pulando livros deste usuário.`)
+        continue
+      }
+      gemState.modelPool = disc.models
+      log(`Pool Gemini alta precisão (usuário ${uid.slice(0, 8)}…): ${gemState.modelPool.join(', ')}`)
+      if (!gemState.modelPool.length) {
+        gemState.exhaustedReason = 'zero_quota'
+        continue
+      }
+    }
+
     try {
-      const res = await processBook(task.row, modelPool, task.lang)
-      if (res.outcome === 'quota' || res.outcome === 'zero_quota' || res.outcome === 'time_limit') {
-        log(`Execução encerrada graciosamente (${res.outcome}).`)
+      const res = await processBook(task.row, apiKey, gemState, task.lang)
+      if (res.outcome === 'time_limit') {
+        log('Execução encerrada graciosamente (time_limit).')
         break
       }
-    } catch (err) {
-      log(`Erro ao processar livro "${task.row.title || task.row.id}" [${task.lang}]: ${err?.message || err}`)
-      if (/GEMINI_API_KEY inválida/i.test(String(err?.message || ''))) {
-        process.exit(1)
+      if (res.outcome === 'quota' || res.outcome === 'zero_quota' || res.outcome === 'auth') {
+        gemState.exhaustedReason = res.outcome
+        log(`Usuário ${uid.slice(0, 8)}… pausado nesta execução (${res.outcome}); seguindo para outros usuários se houver.`)
       }
+    } catch (err) {
+      log(`Erro ao processar livro "${title}" [${task.lang}]: ${err?.message || err}`)
     }
   }
 
