@@ -84,14 +84,17 @@ async function timedFetch(url, init = {}, timeoutMs = SB_FETCH_TIMEOUT_MS) {
 }
 
 // =========================================================
-// Supabase REST + Storage (suporta JWT service_role e sb_secret_...)
+// Supabase REST + Storage (suporta sb_secret_... e JWT service_role)
 // =========================================================
 function sbHeaders(extra = {}) {
-  return {
+  const headers = {
     apikey: SUPABASE_SERVICE_ROLE_KEY,
-    Authorization: `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`,
     ...extra,
   }
+  if (!SUPABASE_SERVICE_ROLE_KEY.startsWith('sb_')) {
+    headers.Authorization = `Bearer ${SUPABASE_SERVICE_ROLE_KEY}`
+  }
+  return headers
 }
 
 function encodeStoragePath(p) {
