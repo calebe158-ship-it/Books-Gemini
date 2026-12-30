@@ -3453,28 +3453,28 @@ html[data-ui="dark"] #searchClose{
   will-change:opacity;
   transition:opacity 220ms var(--ease-settle),visibility 0s linear 220ms;
 }
-html[data-ui="dark"] #modalBackdrop{background:rgba(0,0,0,0.58)}
+html[data-ui="dark"] #modalBackdrop{background:rgba(0,0,0,0.52)}
 #modalBackdrop.open{opacity:1;visibility:visible;pointer-events:auto;transition:opacity 220ms var(--ease-fluid),visibility 0s linear 0s}
 #appModal{
   position:relative;isolation:isolate;
   width:100%;max-width:324px;
   border-radius:30px;
   padding:22px 18px 16px;
-  background-color:rgba(255,255,255,0.96)!important;
+  background-color:rgba(248,248,250,0.82)!important;
   background-image:var(--glass-sheen)!important;
-  -webkit-backdrop-filter:blur(28px) saturate(180%)!important;
-  backdrop-filter:blur(28px) saturate(180%)!important;
+  -webkit-backdrop-filter:blur(44px) saturate(210%)!important;
+  backdrop-filter:blur(44px) saturate(210%)!important;
   border:0!important;
-  box-shadow:var(--glass-shadow)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,0.78),0 0 0 0.5px rgba(0,0,0,0.08),0 24px 60px rgba(0,0,0,0.22)!important;
   will-change:transform,opacity;
   opacity:0;
   transform:scale(0.94);
   transition:transform 220ms var(--ease-settle),opacity 170ms ease-out;
 }
 html[data-ui="dark"] #appModal{
-  background-color:rgba(34,34,38,0.95)!important;
+  background-color:rgba(36,36,40,0.80)!important;
   background-image:var(--glass-sheen)!important;
-  box-shadow:var(--glass-shadow)!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,0.16),0 0 0 0.5px rgba(255,255,255,0.10),0 24px 64px rgba(0,0,0,0.52)!important;
 }
 #modalBackdrop.open #appModal{
   opacity:1;
@@ -5172,7 +5172,7 @@ html[data-ui="dark"] #tradClose,html[data-ui="dark"] #tradLangClose,html[data-ui
       <span>Personalizar</span>
     </button>
   </div>
-  <button id="appVerBtn" class="opt-ver" type="button" aria-label="Versão do aplicativo">v71</button>
+  <button id="appVerBtn" class="opt-ver" type="button" aria-label="Versão do aplicativo">v73</button>
 </div>
 
 <!-- ==================== ÍNDICE (OPACO, 3 ABAS) ==================== -->
@@ -5448,6 +5448,16 @@ html[data-ui="dark"] #tradClose,html[data-ui="dark"] #tradLangClose,html[data-ui
         <span class="cust-row-r">
           <span id="tradKeyStatus" class="trad-key-status">Não configurada</span>
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
+        </span>
+      </button>
+      <button id="tradCloudSyncBtn" class="cust-row" type="button" hidden aria-label="Atualizar traduções offline da nuvem">
+        <span class="cust-row-l">
+          <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
+          <span>Tradução na Nuvem</span>
+        </span>
+        <span class="cust-row-r">
+          <span id="tradCloudSyncStatus" class="trad-key-status">Atualizar</span>
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36L21 8"/><path d="M21 3v5h-5"/></svg>
         </span>
       </button>
     </div>
@@ -6675,7 +6685,7 @@ function applyStaticI18n() {
   setTxt('#libSelAddCol span', 'add_to')
   setTxt('#options .opt-title', 'themes_settings')
   setTxt('#customizeBtn span', 'customize')
-  const appVer = $('#appVerBtn'); if (appVer) appVer.textContent = 'v71'
+  const appVer = $('#appVerBtn'); if (appVer) appVer.textContent = 'v73'
   setTxt('#readerLoadHint span:last-child', 'opening_book')
   setAttr('#toc', 'aria-label', 'toc')
   setTxt('#tocTitle', 'book_word')
@@ -7477,21 +7487,21 @@ async function uploadBookTradToCloud(bookId, lang) {
 }
 const _tradCloudDownloadInFlight = new Map()
 async function downloadBookTradFromCloud(bookId, lang) {
-  if (!bookId || navigator.onLine === false) return { downloaded: false, done: false }
+  if (!bookId || navigator.onLine === false) return { downloaded: false, done: false, importedChapters: 0 }
   const cfg = getSbCfg()
   const uid = getSbSession()?.user?.id
-  if (!cfg || !uid) return { downloaded: false, done: false }
+  if (!cfg || !uid) return { downloaded: false, done: false, importedChapters: 0 }
   const useLang = lang || prefs.trad?.targetLang || 'pt-BR'
   const opKey = `${bookId}|${useLang}`
   if (_tradCloudDownloadInFlight.has(opKey)) return _tradCloudDownloadInFlight.get(opKey)
   const run = (async () => {
     try {
       const path = tradCloudPath(uid, bookId, useLang)
-      const res = await sbFetch(`/storage/v1/object/authenticated/library/${path}`)
-      if (!res || !res.ok) return { downloaded: false, done: false }
+      const res = await sbFetch(`/storage/v1/object/authenticated/library/${path}`, { cache: 'no-store' })
+      if (!res || !res.ok) return { downloaded: false, done: false, importedChapters: 0 }
       const buf = await res.arrayBuffer()
       const parsed = await gunzipJson(buf)
-      if (!parsed?.meta || !Array.isArray(parsed.chapters)) return { downloaded: false, done: false }
+      if (!parsed?.meta || !Array.isArray(parsed.chapters)) return { downloaded: false, done: false, importedChapters: 0 }
       const rMeta = parsed.meta
       const localMeta = typeof getOfflineTradMeta === 'function' ? await getOfflineTradMeta(bookId, useLang) : null
       const remoteDone = rMeta.status === 'done' && (rMeta.schemaVer || 1) >= OFFLINE_TRAD_SCHEMA_VER
@@ -7500,24 +7510,40 @@ async function downloadBookTradFromCloud(bookId, lang) {
       const lCh = Number(localMeta?.doneChapters || 0)
       const rCk = Number(rMeta.doneChunksCount || 0)
       const lCk = Number(localMeta?.doneChunksCount || 0)
+      const rVer = Number(rMeta.schemaVer || parsed.schemaVer || 1)
+      const lVer = Number(localMeta?.schemaVer || 1)
+      const rTs = Number(parsed.exportedAt || rMeta.updatedAt || 0)
+      const lTs = Number(localMeta?.updatedAt || 0)
       const remoteBetter = (remoteDone && !localDone)
-        || (!localDone && (rCh > lCh || rCk > lCk))
-        || (!localMeta && (remoteDone || rCh > 0 || rCk > 0))
+        || (!localDone && (rVer > lVer || rCh > lCh || rCk > lCk || (rTs > lTs && rCh >= lCh && rCk >= lCk)))
+        || (!localMeta && (remoteDone || rCh > 0 || rCk > 0 || parsed.chapters.length > 0))
       if (!remoteBetter) {
-        return { downloaded: false, done: localDone || remoteDone, meta: localMeta || rMeta }
+        return { downloaded: false, done: localDone || remoteDone, meta: localMeta || rMeta, importedChapters: 0 }
       }
       const prefix = `${bookId}|${useLang}|`
+      const localAll = await readAllBookTradsLocal(bookId, useLang).catch(() => ({ meta: null, chapters: [] }))
+      const localByKey = new Map((localAll?.chapters || []).map(ch => [String(ch?.key || ''), ch]))
+      let importedChapters = 0
       const d = await dbp
       await new Promise((ok, no) => {
         const tx = d.transaction('trads', 'readwrite')
         const st = tx.objectStore('trads')
         for (const ch of parsed.chapters) {
           if (!ch || typeof ch !== 'object' || !String(ch.key || '').startsWith(prefix)) continue
+          const prevCh = localByKey.get(String(ch.key))
+          const prevChunks = Array.isArray(prevCh?.doneChunks) ? prevCh.doneChunks.length : 0
+          const remChunks = Array.isArray(ch.doneChunks) ? ch.doneChunks.length : 0
+          const prevVer = Number(prevCh?.schemaVer || 1)
+          const remVer = Number(ch.schemaVer || rVer || 1)
+          if (prevCh && prevVer >= remVer && prevChunks > remChunks) continue
+          const isNewer = !prevCh || remVer > prevVer || remChunks > prevChunks || Number(ch.updatedAt || 0) > Number(prevCh.updatedAt || 0)
+          if (!isNewer && localDone) continue
           st.put(ch)
           chapTradMem.set(ch.key, ch)
           if (typeof mergeWordsIntoBookIndex === 'function' && _chapTradScope === `${bookId}|${useLang}`) {
             mergeWordsIntoBookIndex(ch)
           }
+          if (isNewer) importedChapters++
         }
         tx.oncomplete = () => ok()
         tx.onerror = tx.onabort = () => no(tx.error)
@@ -7530,14 +7556,15 @@ async function downloadBookTradFromCloud(bookId, lang) {
         autoResume: false,
       }
       if (typeof putOfflineTradMeta === 'function') {
-        await putOfflineTradMeta(nextMeta)
+        await putOfflineTradMeta(nextMeta, { allowRegress: rVer > lVer })
       }
+      if (remoteDone) _cloudTradActiveBooks.delete(`${bookId}|${useLang}`)
       if (rec?.id === bookId && typeof warmChapterTrads === 'function') {
         warmChapterTrads(anchor?.chapterIndex ?? 0)
       }
-      return { downloaded: true, done: remoteDone, meta: nextMeta }
+      return { downloaded: true, done: remoteDone, meta: nextMeta, importedChapters }
     } catch {
-      return { downloaded: false, done: false }
+      return { downloaded: false, done: false, importedChapters: 0 }
     } finally {
       _tradCloudDownloadInFlight.delete(opKey)
     }
@@ -7562,6 +7589,113 @@ async function deleteBookTradFromCloud(bookId, lang) {
   } catch {
     return false
   }
+}
+const CLOUD_TRAD_TRIGGER_COOLDOWN_MS = 45000
+const _cloudTradTriggerLastAt = new Map()
+const _cloudTradTriggerInFlight = new Map()
+const _cloudTradActiveBooks = new Map()
+let _cloudTradsBulkSyncInFlight = null
+async function triggerCloudTranslation(targetLang, opts = {}) {
+  if (navigator.onLine === false) return { ok: false, reason: 'offline' }
+  const cfg = getSbCfg()
+  const session = await sbValidSession()
+  if (!cfg || !session?.access_token) return { ok: false, reason: 'unauthenticated' }
+  const useLang = String(targetLang || prefs.trad?.targetLang || 'pt-BR').trim() || 'pt-BR'
+  const bookId = opts?.bookId || ''
+  const now = Date.now()
+  if (bookId) _cloudTradActiveBooks.set(`${bookId}|${useLang}`, now)
+  if (_cloudTradTriggerInFlight.has(useLang)) {
+    return _cloudTradTriggerInFlight.get(useLang)
+  }
+  const lastAt = _cloudTradTriggerLastAt.get(useLang) || 0
+  if (!opts?.force && lastAt && (now - lastAt) < CLOUD_TRAD_TRIGGER_COOLDOWN_MS) {
+    return { ok: true, throttled: true, lang: useLang }
+  }
+  const run = (async () => {
+    try {
+      const res = await sbFetch('/rest/v1/rpc/trigger_cloud_translation', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ p_target_lang: useLang }),
+        timeoutMs: 12000,
+      })
+      if (!res?.ok) {
+        const errMsg = await sbParseError(res).catch(() => `HTTP ${res?.status || 0}`)
+        if (typeof pushOfflineTradDiag === 'function') {
+          pushOfflineTradDiag('cloud-rpc-err', 'supabase', errMsg.slice(0, 42))
+        }
+        return { ok: false, status: res?.status || 0, error: errMsg }
+      }
+      _cloudTradTriggerLastAt.set(useLang, Date.now())
+      if (bookId) _cloudTradActiveBooks.set(`${bookId}|${useLang}`, Date.now())
+      if (typeof pushOfflineTradDiag === 'function') {
+        pushOfflineTradDiag('cloud-rpc', 'github-actions', `acionado (${useLang})`)
+      }
+      return { ok: true, throttled: false, lang: useLang }
+    } catch (err) {
+      if (typeof pushOfflineTradDiag === 'function') {
+        pushOfflineTradDiag('cloud-rpc-err', 'supabase', String(err?.message || 'rede').slice(0, 42))
+      }
+      return { ok: false, error: err?.message || 'network' }
+    } finally {
+      _cloudTradTriggerInFlight.delete(useLang)
+    }
+  })()
+  _cloudTradTriggerInFlight.set(useLang, run)
+  return run
+}
+async function syncCloudTradsForBooks(lang, opts = {}) {
+  if (navigator.onLine === false || !getSbCfg() || !getSbSession()) {
+    return { checked: 0, updatedBooks: 0, importedChapters: 0 }
+  }
+  if (_cloudTradsBulkSyncInFlight) return _cloudTradsBulkSyncInFlight
+  const useLang = lang || prefs.trad?.targetLang || 'pt-BR'
+  const run = (async () => {
+    try {
+      const books = await getAllBooks().catch(() => [])
+      const candidates = []
+      const seen = new Set()
+      if (rec?.id && rec.epubPath) {
+        seen.add(rec.id)
+        candidates.push(rec)
+      }
+      for (const b of (Array.isArray(books) ? books : [])) {
+        if (!b?.id || !b.epubPath || seen.has(b.id)) continue
+        const meta = await getOfflineTradMeta(b.id, useLang).catch(() => null)
+        const isLocalDone = meta?.status === 'done' && (meta?.schemaVer || 1) >= OFFLINE_TRAD_SCHEMA_VER
+        if (isLocalDone && !opts?.includeDone) continue
+        seen.add(b.id)
+        candidates.push(b)
+        if (candidates.length >= 12) break
+      }
+      let updatedBooks = 0
+      let importedChapters = 0
+      for (const b of candidates) {
+        const res = await downloadBookTradFromCloud(b.id, useLang).catch(() => null)
+        if (res?.downloaded) {
+          updatedBooks++
+          importedChapters += Number(res.importedChapters || 0)
+        }
+      }
+      if (opts?.notify) {
+        if (updatedBooks > 0) {
+          showToast(
+            'Traduções atualizadas da nuvem ✓',
+            importedChapters > 0
+              ? `${importedChapters} ${importedChapters === 1 ? 'capítulo importado' : 'capítulos importados'}`
+              : `${updatedBooks} ${updatedBooks === 1 ? 'livro sincronizado' : 'livros sincronizados'}`,
+          )
+        } else {
+          showToast('Traduções offline já estão em dia')
+        }
+      }
+      return { checked: candidates.length, updatedBooks, importedChapters }
+    } finally {
+      _cloudTradsBulkSyncInFlight = null
+    }
+  })()
+  _cloudTradsBulkSyncInFlight = run
+  return run
 }
 function serializeBookRemote(uid, b) {
   return {
@@ -10017,6 +10151,8 @@ function cancelActiveSheetMorph() {
 
 function playSheetMorphToOrigin(sheet, originEl, fromRect, initRadius) {
   cancelActiveSheetMorph()
+  const vel = sheet._releaseVel || { vx: 0, vy: 0 }
+  sheet._releaseVel = null
   const toRect = originEl.getBoundingClientRect()
   if (!(fromRect.width > 0 && fromRect.height > 0 && toRect.width > 0 && toRect.height > 0)) return false
   const cs = getComputedStyle(sheet)
@@ -10041,7 +10177,7 @@ function playSheetMorphToOrigin(sheet, originEl, fromRect, initRadius) {
   ghost.style.height = `${fromRect.height.toFixed(1)}px`
   ghost.style.borderRadius = initRadius
 
-  // Clona o conteúdo visível sem reflow para fazer fade-out suave (~135ms) durante o morph
+  // Clona o conteúdo visível sem reflow para fazer fade-out contínuo (~185ms) durante o morph
   let cloneEl = null
   let dstBody = null
   let srcScrollTop = 0
@@ -10078,6 +10214,12 @@ function playSheetMorphToOrigin(sheet, originEl, fromRect, initRadius) {
   const midLeft = toRect.left + (toRect.width - midW) / 2
   const midTop = toRect.top + (toRect.height - midH) / 2 + 5
 
+  const throwX = clamp((vel.vx || 0) * 95, -72, 72)
+  const throwY = clamp((vel.vy || 0) * 85, -18, 72)
+  const isThrown = Math.abs(vel.vx || 0) > 0.22 || (vel.vy || 0) > 0.22
+  const morphDur = isThrown ? 440 : 390
+  const bounceDelay = isThrown ? 285 : 245
+
   const state = { ghost, ghostAnim: null, contentAnim: null, btnAnim: null, bounceTimer: 0, cleanupTimer: 0 }
   activeSheetMorph = state
   const cleanup = () => {
@@ -10089,50 +10231,90 @@ function playSheetMorphToOrigin(sheet, originEl, fromRect, initRadius) {
     if (cloneEl) {
       state.contentAnim = cloneEl.animate([
         { opacity: 1, transform: `scale(${sx0.toFixed(4)},${sy0.toFixed(4)})` },
-        { opacity: 0, transform: `scale(${(sx0 * 0.90).toFixed(4)},${(sy0 * 0.90).toFixed(4)})` },
+        { opacity: 0, transform: `scale(${(sx0 * 0.88).toFixed(4)},${(sy0 * 0.88).toFixed(4)})` },
       ], {
-        duration: 135,
+        duration: 185,
         easing: 'cubic-bezier(0.25, 0.80, 0.25, 1)',
         fill: 'forwards',
       })
     }
-    const anim = ghost.animate([
-      {
-        left: `${fromRect.left.toFixed(1)}px`,
-        top: `${fromRect.top.toFixed(1)}px`,
-        width: `${fromRect.width.toFixed(1)}px`,
-        height: `${fromRect.height.toFixed(1)}px`,
-        borderRadius: initRadius,
-        opacity: 1,
-        offset: 0,
-      },
-      {
-        left: `${midLeft.toFixed(1)}px`,
-        top: `${midTop.toFixed(1)}px`,
-        width: `${midW.toFixed(1)}px`,
-        height: `${midH.toFixed(1)}px`,
-        borderRadius: '22px',
-        opacity: 0.90,
-        offset: 0.62,
-      },
-      {
-        left: `${toRect.left.toFixed(1)}px`,
-        top: `${toRect.top.toFixed(1)}px`,
-        width: `${toRect.width.toFixed(1)}px`,
-        height: `${toRect.height.toFixed(1)}px`,
-        borderRadius: '50%',
-        opacity: 0,
-        offset: 1,
-      },
-    ], {
-      duration: 360,
-      easing: 'cubic-bezier(0.22, 0.92, 0.28, 1)',
+    const frames = isThrown
+      ? [
+          {
+            left: `${fromRect.left.toFixed(1)}px`,
+            top: `${fromRect.top.toFixed(1)}px`,
+            width: `${fromRect.width.toFixed(1)}px`,
+            height: `${fromRect.height.toFixed(1)}px`,
+            borderRadius: initRadius,
+            opacity: 1,
+            offset: 0,
+          },
+          {
+            left: `${(fromRect.left + throwX + fromRect.width * 0.06).toFixed(1)}px`,
+            top: `${(fromRect.top + throwY + fromRect.height * 0.06).toFixed(1)}px`,
+            width: `${(fromRect.width * 0.88).toFixed(1)}px`,
+            height: `${(fromRect.height * 0.88).toFixed(1)}px`,
+            borderRadius: '44px',
+            opacity: 0.98,
+            offset: 0.18,
+          },
+          {
+            left: `${midLeft.toFixed(1)}px`,
+            top: `${midTop.toFixed(1)}px`,
+            width: `${midW.toFixed(1)}px`,
+            height: `${midH.toFixed(1)}px`,
+            borderRadius: '22px',
+            opacity: 0.90,
+            offset: 0.68,
+          },
+          {
+            left: `${toRect.left.toFixed(1)}px`,
+            top: `${toRect.top.toFixed(1)}px`,
+            width: `${toRect.width.toFixed(1)}px`,
+            height: `${toRect.height.toFixed(1)}px`,
+            borderRadius: '50%',
+            opacity: 0,
+            offset: 1,
+          },
+        ]
+      : [
+          {
+            left: `${fromRect.left.toFixed(1)}px`,
+            top: `${fromRect.top.toFixed(1)}px`,
+            width: `${fromRect.width.toFixed(1)}px`,
+            height: `${fromRect.height.toFixed(1)}px`,
+            borderRadius: initRadius,
+            opacity: 1,
+            offset: 0,
+          },
+          {
+            left: `${midLeft.toFixed(1)}px`,
+            top: `${midTop.toFixed(1)}px`,
+            width: `${midW.toFixed(1)}px`,
+            height: `${midH.toFixed(1)}px`,
+            borderRadius: '22px',
+            opacity: 0.90,
+            offset: 0.64,
+          },
+          {
+            left: `${toRect.left.toFixed(1)}px`,
+            top: `${toRect.top.toFixed(1)}px`,
+            width: `${toRect.width.toFixed(1)}px`,
+            height: `${toRect.height.toFixed(1)}px`,
+            borderRadius: '50%',
+            opacity: 0,
+            offset: 1,
+          },
+        ]
+    const anim = ghost.animate(frames, {
+      duration: morphDur,
+      easing: 'cubic-bezier(0.22, 0.88, 0.24, 1)',
       fill: 'forwards',
     })
     state.ghostAnim = anim
     anim.onfinish = cleanup
     anim.oncancel = cleanup
-    state.cleanupTimer = setTimeout(cleanup, 430)
+    state.cleanupTimer = setTimeout(cleanup, morphDur + 70)
   } catch {
     cleanup()
     return false
@@ -10157,7 +10339,7 @@ function playSheetMorphToOrigin(sheet, originEl, fromRect, initRadius) {
         if (activeSheetMorph === state && !ghost.isConnected) activeSheetMorph = null
       }
     } catch {}
-  }, 215)
+  }, bounceDelay)
 
   return true
 }
@@ -10343,19 +10525,12 @@ function bindSheetSwipeClose(sheetSel, onClose) {
   if (!sheet) return
   let drag = null
   const applySheetDrag2D = (d, dx, dy) => {
-    const p = clamp(Math.max(0, dy) / 300, 0, 1)
-    const s = 1 - p * 0.44
-    const tx = dx * 0.88
-    let ty
-    if (dy >= 0) {
-      const scaledH = d.baseH * s
-      const maxTy = Math.max(0, (d.vh - d.bottomClear) - d.baseTop - scaledH)
-      const rawTy = dy * 0.85
-      ty = rawTy <= maxTy ? rawTy : maxTy + rubberBand(rawTy - maxTy, 32)
-    } else {
-      ty = -Math.pow(-dy, 0.72) * 2.2
-    }
-    const rad = Math.round(38 + p * 6)
+    const dist = Math.hypot(dx * 0.45, Math.max(0, dy))
+    const p = clamp(dist / 360, 0, 1)
+    const s = 1 - p * 0.50
+    const tx = dx * 0.96
+    const ty = dy >= 0 ? dy * 0.94 : -Math.pow(-dy, 0.72) * 2.2
+    const rad = Math.round(38 + p * 8)
     sheet.style.transform = `translate3d(${tx.toFixed(1)}px,${ty.toFixed(1)}px,0) scale(${s.toFixed(4)})`
     sheet.style.borderRadius = `${rad}px`
     if (d.dimBackdrop) {
@@ -10368,11 +10543,15 @@ function bindSheetSwipeClose(sheetSel, onClose) {
     const { locked, dy, hist } = drag
     drag = null
     if (locked) {
+      let vxPxPerMs = 0
       let vyPxPerMs = 0
       if (hist.length >= 2) {
         const first = hist[0], last = hist[hist.length - 1]
         const dtMs = last.t - first.t
-        if (dtMs > 4 && dtMs < 250) vyPxPerMs = clamp((last.y - first.y) / dtMs, -4, 4)
+        if (dtMs > 4 && dtMs < 250) {
+          vxPxPerMs = clamp((last.x - first.x) / dtMs, -4, 4)
+          vyPxPerMs = clamp((last.y - first.y) / dtMs, -4, 4)
+        }
       }
       const shouldClose = Boolean(e && e.type === 'touchend' && !(dy < 110 && vyPxPerMs < 0.65) && vyPxPerMs > -0.45)
       if (shouldClose) {
@@ -10380,8 +10559,10 @@ function bindSheetSwipeClose(sheetSel, onClose) {
         const remaining = Math.max(1, closedY - Math.max(0, dy))
         const durMs = clamp((remaining / Math.max(1200, Math.abs(vyPxPerMs * 1000) + 900)) * 1000, 140, 250)
         sheet.dataset.closeMs = String(Math.round(durMs))
+        sheet._releaseVel = { vx: vxPxPerMs, vy: vyPxPerMs }
         onClose()
       } else {
+        sheet._releaseVel = null
         clearSolidPending(sheetSel, sheet)
         const tok = (solidOpenTokens.get(sheetSel) || 0) + 1
         solidOpenTokens.set(sheetSel, tok)
@@ -10433,22 +10614,13 @@ function bindSheetSwipeClose(sheetSel, onClose) {
     const t = e.touches[0]
     const now = e.timeStamp || performance.now()
     const otherOpen = ALL_BACKDROP_SHEETS.some(s => s !== sheetSel && $(s)?.classList.contains('open'))
-    const vh = window.innerHeight || 874
-    const { sab } = measureSafeInsets()
-    const baseTop = sheet.offsetTop
-    const baseH = Math.max(240, sheet.offsetHeight || (vh - baseTop))
-    const bottomClear = vh <= 540 ? Math.max(64, sab + 48) : Math.max(92, sab + 72)
     drag = {
       x0: t.clientX,
       y0: t.clientY,
       baseY,
-      baseTop,
-      baseH,
-      vh,
-      bottomClear,
       dx: 0,
       dy: baseY,
-      hist: [{ y: t.clientY, t: now }],
+      hist: [{ x: t.clientX, y: t.clientY, t: now }],
       locked: baseY > 2,
       inTop,
       bodyEl,
@@ -10498,7 +10670,7 @@ function bindSheetSwipeClose(sheetSel, onClose) {
     }
     e.preventDefault()
     const now = e.timeStamp || performance.now()
-    drag.hist.push({ y: t.clientY, t: now })
+    drag.hist.push({ x: t.clientX, y: t.clientY, t: now })
     while (drag.hist.length > 5 && now - drag.hist[0].t > 100) drag.hist.shift()
     const dy = drag.baseY + rawDelta
     drag.dx = dx
@@ -11503,16 +11675,32 @@ function openBookPopover(b, anchor) {
           || doneCh > 0
         )
         if (status === 'running') {
+          let runSub = totCh ? `Cap. ${doneCh}/${totCh} · ${pct}%` : t('offline_prep')
+          if (meta?.liveNote) {
+            runSub = meta.liveNote
+          } else if (totCh && doneCh === 0 && (meta?.curChapTotalChunks || 0) > 0) {
+            runSub = `Cap. ${meta.curChapNum || 1}/${totCh} · lote ${meta.curChapDoneChunks || 0}/${meta.curChapTotalChunks}`
+          }
           return {
             label: t('offline_pause'),
-            sub: totCh ? `Cap. ${doneCh}/${totCh} · ${pct}%` : t('offline_prep'),
+            sub: runSub,
             showDeletePartial,
             action: () => { closePopovers(false); pauseOfflineBookTrad(b.id) },
           }
         }
         if (status === 'paused_quota' || status === 'paused_user') {
+          if (meta?.pauseNote) {
+            return {
+              label: t('offline_resume'),
+              sub: meta.pauseNote,
+              showDeletePartial: true,
+              action: () => { closePopovers(false); startOfflineBookTrad(b) },
+            }
+          }
           const waitTomorrow = status === 'paused_quota' && Number(meta?.resumeAfter || 0) > Date.now()
-          const baseSub = totCh ? `Cap. ${doneCh}/${totCh} · ${pct}%` : ''
+          const baseSub = (totCh && doneCh === 0 && (meta?.curChapDoneChunks || 0) > 0 && (meta?.curChapTotalChunks || 0) > 0)
+            ? `Cap. ${meta.curChapNum || 1}/${totCh} · lote ${meta.curChapDoneChunks}/${meta.curChapTotalChunks}`
+            : (totCh ? `Cap. ${doneCh}/${totCh} · ${pct}%` : '')
           const sub = waitTomorrow
             ? (baseSub ? `${baseSub} · ${t('offline_resumes_tomorrow')}` : t('offline_resumes_tomorrow'))
             : baseSub
@@ -11523,6 +11711,7 @@ function openBookPopover(b, anchor) {
             action: () => { closePopovers(false); startOfflineBookTrad(b) },
           }
         }
+        const cloudTriggered = _cloudTradActiveBooks.has(cacheKey)
         if (status === 'done') {
           return {
             label: t('offline_ready'),
@@ -11533,7 +11722,7 @@ function openBookPopover(b, anchor) {
         }
         return {
           label: t('offline_start'),
-          sub: '',
+          sub: cloudTriggered ? 'Nuvem acionada · sincroniza ao atualizar' : '',
           showDeletePartial,
           action: () => { closePopovers(false); startOfflineBookTrad(b) },
         }
@@ -11577,6 +11766,13 @@ function openBookPopover(b, anchor) {
         getOfflineTradMeta(b.id, lang).then(m => {
           if (!m || !pop.classList.contains('open')) return
           applyOfflineItemMeta(m)
+        }).catch(() => {})
+      }
+      if (b.epubPath && navigator.onLine !== false && typeof downloadBookTradFromCloud === 'function' && getSbCfg() && getSbSession()) {
+        downloadBookTradFromCloud(b.id, lang).then(res => {
+          if (res?.downloaded && res.meta && pop.classList.contains('open')) {
+            applyOfflineItemMeta(res.meta)
+          }
         }).catch(() => {})
       }
       return [itemBtn, delBtn]
@@ -14265,7 +14461,16 @@ async function openBook(b) {
     hideReaderLoadHint()
     applyGuide()
     busy = false
-    downloadBookTradFromCloud(b.id, prefs.trad?.targetLang || 'pt-BR').catch(() => {})
+    downloadBookTradFromCloud(b.id, prefs.trad?.targetLang || 'pt-BR').then(res => {
+      if (res?.downloaded && res.importedChapters > 0 && rec?.id === b.id) {
+        showToast(
+          'Tradução sincronizada da nuvem ✓',
+          res.done
+            ? 'Livro pronto para tradução offline'
+            : `${res.importedChapters} ${res.importedChapters === 1 ? 'novo capítulo importado' : 'novos capítulos importados'}`,
+        )
+      }
+    }).catch(() => {})
     if (b.metaPending && book) {
       const targetBook = book
       Promise.resolve().then(async () => {
@@ -16683,13 +16888,17 @@ ${wordListStr}`
   const models = isOfflinePrecision
     ? availableOfflinePrecisionModels(activeList, preferredModel)
     : availableGemModels(activeList, preferredModel)
-  if (!models.length) return { quotaExhausted: true }
+  if (!models.length) {
+    if (isOfflinePrecision) pushOfflineTradDiag('zero-quota', '-', 'sem modelos disponíveis')
+    return { quotaExhausted: true }
+  }
   let sawQuota = false
   let sawDailyQuota = false
   let sawNetworkErr = false
   let firstErrStatus = 0
   for (const model of models) {
     if (extSignal?.aborted) return null
+    const tReq0 = performance.now()
     const runChunkReq = async tMode => {
       const cfg = { responseMimeType: 'application/json', maxOutputTokens: 8192 }
       if (tMode === 'budget0' && parseGemModelVer(model) < 3.0) cfg.temperature = 0
@@ -16732,6 +16941,7 @@ ${wordListStr}`
       }
       if (res.ok) saveGemThinkingMode(model, tMode)
       if (res.status === 429 || res.status === 503) {
+        const dt = Math.round(performance.now() - tReq0)
         sawQuota = true
         if (!firstErrStatus) firstErrStatus = res.status
         if (isOfflinePrecision && res.status === 429) {
@@ -16742,16 +16952,23 @@ ${wordListStr}`
           } catch {}
           if (/limit:\s*0|free[_ ]?tier.*0|quota.*limit:\s*0|0\s*requests/i.test(errMsg)) {
             gemOfflineZeroQuotaModels.add(model)
+            pushOfflineTradDiag('zero-quota', model, 'HTTP 429', dt)
             continue
           }
           if (/per[_ ]?day|daily|rpd|requests[_ ]?per[_ ]?day/i.test(errMsg)) {
             sawDailyQuota = true
+            pushOfflineTradDiag('rpd-pause', model, 'HTTP 429', dt)
+          } else {
+            pushOfflineTradDiag('rpm-wait', model, 'HTTP 429', dt)
           }
+        } else if (isOfflinePrecision) {
+          pushOfflineTradDiag('rpm-wait', model, `HTTP ${res.status}`, dt)
         }
         markGemModelCooldown(model, 25000)
         continue
       }
       if (res.status === 401 || res.status === 403) {
+        const dt = Math.round(performance.now() - tReq0)
         if (isOfflinePrecision && res.status === 403) {
           let errMsg = ''
           try {
@@ -16760,35 +16977,45 @@ ${wordListStr}`
           } catch {}
           if (!/api[_ ]?key|invalid.*key|key.*invalid/i.test(errMsg)) {
             gemOfflineZeroQuotaModels.add(model)
+            pushOfflineTradDiag('zero-quota', model, 'HTTP 403', dt)
             continue
           }
         }
+        if (isOfflinePrecision) pushOfflineTradDiag(`HTTP ${res.status}`, model, 'auth', dt)
         if (!firstErrStatus) firstErrStatus = res.status
         return { authError: true, status: res.status }
       }
       if (res.status === 404) {
+        const dt = Math.round(performance.now() - tReq0)
         markGemModelInvalid(model, key)
         if (isOfflinePrecision) {
           gemOfflineZeroQuotaModels.add(model)
+          pushOfflineTradDiag('zero-quota', model, 'HTTP 404', dt)
         } else if (typeof setGemApiAlert === 'function') {
           setGemApiAlert(`Modelo ${model} descontinuado (404). Alternando automaticamente.`, 'deprecation')
         }
         continue
       }
       if (res.status === 400) {
+        const dt = Math.round(performance.now() - tReq0)
         if (!firstErrStatus) firstErrStatus = 400
         if (!isOfflinePrecision) clearSavedGemModelIf(model)
         try {
           const ej = await res.json()
           const msg400 = String(ej?.error?.message || ej?.error?.status || '')
           if (/api[_ ]?key/i.test(msg400)) {
+            if (isOfflinePrecision) pushOfflineTradDiag('HTTP 400', model, 'api_key', dt)
             return { authError: true, status: 400 }
           }
+          if (isOfflinePrecision) pushOfflineTradDiag('HTTP 400', model, msg400.slice(0, 36), dt)
           if (typeof setGemApiAlert === 'function') setGemApiAlert(`API Gemini rejeitou parâmetro em ${model} (400). Ajuste automático ativo.`, 'param')
-        } catch {}
+        } catch {
+          if (isOfflinePrecision) pushOfflineTradDiag('HTTP 400', model, '', dt)
+        }
         continue
       }
       if (!res.ok) {
+        if (isOfflinePrecision) pushOfflineTradDiag(`HTTP ${res.status}`, model, 'erro', Math.round(performance.now() - tReq0))
         sawNetworkErr = true
         continue
       }
@@ -16797,8 +17024,12 @@ ${wordListStr}`
       const raw = extractGemTextParts(data?.candidates?.[0]?.content?.parts).trim()
       const jsonStr = raw.replace(/^```(?:json)?\s*|\s*```$/gi, '').trim().replace(/,\s*([}\]])/g, '$1')
       const parsed = JSON.parse(jsonStr)
-      if (!Array.isArray(parsed?.s) || !parsed.s.length) continue
+      if (!Array.isArray(parsed?.s) || !parsed.s.length) {
+        if (isOfflinePrecision) pushOfflineTradDiag('json-vazio', model, 'HTTP 200', Math.round(performance.now() - tReq0))
+        continue
+      }
       markGemModelHealthy(model)
+      if (isOfflinePrecision) pushOfflineTradDiag('chunk ok', model, `${parsed.s.length}s`, Math.round(performance.now() - tReq0))
       if (typeof clearTransientGemApiAlert === 'function') clearTransientGemApiAlert()
       if (!isOfflinePrecision && !preferredModel) {
         try { localStorage.setItem('gemModel', model) } catch {}
@@ -16806,6 +17037,7 @@ ${wordListStr}`
       return parsed
     } catch (err) {
       if (extSignal?.aborted) return null
+      if (isOfflinePrecision) pushOfflineTradDiag('net-err', model, err?.name || 'erro', Math.round(performance.now() - tReq0))
       sawNetworkErr = true
       continue
     }
@@ -16818,6 +17050,26 @@ ${wordListStr}`
   if (isOfflinePrecision && !remainModels.length) return { quotaExhausted: true, dailyQuota: sawDailyQuota }
   if (sawNetworkErr) return { networkError: true }
   return null
+}
+
+function formatTradDiagLine(d) {
+  if (!d) return ''
+  if (d.offline) {
+    return `[Offline] ${d.model} · ${d.tMode}${d.ms ? ` · ${d.ms}ms` : ''}${d.extra ? ` (${d.extra})` : ''}`
+  }
+  return `${d.words}w · ${d.source} · ${d.model} · ${d.tMode} · ${d.ms}ms${d.extra ? ` (${d.extra})` : ''}`
+}
+
+function pushOfflineTradDiag(event, model = '-', extra = '', ms = 0) {
+  const entry = { ts: Date.now(), offline: true, words: 0, source: '[Offline]', model, tMode: event, ms, extra }
+  if (!Array.isArray(window.__tradDiag)) window.__tradDiag = []
+  window.__tradDiag.unshift(entry)
+  if (window.__tradDiag.length > 12) window.__tradDiag.length = 12
+  try { console.debug('[Offline]', model, event, ms ? `${ms}ms` : '', extra) } catch {}
+  const box = $('#mpTradDiag')
+  if (box) {
+    box.textContent = window.__tradDiag.slice(0, 5).map(formatTradDiagLine).join('\n')
+  }
 }
 
 function countRealWords(s) {
@@ -17800,7 +18052,24 @@ async function sleepOfflineCancellable(ms, job) {
 
 async function startOfflineBookTrad(b, opts = {}) {
   if (!b?.id) return
+  const lang = prefs.trad?.targetLang || 'pt-BR'
+  const isManualStart = !opts.auto && !opts.isAutoResume
+  const canUseCloudRpc = Boolean(isManualStart && navigator.onLine !== false && getSbCfg() && getSbSession() && typeof triggerCloudTranslation === 'function')
   if (!getGemKey()) {
+    if (canUseCloudRpc && b.epubPath) {
+      const cloudRes = typeof downloadBookTradFromCloud === 'function'
+        ? await downloadBookTradFromCloud(b.id, lang).catch(() => null)
+        : null
+      if (cloudRes?.done) {
+        showToast('Traduções offline prontas ✓', b.title)
+        return
+      }
+      const trig = await triggerCloudTranslation(lang, { bookId: b.id })
+      if (trig?.ok) {
+        showToast('Tradução na nuvem acionada', 'Progresso sincronizado automaticamente ao reabrir ou atualizar.')
+        return
+      }
+    }
     if (!opts.auto) openGeminiKeyModal()
     return
   }
@@ -17813,7 +18082,6 @@ async function startOfflineBookTrad(b, opts = {}) {
   if (!ready?.file) return
   if (offlineTradJobs.has(b.id)) return
 
-  const lang = prefs.trad?.targetLang || 'pt-BR'
   const job = {
     cancel: false,
     restartOnExit: false,
@@ -17832,8 +18100,9 @@ async function startOfflineBookTrad(b, opts = {}) {
   let tmpBook = null
   let meta = null
   let lastPauseReason = ''
+  let cloudNotified = false
   try {
-    // Primeiro verifica a nuvem (.json.gz): evita gastar cota Gemini se outro dispositivo já traduziu
+    // Primeiro verifica a nuvem (.json.gz): evita gastar cota Gemini se outro dispositivo ou o robô na nuvem já traduziu
     const cloudRes = typeof downloadBookTradFromCloud === 'function'
       ? await downloadBookTradFromCloud(b.id, lang).catch(() => null)
       : null
@@ -17843,6 +18112,14 @@ async function startOfflineBookTrad(b, opts = {}) {
       offlineTradJobs.delete(b.id)
       if (!opts.isAutoResume && !opts.auto) showToast('Traduções offline prontas ✓', b.title)
       return
+    }
+    if (canUseCloudRpc && (b.epubPath || ready?.epubPath)) {
+      triggerCloudTranslation(lang, { bookId: b.id }).then(trig => {
+        if (trig?.ok) {
+          cloudNotified = true
+          showToast('Tradução na nuvem acionada', 'Progresso sincronizado automaticamente ao reabrir ou atualizar.')
+        }
+      }).catch(() => {})
     }
 
     const prevMeta = await getOfflineTradMeta(b.id, lang)
@@ -17886,7 +18163,7 @@ async function startOfflineBookTrad(b, opts = {}) {
     }
 
     const totalChapters = chapters.length
-    if (!opts.isAutoResume && !opts.auto) showToast('Preparando traduções offline…')
+    if (!opts.isAutoResume && !opts.auto && !cloudNotified) showToast('Preparando traduções offline…')
 
     let startCi = 0
     if (useOpenBook && Number.isFinite(anchor?.chapterIndex)) {
@@ -17926,16 +18203,24 @@ async function startOfflineBookTrad(b, opts = {}) {
     const computeRealProgress = () => {
       let realChunks = 0
       let realChaps = 0
-      for (const ch of chapters) {
+      let curChapDoneChunks = 0
+      let curChapTotalChunks = 0
+      for (const ch of orderedChapters) {
         const ds = doneSets.get(ch.ci)
         let chDone = 0
         for (const c of ch.chunks) if (ds?.has(c.idx)) chDone++
         realChunks += chDone
         if (chDone >= ch.chunks.length) realChaps++
+        else if (!curChapTotalChunks) {
+          curChapDoneChunks = chDone
+          curChapTotalChunks = ch.chunks.length
+        }
       }
-      return { realChunks, realChaps }
+      const curChapNum = totalChapters ? Math.min(totalChapters, realChaps + 1) : 0
+      return { realChunks, realChaps, curChapNum, curChapDoneChunks, curChapTotalChunks }
     }
 
+    const initProg = computeRealProgress()
     meta = {
       key: offlineMetaKey(b.id, lang),
       bookId: b.id,
@@ -17950,6 +18235,11 @@ async function startOfflineBookTrad(b, opts = {}) {
         ? Math.max(prevMeta?.doneChapters || 0, doneChapters)
         : doneChapters,
       totalChapters,
+      curChapNum: initProg.curChapNum,
+      curChapDoneChunks: initProg.curChapDoneChunks,
+      curChapTotalChunks: initProg.curChapTotalChunks,
+      liveNote: '',
+      pauseNote: '',
       status: 'running',
       autoResume: true,
       resumeAfter: 0,
@@ -18004,10 +18294,15 @@ async function startOfflineBookTrad(b, opts = {}) {
     let metaSaveChain = Promise.resolve()
     const retryQueue = []
 
-    const saveProgressMonotonic = async () => {
-      const { realChunks, realChaps } = computeRealProgress()
+    const saveProgressMonotonic = async (liveNote = '') => {
+      const { realChunks, realChaps, curChapNum, curChapDoneChunks, curChapTotalChunks } = computeRealProgress()
       meta.doneChunksCount = Math.max(meta.doneChunksCount || 0, realChunks)
       meta.doneChapters = Math.max(meta.doneChapters || 0, realChaps)
+      meta.curChapNum = curChapNum
+      meta.curChapDoneChunks = curChapDoneChunks
+      meta.curChapTotalChunks = curChapTotalChunks
+      meta.liveNote = liveNote
+      meta.pauseNote = ''
       meta.lastActivityAt = job.lastActivityAt
       meta.status = 'running'
       metaSaveChain = metaSaveChain.catch(() => {}).then(() => putOfflineTradMeta(meta))
@@ -18084,13 +18379,18 @@ async function startOfflineBookTrad(b, opts = {}) {
             if (nonZero.length && minWait > 0 && minWait <= 65000 && task.rpmWaits <= 2) {
               retryQueue.push(task)
               job.lastActivityAt = Date.now()
+              pushOfflineTradDiag('rpm-wait', preferredModel || nonZero[0] || '-', `aguardando ${Math.ceil(minWait / 1000)}s`)
+              await saveProgressMonotonic('Aguardando cota RPM…')
               await sleepOfflineCancellable(minWait + 400, job)
               job.lastActivityAt = Date.now()
+              if (!job.cancel && !pauseReason) await saveProgressMonotonic('')
               continue
             }
           }
           // NUNCA rebaixa para flash-lite: pausa em cota e retoma automaticamente após o reset diário
-          pauseReason = 'quota'
+          const allZeroPerm = !poolNow.length || poolNow.every(m => gemOfflineZeroQuotaModels.has(m) || gemInvalidModels.has(m))
+          pauseReason = allZeroPerm ? 'zero_quota' : 'quota'
+          pushOfflineTradDiag(allZeroPerm ? 'zero-quota' : 'rpd-pause', preferredModel || '-', allZeroPerm ? 'Sem cota Pro/Flash na chave' : 'pausado até reset')
           abortJobInFlight(job)
           break
         }
@@ -18123,9 +18423,13 @@ async function startOfflineBookTrad(b, opts = {}) {
     await Promise.all(Array.from({ length: concurrency }, (_, i) => worker(i)))
     await metaSaveChain.catch(() => {})
 
-    const { realChunks, realChaps } = computeRealProgress()
+    const { realChunks, realChaps, curChapNum, curChapDoneChunks, curChapTotalChunks } = computeRealProgress()
     meta.doneChunksCount = Math.max(meta.doneChunksCount || 0, realChunks)
     meta.doneChapters = Math.max(meta.doneChapters || 0, realChaps)
+    meta.curChapNum = curChapNum
+    meta.curChapDoneChunks = curChapDoneChunks
+    meta.curChapTotalChunks = curChapTotalChunks
+    meta.liveNote = ''
     meta.lastActivityAt = Date.now()
     lastPauseReason = pauseReason
 
@@ -18137,6 +18441,7 @@ async function startOfflineBookTrad(b, opts = {}) {
       meta.status = 'paused_user'
       meta.autoResume = false
       meta.resumeAfter = 0
+      meta.pauseNote = ''
       offlineResumeBookRefs.delete(b.id)
       saveOfflineAutoResume(b.id, '', false)
       await putOfflineTradMeta(meta)
@@ -18144,11 +18449,25 @@ async function startOfflineBookTrad(b, opts = {}) {
     } else if (pauseReason === 'offline') {
       meta.status = 'paused_user'
       meta.autoResume = true
+      meta.pauseNote = ''
       await putOfflineTradMeta(meta)
+    } else if (pauseReason === 'zero_quota') {
+      meta.status = 'paused_quota'
+      meta.autoResume = false
+      meta.resumeAfter = 0
+      meta.pauseNote = 'Sem cota Pro/Flash na chave'
+      offlineResumeBookRefs.delete(b.id)
+      saveOfflineAutoResume(b.id, '', false)
+      await putOfflineTradMeta(meta)
+      if ((meta.doneChapters || 0) > initialDoneChapters && typeof uploadBookTradToCloud === 'function') {
+        uploadBookTradToCloud(b.id, lang).catch(() => {})
+      }
+      if (!opts.auto) showToast('Sem cota Pro/Flash na chave', 'Verifique os modelos disponíveis na sua chave Gemini')
     } else if (pauseReason === 'quota') {
       meta.status = 'paused_quota'
       meta.autoResume = true
       meta.resumeAfter = nextGeminiQuotaResetTs()
+      meta.pauseNote = ''
       saveOfflineAutoResume(b.id, '', false)
       await putOfflineTradMeta(meta)
       if ((meta.doneChapters || 0) > initialDoneChapters && typeof uploadBookTradToCloud === 'function') {
@@ -18159,6 +18478,7 @@ async function startOfflineBookTrad(b, opts = {}) {
       meta.status = 'paused_user'
       meta.autoResume = false
       meta.resumeAfter = 0
+      meta.pauseNote = ''
       offlineResumeBookRefs.delete(b.id)
       saveOfflineAutoResume(b.id, '', false)
       await putOfflineTradMeta(meta)
@@ -18166,6 +18486,7 @@ async function startOfflineBookTrad(b, opts = {}) {
     } else if (pauseReason === 'fail') {
       meta.status = 'paused_user'
       meta.autoResume = true
+      meta.pauseNote = ''
       await putOfflineTradMeta(meta)
     } else if (realChunks >= totalChunks) {
       meta.doneChunksCount = totalChunks
@@ -18173,6 +18494,7 @@ async function startOfflineBookTrad(b, opts = {}) {
       meta.status = 'done'
       meta.autoResume = false
       meta.resumeAfter = 0
+      meta.pauseNote = ''
       offlineResumeBookRefs.delete(b.id)
       saveOfflineAutoResume(b.id, '', false)
       await putOfflineTradMeta(meta)
@@ -18183,6 +18505,7 @@ async function startOfflineBookTrad(b, opts = {}) {
     } else {
       meta.status = 'paused_user'
       meta.autoResume = true
+      meta.pauseNote = ''
       await putOfflineTradMeta(meta)
     }
   } catch (err) {
@@ -19301,7 +19624,7 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
     const box = $('#mpTradDiag')
     if (box) {
       box.textContent = window.__tradDiag.slice(0, 5)
-        .map(d => `${d.words}w · ${d.source} · ${d.model} · ${d.tMode} · ${d.ms}ms${d.extra ? ` (${d.extra})` : ''}`)
+        .map(formatTradDiagLine)
         .join('\n')
     }
   }
@@ -20050,6 +20373,12 @@ function renderTradSheet() {
   // Chave do Gemini status
   try { refreshTradKeyStatus() } catch {}
 
+  // Botão de atualização da Tradução na Nuvem (visível quando logado no Supabase)
+  const cloudBtn = $('#tradCloudSyncBtn')
+  if (cloudBtn) {
+    cloudBtn.hidden = !(getSbCfg() && getSbSession())
+  }
+
   // Prévia ao vivo
   renderTradPreview()
 }
@@ -20148,12 +20477,35 @@ function closeTradLangSheet() {
   closeSolid('#tradLangSheet')
 }
 
+function refreshCloudTradSyncUI(lang, opts = {}) {
+  const btn = $('#tradCloudSyncBtn')
+  const st = $('#tradCloudSyncStatus')
+  if (!btn) return
+  const signedIn = Boolean(getSbCfg() && getSbSession())
+  btn.hidden = !signedIn
+  if (!signedIn || navigator.onLine === false || typeof syncCloudTradsForBooks !== 'function') {
+    if (st && navigator.onLine === false) st.textContent = 'Offline'
+    if (opts.notify && navigator.onLine === false) showToast('Sem conexão para atualizar da nuvem')
+    return
+  }
+  if (st) st.textContent = 'Verificando…'
+  syncCloudTradsForBooks(lang || draftTrad?.targetLang || prefs.trad?.targetLang || 'pt-BR', { notify: !!opts.notify }).then(res => {
+    if (!st) return
+    if (res?.importedChapters > 0) st.textContent = `+${res.importedChapters} cap. ✓`
+    else if (res?.updatedBooks > 0) st.textContent = 'Sincronizado ✓'
+    else st.textContent = 'Atualizar'
+  }).catch(() => {
+    if (st) st.textContent = 'Atualizar'
+  })
+}
+
 function openTradSheet(originEl = null) {
   try { hideTrad() } catch {}
   draftTrad = { ...DEFAULT_TRAD_PREFS, ...(prefs.trad || {}) }
   previewReplaceTranslated = true
   try { renderTradSheet() } catch (err) { console.error('renderTradSheet:', err) }
   openSolid('#tradSheet', originEl || $('#menu'))
+  refreshCloudTradSyncUI(draftTrad.targetLang, { notify: false })
 }
 
 function closeTradSheet(commit = false) {
@@ -20196,6 +20548,7 @@ $('#tradClose').onclick = () => closeTradSheet(false)
 $('#tradApply').onclick = () => closeTradSheet(true)
 $('#tradLangBtn').onclick = () => openTradLangSheet('target')
 $('#tradUiLangBtn').onclick = () => openTradLangSheet('ui')
+$('#tradCloudSyncBtn')?.addEventListener('click', () => refreshCloudTradSyncUI(draftTrad?.targetLang || prefs.trad?.targetLang || 'pt-BR', { notify: true }))
 $('#tradLangClose').onclick = closeTradLangSheet
 
 $$('#tradPosSeg button').forEach(btn => {
