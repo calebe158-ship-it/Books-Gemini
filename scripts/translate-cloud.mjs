@@ -50,6 +50,7 @@ function createUserGemState() {
   return {
     modelPool: null,
     exhaustedReason: '', // 'quota' | 'zero_quota' | 'auth'
+    resetTs: 0,
     cooldown: new Map(),
     failCount: new Map(),
     invalidModels: new Set(),
@@ -148,7 +149,7 @@ async function fetchUserApiKeys() {
   return map
 }
 
-async function fetchSyncedBooks() {
+async function fetchSyncedBooksMap() {
   const query = [
     'select=id,user_id,title,author,epub_path,epub_size,anchor,fraction,opened,updated_at,deleted_at',
     'deleted_at=is.null',
@@ -163,68 +164,77 @@ async function fetchSyncedBooks() {
     throw new Error(`Falha ao consultar library_books: ${await sbParseError(res)}`)
   }
   const rows = await res.json()
-  return Array.isArray(rows) ? rows.filter(r => r?.id && r?.user_id && r?.epub_path && !r?.deleted_at) : []
+  const map = new Map()
+  if (Array.isArray(rows)) {
+    for (const r of rows) {
+      if (r?.id && r?.user_id && r?.epub_path && !r?.deleted_at) {
+        map.set(`${r.user_id}|${r.id}`, r)
+      }
+    }
+  }
+  return map
 }
 
-async function listUserTradFiles(uid) {
+async function fetchActiveTranslationJobs() {
+  const query = [
+    'select=user_id,book_id,lang,status,done_chapters,total_chapters,done_chunks,total_chunks,cur_chap_num,cur_chap_done,cur_chap_total,pause_note,resume_after,updated_at',
+    'status=in.(queued,running,paused_quota)',
+    'order=updated_at.desc',
+  ].join('&')
+  const res = await timedFetch(`${SUPABASE_URL}/rest/v1/translation_jobs?${query}`, {
+    method: 'GET',
+    headers: sbHeaders({ Accept: 'application/json' }),
+  }, 20_000)
+  if (!res.ok) {
+    throw new Error(`Falha ao consultar translation_jobs: ${await sbParseError(res)}`)
+  }
+  const rows = await res.json()
+  return Array.isArray(rows) ? rows : []
+}
+
+async function upsertTranslationJob(uid, bookId, lang, fields = {}) {
   try {
-    const res = await timedFetch(`${SUPABASE_URL}/storage/v1/object/list/${STORAGE_BUCKET}`, {
-      method: 'POST',
-      headers: sbHeaders({ 'Content-Type': 'application/json' }),
-      body: JSON.stringify({
-        prefix: `${uid}/trads`,
-        limit: 1000,
-        offset: 0,
-      }),
-    }, 20_000)
-    if (!res.ok) {
-      log(`Aviso: não foi possível listar ${uid}/trads (${await sbParseError(res)}).`)
-      return []
+    const body = {
+      user_id: uid,
+      book_id: bookId,
+      lang,
+      ...fields,
+      updated_at: new Date().toISOString(),
     }
-    const items = await res.json()
-    return Array.isArray(items) ? items.map(it => String(it?.name || '')).filter(Boolean) : []
+    const res = await timedFetch(
+      `${SUPABASE_URL}/rest/v1/translation_jobs?on_conflict=user_id,book_id,lang`,
+      {
+        method: 'POST',
+        headers: sbHeaders({
+          'Content-Type': 'application/json',
+          Prefer: 'resolution=merge-duplicates,return=minimal',
+        }),
+        body: JSON.stringify(body),
+      },
+      15_000
+    )
+    if (!res.ok) {
+      log(`  Aviso: falha ao atualizar translation_jobs (${await sbParseError(res)})`)
+    }
   } catch (err) {
-    log(`Aviso: erro ao listar ${uid}/trads (${err?.message || err}).`)
-    return []
+    log(`  Aviso: erro ao atualizar translation_jobs (${err?.message || err})`)
   }
 }
 
-async function buildTranslationQueue(books) {
-  if (!IS_SCHEDULED) {
-    return books.map(row => ({ row, lang: TARGET_LANG, fromStorage: false }))
+async function isJobPausedOrRemoved(uid, bookId, lang) {
+  try {
+    const q = `select=status&user_id=eq.${encodeURIComponent(uid)}&book_id=eq.${encodeURIComponent(bookId)}&lang=eq.${encodeURIComponent(lang)}&limit=1`
+    const res = await timedFetch(`${SUPABASE_URL}/rest/v1/translation_jobs?${q}`, {
+      method: 'GET',
+      headers: sbHeaders({ Accept: 'application/json' }),
+    }, 10_000)
+    if (!res.ok) return false
+    const rows = await res.json()
+    if (!Array.isArray(rows) || !rows.length) return true
+    return rows[0]?.status === 'paused_user'
+  } catch {
+    return false
   }
-
-  const uniqueUids = [...new Set(books.map(r => r.user_id).filter(Boolean))]
-  const filesByUid = new Map()
-  for (const uid of uniqueUids) {
-    filesByUid.set(uid, await listUserTradFiles(uid))
-  }
-
-  const resumedTasks = []
-  const defaultTasks = []
-  const seen = new Set()
-
-  for (const row of books) {
-    const files = filesByUid.get(row.user_id) || []
-    const prefix = `${row.id}_`
-    for (const fname of files) {
-      if (!fname.startsWith(prefix) || !fname.endsWith('.json.gz')) continue
-      const lang = fname.slice(prefix.length, -'.json.gz'.length).trim()
-      if (!lang || !/^[a-z]{2,3}(?:-[a-zA-Z0-9]{2,4})?$/i.test(lang)) continue
-      const key = `${row.user_id}|${row.id}|${lang}`
-      if (seen.has(key)) continue
-      seen.add(key)
-      resumedTasks.push({ row, lang, fromStorage: true })
-    }
-
-    const defKey = `${row.user_id}|${row.id}|${TARGET_LANG}`
-    if (!seen.has(defKey)) {
-      seen.add(defKey)
-      defaultTasks.push({ row, lang: TARGET_LANG, fromStorage: false })
-    }
-  }
-
-  return [...resumedTasks, ...defaultTasks]
 }
 
 async function downloadStorageBuffer(objectPath, { allowNotFound = false } = {}) {
@@ -1177,7 +1187,7 @@ function mergeChunkIntoChapter(existing, bookId, lang, ci, chunkIdx, origSentenc
 }
 
 // =========================================================
-// Processamento de cada livro
+// Processamento de cada livro na fila (translation_jobs)
 // =========================================================
 function computeRealProgress(chapters, doneSets) {
   let realChunks = 0
@@ -1200,35 +1210,61 @@ function computeRealProgress(chapters, doneSets) {
   return { realChunks, realChaps, curChapNum, curChapDoneChunks, curChapTotalChunks }
 }
 
-async function processBook(row, apiKey, gemState, targetLang = TARGET_LANG) {
+function jobPayloadFromProgress(status, prog, totalChapters, totalChunks, extra = {}) {
+  return {
+    status,
+    done_chapters: prog.realChaps,
+    total_chapters: totalChapters,
+    done_chunks: prog.realChunks,
+    total_chunks: totalChunks,
+    cur_chap_num: prog.curChapNum,
+    cur_chap_done: prog.curChapDoneChunks,
+    cur_chap_total: prog.curChapTotalChunks,
+    pause_note: '',
+    resume_after: 0,
+    ...extra,
+  }
+}
+
+async function processBookJob(row, job, apiKey, gemState) {
   const uid = row.user_id
   const bookId = row.id
   const title = row.title || bookId
-  const lang = String(targetLang || TARGET_LANG).trim() || 'pt-BR'
+  const lang = String(job.lang || TARGET_LANG).trim() || 'pt-BR'
   const targetBase = baseLangCode(lang)
   const modelPool = gemState.modelPool || []
 
   log(`\n=== Livro: "${title}" (${bookId}) [${lang}] ===`)
 
+  if (IS_SCHEDULED && job.status === 'paused_quota' && Number(job.resume_after || 0) > Date.now()) {
+    const until = new Date(Number(job.resume_after)).toISOString()
+    log(`  Pulando (agendado): aguardando reset diário da cota até ${until}.`)
+    return { outcome: 'skipped_quota_wait' }
+  }
+
   const cloudTrad = await downloadBookTradFromCloud(uid, bookId, lang)
   const prevMeta = cloudTrad?.meta || null
   if (prevMeta?.status === 'done' && Number(prevMeta?.schemaVer || 1) >= OFFLINE_TRAD_SCHEMA_VER) {
+    await upsertTranslationJob(uid, bookId, lang, {
+      status: 'done',
+      done_chapters: Number(prevMeta.doneChapters || 0),
+      total_chapters: Number(prevMeta.totalChapters || 0),
+      done_chunks: Number(prevMeta.doneChunksCount || prevMeta.totalChunks || 0),
+      total_chunks: Number(prevMeta.totalChunks || 0),
+      cur_chap_num: Number(prevMeta.totalChapters || 0),
+      cur_chap_done: 0,
+      cur_chap_total: 0,
+      pause_note: '',
+      resume_after: 0,
+    })
     log(`  Pulando: tradução ${lang} já está concluída na nuvem (${prevMeta.doneChapters}/${prevMeta.totalChapters} caps).`)
     return { outcome: 'skipped_done' }
-  }
-  if (
-    IS_SCHEDULED
-    && prevMeta?.status === 'paused_quota'
-    && Number(prevMeta?.resumeAfter || 0) > Date.now()
-  ) {
-    const until = new Date(Number(prevMeta.resumeAfter)).toISOString()
-    log(`  Pulando (agendado): aguardando reset diário da cota até ${until}.`)
-    return { outcome: 'skipped_quota_wait' }
   }
 
   log(`  Baixando EPUB: ${row.epub_path}`)
   const epubBuf = await downloadStorageBuffer(row.epub_path)
   if (!epubBuf?.length) {
+    await upsertTranslationJob(uid, bookId, lang, { status: 'paused_user', pause_note: 'EPUB vazio' })
     log('  Aviso: arquivo EPUB vazio; pulando.')
     return { outcome: 'skipped_empty' }
   }
@@ -1241,10 +1277,15 @@ async function processBook(row, apiKey, gemState, targetLang = TARGET_LANG) {
   const { bookLang, chapters, totalChunks } = parseEpubSections(epubBuf, useChunkSize)
   const srcBase = baseLangCode(bookLang)
   if (srcBase && targetBase && srcBase === targetBase) {
+    await upsertTranslationJob(uid, bookId, lang, {
+      status: 'paused_user',
+      pause_note: `Livro já está em ${bookLang}`,
+    })
     log(`  Pulando: idioma do livro (${bookLang}) coincide com o alvo (${lang}).`)
     return { outcome: 'skipped_same_lang' }
   }
   if (!chapters.length || !totalChunks) {
+    await upsertTranslationJob(uid, bookId, lang, { status: 'paused_user', pause_note: 'Sem texto extraível' })
     log('  Pulando: nenhum conteúdo textual extraível no EPUB.')
     return { outcome: 'skipped_empty' }
   }
@@ -1318,11 +1359,19 @@ async function processBook(row, apiKey, gemState, targetLang = TARGET_LANG) {
   }
 
   if (initProg.realChunks >= totalChunks) {
-    syncMetaFromProgress('done', { autoResume: false, resumeAfter: 0, pauseNote: '' })
+    const prog = syncMetaFromProgress('done', { autoResume: false, resumeAfter: 0, pauseNote: '' })
     const up = await uploadBookTradToCloud(uid, bookId, lang, meta, chaptersMap)
+    await upsertTranslationJob(uid, bookId, lang, jobPayloadFromProgress('done', prog, chapters.length, totalChunks))
     log(`  Livro já completo — meta atualizado para done (${(up.bytes / 1024).toFixed(1)} KB).`)
     return { outcome: 'done' }
   }
+
+  if (await isJobPausedOrRemoved(uid, bookId, lang)) {
+    log('  ⏸ Pausado ou removido pelo usuário antes de iniciar.')
+    return { outcome: 'paused_user' }
+  }
+
+  await upsertTranslationJob(uid, bookId, lang, jobPayloadFromProgress('running', initProg, chapters.length, totalChunks))
 
   if (initialDoneChunks > 0) {
     log(`  Retomando progresso: ${initialDoneChapters}/${chapters.length} capítulos (${initialDoneChunks}/${totalChunks} lotes).`)
@@ -1342,6 +1391,11 @@ async function processBook(row, apiKey, gemState, targetLang = TARGET_LANG) {
     for (let pi = 0; pi < pendingChunks.length && !stopReason; pi++) {
       if (isTimeBudgetExceeded()) {
         stopReason = 'time_limit'
+        break
+      }
+
+      if (await isJobPausedOrRemoved(uid, bookId, lang)) {
+        stopReason = 'paused_user'
         break
       }
 
@@ -1380,6 +1434,10 @@ async function processBook(row, apiKey, gemState, targetLang = TARGET_LANG) {
             if (minWait > 0 && minWait <= 95_000 && rpmWaits <= 4 && timeLeftMs() > minWait + 45_000) {
               log(`  Aguardando cooldown RPM (${Math.ceil(minWait / 1000)}s) — Cap. ci=${ch.ci}, lote ${chunk.idx + 1}/${ch.chunks.length}...`)
               await sleep(minWait + 500)
+              if (await isJobPausedOrRemoved(uid, bookId, lang)) {
+                stopReason = 'paused_user'
+                break
+              }
               continue
             }
           }
@@ -1405,6 +1463,8 @@ async function processBook(row, apiKey, gemState, targetLang = TARGET_LANG) {
           dirtySinceUpload = true
           chapterProgressed = true
           chunkDone = true
+          const liveProg = computeRealProgress(chapters, doneSets)
+          await upsertTranslationJob(uid, bookId, lang, jobPayloadFromProgress('running', liveProg, chapters.length, totalChunks))
           log(`  ✓ Cap. ${chPos + 1}/${chapters.length} (ci=${ch.ci}) · lote ${chunk.idx + 1}/${ch.chunks.length} · ${res.model} · ${res.ms}ms (${res.parsed.s.length}s)`)
         } else {
           netRetries++
@@ -1424,62 +1484,73 @@ async function processBook(row, apiKey, gemState, targetLang = TARGET_LANG) {
     }
 
     if (!stopReason && chapterProgressed && doneSet.size >= ch.chunks.length) {
-      const prog = syncMetaFromProgress(
-        computeRealProgress(chapters, doneSets).realChunks >= totalChunks ? 'done' : 'paused_user',
-        { autoResume: false, resumeAfter: 0, pauseNote: '' }
-      )
+      const doneAll = computeRealProgress(chapters, doneSets).realChunks >= totalChunks
+      const prog = syncMetaFromProgress(doneAll ? 'done' : 'running', { autoResume: false, resumeAfter: 0, pauseNote: '' })
       const up = await uploadBookTradToCloud(uid, bookId, lang, meta, chaptersMap)
       dirtySinceUpload = false
+      await upsertTranslationJob(uid, bookId, lang, jobPayloadFromProgress(doneAll ? 'done' : 'running', prog, chapters.length, totalChunks))
       log(`  ↑ Checkpoint salvo (${meta.status}): ${prog.realChaps}/${chapters.length} caps, ${prog.realChunks}/${totalChunks} lotes (${(up.bytes / 1024).toFixed(1)} KB)`)
     }
   }
 
   const finalProg = computeRealProgress(chapters, doneSets)
 
+  if (stopReason === 'paused_user') {
+    if (dirtySinceUpload) {
+      syncMetaFromProgress('paused_user', { autoResume: false, resumeAfter: 0, pauseNote: '' })
+      const up = await uploadBookTradToCloud(uid, bookId, lang, meta, chaptersMap)
+      log(`  ⏸ Pausado pelo usuário — checkpoint salvo (${(up.bytes / 1024).toFixed(1)} KB).`)
+    } else {
+      log('  ⏸ Pausado pelo usuário.')
+    }
+    await upsertTranslationJob(uid, bookId, lang, jobPayloadFromProgress('paused_user', finalProg, chapters.length, totalChunks))
+    return { outcome: 'paused_user' }
+  }
+
   if (stopReason === 'auth') {
     if (dirtySinceUpload) {
       syncMetaFromProgress('paused_user', { autoResume: false, resumeAfter: 0, pauseNote: 'Chave Gemini inválida' })
       await uploadBookTradToCloud(uid, bookId, lang, meta, chaptersMap).catch(() => {})
     }
-    log('  ✗ Chave Gemini do usuário inválida ou rejeitada — pulando demais livros deste usuário.')
+    await upsertTranslationJob(uid, bookId, lang, jobPayloadFromProgress('auth_error', finalProg, chapters.length, totalChunks, {
+      pause_note: 'Chave Gemini inválida',
+    }))
+    log('  ✗ Chave Gemini do usuário inválida ou rejeitada.')
     return { outcome: 'auth' }
   }
 
-  if (stopReason === 'zero_quota') {
-    if (dirtySinceUpload || prevMeta) {
-      syncMetaFromProgress('paused_quota', {
-        autoResume: false,
-        resumeAfter: 0,
-        pauseNote: 'Sem cota Pro/Flash na chave',
-      })
-      const up = await uploadBookTradToCloud(uid, bookId, lang, meta, chaptersMap)
-      log(`  ⏸ Sem cota Pro/Flash na chave do usuário — salvo parcial (${(up.bytes / 1024).toFixed(1)} KB).`)
-    } else {
-      log('  ⏸ Sem cota Pro/Flash disponível nos modelos >= 3.0 para a chave deste usuário.')
-    }
-    return { outcome: 'zero_quota' }
-  }
-
-  if (stopReason === 'quota') {
+  if (stopReason === 'quota' || stopReason === 'zero_quota') {
     const resetTs = nextGeminiQuotaResetTs()
+    const note = stopReason === 'zero_quota' ? 'Cota diária esgotada hoje' : 'Cota diária atingida'
     syncMetaFromProgress('paused_quota', {
       autoResume: true,
       resumeAfter: resetTs,
-      pauseNote: '',
+      pauseNote: note,
     })
-    const up = await uploadBookTradToCloud(uid, bookId, lang, meta, chaptersMap)
-    log(`  ⏸ Cota diária (RPD) do usuário atingida em ${finalProg.realChaps}/${chapters.length} caps (${finalProg.realChunks}/${totalChunks} lotes). Salvo (${(up.bytes / 1024).toFixed(1)} KB). Reset: ${new Date(resetTs).toISOString()}`)
-    return { outcome: 'quota' }
+    if (dirtySinceUpload || prevMeta) {
+      const up = await uploadBookTradToCloud(uid, bookId, lang, meta, chaptersMap)
+      log(`  ⏸ ${note} em ${finalProg.realChaps}/${chapters.length} caps (${finalProg.realChunks}/${totalChunks} lotes). Salvo (${(up.bytes / 1024).toFixed(1)} KB). Reset: ${new Date(resetTs).toISOString()}`)
+    } else {
+      log(`  ⏸ ${note} — nenhum lote novo traduzido. Reset: ${new Date(resetTs).toISOString()}`)
+    }
+    await upsertTranslationJob(uid, bookId, lang, jobPayloadFromProgress('paused_quota', finalProg, chapters.length, totalChunks, {
+      pause_note: note,
+      resume_after: resetTs,
+    }))
+    return { outcome: stopReason, resetTs }
   }
 
   if (stopReason === 'time_limit') {
     if (dirtySinceUpload) {
-      syncMetaFromProgress('paused_user', { autoResume: false, resumeAfter: 0, pauseNote: '' })
+      syncMetaFromProgress('running', { autoResume: true, resumeAfter: 0, pauseNote: '' })
       const up = await uploadBookTradToCloud(uid, bookId, lang, meta, chaptersMap)
       log(`  ⏱ Limite seguro de 45 min atingido — checkpoint salvo em ${finalProg.realChaps}/${chapters.length} caps (${(up.bytes / 1024).toFixed(1)} KB).`)
     } else {
       log('  ⏱ Limite seguro de 45 min atingido.')
     }
+    await upsertTranslationJob(uid, bookId, lang, jobPayloadFromProgress('queued', finalProg, chapters.length, totalChunks, {
+      pause_note: 'Continua automaticamente na próxima janela',
+    }))
     return { outcome: 'time_limit' }
   }
 
@@ -1489,6 +1560,7 @@ async function processBook(row, apiKey, gemState, targetLang = TARGET_LANG) {
       const up = await uploadBookTradToCloud(uid, bookId, lang, meta, chaptersMap)
       log(`  ✅ Livro concluído e enviado: ${finalProg.realChaps}/${chapters.length} caps (${(up.bytes / 1024).toFixed(1)} KB).`)
     }
+    await upsertTranslationJob(uid, bookId, lang, jobPayloadFromProgress('done', finalProg, chapters.length, totalChunks))
     return { outcome: 'done' }
   }
 
@@ -1497,19 +1569,41 @@ async function processBook(row, apiKey, gemState, targetLang = TARGET_LANG) {
     const up = await uploadBookTradToCloud(uid, bookId, lang, meta, chaptersMap)
     log(`  ↑ Progresso parcial salvo: ${finalProg.realChaps}/${chapters.length} caps (${(up.bytes / 1024).toFixed(1)} KB).`)
   }
+  await upsertTranslationJob(uid, bookId, lang, jobPayloadFromProgress('paused_user', finalProg, chapters.length, totalChunks, {
+    pause_note: stopReason === 'fail' ? 'Erro temporário na API' : '',
+  }))
   return { outcome: stopReason || 'partial' }
 }
 
 // =========================================================
 // Ponto de entrada
 // =========================================================
+function pickNextJob(jobs, processedKeys) {
+  const pending = jobs.filter(j => {
+    const key = `${j.user_id}|${j.book_id}|${j.lang}`
+    if (processedKeys.has(key)) return false
+    if (j.status === 'paused_quota' && Number(j.resume_after || 0) > Date.now()) {
+      return !IS_SCHEDULED && j.lang === TARGET_LANG
+    }
+    return true
+  })
+  if (!pending.length) return null
+  pending.sort((a, b) => {
+    const prio = s => (s === 'queued' ? 0 : (s === 'running' ? 1 : 2))
+    const pa = prio(a.status), pb = prio(b.status)
+    if (pa !== pb) return pa - pb
+    return new Date(b.updated_at || 0).getTime() - new Date(a.updated_at || 0).getTime()
+  })
+  return pending[0]
+}
+
 async function main() {
   if (!SUPABASE_URL || !SUPABASE_SERVICE_ROLE_KEY) {
     console.error('Erro: defina SUPABASE_URL e SUPABASE_SERVICE_ROLE_KEY.')
     process.exit(1)
   }
 
-  log(`Iniciando tradução offline na nuvem | alvo=${TARGET_LANG} | modo=${IS_SCHEDULED ? 'agendado' : 'manual/app'} | chunkSize=${OFFLINE_CHUNK_SIZE} | limite=45min`)
+  log(`Iniciando tradução offline na nuvem | modo=${IS_SCHEDULED ? 'agendado' : 'manual/app'} | chunkSize=${OFFLINE_CHUNK_SIZE} | limite=45min`)
 
   const userKeysMap = await fetchUserApiKeys()
   log(`Usuários com chave Gemini individual configurada: ${userKeysMap.size}`)
@@ -1518,29 +1612,41 @@ async function main() {
     return
   }
 
-  const books = await fetchSyncedBooks()
-  log(`Livros sincronizados com EPUB encontrados: ${books.length}`)
-  if (!books.length) return
-
-  const tasks = await buildTranslationQueue(books)
-  if (IS_SCHEDULED) {
-    const langs = [...new Set(tasks.map(t => t.lang))]
-    log(`Modo agendado: ${tasks.length} tarefa(s) na fila | idiomas: ${langs.join(', ')}`)
-  }
-
+  const booksMap = await fetchSyncedBooksMap()
   const userStates = new Map()
+  const processedKeys = new Set()
 
-  for (const task of tasks) {
-    if (isTimeBudgetExceeded()) {
-      log('Limite seguro de 45 min atingido antes da próxima tarefa. Encerrando com código 0.')
+  while (!isTimeBudgetExceeded()) {
+    const activeJobs = await fetchActiveTranslationJobs()
+    const job = pickNextJob(activeJobs, processedKeys)
+    if (!job) {
+      if (!processedKeys.size) {
+        log('Nenhum livro pendente na fila (translation_jobs). Encerrando com código 0.')
+      }
       break
     }
 
-    const uid = task.row.user_id
-    const title = task.row.title || task.row.id
+    const jobKey = `${job.user_id}|${job.book_id}|${job.lang}`
+    processedKeys.add(jobKey)
+
+    const uid = job.user_id
+    const row = booksMap.get(`${uid}|${job.book_id}`)
+    if (!row) {
+      log(`Pulando job ${job.book_id} [${job.lang}]: livro não encontrado ou sem EPUB em library_books.`)
+      await upsertTranslationJob(uid, job.book_id, job.lang, {
+        status: 'paused_user',
+        pause_note: 'EPUB não sincronizado na nuvem',
+      })
+      continue
+    }
+
     const apiKey = userKeysMap.get(uid)
     if (!apiKey) {
-      log(`Pulando "${title}" [${task.lang}]: dono do livro não possui chave Gemini salva em user_api_keys.`)
+      log(`Pulando "${row.title || row.id}" [${job.lang}]: usuário sem chave em user_api_keys.`)
+      await upsertTranslationJob(uid, job.book_id, job.lang, {
+        status: 'auth_error',
+        pause_note: 'Configure sua chave Gemini no app',
+      })
       continue
     }
 
@@ -1551,7 +1657,14 @@ async function main() {
     }
 
     if (gemState.exhaustedReason) {
-      log(`Pulando "${title}" [${task.lang}]: cota/chave do usuário já encerrada nesta execução (${gemState.exhaustedReason}).`)
+      const nextStatus = gemState.exhaustedReason === 'auth' ? 'auth_error' : 'paused_quota'
+      const note = gemState.exhaustedReason === 'auth' ? 'Chave Gemini inválida' : 'Cota diária atingida'
+      await upsertTranslationJob(uid, job.book_id, job.lang, {
+        status: nextStatus,
+        pause_note: note,
+        resume_after: nextStatus === 'paused_quota' ? (gemState.resetTs || nextGeminiQuotaResetTs()) : 0,
+      })
+      log(`Pulando "${row.title || row.id}" [${job.lang}]: usuário já pausado nesta execução (${gemState.exhaustedReason}).`)
       continue
     }
 
@@ -1559,29 +1672,40 @@ async function main() {
       const disc = await discoverOfflinePrecisionModels(apiKey, gemState)
       if (disc.authError) {
         gemState.exhaustedReason = 'auth'
-        log(`Usuário ${uid.slice(0, 8)}…: chave Gemini inválida ao listar modelos — pulando livros deste usuário.`)
+        await upsertTranslationJob(uid, job.book_id, job.lang, {
+          status: 'auth_error',
+          pause_note: 'Chave Gemini inválida',
+        })
+        log(`Usuário ${uid.slice(0, 8)}…: chave Gemini inválida ao listar modelos.`)
         continue
       }
       gemState.modelPool = disc.models
       log(`Pool Gemini alta precisão (usuário ${uid.slice(0, 8)}…): ${gemState.modelPool.join(', ')}`)
       if (!gemState.modelPool.length) {
         gemState.exhaustedReason = 'zero_quota'
+        gemState.resetTs = nextGeminiQuotaResetTs()
+        await upsertTranslationJob(uid, job.book_id, job.lang, {
+          status: 'paused_quota',
+          pause_note: 'Sem cota Pro/Flash hoje',
+          resume_after: gemState.resetTs,
+        })
         continue
       }
     }
 
     try {
-      const res = await processBook(task.row, apiKey, gemState, task.lang)
+      const res = await processBookJob(row, job, apiKey, gemState)
       if (res.outcome === 'time_limit') {
         log('Execução encerrada graciosamente (time_limit).')
         break
       }
       if (res.outcome === 'quota' || res.outcome === 'zero_quota' || res.outcome === 'auth') {
         gemState.exhaustedReason = res.outcome
-        log(`Usuário ${uid.slice(0, 8)}… pausado nesta execução (${res.outcome}); seguindo para outros usuários se houver.`)
+        gemState.resetTs = res.resetTs || nextGeminiQuotaResetTs()
+        log(`Usuário ${uid.slice(0, 8)}… pausado nesta execução (${res.outcome}).`)
       }
     } catch (err) {
-      log(`Erro ao processar livro "${title}" [${task.lang}]: ${err?.message || err}`)
+      log(`Erro ao processar livro "${row.title || row.id}" [${job.lang}]: ${err?.message || err}`)
     }
   }
 
