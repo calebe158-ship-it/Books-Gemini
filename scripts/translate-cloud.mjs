@@ -36,15 +36,20 @@ const TRAD_LANG_LABELS = {
 }
 
 // =========================================================
-// Pool offline exclusivo de alta precisão (idêntico ao index.html)
-// ZERO modelos legados (1.0/1.5/2.0), ZERO flash-lite, ZERO 2.5-flash
+// Pool offline de alta precisão (idêntico ao index.html)
+// ZERO modelos legados (1.0/1.5/2.0/2.5). Prioridade:
+// Tier 0: Pro / Gemini 4 Neon/Carbon -> Tier 1: Gemini Helium / 4 Hydrogen
+// -> Tier 2: Gemini 3.x Flash -> Tier 3: Gemini 3.x Flash-Lite (fallback)
 // =========================================================
-const GEM_OFFLINE_PRECISION_FALLBACK = ['gemini-3.8-flash', 'gemini-3.6-flash']
-const GEM_LEGACY_VER_RE = /(?:^|[-/])(1\.0|1\.5|2\.0)(?:[-.]|$)/i
+const GEM_OFFLINE_PRECISION_FALLBACK = ['gemini-helium', 'gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite']
+const GEM_LEGACY_VER_RE = /(?:^|[-/])(1\.0|1\.5|2\.0|2\.5)(?:[-.]|$)/i
 const GEM_LEGACY_PRO_RE = /^gemini-pro(?:-vision|-latest)?$/i
-const GEM_MODELS_EXCLUDE_RE = /(embedding|imagen|image|nano-banana|veo|lyria|tts|audio|live|native-audio|vision-only|thinking|aqa|robotics|computer-use|deep-research|learnlm|gemma|helium|hydrogen|neon|carbon|argon)/i
+const GEM_MODELS_EXCLUDE_RE = /(embedding|imagen|image|nano-banana|veo|lyria|tts|audio|live|native-audio|vision-only|thinking|aqa|robotics|computer-use|deep-research|learnlm|gemma|argon|decision|transcribe|omni)/i
 const GEM_PRO_MODEL_RE = /(?:^|[-/])pro(?:[-.]|$)/i
 const GEM_LITE_MODEL_RE = /(?:^|[-/])lite(?:[-.]|$)|flash-lite/i
+const GEM_HELIUM_RE = /(?:^|[-/])helium(?:[-.]|$)/i
+const GEM_HYDROGEN_RE = /(?:^|[-/])hydrogen(?:[-.]|$)/i
+const GEM_G4_PAID_RE = /(?:^|[-/])(?:neon|carbon)(?:[-.]|$)/i
 
 function createUserGemState() {
   return {
@@ -53,6 +58,7 @@ function createUserGemState() {
     resetTs: 0,
     cooldown: new Map(),
     failCount: new Map(),
+    rpdStrikes: new Map(),
     succeededModels: new Set(),
     invalidModels: new Set(),
     zeroQuotaModels: new Set(),
@@ -707,9 +713,13 @@ function normalizeGemModelName(raw) {
 }
 
 function parseGemModelVer(name) {
-  const m = String(name || '').match(/(?:gemini|helium)[-_](\d+)(?:\.(\d+))?/i)
-  if (!m) return 0
-  return parseFloat(`${m[1]}.${m[2] || 0}`)
+  const low = String(name || '').toLowerCase()
+  const m = low.match(/(?:gemini|helium)[-_](\d+)(?:\.(\d+))?/i)
+  if (m) return parseFloat(`${m[1]}.${m[2] || 0}`)
+  if (GEM_HELIUM_RE.test(low)) return 4.1
+  if (GEM_HYDROGEN_RE.test(low)) return 4.0
+  if (GEM_G4_PAID_RE.test(low)) return 4.0
+  return 0
 }
 
 function isRetiredGemModel(name) {
@@ -725,17 +735,18 @@ function isOfflinePrecisionGemModel(name, gemState) {
   const low = n.toLowerCase()
   if (!n || isRetiredGemModel(n) || gemState.invalidModels.has(n) || gemState.zeroQuotaModels.has(n)) return false
   if (!low.includes('gemini')) return false
-  if (GEM_LITE_MODEL_RE.test(low)) return false
   const ver = parseGemModelVer(low)
   if (ver < 3.0) return false
-  return GEM_PRO_MODEL_RE.test(low) || low.includes('flash') || ver >= 4.0
+  return GEM_PRO_MODEL_RE.test(low) || low.includes('flash') || GEM_LITE_MODEL_RE.test(low) || ver >= 4.0
 }
 
 function offlinePrecisionGemTier(name) {
   const low = String(name || '').toLowerCase()
-  if (GEM_PRO_MODEL_RE.test(low) || (parseGemModelVer(low) >= 4.0 && !low.includes('flash'))) return 0
-  if (low.includes('flash')) return 1
-  return 2
+  if (GEM_LITE_MODEL_RE.test(low)) return 3
+  if (GEM_PRO_MODEL_RE.test(low) || GEM_G4_PAID_RE.test(low)) return 0
+  if (GEM_HELIUM_RE.test(low) || GEM_HYDROGEN_RE.test(low) || (parseGemModelVer(low) >= 4.0 && !low.includes('flash'))) return 1
+  if (low.includes('flash')) return 2
+  return 3
 }
 
 function sortOfflinePrecisionGemModels(list) {
@@ -773,34 +784,47 @@ function mergeOfflinePrecisionGemModels(list, gemState) {
 
 async function discoverOfflinePrecisionModels(apiKey, gemState) {
   try {
-    const res = await timedFetch('https://generativelanguage.googleapis.com/v1beta/models', {
-      method: 'GET',
-      headers: { 'x-goog-api-key': apiKey },
-    }, 15_000)
-    if (res.status === 401 || res.status === 403 || res.status === 400) {
-      return { authError: true, models: [] }
-    }
-    if (res.ok) {
+    const rawModels = []
+    let pageToken = ''
+    for (let page = 0; page < 5; page++) {
+      const qs = new URLSearchParams({ pageSize: '1000' })
+      if (pageToken) qs.set('pageToken', pageToken)
+      const res = await timedFetch(`https://generativelanguage.googleapis.com/v1beta/models?${qs.toString()}`, {
+        method: 'GET',
+        headers: { 'x-goog-api-key': apiKey },
+      }, 15_000)
+      if (res.status === 401 || res.status === 403 || res.status === 400) {
+        return { authError: true, models: [] }
+      }
+      if (!res.ok) {
+        log(`Aviso: /v1beta/models retornou HTTP ${res.status}; usando fallback de alta precisão.`)
+        break
+      }
       const data = await res.json()
-      const rawModels = Array.isArray(data?.models) ? data.models : []
-      const allGen = rawModels
-        .filter(m => Array.isArray(m?.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
-        .map(m => normalizeGemModelName(m?.name))
-        .filter(Boolean)
+      if (Array.isArray(data?.models)) rawModels.push(...data.models)
+      pageToken = String(data?.nextPageToken || '').trim()
+      if (!pageToken) break
+    }
+    if (rawModels.length) {
+      const allGen = [...new Set(
+        rawModels
+          .filter(m => Array.isArray(m?.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+          .map(m => normalizeGemModelName(m?.name))
+          .filter(Boolean)
+      )]
       const precision = mergeOfflinePrecisionGemModels(allGen, gemState)
-      if (precision.length) return { authError: false, models: precision }
-    } else {
-      log(`Aviso: /v1beta/models retornou HTTP ${res.status}; usando fallback de alta precisão.`)
+      if (precision.length) return { authError: false, models: precision, allGenCount: allGen.length }
     }
   } catch (err) {
     log(`Aviso: falha ao listar modelos Gemini (${err?.message || err}); usando fallback de alta precisão.`)
   }
-  return { authError: false, models: mergeOfflinePrecisionGemModels([], gemState) }
+  return { authError: false, models: mergeOfflinePrecisionGemModels([], gemState), allGenCount: 0 }
 }
 
 function defaultGemThinkingMode(model) {
   const n = normalizeGemModelName(model).toLowerCase()
   if (!n) return 'none'
+  if (GEM_HELIUM_RE.test(n)) return 'minimal'
   const ver = parseGemModelVer(n)
   if (ver >= 4.0) return 'low'
   if (ver >= 3.0) {
@@ -863,6 +887,7 @@ function markGemModelCooldown(model, gemState, baseMs = 25_000) {
 function markGemModelHealthy(model, gemState) {
   if (!model) return
   gemState.failCount.delete(model)
+  gemState.rpdStrikes?.delete(model)
   gemState.succeededModels?.add(model)
 }
 
@@ -930,7 +955,14 @@ function classifyGemini429(errJson, errMsg = '', hasSucceededBefore = false) {
     }
   }
 
-  // 2) Verifica cota diária real (RPD) vs limite por minuto (RPM/TPM)
+  // 2) Se a própria API devolve retryDelay curto (<= 180s), trata como espera temporária (RPM/TPM),
+  // mesmo quando o quotaId menciona PerDay (comportamento real observado no Free Tier do Gemini)
+  const retryMs = parseRetryDelayMs(errJson, errMsg)
+  if (retryMs > 0 && retryMs <= 180_000) {
+    return 'rpm'
+  }
+
+  // 3) Verifica cota diária real (RPD) vs limite por minuto (RPM/TPM)
   const isPerMinute = /(?:per[_ ]?minute|PerMinute|\brpm\b|\btpm\b|tokens[_ ]?per[_ ]?minute|input[_ ]?token[_ ]?count|output[_ ]?token[_ ]?count)/i.test(fullText)
   const isPerDay = /(?:requests[_ ]?per[_ ]?day|PerDay|per[_ ]?day|\bdaily\b|\brpd\b)/i.test(fullText)
   if (isPerDay && !isPerMinute) return 'rpd'
@@ -1041,9 +1073,17 @@ ${numbered}`
             continue
           }
           if (kind === 'rpd') {
+            const strikes = (gemState.rpdStrikes.get(model) || 0) + 1
+            gemState.rpdStrikes.set(model, strikes)
+            if (strikes < 2) {
+              const confirmWaitMs = Math.max(100, Number(process.env.GEM_RPD_CONFIRM_MS || 65_000))
+              gemState.cooldown.set(model, Date.now() + confirmWaitMs)
+              log(`  [Gemini] ${model} · possível RPD (1/2, HTTP 429, ${dt}ms) — cooldown ${Math.ceil(confirmWaitMs / 1000)}s para confirmação | ${summary}`)
+              continue
+            }
             sawDailyQuota = true
             gemState.dailyQuotaModels.add(model)
-            log(`  [Gemini] ${model} · cota diária RPD atingida (HTTP 429, ${dt}ms) | ${summary}`)
+            log(`  [Gemini] ${model} · cota diária RPD confirmada (2/2, HTTP 429, ${dt}ms) | ${summary}`)
             continue
           }
           const retryMs = parseRetryDelayMs(ej, errMsg)
@@ -1117,6 +1157,9 @@ ${numbered}`
       return { parsed, model, ms: Date.now() - t0 }
     } catch (err) {
       sawNetworkErr = true
+      if (err?.name === 'AbortError') {
+        gemState.cooldown.set(model, Date.now() + 25_000)
+      }
       log(`  [Gemini] ${model} · erro de rede/parse (${err?.name || 'Error'}: ${String(err?.message || '').slice(0, 80)})`)
     }
   }
@@ -1592,8 +1635,10 @@ async function processBookJob(row, job, apiKey, gemState) {
             rpmWaits++
             chapterTempWaits++
             if (minWait <= 155_000 && rpmWaits <= 16 && chapterTempWaits <= 40 && timeLeftMs() > minWait + 45_000) {
-              const sleepMs = Math.max(1000, minWait + 500)
-              log(`  Aguardando cooldown temporário RPM/503 (${Math.ceil(sleepMs / 1000)}s · tentativa ${rpmWaits}/16) — Cap. ci=${ch.ci}, lote ${chunk.idx + 1}/${ch.chunks.length}...`)
+              const waitingRpdConfirm = nonPerm.every(m => (gemState.rpdStrikes.get(m) || 0) > 0)
+              const padMs = Number(process.env.GEM_RPD_CONFIRM_MS) > 0 && Number(process.env.GEM_RPD_CONFIRM_MS) < 1000 ? 50 : 500
+              const sleepMs = Math.max(padMs, minWait + padMs)
+              log(`  Aguardando ${waitingRpdConfirm ? 'confirmação de cota RPD' : 'cooldown temporário RPM/503'} (${Math.ceil(sleepMs / 1000)}s · tentativa ${rpmWaits}/16) — Cap. ci=${ch.ci}, lote ${chunk.idx + 1}/${ch.chunks.length}...`)
               await sleep(sleepMs)
               if (await isJobPausedOrRemoved(uid, bookId, lang)) {
                 stopReason = 'paused_user'
@@ -1691,7 +1736,7 @@ async function processBookJob(row, job, apiKey, gemState) {
       resumeAfter: resetTs,
       pauseNote: note,
     })
-    if (dirtySinceUpload || prevMeta) {
+    if (dirtySinceUpload || prevMeta || finalProg.realChunks > 0) {
       const up = await uploadBookTradToCloud(uid, bookId, lang, meta, chaptersMap)
       log(`  ⏸ ${note} em ${finalProg.realChaps}/${chapters.length} caps (${finalProg.realChunks}/${totalChunks} lotes). Salvo (${(up.bytes / 1024).toFixed(1)} KB). Reset: ${new Date(resetTs).toISOString()}`)
     } else {
@@ -1774,7 +1819,7 @@ async function main() {
     process.exit(1)
   }
 
-  log(`Iniciando tradução offline na nuvem (v79) | modo=${IS_SCHEDULED ? 'agendado' : 'manual/app'} | schemaVer=${OFFLINE_TRAD_SCHEMA_VER} | chunkSize=${OFFLINE_CHUNK_SIZE} | limite=45min`)
+  log(`Iniciando tradução offline na nuvem (v81) | modo=${IS_SCHEDULED ? 'agendado' : 'manual/app'} | schemaVer=${OFFLINE_TRAD_SCHEMA_VER} | chunkSize=${OFFLINE_CHUNK_SIZE} | limite=45min`)
 
   const userKeysMap = await fetchUserApiKeys()
   log(`Usuários com chave Gemini individual configurada: ${userKeysMap.size}`)
@@ -1851,7 +1896,7 @@ async function main() {
         continue
       }
       gemState.modelPool = disc.models
-      log(`Pool Gemini alta precisão (usuário ${uid.slice(0, 8)}…): ${gemState.modelPool.join(', ')}`)
+      log(`Pool Gemini offline (usuário ${uid.slice(0, 8)}…, ${gemState.modelPool.length}/${disc.allGenCount || gemState.modelPool.length} modelos): ${gemState.modelPool.join(', ')}`)
       if (!gemState.modelPool.length) {
         gemState.exhaustedReason = 'zero_quota'
         gemState.resetTs = nextGeminiQuotaResetTs()

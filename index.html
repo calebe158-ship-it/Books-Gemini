@@ -5187,7 +5187,7 @@ html[data-ui="dark"] #tradClose,html[data-ui="dark"] #tradLangClose,html[data-ui
       <span>Personalizar</span>
     </button>
   </div>
-  <button id="appVerBtn" class="opt-ver" type="button" aria-label="Versão do aplicativo">v80</button>
+  <button id="appVerBtn" class="opt-ver" type="button" aria-label="Versão do aplicativo">v81</button>
 </div>
 
 <!-- ==================== ÍNDICE (OPACO, 3 ABAS) ==================== -->
@@ -6711,7 +6711,7 @@ function applyStaticI18n() {
   setTxt('#libSelAddCol span', 'add_to')
   setTxt('#options .opt-title', 'themes_settings')
   setTxt('#customizeBtn span', 'customize')
-  const appVer = $('#appVerBtn'); if (appVer) appVer.textContent = 'v80'
+  const appVer = $('#appVerBtn'); if (appVer) appVer.textContent = 'v81'
   setTxt('#readerLoadHint span:last-child', 'opening_book')
   setAttr('#toc', 'aria-label', 'toc')
   setTxt('#tocTitle', 'book_word')
@@ -17650,21 +17650,28 @@ function warmGemini() {
 // =========================================================
 // Tradução contextual offline (IndexedDB 'trads') + fila de modelos Gemini
 // =========================================================
-const GEM_MODELS_FALLBACK = ['gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-2.5-flash-lite', 'gemini-3.6-flash']
-const GEM_OFFLINE_PRECISION_FALLBACK = ['gemini-3.8-flash', 'gemini-3.6-flash']
+const GEM_MODELS_FALLBACK = ['gemini-helium', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.6-flash']
+const GEM_OFFLINE_PRECISION_FALLBACK = ['gemini-helium', 'gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite']
 const GEM_MODELS_CACHE_KEY = 'gemModelsCache'
 const GEM_ALL_MODELS_CACHE_KEY = 'gemAllModelsCache'
+const GEM_MODELS_CACHE_VER = 2
 const GEM_MODELS_CACHE_TTL = 12 * 60 * 60 * 1000
 const GEM_THINKING_MODES_KEY = 'gemThinkingModes'
 const GEM_LEGACY_VER_RE = /(?:^|[-/])(1\.0|1\.5|2\.0)(?:[-.]|$)/i
 const GEM_LEGACY_PRO_RE = /^gemini-pro(?:-vision|-latest)?$/i
-const GEM_MODELS_EXCLUDE_RE = /(embedding|imagen|image|nano-banana|veo|lyria|tts|audio|live|native-audio|vision-only|thinking|aqa|robotics|computer-use|deep-research|learnlm|gemma|helium|hydrogen|neon|carbon|argon)/i
+const GEM_MODELS_EXCLUDE_RE = /(embedding|imagen|image|nano-banana|veo|lyria|tts|audio|live|native-audio|vision-only|thinking|aqa|robotics|computer-use|deep-research|learnlm|gemma|argon|decision|transcribe|omni)/i
 const GEM_PRO_MODEL_RE = /(?:^|[-/])pro(?:[-.]|$)/i
 const GEM_LITE_MODEL_RE = /(?:^|[-/])lite(?:[-.]|$)|flash-lite/i
+const GEM_HELIUM_RE = /(?:^|[-/])helium(?:[-.]|$)/i
+const GEM_HYDROGEN_RE = /(?:^|[-/])hydrogen(?:[-.]|$)/i
+const GEM_G4_PAID_RE = /(?:^|[-/])(?:neon|carbon)(?:[-.]|$)/i
 const gemModelCooldown = new Map()
 const gemModelFailCount = new Map()
 const gemInvalidModels = new Set()
 const gemOfflineZeroQuotaModels = new Set()
+const gemOfflineDailyQuotaModels = new Set()
+const gemOfflineRpdStrikes = new Map()
+const gemOfflineSucceededModels = new Set()
 const gemNoThinkingModels = new Set()
 const gemThinkingModes = (() => {
   const m = new Map()
@@ -17679,8 +17686,8 @@ const gemThinkingModes = (() => {
   return m
 })()
 const chapWriteLocks = new Map() // chapTradKey -> Promise
-let _gemModelsMemCache = null // { ts, models }
-let _gemAllModelsMemCache = null // { ts, models }
+let _gemModelsMemCache = null // { ts, ver, models }
+let _gemAllModelsMemCache = null // { ts, ver, models }
 let userTradActiveCount = 0
 let lastUserTradAt = 0
 function normalizeGemModelName(raw) {
@@ -17697,18 +17704,22 @@ function isFastEligibleGemModel(name) {
   const n = normalizeGemModelName(name)
   const low = n.toLowerCase()
   if (!n || isRetiredGemModel(n) || gemInvalidModels.has(n)) return false
-  if (GEM_PRO_MODEL_RE.test(low)) return false
-  return low.includes('gemini') && (low.includes('flash') || /(?:^|[-/])lite(?:[-.]|$)/.test(low))
+  if (GEM_PRO_MODEL_RE.test(low) || GEM_G4_PAID_RE.test(low)) return false
+  return low.includes('gemini') && (
+    low.includes('flash')
+    || /(?:^|[-/])lite(?:[-.]|$)/.test(low)
+    || GEM_HELIUM_RE.test(low)
+    || GEM_HYDROGEN_RE.test(low)
+  )
 }
 function isOfflinePrecisionGemModel(name) {
   const n = normalizeGemModelName(name)
   const low = n.toLowerCase()
   if (!n || isRetiredGemModel(n) || gemInvalidModels.has(n) || gemOfflineZeroQuotaModels.has(n)) return false
   if (!low.includes('gemini')) return false
-  if (GEM_LITE_MODEL_RE.test(low)) return false
   const ver = parseGemModelVer(low)
   if (ver < 3.0) return false
-  return GEM_PRO_MODEL_RE.test(low) || low.includes('flash') || ver >= 4.0
+  return GEM_PRO_MODEL_RE.test(low) || low.includes('flash') || GEM_LITE_MODEL_RE.test(low) || ver >= 4.0
 }
 function extractGemTextParts(parts) {
   if (!Array.isArray(parts)) return ''
@@ -17727,6 +17738,7 @@ function saveGemThinkingMode(model, mode) {
 function defaultGemThinkingMode(model) {
   const n = normalizeGemModelName(model).toLowerCase()
   if (!n) return 'none'
+  if (GEM_HELIUM_RE.test(n)) return 'minimal'
   const ver = parseGemModelVer(n)
   // Desde 1/dez/2026, gemini-2.5-flash faz auto-route para 3.5-flash-lite (que rejeita thinkingBudget:0)
   if (n === 'gemini-2.5-flash' || n.startsWith('gemini-2.5-flash-00') || n === 'gemini-2.5-flash-latest') return 'minimal'
@@ -17787,7 +17799,7 @@ function markGemModelInvalid(model, key = '') {
     const raw = JSON.parse(localStorage.getItem(GEM_MODELS_CACHE_KEY) || 'null')
     if (Array.isArray(raw?.models)) {
       const next = raw.models.filter(m => m !== name)
-      if (next.length) localStorage.setItem(GEM_MODELS_CACHE_KEY, JSON.stringify({ ts: 0, models: next }))
+      if (next.length) localStorage.setItem(GEM_MODELS_CACHE_KEY, JSON.stringify({ ts: 0, ver: GEM_MODELS_CACHE_VER, models: next }))
       else localStorage.removeItem(GEM_MODELS_CACHE_KEY)
     } else {
       localStorage.removeItem(GEM_MODELS_CACHE_KEY)
@@ -17795,7 +17807,7 @@ function markGemModelInvalid(model, key = '') {
     const rawAll = JSON.parse(localStorage.getItem(GEM_ALL_MODELS_CACHE_KEY) || 'null')
     if (Array.isArray(rawAll?.models)) {
       const nextAll = rawAll.models.filter(m => m !== name)
-      if (nextAll.length) localStorage.setItem(GEM_ALL_MODELS_CACHE_KEY, JSON.stringify({ ts: 0, models: nextAll }))
+      if (nextAll.length) localStorage.setItem(GEM_ALL_MODELS_CACHE_KEY, JSON.stringify({ ts: 0, ver: GEM_MODELS_CACHE_VER, models: nextAll }))
       else localStorage.removeItem(GEM_ALL_MODELS_CACHE_KEY)
     }
   } catch {}
@@ -17803,9 +17815,13 @@ function markGemModelInvalid(model, key = '') {
   if (useKey) refreshGemModelsInBackground(useKey, true)
 }
 function parseGemModelVer(name) {
-  const m = String(name || '').match(/(?:gemini|helium)[-_](\d+)(?:\.(\d+))?/i)
-  if (!m) return 0
-  return parseFloat(`${m[1]}.${m[2] || 0}`)
+  const low = String(name || '').toLowerCase()
+  const m = low.match(/(?:gemini|helium)[-_](\d+)(?:\.(\d+))?/i)
+  if (m) return parseFloat(`${m[1]}.${m[2] || 0}`)
+  if (GEM_HELIUM_RE.test(low)) return 4.1
+  if (GEM_HYDROGEN_RE.test(low)) return 4.0
+  if (GEM_G4_PAID_RE.test(low)) return 4.0
+  return 0
 }
 function shouldSendThinkingBudget(model) {
   const n = normalizeGemModelName(model)
@@ -17815,9 +17831,10 @@ function shouldSendThinkingBudget(model) {
 function gemModelTier(name) {
   const low = String(name || '').toLowerCase()
   if (low.includes('flash-lite') || /(?:^|[-/])lite(?:[-.]|$)/.test(low)) return 0
+  if (GEM_HELIUM_RE.test(low)) return 0
   // 3.8-flash (não-lite) não aceita MINIMAL e tem cota free muito restrita -> último tier
-  if (parseGemModelVer(low) >= 3.8 && !low.includes('lite')) return 2
-  if (low.includes('flash')) return 1
+  if (parseGemModelVer(low) >= 3.8 && !low.includes('lite') && !GEM_HYDROGEN_RE.test(low)) return 2
+  if (low.includes('flash') || GEM_HYDROGEN_RE.test(low)) return 1
   return 2
 }
 function sortGemModels(list) {
@@ -17853,9 +17870,11 @@ function mergeGemModels(list) {
 }
 function offlinePrecisionGemTier(name) {
   const low = String(name || '').toLowerCase()
-  if (GEM_PRO_MODEL_RE.test(low) || (parseGemModelVer(low) >= 4.0 && !low.includes('flash'))) return 0
-  if (low.includes('flash')) return 1
-  return 2
+  if (GEM_LITE_MODEL_RE.test(low)) return 3
+  if (GEM_PRO_MODEL_RE.test(low) || GEM_G4_PAID_RE.test(low)) return 0
+  if (GEM_HELIUM_RE.test(low) || GEM_HYDROGEN_RE.test(low) || (parseGemModelVer(low) >= 4.0 && !low.includes('flash'))) return 1
+  if (low.includes('flash')) return 2
+  return 3
 }
 function sortOfflinePrecisionGemModels(list) {
   return [...list].sort((a, b) => {
@@ -17893,35 +17912,51 @@ let _gemModelsRefreshing = null
 function refreshGemModelsInBackground(key, force = false) {
   if (!key) return Promise.resolve(mergeGemModels(_gemModelsMemCache?.models || []))
   if (_gemModelsRefreshing) return _gemModelsRefreshing
-  if (!force && _gemModelsMemCache && (Date.now() - _gemModelsMemCache.ts) < GEM_MODELS_CACHE_TTL && _gemModelsMemCache.models.length && _gemAllModelsMemCache?.models?.length) {
+  if (
+    !force
+    && _gemModelsMemCache?.ver === GEM_MODELS_CACHE_VER
+    && _gemAllModelsMemCache?.ver === GEM_MODELS_CACHE_VER
+    && (Date.now() - _gemModelsMemCache.ts) < GEM_MODELS_CACHE_TTL
+    && _gemModelsMemCache.models.length
+    && _gemAllModelsMemCache.models.length
+  ) {
     return Promise.resolve(mergeGemModels(_gemModelsMemCache.models))
   }
   const ctrl = new AbortController()
-  const timer = setTimeout(() => { try { ctrl.abort() } catch {} }, 8000)
-  _gemModelsRefreshing = fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(key)}`, { signal: ctrl.signal })
-    .then(res => (res.ok ? res.json() : null))
-    .then(data => {
-      const rawModels = Array.isArray(data?.models) ? data.models : []
-      const allGenModels = [...new Set(
-        rawModels
-          .filter(m => Array.isArray(m?.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
-          .map(m => normalizeGemModelName(m?.name))
-          .filter(m => m && !isRetiredGemModel(m) && !gemInvalidModels.has(m))
-      )]
-      if (allGenModels.length) {
-        _gemAllModelsMemCache = { ts: Date.now(), models: allGenModels }
-        try { localStorage.setItem(GEM_ALL_MODELS_CACHE_KEY, JSON.stringify(_gemAllModelsMemCache)) } catch {}
-      }
-      const filtered = allGenModels.filter(isFastEligibleGemModel)
-      const sorted = sortGemModels(filtered)
-      const merged = sorted.length ? sorted.filter(m => !gemInvalidModels.has(m)) : mergeGemModels([])
-      if (merged.length) {
-        _gemModelsMemCache = { ts: Date.now(), models: merged }
-        try { localStorage.setItem(GEM_MODELS_CACHE_KEY, JSON.stringify(_gemModelsMemCache)) } catch {}
-        return merged
-      }
-      return mergeGemModels(_gemModelsMemCache?.models || [])
-    })
+  const timer = setTimeout(() => { try { ctrl.abort() } catch {} }, 12000)
+  _gemModelsRefreshing = (async () => {
+    const rawModels = []
+    let pageToken = ''
+    for (let page = 0; page < 5; page++) {
+      const qs = new URLSearchParams({ key, pageSize: '1000' })
+      if (pageToken) qs.set('pageToken', pageToken)
+      const res = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?${qs.toString()}`, { signal: ctrl.signal })
+      if (!res.ok) break
+      const data = await res.json()
+      if (Array.isArray(data?.models)) rawModels.push(...data.models)
+      pageToken = String(data?.nextPageToken || '').trim()
+      if (!pageToken) break
+    }
+    const allGenModels = [...new Set(
+      rawModels
+        .filter(m => Array.isArray(m?.supportedGenerationMethods) && m.supportedGenerationMethods.includes('generateContent'))
+        .map(m => normalizeGemModelName(m?.name))
+        .filter(m => m && !isRetiredGemModel(m) && !gemInvalidModels.has(m))
+    )]
+    if (allGenModels.length) {
+      _gemAllModelsMemCache = { ts: Date.now(), ver: GEM_MODELS_CACHE_VER, models: allGenModels }
+      try { localStorage.setItem(GEM_ALL_MODELS_CACHE_KEY, JSON.stringify(_gemAllModelsMemCache)) } catch {}
+    }
+    const filtered = allGenModels.filter(isFastEligibleGemModel)
+    const sorted = sortGemModels(filtered)
+    const merged = sorted.length ? sorted.filter(m => !gemInvalidModels.has(m)) : mergeGemModels([])
+    if (merged.length) {
+      _gemModelsMemCache = { ts: Date.now(), ver: GEM_MODELS_CACHE_VER, models: merged }
+      try { localStorage.setItem(GEM_MODELS_CACHE_KEY, JSON.stringify(_gemModelsMemCache)) } catch {}
+      return merged
+    }
+    return mergeGemModels(_gemModelsMemCache?.models || [])
+  })()
     .catch(() => mergeGemModels(_gemModelsMemCache?.models || []))
     .finally(() => {
       clearTimeout(timer)
@@ -17931,7 +17966,7 @@ function refreshGemModelsInBackground(key, force = false) {
 }
 async function getActiveOfflinePrecisionModels(key) {
   const now = Date.now()
-  if (_gemAllModelsMemCache?.models?.length) {
+  if (_gemAllModelsMemCache?.ver === GEM_MODELS_CACHE_VER && _gemAllModelsMemCache?.models?.length) {
     const alive = _gemAllModelsMemCache.models.filter(m => isOfflinePrecisionGemModel(m))
     if (key && navigator.onLine !== false && (now - _gemAllModelsMemCache.ts) >= GEM_MODELS_CACHE_TTL) {
       refreshGemModelsInBackground(key)
@@ -17940,11 +17975,11 @@ async function getActiveOfflinePrecisionModels(key) {
   }
   try {
     const rawAll = JSON.parse(localStorage.getItem(GEM_ALL_MODELS_CACHE_KEY) || 'null')
-    if (rawAll && typeof rawAll === 'object' && Array.isArray(rawAll.models) && rawAll.models.length) {
+    if (rawAll && typeof rawAll === 'object' && rawAll.ver === GEM_MODELS_CACHE_VER && Array.isArray(rawAll.models) && rawAll.models.length) {
       const cleanedAll = [...new Set(rawAll.models.map(normalizeGemModelName).filter(m => m && !isRetiredGemModel(m) && !gemInvalidModels.has(m)))]
       if (cleanedAll.length) {
         const ts = Number(rawAll.ts || 0)
-        _gemAllModelsMemCache = { ts, models: cleanedAll }
+        _gemAllModelsMemCache = { ts, ver: GEM_MODELS_CACHE_VER, models: cleanedAll }
         if (key && navigator.onLine !== false && (now - ts) >= GEM_MODELS_CACHE_TTL) refreshGemModelsInBackground(key)
         const alive = cleanedAll.filter(isOfflinePrecisionGemModel)
         if (alive.length) return mergeOfflinePrecisionGemModels(alive)
@@ -17954,7 +17989,7 @@ async function getActiveOfflinePrecisionModels(key) {
   if (key && navigator.onLine !== false) {
     await refreshGemModelsInBackground(key, true)
     if (_gemAllModelsMemCache?.models?.length) {
-      const alive = _gemAllModelsMemCache.models.filter(isOfflinePrecisionGemModel)
+      const alive = _gemAllModelsMemCache.models.filter(m => isOfflinePrecisionGemModel(m))
       if (alive.length) return mergeOfflinePrecisionGemModels(alive)
     }
   }
@@ -17972,6 +18007,7 @@ function availableOfflinePrecisionModels(activeList = GEM_OFFLINE_PRECISION_FALL
   return ordered.filter(m =>
     !gemInvalidModels.has(m)
     && !gemOfflineZeroQuotaModels.has(m)
+    && !gemOfflineDailyQuotaModels.has(m)
     && (gemModelCooldown.get(m) || 0) <= now
   )
 }
@@ -18053,6 +18089,36 @@ function markGemModelCooldown(model, baseMs = 30000) {
 function markGemModelHealthy(model) {
   if (!model) return
   gemModelFailCount.delete(model)
+  gemOfflineRpdStrikes.delete(model)
+  gemOfflineSucceededModels.add(model)
+}
+function parseGemRetryDelayMs(errJson, errMsg = '') {
+  const details = Array.isArray(errJson?.error?.details) ? errJson.error.details : []
+  for (const d of details) {
+    const raw = typeof d?.retryDelay === 'string' ? d.retryDelay : ''
+    const m = raw.match(/(\d+(?:\.\d+)?)s/i)
+    if (m) return Math.ceil(parseFloat(m[1]) * 1000)
+  }
+  const m2 = String(errMsg || '').match(/retry in\s+(\d+(?:\.\d+)?)s/i)
+  if (m2) return Math.ceil(parseFloat(m2[1]) * 1000)
+  return 0
+}
+function classifyGemini429Local(errJson, errMsg = '', hasSucceededBefore = false) {
+  const details = Array.isArray(errJson?.error?.details) ? errJson.error.details : []
+  const violations = details.flatMap(d => (Array.isArray(d?.violations) ? d.violations : []))
+  const fullText = `${errMsg || ''} ${violations.map(v => `${v?.quotaId || ''} ${v?.quotaMetric || ''} ${v?.description || ''}`).join(' ')}`
+  if (!hasSucceededBefore) {
+    const hasZeroViol = violations.length > 0 && violations.every(v => v?.quotaValue != null && v.quotaValue !== '' && Number(v.quotaValue) === 0)
+    const hasStrictZero = /(?:\blimit:\s*0(?:\b|[^\d])|\bquota(?:[_ ]?value)?\s*[:=]\s*0(?:\b|[^\d])|\b0\s+requests?\s+per\s+(?:day|minute)\b)/i.test(fullText)
+    if (hasZeroViol || hasStrictZero) return 'zero_quota'
+  }
+  const retryMs = parseGemRetryDelayMs(errJson, errMsg)
+  if (retryMs > 0 && retryMs <= 180_000) return 'rpm'
+  const isPerMin = /(?:per[_ ]?minute|PerMinute|\brpm\b|\btpm\b|tokens[_ ]?per[_ ]?minute|input[_ ]?token[_ ]?count|output[_ ]?token[_ ]?count)/i.test(fullText)
+  const isPerDay = /(?:requests[_ ]?per[_ ]?day|PerDay|per[_ ]?day|\bdaily\b|\brpd\b)/i.test(fullText)
+  if (isPerDay && !isPerMin) return 'rpd'
+  if (violations.length && violations.every(v => /(?:PerDay|per[_ ]?day|daily|\brpd\b)/i.test(`${v?.quotaId || ''} ${v?.quotaMetric || ''}`))) return 'rpd'
+  return 'rpm'
 }
 const OFFLINE_TRAD_SCHEMA_VER = 2
 
@@ -18502,24 +18568,30 @@ ${numbered}`
             ej = await res.json()
             errMsg = String(ej?.error?.message || ej?.error?.status || '')
           } catch {}
-          const details = Array.isArray(ej?.error?.details) ? ej.error.details : []
-          const violations = details.flatMap(d => (Array.isArray(d?.violations) ? d.violations : []))
-          const fullText = `${errMsg} ${violations.map(v => `${v?.quotaId || ''} ${v?.quotaMetric || ''}`).join(' ')}`
-          const hasZeroViol = violations.length > 0 && violations.every(v => v?.quotaValue != null && v.quotaValue !== '' && Number(v.quotaValue) === 0)
-          const hasStrictZero = /(?:\blimit:\s*0(?:\b|[^\d])|\bquota(?:[_ ]?value)?\s*[:=]\s*0(?:\b|[^\d])|\b0\s+requests?\s+per\s+(?:day|minute)\b)/i.test(fullText)
-          if (hasZeroViol || hasStrictZero) {
+          const kind = classifyGemini429Local(ej, errMsg, gemOfflineSucceededModels.has(model))
+          if (kind === 'zero_quota') {
             gemOfflineZeroQuotaModels.add(model)
             pushOfflineTradDiag('zero-quota', model, 'HTTP 429', dt)
             continue
           }
-          const isPerMin = /(?:per[_ ]?minute|PerMinute|\brpm\b|\btpm\b|tokens[_ ]?per[_ ]?minute|input[_ ]?token[_ ]?count)/i.test(fullText)
-          const isPerDay = /(?:requests[_ ]?per[_ ]?day|PerDay|per[_ ]?day|\bdaily\b|\brpd\b)/i.test(fullText)
-          if (isPerDay && !isPerMin) {
+          if (kind === 'rpd') {
+            const strikes = (gemOfflineRpdStrikes.get(model) || 0) + 1
+            gemOfflineRpdStrikes.set(model, strikes)
+            if (strikes < 2) {
+              gemModelCooldown.set(model, Date.now() + 65000)
+              pushOfflineTradDiag('rpd-check', model, '1/2 · 65s', dt)
+              continue
+            }
             sawDailyQuota = true
-            pushOfflineTradDiag('rpd-pause', model, 'HTTP 429', dt)
-          } else {
-            pushOfflineTradDiag('rpm-wait', model, 'HTTP 429', dt)
+            gemOfflineDailyQuotaModels.add(model)
+            pushOfflineTradDiag('rpd-pause', model, '2/2 · HTTP 429', dt)
+            continue
           }
+          const retryMs = parseGemRetryDelayMs(ej, errMsg)
+          if (retryMs > 0) gemModelCooldown.set(model, Date.now() + Math.min(150000, retryMs + 1000))
+          else markGemModelCooldown(model, 25000)
+          pushOfflineTradDiag('rpm-wait', model, 'HTTP 429', dt)
+          continue
         } else if (isOfflinePrecision) {
           pushOfflineTradDiag('rpm-wait', model, `HTTP ${res.status}`, dt)
         }
@@ -20013,32 +20085,35 @@ async function startOfflineBookTrad(b, opts = {}) {
           const poolNow = getLivePool()
           const leftModels = availableOfflinePrecisionModels(poolNow)
           if (leftModels.length) {
-            // Ainda existe outro modelo de alta precisão ativo: re-enfileira chunk sem pausar o livro
             retryQueue.push(task)
             await sleepOfflineCancellable(250, job)
             continue
           }
-          if (!parsed.dailyQuota) {
-            const nonZero = poolNow.filter(m => !gemInvalidModels.has(m) && !gemOfflineZeroQuotaModels.has(m))
-            const minWait = nonZero.length
-              ? Math.min(...nonZero.map(m => Math.max(0, (gemModelCooldown.get(m) || 0) - Date.now())))
-              : 0
+          const nonPerm = poolNow.filter(m =>
+            !gemInvalidModels.has(m)
+            && !gemOfflineZeroQuotaModels.has(m)
+            && !gemOfflineDailyQuotaModels.has(m)
+          )
+          if (nonPerm.length) {
+            const minWait = Math.min(...nonPerm.map(m => Math.max(0, (gemModelCooldown.get(m) || 0) - Date.now())))
             task.rpmWaits = (task.rpmWaits || 0) + 1
-            if (nonZero.length && minWait > 0 && minWait <= 65000 && task.rpmWaits <= 2) {
+            if (minWait <= 155000 && task.rpmWaits <= 8) {
               retryQueue.push(task)
               job.lastActivityAt = Date.now()
-              pushOfflineTradDiag('rpm-wait', preferredModel || nonZero[0] || '-', `aguardando ${Math.ceil(minWait / 1000)}s`)
-              await saveProgressMonotonic('Aguardando cota RPM…')
-              await sleepOfflineCancellable(minWait + 400, job)
+              pushOfflineTradDiag('rpm-wait', preferredModel || nonPerm[0] || '-', `aguardando ${Math.ceil(Math.max(1000, minWait) / 1000)}s`)
+              await saveProgressMonotonic('Aguardando janela da API…')
+              await sleepOfflineCancellable(Math.max(1000, minWait + 400), job)
               job.lastActivityAt = Date.now()
               if (!job.cancel && !pauseReason) await saveProgressMonotonic('')
               continue
             }
+            pauseReason = 'fail'
+            abortJobInFlight(job)
+            break
           }
-          // NUNCA rebaixa para flash-lite: pausa em cota e retoma automaticamente após o reset diário
           const allZeroPerm = !poolNow.length || poolNow.every(m => gemOfflineZeroQuotaModels.has(m) || gemInvalidModels.has(m))
           pauseReason = allZeroPerm ? 'zero_quota' : 'quota'
-          pushOfflineTradDiag(allZeroPerm ? 'zero-quota' : 'rpd-pause', preferredModel || '-', allZeroPerm ? 'Sem cota Pro/Flash na chave' : 'pausado até reset')
+          pushOfflineTradDiag(allZeroPerm ? 'zero-quota' : 'rpd-pause', preferredModel || '-', allZeroPerm ? 'Sem cota disponível na chave' : 'pausado até reset')
           abortJobInFlight(job)
           break
         }
