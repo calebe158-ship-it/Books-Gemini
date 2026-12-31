@@ -2,8 +2,11 @@ name: Traducao Offline na Nuvem
 
 on:
   schedule:
-    - cron: '10 8 * * *'
-    - cron: '15 */3 * * *'
+    # Logo após o reset diário do Gemini (00:05 America/Los_Angeles ≈ 08:05 UTC) + janela reserva
+    - cron: '20 8 * * *'
+    - cron: '47 8 * * *'
+    # Janelas automáticas a cada 2 horas (minuto fora de pico) para retomar fila/pausas/cota vencida
+    - cron: '23 */2 * * *'
   workflow_dispatch:
     inputs:
       target_lang:

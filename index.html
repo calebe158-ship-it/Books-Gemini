@@ -5187,7 +5187,7 @@ html[data-ui="dark"] #tradClose,html[data-ui="dark"] #tradLangClose,html[data-ui
       <span>Personalizar</span>
     </button>
   </div>
-  <button id="appVerBtn" class="opt-ver" type="button" aria-label="Versão do aplicativo">v78</button>
+  <button id="appVerBtn" class="opt-ver" type="button" aria-label="Versão do aplicativo">v79</button>
 </div>
 
 <!-- ==================== ÍNDICE (OPACO, 3 ABAS) ==================== -->
@@ -5465,10 +5465,10 @@ html[data-ui="dark"] #tradClose,html[data-ui="dark"] #tradLangClose,html[data-ui
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 18 6-6-6-6"/></svg>
         </span>
       </button>
-      <button id="tradCloudSyncBtn" class="cust-row" type="button" hidden aria-label="Atualizar traduções offline da nuvem">
+      <button id="tradCloudSyncBtn" class="cust-row" type="button" hidden aria-label="Atualizar traduções offline">
         <span class="cust-row-l">
           <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9Z"/></svg>
-          <span>Tradução na Nuvem</span>
+          <span>Atualizar Traduções Offline</span>
         </span>
         <span class="cust-row-r">
           <span id="tradCloudSyncStatus" class="trad-key-status">Atualizar</span>
@@ -5765,7 +5765,7 @@ const I18N = {
     words_title: 'Palavras salvas ({n})', words_empty: 'Traduza uma palavra no livro e toque em Salvar.',
     wordsClearAll: 'Apagar tudo', wordsClearTitle: 'Apagar todas as palavras?',
     wordsClearMsg: 'Todas as palavras salvas serão removidas deste aparelho e da sua conta.', wordsCleared: 'Palavras apagadas',
-    offline_pause: 'Pausar Offline', offline_resume: 'Retomar Offline',
+    offline_pause: 'Pausar download', offline_resume: 'Retomar download',
     offline_ready: 'Offline Pronto ✓', offline_ready_sub: 'Toque para apagar deste aparelho',
     offline_start: 'Tradução Offline', offline_start_sub: 'Baixar traduções com contexto',
     offline_del: 'Apagar Offline',
@@ -6711,7 +6711,7 @@ function applyStaticI18n() {
   setTxt('#libSelAddCol span', 'add_to')
   setTxt('#options .opt-title', 'themes_settings')
   setTxt('#customizeBtn span', 'customize')
-  const appVer = $('#appVerBtn'); if (appVer) appVer.textContent = 'v78'
+  const appVer = $('#appVerBtn'); if (appVer) appVer.textContent = 'v79'
   setTxt('#readerLoadHint span:last-child', 'opening_book')
   setAttr('#toc', 'aria-label', 'toc')
   setTxt('#tocTitle', 'book_word')
@@ -7626,10 +7626,35 @@ function formatLocalResumeTime(val) {
   const ms = parseCloudJobTs(val)
   if (!ms) return ''
   try {
-    return new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+    return new Date(ms).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' })
   } catch {
     return ''
   }
+}
+function formatQuotaResumeSub(val, pct = 0, hasProgress = false) {
+  const ms = parseCloudJobTs(val)
+  const pctTail = hasProgress ? ` · ${pct}%` : ''
+  if (!ms) return `Cota diária atingida${pctTail}`
+  const nowMs = Date.now()
+  if (ms <= nowMs) {
+    return hasProgress ? `Pronto para retomar · ${pct}%` : 'Pronto para retomar'
+  }
+  const hhmm = formatLocalResumeTime(ms)
+  if (!hhmm) return `Cota diária atingida${pctTail}`
+  const nowDate = new Date(nowMs)
+  const tgtDate = new Date(ms)
+  const nowDay = new Date(nowDate.getFullYear(), nowDate.getMonth(), nowDate.getDate()).getTime()
+  const tgtDay = new Date(tgtDate.getFullYear(), tgtDate.getMonth(), tgtDate.getDate()).getTime()
+  const dayDiff = Math.round((tgtDay - nowDay) / 86400000)
+  let whenStr = ''
+  if (dayDiff <= 0) whenStr = `retoma hoje às ${hhmm}`
+  else if (dayDiff === 1) whenStr = `retoma amanhã às ${hhmm}`
+  else {
+    const dd = String(tgtDate.getDate()).padStart(2, '0')
+    const mm = String(tgtDate.getMonth() + 1).padStart(2, '0')
+    whenStr = `retoma em ${dd}/${mm} às ${hhmm}`
+  }
+  return `Cota diária atingida · ${whenStr}${pctTail}`
 }
 function isCloudJobStale(job) {
   if (!job || (job.status !== 'running' && job.status !== 'queued')) return false
@@ -7767,7 +7792,7 @@ async function enqueueCloudTranslation(bookId, targetLang, { silent = false, boo
   if (!bookId) return { ok: false, reason: 'no_book' }
   const useLang = String(targetLang || prefs.trad?.targetLang || 'pt-BR').trim() || 'pt-BR'
   if (navigator.onLine === false) {
-    if (!silent) showToast('Sem conexão para iniciar tradução na nuvem')
+    if (!silent) showToast('Sem conexão para iniciar o download')
     return { ok: false, reason: 'offline' }
   }
   const cfg = getSbCfg()
@@ -7780,14 +7805,14 @@ async function enqueueCloudTranslation(bookId, targetLang, { silent = false, boo
   let fullRec = b?.epubPath ? b : (await db('readonly', s => s.get(bookId)).catch(() => null)) || b
   let epubPath = b?.epubPath || fullRec?.epubPath || null
   if (!epubPath && !silent && (fullRec?.file || b?.file)) {
-    showToast('Enviando livro para a nuvem…')
+    showToast('Preparando livro…')
     await syncNow(false).catch(() => {})
     fullRec = (await db('readonly', s => s.get(bookId)).catch(() => null)) || fullRec
     epubPath = fullRec?.epubPath || b?.epubPath || null
     if (epubPath && b) b.epubPath = epubPath
   }
   if (!epubPath) {
-    if (!silent) showToast('Sincronize o livro com a nuvem primeiro')
+    if (!silent) showToast('Sincronize o livro primeiro')
     return { ok: false, reason: 'no_epub_path' }
   }
   let userGemKey = getGemKey()
@@ -7839,11 +7864,11 @@ async function enqueueCloudTranslation(bookId, targetLang, { silent = false, boo
     })
     if (!res?.ok) {
       const errMsg = await sbParseError(res).catch(() => `HTTP ${res?.status || 0}`)
-      if (!silent) showToast('Não foi possível iniciar na nuvem', 'Tente novamente em instantes')
+      if (!silent) showToast('Não foi possível iniciar o download', 'Tente novamente em instantes')
       return { ok: false, status: res?.status || 0, error: errMsg }
     }
   } catch (err) {
-    if (!silent) showToast('Não foi possível iniciar na nuvem', 'Tente novamente em instantes')
+    if (!silent) showToast('Não foi possível iniciar o download', 'Tente novamente em instantes')
     return { ok: false, error: err?.message || 'network' }
   }
   setCloudTranslationJob(bookId, useLang, { ...(prevJob || {}), ...payload })
@@ -7851,11 +7876,11 @@ async function enqueueCloudTranslation(bookId, targetLang, { silent = false, boo
   refreshOpenBookPopIfVisible()
   const trig = await triggerCloudTranslation(useLang, { bookId })
   if (silent) {
-    showToast('Tradução na nuvem iniciada', '', null, 2000)
+    showToast('Download iniciado', '', null, 2000)
   } else if (trig?.ok) {
-    showToast('Na fila da nuvem…', 'O progresso será sincronizado automaticamente')
+    showToast('Download na fila…', 'O progresso será atualizado automaticamente')
   } else {
-    showToast('Adicionado à fila da nuvem', 'O servidor retomará automaticamente em breve')
+    showToast('Download na fila…', 'O processo continuará automaticamente em breve')
   }
   return { ok: true, queued: true, trig }
 }
@@ -7863,7 +7888,7 @@ async function pauseCloudTranslation(bookId, targetLang) {
   if (!bookId) return false
   const useLang = String(targetLang || prefs.trad?.targetLang || 'pt-BR').trim() || 'pt-BR'
   if (navigator.onLine === false) {
-    showToast('Sem conexão para pausar na nuvem')
+    showToast('Sem conexão para pausar o download')
     return false
   }
   const cfg = getSbCfg()
@@ -7897,16 +7922,16 @@ async function pauseCloudTranslation(bookId, targetLang) {
       if (prevJob) setCloudTranslationJob(bookId, useLang, prevJob)
       else deleteCloudTranslationJobCache(bookId, useLang)
       refreshOpenBookPopIfVisible()
-      showToast('Não foi possível pausar na nuvem')
+      showToast('Não foi possível pausar o download')
       return false
     }
-    showToast('Tradução na nuvem pausada')
+    showToast('Download pausado')
     return true
   } catch {
     if (prevJob) setCloudTranslationJob(bookId, useLang, prevJob)
     else deleteCloudTranslationJobCache(bookId, useLang)
     refreshOpenBookPopIfVisible()
-    showToast('Não foi possível pausar na nuvem')
+    showToast('Não foi possível pausar o download')
     return false
   }
 }
@@ -7982,7 +8007,7 @@ async function syncCloudTradForBook(bookId, lang, opts = {}) {
         res = await sbFetch(`/storage/v1/object/authenticated/library/${path}`, { cache: 'no-store' })
       }
       if (!res || !res.ok) {
-        if (opts?.notify) showToast('Traduzindo na nuvem…', 'Ainda sem capítulos prontos no servidor')
+        if (opts?.notify) showToast('Baixando traduções…', 'Ainda sem capítulos prontos')
         return { downloaded: false, done: false, importedChapters: 0 }
       }
       const buf = await res.arrayBuffer()
@@ -8014,8 +8039,8 @@ async function syncCloudTradForBook(bookId, lang, opts = {}) {
           const tot = Number(localMeta?.totalChapters || rMeta.totalChapters || 0)
           const pct = (localMeta?.totalChunks || 0) ? Math.min(100, Math.round(((localMeta.doneChunksCount || 0) / localMeta.totalChunks) * 100)) : 0
           showToast(
-            wasCloudRunning ? 'Traduzindo na nuvem…' : 'Tradução offline em dia',
-            tot ? `Cap. ${lCh}/${tot} · ${pct}%` : 'Aguardando próximo capítulo do servidor',
+            wasCloudRunning ? 'Baixando traduções…' : 'Tradução offline em dia',
+            tot ? `Cap. ${lCh}/${tot} · ${pct}%` : 'Aguardando próximo capítulo',
           )
         }
         return { downloaded: false, done: localDone || remoteDone, meta: localMeta || rMeta, importedChapters: 0 }
@@ -8100,13 +8125,13 @@ async function syncCloudTradForBook(bookId, lang, opts = {}) {
           showToast('Traduções offline prontas ✓', tot ? `${tot} capítulos sincronizados` : '')
         } else if (importedChapters > 0) {
           showToast(
-            'Progresso atualizado da nuvem ✓',
+            'Progresso atualizado ✓',
             tot ? `Cap. ${nextMeta.doneChapters}/${tot} · ${pct}%` : `${importedChapters} cap. importados`,
           )
         } else if (nextStatus === 'paused_quota') {
-          showToast('Limite diário da nuvem atingido', tot ? `Pausado em Cap. ${nextMeta.doneChapters}/${tot} · ${pct}%` : '')
+          showToast('Cota diária atingida', tot ? `Pausado em Cap. ${nextMeta.doneChapters}/${tot} · ${pct}%` : '')
         } else {
-          showToast('Traduzindo na nuvem…', tot ? `Cap. ${nextMeta.doneChapters}/${tot} · ${pct}%` : '')
+          showToast('Baixando traduções…', tot ? `Cap. ${nextMeta.doneChapters}/${tot} · ${pct}%` : '')
         }
       }
       return { downloaded: true, done: remoteDone, meta: nextMeta, importedChapters }
@@ -8333,7 +8358,7 @@ async function syncCloudTradsForBooks(lang, opts = {}) {
       if (opts?.notify) {
         if (updatedBooks > 0) {
           showToast(
-            'Traduções atualizadas da nuvem ✓',
+            'Traduções atualizadas ✓',
             importedChapters > 0
               ? `${importedChapters} ${importedChapters === 1 ? 'capítulo importado' : 'capítulos importados'}`
               : `${updatedBooks} ${updatedBooks === 1 ? 'livro sincronizado' : 'livros sincronizados'}`,
@@ -12666,34 +12691,30 @@ function openBookPopover(b, anchor) {
           }
           if (jobStatus === 'queued') {
             return {
-              label: 'Pausar na nuvem',
-              sub: 'Na fila da nuvem...',
+              label: t('offline_pause'),
+              sub: hasProgress ? `Na fila · ${pct}%` : 'Na fila…',
               showDeletePartial: true,
               action: () => { closePopovers(false); pauseCloudTranslation(b.id, lang) },
             }
           }
           if (jobStatus === 'running') {
-            let runSub = 'Na nuvem...'
+            let runSub = hasProgress ? `${pct}%` : 'Baixando…'
             if (totCh > 0 && curChapNum > 0 && curChapTotal > 0) {
-              runSub = `Cap. ${curChapNum}/${totCh} · lote ${curChapDone}/${curChapTotal} · Na nuvem`
+              runSub = `Cap. ${curChapNum}/${totCh} · lote ${curChapDone}/${curChapTotal} · ${pct}%`
             } else if (totCh > 0) {
-              runSub = `Cap. ${doneCh}/${totCh} · ${pct}% · Na nuvem`
+              runSub = `Cap. ${doneCh}/${totCh} · ${pct}%`
             }
             return {
-              label: 'Pausar na nuvem',
+              label: t('offline_pause'),
               sub: runSub,
               showDeletePartial: true,
               action: () => { closePopovers(false); pauseCloudTranslation(b.id, lang) },
             }
           }
           if (jobStatus === 'paused_quota') {
-            const resumeTime = formatLocalResumeTime(job?.resume_after || meta?.resumeAfter)
-            const baseQuota = resumeTime
-              ? `Cota diária atingida · retoma às ${resumeTime}`
-              : 'Cota diária atingida'
-            const sub = hasProgress ? `${baseQuota} · ${pct}%` : baseQuota
+            const sub = formatQuotaResumeSub(job?.resume_after || meta?.resumeAfter, pct, hasProgress)
             return {
-              label: 'Retomar na nuvem',
+              label: t('offline_resume'),
               sub,
               showDeletePartial: true,
               action: () => { closePopovers(false); enqueueCloudTranslation(b.id, lang, { silent: false, book: b }) },
@@ -12701,28 +12722,25 @@ function openBookPopover(b, anchor) {
           }
           if (jobStatus === 'auth_error') {
             return {
-              label: 'Retomar na nuvem',
+              label: t('offline_resume'),
               sub: String(job?.pause_note || '').trim() || 'Chave Gemini inválida',
               showDeletePartial: true,
               action: () => { closePopovers(false); enqueueCloudTranslation(b.id, lang, { silent: false, book: b }) },
             }
           }
           if (jobStatus === 'paused_user' || hasProgress || meta?.status === 'paused_user' || meta?.status === 'paused_quota') {
-            let sub = 'Pausado · toque para retomar'
-            if (staleJob) {
-              sub = totCh > 0 ? `Cap. ${doneCh}/${totCh} · ${pct}% · Pausado · toque para retomar` : 'Pausado · toque para retomar'
-            } else if (totCh > 0) {
-              sub = `Cap. ${doneCh}/${totCh} · ${pct}% · Pausado`
-            }
+            const sub = totCh > 0
+              ? `Cap. ${doneCh}/${totCh} · ${pct}% · Pausado`
+              : 'Pausado'
             return {
-              label: 'Retomar na nuvem',
+              label: t('offline_resume'),
               sub,
               showDeletePartial: true,
               action: () => { closePopovers(false); enqueueCloudTranslation(b.id, lang, { silent: false, book: b }) },
             }
           }
           return {
-            label: 'Traduzir Offline',
+            label: t('offline_start'),
             sub: '',
             showDeletePartial: false,
             action: () => { closePopovers(false); enqueueCloudTranslation(b.id, lang, { silent: false, book: b }) },
@@ -12746,8 +12764,8 @@ function openBookPopover(b, anchor) {
           let runSub = totCh ? `Cap. ${doneCh}/${totCh} · ${pct}%` : t('offline_prep')
           if (meta?.liveNote) {
             runSub = meta.liveNote
-          } else if (totCh && doneCh === 0 && (meta?.curChapTotalChunks || 0) > 0) {
-            runSub = `Cap. ${meta.curChapNum || 1}/${totCh} · lote ${meta.curChapDoneChunks || 0}/${meta.curChapTotalChunks}`
+          } else if (totCh && (meta?.curChapTotalChunks || 0) > 0) {
+            runSub = `Cap. ${meta.curChapNum || 1}/${totCh} · lote ${meta.curChapDoneChunks || 0}/${meta.curChapTotalChunks} · ${pct}%`
           }
           return {
             label: t('offline_pause'),
@@ -12757,6 +12775,15 @@ function openBookPopover(b, anchor) {
           }
         }
         if (status === 'paused_quota' || status === 'paused_user') {
+          if (status === 'paused_quota') {
+            const hasProgLocal = doneCh > 0 || (meta?.doneChunksCount || 0) > 0
+            return {
+              label: t('offline_resume'),
+              sub: formatQuotaResumeSub(meta?.resumeAfter, pct, hasProgLocal),
+              showDeletePartial: true,
+              action: () => { closePopovers(false); startOfflineBookTrad(b) },
+            }
+          }
           if (meta?.pauseNote) {
             return {
               label: t('offline_resume'),
@@ -12765,13 +12792,7 @@ function openBookPopover(b, anchor) {
               action: () => { closePopovers(false); startOfflineBookTrad(b) },
             }
           }
-          const waitTomorrow = status === 'paused_quota' && Number(meta?.resumeAfter || 0) > Date.now()
-          const baseSub = (totCh && doneCh === 0 && (meta?.curChapDoneChunks || 0) > 0 && (meta?.curChapTotalChunks || 0) > 0)
-            ? `Cap. ${meta.curChapNum || 1}/${totCh} · lote ${meta.curChapDoneChunks}/${meta.curChapTotalChunks}`
-            : (totCh ? `Cap. ${doneCh}/${totCh} · ${pct}%` : '')
-          const sub = waitTomorrow
-            ? (baseSub ? `${baseSub} · ${t('offline_resumes_tomorrow')}` : t('offline_resumes_tomorrow'))
-            : baseSub
+          const sub = totCh ? `Cap. ${doneCh}/${totCh} · ${pct}% · Pausado` : 'Pausado'
           return {
             label: t('offline_resume'),
             sub,
@@ -15840,7 +15861,7 @@ async function openBook(b) {
     syncCloudTradForBook(b.id, prefs.trad?.targetLang || 'pt-BR').then(res => {
       if (res?.downloaded && res.importedChapters > 0 && rec?.id === b.id) {
         showToast(
-          'Tradução sincronizada da nuvem ✓',
+          'Tradução sincronizada ✓',
           res.done
             ? 'Livro pronto para tradução offline'
             : `${res.importedChapters} ${res.importedChapters === 1 ? 'novo capítulo importado' : 'novos capítulos importados'}`,
@@ -18482,17 +18503,25 @@ ${numbered}`
         sawQuota = true
         if (!firstErrStatus) firstErrStatus = res.status
         if (isOfflinePrecision && res.status === 429) {
+          let ej = null
           let errMsg = ''
           try {
-            const ej = await res.json()
+            ej = await res.json()
             errMsg = String(ej?.error?.message || ej?.error?.status || '')
           } catch {}
-          if (/limit:\s*0|free[_ ]?tier.*0|quota.*limit:\s*0|0\s*requests/i.test(errMsg)) {
+          const details = Array.isArray(ej?.error?.details) ? ej.error.details : []
+          const violations = details.flatMap(d => (Array.isArray(d?.violations) ? d.violations : []))
+          const fullText = `${errMsg} ${violations.map(v => `${v?.quotaId || ''} ${v?.quotaMetric || ''}`).join(' ')}`
+          const hasZeroViol = violations.length > 0 && violations.every(v => v?.quotaValue != null && v.quotaValue !== '' && Number(v.quotaValue) === 0)
+          const hasStrictZero = /(?:\blimit:\s*0(?:\b|[^\d])|\bquota(?:[_ ]?value)?\s*[:=]\s*0(?:\b|[^\d])|\b0\s+requests?\s+per\s+(?:day|minute)\b)/i.test(fullText)
+          if (hasZeroViol || hasStrictZero) {
             gemOfflineZeroQuotaModels.add(model)
             pushOfflineTradDiag('zero-quota', model, 'HTTP 429', dt)
             continue
           }
-          if (/per[_ ]?day|daily|rpd|requests[_ ]?per[_ ]?day/i.test(errMsg)) {
+          const isPerMin = /(?:per[_ ]?minute|PerMinute|\brpm\b|\btpm\b|tokens[_ ]?per[_ ]?minute|input[_ ]?token[_ ]?count)/i.test(fullText)
+          const isPerDay = /(?:requests[_ ]?per[_ ]?day|PerDay|per[_ ]?day|\bdaily\b|\brpd\b)/i.test(fullText)
+          if (isPerDay && !isPerMin) {
             sawDailyQuota = true
             pushOfflineTradDiag('rpd-pause', model, 'HTTP 429', dt)
           } else {
@@ -22156,7 +22185,7 @@ function refreshCloudTradSyncUI(lang, opts = {}) {
   btn.hidden = !signedIn
   if (!signedIn || navigator.onLine === false || typeof syncCloudTradsForBooks !== 'function') {
     if (st && navigator.onLine === false) st.textContent = 'Offline'
-    if (opts.notify && navigator.onLine === false) showToast('Sem conexão para atualizar da nuvem')
+    if (opts.notify && navigator.onLine === false) showToast('Sem conexão para atualizar traduções')
     return
   }
   if (st) st.textContent = 'Verificando…'

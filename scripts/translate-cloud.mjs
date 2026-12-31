@@ -53,6 +53,7 @@ function createUserGemState() {
     resetTs: 0,
     cooldown: new Map(),
     failCount: new Map(),
+    succeededModels: new Set(),
     invalidModels: new Set(),
     zeroQuotaModels: new Set(),
     dailyQuotaModels: new Set(),
@@ -853,7 +854,8 @@ function availableOfflinePrecisionModels(gemState) {
 function markGemModelCooldown(model, gemState, baseMs = 25_000) {
   const fails = (gemState.failCount.get(model) || 0) + 1
   gemState.failCount.set(model, fails)
-  const backoffMs = Math.min(180_000, baseMs * Math.pow(2, Math.max(0, fails - 1)))
+  const steps = [baseMs, Math.round(baseMs * 1.8), Math.round(baseMs * 3), 120_000]
+  const backoffMs = Math.min(150_000, steps[Math.min(steps.length - 1, Math.max(0, fails - 1))])
   gemState.cooldown.set(model, Date.now() + backoffMs)
   return backoffMs
 }
@@ -861,6 +863,7 @@ function markGemModelCooldown(model, gemState, baseMs = 25_000) {
 function markGemModelHealthy(model, gemState) {
   if (!model) return
   gemState.failCount.delete(model)
+  gemState.succeededModels?.add(model)
 }
 
 function parseRetryDelayMs(errJson, errMsg = '') {
@@ -873,6 +876,68 @@ function parseRetryDelayMs(errJson, errMsg = '') {
   const m2 = String(errMsg || '').match(/retry in\s+(\d+(?:\.\d+)?)s/i)
   if (m2) return Math.ceil(parseFloat(m2[1]) * 1000)
   return 0
+}
+
+function summarizeGemError(errJson, fallbackMsg = '') {
+  const rawMsg = String(errJson?.error?.message || errJson?.error?.status || fallbackMsg || '').replace(/\s+/g, ' ').trim()
+  const details = Array.isArray(errJson?.error?.details) ? errJson.error.details : []
+  const quotaTags = []
+  for (const d of details) {
+    if (Array.isArray(d?.violations)) {
+      for (const v of d.violations) {
+        const parts = [
+          v?.quotaId ? String(v.quotaId) : '',
+          v?.quotaMetric ? String(v.quotaMetric).replace(/^generativelanguage\.googleapis\.com\//, '') : '',
+          v?.quotaValue != null ? `limit=${v.quotaValue}` : '',
+        ].filter(Boolean)
+        if (parts.length) quotaTags.push(parts.join(' '))
+      }
+    }
+    if (typeof d?.retryDelay === 'string' && d.retryDelay) {
+      quotaTags.push(`retry=${d.retryDelay}`)
+    }
+  }
+  const cleanMsg = rawMsg
+    .replace(/AIza[0-9A-Za-z_-]{10,}/g, '[redacted]')
+    .replace(/https?:\/\/\S+/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+  const combined = quotaTags.length ? `${quotaTags.slice(0, 2).join('; ')} | ${cleanMsg}` : cleanMsg
+  return combined.slice(0, 180) || 'sem detalhes'
+}
+
+// Classifica HTTP 429 em: 'zero_quota' (cota permanentemente 0), 'rpd' (cota diária), ou 'rpm' (limite temporário RPM/TPM)
+function classifyGemini429(errJson, errMsg = '', hasSucceededBefore = false) {
+  const details = Array.isArray(errJson?.error?.details) ? errJson.error.details : []
+  const violations = []
+  for (const d of details) {
+    if (Array.isArray(d?.violations)) violations.push(...d.violations)
+  }
+  const violationText = violations
+    .map(v => `${v?.quotaId || ''} ${v?.quotaMetric || ''} ${v?.description || ''}`)
+    .join(' ')
+  const fullText = `${errMsg || ''} ${violationText}`
+
+  // 1) Verifica zero-quota estrito (somente se o modelo nunca funcionou nesta execução!)
+  if (!hasSucceededBefore) {
+    const hasExplicitZeroViolation = violations.length > 0 && violations.every(v => {
+      if (v?.quotaValue === undefined || v?.quotaValue === null || v?.quotaValue === '') return false
+      return Number(v.quotaValue) === 0
+    })
+    const hasStrictZeroText = /(?:\blimit:\s*0(?:\b|[^\d])|\bquota(?:[_ ]?value)?\s*[:=]\s*0(?:\b|[^\d])|\b0\s+requests?\s+per\s+(?:day|minute)\b)/i.test(fullText)
+    if (hasExplicitZeroViolation || hasStrictZeroText) {
+      return 'zero_quota'
+    }
+  }
+
+  // 2) Verifica cota diária real (RPD) vs limite por minuto (RPM/TPM)
+  const isPerMinute = /(?:per[_ ]?minute|PerMinute|\brpm\b|\btpm\b|tokens[_ ]?per[_ ]?minute|input[_ ]?token[_ ]?count|output[_ ]?token[_ ]?count)/i.test(fullText)
+  const isPerDay = /(?:requests[_ ]?per[_ ]?day|PerDay|per[_ ]?day|\bdaily\b|\brpd\b)/i.test(fullText)
+  if (isPerDay && !isPerMinute) return 'rpd'
+  if (violations.length && violations.every(v => /(?:PerDay|per[_ ]?day|daily|\brpd\b)/i.test(`${v?.quotaId || ''} ${v?.quotaMetric || ''}`))) {
+    return 'rpd'
+  }
+  return 'rpm'
 }
 
 function nextGeminiQuotaResetTs(nowMs = Date.now()) {
@@ -961,34 +1026,40 @@ ${numbered}`
       if (res.status === 429 || res.status === 503) {
         const dt = Date.now() - t0
         sawQuota = true
+        let ej = null
+        let errMsg = ''
+        try {
+          ej = await res.json()
+          errMsg = String(ej?.error?.message || ej?.error?.status || '')
+        } catch {}
+        const summary = summarizeGemError(ej, errMsg)
         if (res.status === 429) {
-          let ej = null
-          let errMsg = ''
-          try {
-            ej = await res.json()
-            errMsg = String(ej?.error?.message || ej?.error?.status || '')
-          } catch {}
-          if (/limit:\s*0|free[_ ]?tier.*0|quota.*limit:\s*0|0\s*requests/i.test(errMsg)) {
+          const kind = classifyGemini429(ej, errMsg, Boolean(gemState.succeededModels?.has(model)))
+          if (kind === 'zero_quota') {
             gemState.zeroQuotaModels.add(model)
-            log(`  [Gemini] ${model} · zero-quota (HTTP 429, ${dt}ms) — descartado`)
+            log(`  [Gemini] ${model} · zero-quota (HTTP 429, ${dt}ms) — descartado | ${summary}`)
             continue
           }
-          if (/per[_ ]?day|daily|rpd|requests[_ ]?per[_ ]?day/i.test(errMsg)) {
+          if (kind === 'rpd') {
             sawDailyQuota = true
             gemState.dailyQuotaModels.add(model)
-            log(`  [Gemini] ${model} · cota diária RPD atingida (HTTP 429, ${dt}ms)`)
+            log(`  [Gemini] ${model} · cota diária RPD atingida (HTTP 429, ${dt}ms) | ${summary}`)
             continue
           }
           const retryMs = parseRetryDelayMs(ej, errMsg)
           const waitMs = retryMs > 0
-            ? Math.min(180_000, retryMs + 1000)
+            ? Math.min(150_000, retryMs + 1000)
             : markGemModelCooldown(model, gemState, 25_000)
           if (retryMs > 0) gemState.cooldown.set(model, Date.now() + waitMs)
-          log(`  [Gemini] ${model} · cooldown RPM ${Math.ceil(waitMs / 1000)}s (HTTP 429, ${dt}ms)`)
+          log(`  [Gemini] ${model} · cooldown RPM/TPM ${Math.ceil(waitMs / 1000)}s (HTTP 429, ${dt}ms) | ${summary}`)
           continue
         }
-        const waitMs = markGemModelCooldown(model, gemState, 25_000)
-        log(`  [Gemini] ${model} · indisponível HTTP 503 (${dt}ms) — cooldown ${Math.ceil(waitMs / 1000)}s`)
+        const retryMs503 = parseRetryDelayMs(ej, errMsg)
+        const waitMs = retryMs503 > 0
+          ? Math.min(150_000, retryMs503 + 1000)
+          : markGemModelCooldown(model, gemState, 25_000)
+        if (retryMs503 > 0) gemState.cooldown.set(model, Date.now() + waitMs)
+        log(`  [Gemini] ${model} · indisponível HTTP 503 (${dt}ms) — cooldown ${Math.ceil(waitMs / 1000)}s | ${summary}`)
         continue
       }
 
@@ -1473,6 +1544,7 @@ async function processBookJob(row, job, apiKey, gemState) {
     if (!pendingChunks.length) continue
 
     let chapterProgressed = false
+    let chapterTempWaits = 0
     for (let pi = 0; pi < pendingChunks.length && !stopReason; pi++) {
       if (isTimeBudgetExceeded()) {
         stopReason = 'time_limit'
@@ -1513,18 +1585,24 @@ async function processBookJob(row, job, apiKey, gemState) {
             && !gemState.zeroQuotaModels.has(m)
             && !gemState.dailyQuotaModels.has(m)
           )
-          if (!res.dailyQuota && nonPerm.length) {
+          // Enquanto houver qualquer modelo elegível apenas em cooldown temporário (RPM/TPM/503),
+          // NUNCA converter em "Cota diária atingida" (paused_quota)
+          if (nonPerm.length) {
             const minWait = Math.min(...nonPerm.map(m => Math.max(0, (gemState.cooldown.get(m) || 0) - Date.now())))
             rpmWaits++
-            if (minWait > 0 && minWait <= 95_000 && rpmWaits <= 4 && timeLeftMs() > minWait + 45_000) {
-              log(`  Aguardando cooldown RPM (${Math.ceil(minWait / 1000)}s) — Cap. ci=${ch.ci}, lote ${chunk.idx + 1}/${ch.chunks.length}...`)
-              await sleep(minWait + 500)
+            chapterTempWaits++
+            if (minWait <= 155_000 && rpmWaits <= 16 && chapterTempWaits <= 40 && timeLeftMs() > minWait + 45_000) {
+              const sleepMs = Math.max(1000, minWait + 500)
+              log(`  Aguardando cooldown temporário RPM/503 (${Math.ceil(sleepMs / 1000)}s · tentativa ${rpmWaits}/16) — Cap. ci=${ch.ci}, lote ${chunk.idx + 1}/${ch.chunks.length}...`)
+              await sleep(sleepMs)
               if (await isJobPausedOrRemoved(uid, bookId, lang)) {
                 stopReason = 'paused_user'
                 break
               }
               continue
             }
+            stopReason = timeLeftMs() <= minWait + 45_000 ? 'time_limit' : 'temp_backoff'
+            break
           }
           const allZeroPerm = !modelPool.length || modelPool.every(m => gemState.zeroQuotaModels.has(m) || gemState.invalidModels.has(m))
           stopReason = allZeroPerm ? 'zero_quota' : 'quota'
@@ -1626,18 +1704,21 @@ async function processBookJob(row, job, apiKey, gemState) {
     return { outcome: stopReason, resetTs }
   }
 
-  if (stopReason === 'time_limit') {
+  if (stopReason === 'time_limit' || stopReason === 'temp_backoff') {
+    const isTemp = stopReason === 'temp_backoff'
+    const note = 'Aguardando próxima janela'
     if (dirtySinceUpload) {
-      syncMetaFromProgress('running', { autoResume: true, resumeAfter: 0, pauseNote: '' })
+      syncMetaFromProgress('running', { autoResume: true, resumeAfter: 0, pauseNote: note })
       const up = await uploadBookTradToCloud(uid, bookId, lang, meta, chaptersMap)
-      log(`  ⏱ Limite seguro de 45 min atingido — checkpoint salvo em ${finalProg.realChaps}/${chapters.length} caps (${(up.bytes / 1024).toFixed(1)} KB).`)
+      log(`  ⏱ ${isTemp ? 'Limite temporário RPM/503 persistente' : 'Limite seguro de 45 min atingido'} — checkpoint salvo em ${finalProg.realChaps}/${chapters.length} caps (${(up.bytes / 1024).toFixed(1)} KB).`)
     } else {
-      log('  ⏱ Limite seguro de 45 min atingido.')
+      log(`  ⏱ ${isTemp ? 'Limite temporário RPM/503 persistente — recolocado na fila.' : 'Limite seguro de 45 min atingido.'}`)
     }
     await upsertTranslationJob(uid, bookId, lang, jobPayloadFromProgress('queued', finalProg, chapters.length, totalChunks, {
-      pause_note: 'Continua automaticamente na próxima janela',
+      pause_note: note,
+      resume_after: 0,
     }))
-    return { outcome: 'time_limit' }
+    return { outcome: stopReason }
   }
 
   if (finalProg.realChunks >= totalChunks) {
@@ -1665,11 +1746,15 @@ async function processBookJob(row, job, apiKey, gemState) {
 // Ponto de entrada
 // =========================================================
 function pickNextJob(jobs, processedKeys) {
+  const now = Date.now()
   const pending = jobs.filter(j => {
     const key = `${j.user_id}|${j.book_id}|${j.lang}`
     if (processedKeys.has(key)) return false
-    if (j.status === 'paused_quota' && Number(j.resume_after || 0) > Date.now()) {
+    if (j.status === 'paused_quota' && Number(j.resume_after || 0) > now) {
       return !IS_SCHEDULED && j.lang === TARGET_LANG
+    }
+    if (j.status === 'queued' && Number(j.resume_after || 0) > now) {
+      return !IS_SCHEDULED
     }
     return true
   })
@@ -1689,7 +1774,7 @@ async function main() {
     process.exit(1)
   }
 
-  log(`Iniciando tradução offline na nuvem (v78) | modo=${IS_SCHEDULED ? 'agendado' : 'manual/app'} | schemaVer=${OFFLINE_TRAD_SCHEMA_VER} | chunkSize=${OFFLINE_CHUNK_SIZE} | limite=45min`)
+  log(`Iniciando tradução offline na nuvem (v79) | modo=${IS_SCHEDULED ? 'agendado' : 'manual/app'} | schemaVer=${OFFLINE_TRAD_SCHEMA_VER} | chunkSize=${OFFLINE_CHUNK_SIZE} | limite=45min`)
 
   const userKeysMap = await fetchUserApiKeys()
   log(`Usuários com chave Gemini individual configurada: ${userKeysMap.size}`)
