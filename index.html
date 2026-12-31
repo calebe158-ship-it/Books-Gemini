@@ -5187,7 +5187,7 @@ html[data-ui="dark"] #tradClose,html[data-ui="dark"] #tradLangClose,html[data-ui
       <span>Personalizar</span>
     </button>
   </div>
-  <button id="appVerBtn" class="opt-ver" type="button" aria-label="Versão do aplicativo">v79</button>
+  <button id="appVerBtn" class="opt-ver" type="button" aria-label="Versão do aplicativo">v80</button>
 </div>
 
 <!-- ==================== ÍNDICE (OPACO, 3 ABAS) ==================== -->
@@ -6711,7 +6711,7 @@ function applyStaticI18n() {
   setTxt('#libSelAddCol span', 'add_to')
   setTxt('#options .opt-title', 'themes_settings')
   setTxt('#customizeBtn span', 'customize')
-  const appVer = $('#appVerBtn'); if (appVer) appVer.textContent = 'v79'
+  const appVer = $('#appVerBtn'); if (appVer) appVer.textContent = 'v80'
   setTxt('#readerLoadHint span:last-child', 'opening_book')
   setAttr('#toc', 'aria-label', 'toc')
   setTxt('#tocTitle', 'book_word')
@@ -16013,15 +16013,12 @@ function handleTap(x, y, totalMove = 0, duration = 0) {
     if (x < W * 0.15) { turnPage(-1, y); return }
     if (x > W * 0.85) { turnPage(1, y); return }
   }
+  const hadInlineTrad = activeTrads.size > 0 || Boolean(activePopState) || !tradBox.hidden
   if (prefs.trad?.tapEnabled) {
     const w = wordAt(x, y)
     if (w) { translate(w, w); return }
   }
-  if (!tradBox.hidden || activePopState) {
-    if (activePopState) removeTrad(activePopState)
-    else closeTradPopoverOnly(true)
-    return
-  }
+  if (hadInlineTrad) { clearActiveInlineTrads(); return }
   if (hadSelCap) return
   readerEl.classList.toggle('show-ui')
   updateUIReadout(anchor)
@@ -16188,16 +16185,12 @@ scrollBox.addEventListener('click', e => {
   if (hadSelCap) hideSelCap()
   if (e.composedPath().some(n => n.localName === 'a' && n.getAttribute?.('href'))) { hideTrad(); return }
   if (hasNativeSelection()) return
+  const hadInlineTrad = activeTrads.size > 0 || Boolean(activePopState) || !tradBox.hidden
   if (prefs.trad?.tapEnabled) {
     const w = wordAt(e.clientX, e.clientY)
     if (w) { e.stopPropagation(); translate(w, w); return }
   }
-  if (!tradBox.hidden || activePopState) {
-    e.stopPropagation()
-    if (activePopState) removeTrad(activePopState)
-    else closeTradPopoverOnly(true)
-    return
-  }
+  if (hadInlineTrad) { clearActiveInlineTrads(); e.stopPropagation(); return }
   if (hadSelCap) { e.stopPropagation(); return }
   if (openPopEl) { closePopovers(); return }
   readerEl.classList.toggle('show-ui')
@@ -20389,6 +20382,30 @@ function syncLeadBlockClass(wrap, active) {
   }
 }
 
+function unwrapTradElement(wrap, state = null) {
+  if (!wrap?.isConnected) return
+  const leadBlk = wrap.closest?.('p, li, h1, h2, h3, h4, blockquote, div')
+  const parent = wrap.parentNode
+  if (parent) {
+    let replacement = null
+    if (state?.origFrag && state.origFrag.childNodes && state.origFrag.childNodes.length) {
+      replacement = state.origFrag
+      state.origFrag = null
+    } else {
+      const fallbackTxt = state?.origText ?? wrap.querySelector('.rl-orig')?.textContent ?? ''
+      replacement = document.createTextNode(fallbackTxt)
+    }
+    wrap.replaceWith(replacement)
+    try { parent.normalize() } catch {}
+    if (leadBlk && leadBlk !== parent) {
+      try { leadBlk.normalize() } catch {}
+    }
+  }
+  if (leadBlk && !leadBlk.querySelector('.rl-wrap.rl-multi.rl-lead:not(.rl-tight)')) {
+    leadBlk.classList.remove('rl-lead-p')
+  }
+}
+
 function removeTrad(target) {
   if (!target) return
   const isWrap = target instanceof Element
@@ -20399,48 +20416,44 @@ function removeTrad(target) {
     try { state._abort?.() } catch {}
   }
   if (wrap) activeTrads.delete(wrap)
-  if (wrap?.isConnected && state?.origFrag) {
-    const leadBlk = wrap.closest?.('p, div, blockquote, li')
-    const parent = wrap.parentNode
-    if (parent) {
-      wrap.replaceWith(state.origFrag)
-      try { parent.normalize() } catch {}
-    }
-    if (leadBlk && !leadBlk.querySelector('.rl-wrap.rl-multi.rl-lead:not(.rl-tight)')) {
-      leadBlk.classList.remove('rl-lead-p')
-    }
-  }
+  if (wrap?.isConnected) unwrapTradElement(wrap, state)
   if (state?.hasMarks) marks.replaceChildren()
   if (activePopState && (activePopState === state || (wrap && activePopState.wrap === wrap) || (activePopState.wrap && !activePopState.wrap.isConnected))) {
     closeTradPopoverOnly(Boolean(state?.hasMarks))
   }
 }
 
-function hideTrad() {
+function clearActiveInlineTrads() {
   if (activePopState) {
     activePopState._cancelled = true
     try { activePopState._abort?.() } catch {}
   }
   closeTradPopoverOnly(true)
-  hideSelCap()
   for (const [wrap, state] of [...activeTrads.entries()]) {
     if (state) {
       state._cancelled = true
       try { state._abort?.() } catch {}
     }
-    if (wrap?.isConnected && state?.origFrag) {
-      const leadBlk = wrap.closest?.('p, div, blockquote, li')
-      const parent = wrap.parentNode
-      if (parent) {
-        wrap.replaceWith(state.origFrag)
-        try { parent.normalize() } catch {}
-      }
-      if (leadBlk && !leadBlk.querySelector('.rl-wrap.rl-multi.rl-lead:not(.rl-tight)')) {
-        leadBlk.classList.remove('rl-lead-p')
-      }
-    }
+    activeTrads.delete(wrap)
+    if (wrap?.isConnected) unwrapTradElement(wrap, state)
   }
   activeTrads.clear()
+  // Defesa extra: remove qualquer .rl-wrap órfão na camada ativa do leitor
+  const roots = []
+  if (curLayer?.querySelector?.('.page-host')?.shadowRoot) roots.push(curLayer.querySelector('.page-host').shadowRoot)
+  if (typeof scrollBox !== 'undefined' && scrollBox) {
+    for (const ch of scrollBox.children) if (ch.shadowRoot) roots.push(ch.shadowRoot)
+  }
+  for (const rt of roots) {
+    for (const orphan of [...rt.querySelectorAll('.rl-wrap')]) {
+      unwrapTradElement(orphan, null)
+    }
+  }
+}
+
+function hideTrad() {
+  hideSelCap()
+  clearActiveInlineTrads()
 }
 
 function activeWrapAt(x, y) {
@@ -21056,15 +21069,35 @@ function renderActiveTranslation(state, mode, translation, isError = false, isPh
 }
 
 function wrapRangeForTrad(r, origText) {
+  if (!r || r.collapsed) return null
+  const inWrap = node => {
+    const elNode = node?.nodeType === 1 ? node : node?.parentElement
+    return Boolean(elNode?.closest?.('.rl-wrap'))
+  }
+  if (inWrap(r.startContainer) || inWrap(r.endContainer) || inWrap(r.commonAncestorContainer)) return null
+  const rangeStr = r.toString()
+  const normEq = s => String(s || '').replace(/[\u200B-\u200D\uFEFF\u00AD]/g, '').replace(/\s+/g, ' ').trim()
+  if (!normEq(rangeStr) || normEq(rangeStr) !== normEq(origText)) return null
   const origFrag = r.cloneContents()
-  const wrap = el('span', { className: 'rl-wrap rl-loading', textContent: origText })
+  const wrap = el('span', { className: 'rl-wrap rl-loading', textContent: rangeStr })
   try {
     r.deleteContents()
     r.insertNode(wrap)
-    return { wrap, origFrag, origText, trText: '', mode: 'popover', shownTranslated: false, _cancelled: false, _seq: 0 }
+    return { wrap, origFrag, origText: rangeStr, trText: '', mode: 'popover', shownTranslated: false, _cancelled: false, _seq: 0 }
   } catch {
     return null
   }
+}
+
+function wrapOrigText(wrap) {
+  if (!wrap) return ''
+  const st = activeTrads.get(wrap)
+  if (st && typeof st.origText === 'string') return st.origText
+  const origEl = wrap.querySelector?.('.rl-orig')
+  if (origEl) return origEl.textContent || ''
+  const clone = wrap.cloneNode(true)
+  clone.querySelectorAll?.('.rl-tr').forEach(n => n.remove())
+  return clone.textContent || ''
 }
 
 function blockOffsetOf(block, node, offset) {
@@ -21074,9 +21107,26 @@ function blockOffsetOf(block, node, offset) {
   endPt.collapse(true)
   const walk = document.createTreeWalker(block, NodeFilter.SHOW_TEXT)
   const tPt = document.createRange()
+  const seenWraps = new Set()
   let pos = 0
   for (let t; (t = walk.nextNode());) {
-    if (t.parentElement?.closest?.('.rl-wrap')) continue
+    const w = t.parentElement?.closest?.('.rl-wrap')
+    if (w) {
+      if (!seenWraps.has(w)) {
+        seenWraps.add(w)
+        try {
+          tPt.setStartBefore(w)
+          tPt.collapse(true)
+          if (endPt.compareBoundaryPoints(Range.START_TO_START, tPt) <= 0) return pos
+          tPt.setStartAfter(w)
+          tPt.collapse(true)
+          if (endPt.compareBoundaryPoints(Range.START_TO_START, tPt) >= 0) {
+            pos += wrapOrigText(w).length
+          }
+        } catch {}
+      }
+      continue
+    }
     if (t === node) return pos + offset
     tPt.setStart(t, 0)
     tPt.collapse(true)
@@ -21843,51 +21893,37 @@ function expandSelectionQuotesPunct(full, startOff, endOff) {
 
 function extractCleanBlockSelection(block, range) {
   if (!block || !range) return null
-  const overlaps = [...block.querySelectorAll('.rl-wrap')].filter(w => {
-    if (!w.isConnected) return false
-    try { return range.intersectsNode(w) } catch { return false }
-  })
-  if (!overlaps.length) {
-    const raw = range.toString()
-    const trimmed = raw.trim()
-    if (!trimmed) return null
-    let startOff = blockOffsetOf(block, range.startContainer, range.startOffset)
-    let endOff = blockOffsetOf(block, range.endContainer, range.endOffset)
-    const leadTrim = raw.length - raw.trimStart().length
-    const trailTrim = raw.length - raw.trimEnd().length
-    startOff += leadTrim
-    endOff = Math.max(startOff, endOff - trailTrim)
-    const full = getUnwrappedBlockText(block)
-    const exp = expandSelectionQuotesPunct(full, startOff, endOff)
-    if (exp.startOff !== startOff || exp.endOff !== endOff) {
-      const expText = full.slice(exp.startOff, exp.endOff).trim()
-      if (expText) return { text: expText, startOff: exp.startOff, endOff: exp.endOff }
-    }
-    return { text: trimmed, startOff, endOff }
-  }
-  const cleanTextFromFrag = frag => {
+  const existingWraps = [...block.querySelectorAll('.rl-wrap')].filter(w => w.isConnected)
+  const raw = !existingWraps.length ? range.toString() : (() => {
+    const frag = range.cloneContents()
     frag.querySelectorAll('.rl-tr').forEach(n => n.remove())
     return frag.textContent || ''
+  })()
+  const trimmed = raw.trim()
+  let startOff = blockOffsetOf(block, range.startContainer, range.startOffset)
+  let endOff = blockOffsetOf(block, range.endContainer, range.endOffset)
+  const leadTrim = raw.length - raw.trimStart().length
+  const trailTrim = raw.length - raw.trimEnd().length
+  startOff += leadTrim
+  endOff = Math.max(startOff, endOff - trailTrim)
+  if (existingWraps.length) {
+    for (const w of existingWraps) {
+      if (activeTrads.has(w)) removeTrad(w)
+      else unwrapTradElement(w, null)
+    }
+    try { block.normalize() } catch {}
   }
-  let beforeLen = 0
-  try {
-    const pre = document.createRange()
-    pre.selectNodeContents(block)
-    pre.setEnd(range.startContainer, range.startOffset)
-    beforeLen = cleanTextFromFrag(pre.cloneContents()).length
-  } catch {}
-  const selCleanRaw = cleanTextFromFrag(range.cloneContents())
-  const text = selCleanRaw.trim()
-  for (const w of overlaps) removeTrad(w)
-  if (!text) return null
+  if (!trimmed) return null
   const full = getUnwrappedBlockText(block)
-  const leadTrim = selCleanRaw.length - selCleanRaw.trimStart().length
-  const approxStart = Math.max(0, beforeLen + leadTrim)
-  let startOff = full.indexOf(text, Math.max(0, approxStart - 4))
-  if (startOff === -1) startOff = full.indexOf(text)
-  if (startOff === -1) return { text, startOff: null, endOff: null }
-  const exp = expandSelectionQuotesPunct(full, startOff, startOff + text.length)
-  const finalText = full.slice(exp.startOff, exp.endOff).trim() || text
+  if (full.slice(startOff, endOff) !== trimmed) {
+    let idx = full.indexOf(trimmed, Math.max(0, startOff - 6))
+    if (idx === -1) idx = full.indexOf(trimmed)
+    if (idx === -1) return { text: trimmed, startOff: null, endOff: null }
+    startOff = idx
+    endOff = idx + trimmed.length
+  }
+  const exp = expandSelectionQuotesPunct(full, startOff, endOff)
+  const finalText = full.slice(exp.startOff, exp.endOff).trim() || trimmed
   return { text: finalText, startOff: exp.startOff, endOff: exp.endOff }
 }
 
@@ -21904,12 +21940,14 @@ async function translate(a, b) {
   const block = a.block
   const cleanSel = block ? extractCleanBlockSelection(block, initialRange) : null
   const text = cleanSel ? cleanSel.text : initialRange.toString().trim()
+  clearActiveInlineTrads()
+  if (block) { try { block.normalize() } catch {} }
   if (!text) return
   const startOff = cleanSel ? cleanSel.startOff : null
   const endOff = cleanSel ? cleanSel.endOff : null
   await runGeminiTranslation({
     text,
-    sentence: extractSentence(block?.textContent || '', text),
+    sentence: extractSentence(block || '', text),
     block,
     startOff,
     endOff,
@@ -22452,7 +22490,7 @@ selCapTrBtn.onclick = e => {
   const text = cleanSel ? cleanSel.text : snap.text
   const startOff = cleanSel ? cleanSel.startOff : snap.startOff
   const endOff = cleanSel ? cleanSel.endOff : snap.endOff
-  const sentence = snap.block ? extractSentence(snap.block.textContent || '', text) : snap.sentence
+  const sentence = snap.block ? extractSentence(snap.block, text) : snap.sentence
   runGeminiTranslation({
     text,
     sentence,
@@ -22619,9 +22657,9 @@ addEventListener('pointerdown', e => {
   if (!isReading() || openPopEl || !e.composedPath().some(n => n === stage || n === scrollBox)) return
   lpDown = { x: e.clientX, y: e.clientY }
   lpT = setTimeout(() => {
+    if (activeWrapAt(lpDown.x, lpDown.y)) return
     const w = wordAt(lpDown.x, lpDown.y)
     if (!w) return
-    if (activePopState) removeTrad(activePopState)
     hideSelCap(); gesture = null; lpA = lpB = w; mark(rangeOf(w, w))
   }, 280)
 }, true)
@@ -22641,6 +22679,8 @@ for (const type of ['pointerup', 'pointercancel']) addEventListener(type, e => {
   const block = a.block === b.block ? a.block : null
   const cleanSel = block ? extractCleanBlockSelection(block, range) : null
   const text = cleanSel ? cleanSel.text : range.toString().trim()
+  clearActiveInlineTrads()
+  if (block) { try { block.normalize() } catch {} }
   if (!text) return
   runGeminiTranslation({
     text, block, sentence: extractSentence(block || a.block, text),
