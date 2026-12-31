@@ -5187,7 +5187,7 @@ html[data-ui="dark"] #tradClose,html[data-ui="dark"] #tradLangClose,html[data-ui
       <span>Personalizar</span>
     </button>
   </div>
-  <button id="appVerBtn" class="opt-ver" type="button" aria-label="Versão do aplicativo">v81</button>
+  <button id="appVerBtn" class="opt-ver" type="button" aria-label="Versão do aplicativo">v82</button>
 </div>
 
 <!-- ==================== ÍNDICE (OPACO, 3 ABAS) ==================== -->
@@ -6711,7 +6711,7 @@ function applyStaticI18n() {
   setTxt('#libSelAddCol span', 'add_to')
   setTxt('#options .opt-title', 'themes_settings')
   setTxt('#customizeBtn span', 'customize')
-  const appVer = $('#appVerBtn'); if (appVer) appVer.textContent = 'v81'
+  const appVer = $('#appVerBtn'); if (appVer) appVer.textContent = 'v82'
   setTxt('#readerLoadHint span:last-child', 'opening_book')
   setAttr('#toc', 'aria-label', 'toc')
   setTxt('#tocTitle', 'book_word')
@@ -8172,19 +8172,34 @@ async function prioritizeBookForCloudTrad(b) {
   const uid = session?.user?.id
   if (!cfg || !uid) return false
   const now = Date.now()
+  if (rec?.id === b.id && anchor && Number.isFinite(anchor.chapterIndex)) {
+    b.anchor = anchor
+    if (Number.isFinite(rec.fraction)) b.fraction = rec.fraction
+  }
   b.opened = now
   b.updatedAt = now
   await writeBook(b, { fromSync: true }).catch(() => {})
   if (libLoadedOnce && Array.isArray(libBooksCache)) {
     const hit = libBooksCache.find(x => x?.id === b.id)
-    if (hit) { hit.opened = now; hit.updatedAt = now }
+    if (hit) {
+      hit.opened = now
+      hit.updatedAt = now
+      if (b.anchor) hit.anchor = b.anchor
+      if (Number.isFinite(b.fraction)) hit.fraction = b.fraction
+    }
     libBooksCache = sortedBooks(libBooksCache)
   }
   try {
+    const patchBody = {
+      opened: now,
+      updated_at: now,
+      ...(b.anchor ? { anchor: b.anchor } : {}),
+      ...(Number.isFinite(b.fraction) ? { fraction: Number(b.fraction) } : {}),
+    }
     const patchRes = await sbFetch(`/rest/v1/library_books?user_id=eq.${encodeURIComponent(uid)}&id=eq.${encodeURIComponent(b.id)}`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-      body: JSON.stringify({ opened: now, updated_at: now }),
+      body: JSON.stringify(patchBody),
       timeoutMs: 12000,
     })
     return Boolean(patchRes?.ok)
@@ -17651,20 +17666,20 @@ function warmGemini() {
 // Tradução contextual offline (IndexedDB 'trads') + fila de modelos Gemini
 // =========================================================
 const GEM_MODELS_FALLBACK = ['gemini-helium', 'gemini-3.5-flash-lite', 'gemini-3.1-flash-lite', 'gemini-3.6-flash']
-const GEM_OFFLINE_PRECISION_FALLBACK = ['gemini-helium', 'gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3.6-flash', 'gemini-3.5-flash-lite']
+const GEM_OFFLINE_PRECISION_FALLBACK = ['gemini-helium', 'gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3.6-flash']
 const GEM_MODELS_CACHE_KEY = 'gemModelsCache'
 const GEM_ALL_MODELS_CACHE_KEY = 'gemAllModelsCache'
-const GEM_MODELS_CACHE_VER = 2
+const GEM_MODELS_CACHE_VER = 3
 const GEM_MODELS_CACHE_TTL = 12 * 60 * 60 * 1000
 const GEM_THINKING_MODES_KEY = 'gemThinkingModes'
 const GEM_LEGACY_VER_RE = /(?:^|[-/])(1\.0|1\.5|2\.0)(?:[-.]|$)/i
 const GEM_LEGACY_PRO_RE = /^gemini-pro(?:-vision|-latest)?$/i
-const GEM_MODELS_EXCLUDE_RE = /(embedding|imagen|image|nano-banana|veo|lyria|tts|audio|live|native-audio|vision-only|thinking|aqa|robotics|computer-use|deep-research|learnlm|gemma|argon|decision|transcribe|omni)/i
+const GEM_MODELS_EXCLUDE_RE = /(embedding|imagen|image|nano-banana|veo|lyria|tts|audio|live|native-audio|vision-only|thinking|aqa|robotics|computer-use|deep-research|learnlm|gemma|decision|transcribe|genie|omni|antigravity)/i
 const GEM_PRO_MODEL_RE = /(?:^|[-/])pro(?:[-.]|$)/i
 const GEM_LITE_MODEL_RE = /(?:^|[-/])lite(?:[-.]|$)|flash-lite/i
 const GEM_HELIUM_RE = /(?:^|[-/])helium(?:[-.]|$)/i
 const GEM_HYDROGEN_RE = /(?:^|[-/])hydrogen(?:[-.]|$)/i
-const GEM_G4_PAID_RE = /(?:^|[-/])(?:neon|carbon)(?:[-.]|$)/i
+const GEM_G4_PAID_RE = /(?:^|[-/])(?:neon|carbon|argon)(?:[-.]|$)/i
 const gemModelCooldown = new Map()
 const gemModelFailCount = new Map()
 const gemInvalidModels = new Set()
@@ -17717,9 +17732,10 @@ function isOfflinePrecisionGemModel(name) {
   const low = n.toLowerCase()
   if (!n || isRetiredGemModel(n) || gemInvalidModels.has(n) || gemOfflineZeroQuotaModels.has(n)) return false
   if (!low.includes('gemini')) return false
+  if (GEM_LITE_MODEL_RE.test(low)) return false
   const ver = parseGemModelVer(low)
   if (ver < 3.0) return false
-  return GEM_PRO_MODEL_RE.test(low) || low.includes('flash') || GEM_LITE_MODEL_RE.test(low) || ver >= 4.0
+  return GEM_PRO_MODEL_RE.test(low) || GEM_G4_PAID_RE.test(low) || GEM_HELIUM_RE.test(low) || GEM_HYDROGEN_RE.test(low) || low.includes('flash') || ver >= 4.0
 }
 function extractGemTextParts(parts) {
   if (!Array.isArray(parts)) return ''
@@ -17870,7 +17886,6 @@ function mergeGemModels(list) {
 }
 function offlinePrecisionGemTier(name) {
   const low = String(name || '').toLowerCase()
-  if (GEM_LITE_MODEL_RE.test(low)) return 3
   if (GEM_PRO_MODEL_RE.test(low) || GEM_G4_PAID_RE.test(low)) return 0
   if (GEM_HELIUM_RE.test(low) || GEM_HYDROGEN_RE.test(low) || (parseGemModelVer(low) >= 4.0 && !low.includes('flash'))) return 1
   if (low.includes('flash')) return 2
@@ -19878,7 +19893,7 @@ async function startOfflineBookTrad(b, opts = {}) {
       } catch {}
       const chunks = txt ? splitTextChunks(txt, useChunkSize) : []
       if (!chunks.length) continue
-      chapters.push({ ci: i, chunks })
+      chapters.push({ ci: i, bookNum: chapters.length + 1, chunks })
       totalChunks += chunks.length
     }
 
@@ -19925,7 +19940,9 @@ async function startOfflineBookTrad(b, opts = {}) {
       let realChaps = 0
       let curChapDoneChunks = 0
       let curChapTotalChunks = 0
-      for (const ch of orderedChapters) {
+      let curChapNum = 0
+      for (let i = 0; i < orderedChapters.length; i++) {
+        const ch = orderedChapters[i]
         const ds = doneSets.get(ch.ci)
         let chDone = 0
         for (const c of ch.chunks) if (ds?.has(c.idx)) chDone++
@@ -19934,9 +19951,10 @@ async function startOfflineBookTrad(b, opts = {}) {
         else if (!curChapTotalChunks) {
           curChapDoneChunks = chDone
           curChapTotalChunks = ch.chunks.length
+          curChapNum = Number(ch.bookNum) || (i + 1)
         }
       }
-      const curChapNum = totalChapters ? Math.min(totalChapters, realChaps + 1) : 0
+      if (!curChapTotalChunks) curChapNum = totalChapters
       return { realChunks, realChaps, curChapNum, curChapDoneChunks, curChapTotalChunks }
     }
 
