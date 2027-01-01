@@ -113,11 +113,11 @@ html[data-ui="dark"]{
   --lg-bg:color-mix(in srgb,rgba(var(--bg-rgb),0.46) 48%,rgba(38,38,42,0.50));
   --lg-blur:blur(24px) saturate(188%) brightness(0.95);
   --lg-shadow:0 16px 42px rgba(0,0,0,0.54),0 0 0 0.75px rgba(255,255,255,0.16),inset 0 1px 0.75px rgba(255,255,255,0.26),inset 0 -0.75px 0.75px rgba(255,255,255,0.10);
-  --lg-rim:linear-gradient(150deg,rgba(255,255,255,0.30) 0%,rgba(255,255,255,0.08) 34%,rgba(255,255,255,0.04) 64%,rgba(255,255,255,0.22) 100%);
-  --pop-bg:rgba(28,28,32,0.56);
-  --pop-sheen:linear-gradient(160deg,rgba(255,255,255,0.11) 0%,rgba(255,255,255,0.01) 46%,rgba(255,255,255,0.06) 100%);
-  --pop-blur:blur(24px) saturate(190%) brightness(0.96);
-  --pop-shadow:0 18px 46px rgba(0,0,0,0.56),0 2px 10px rgba(0,0,0,0.28),0 0 0 0.75px rgba(255,255,255,0.18),inset 0 1px 0.75px rgba(255,255,255,0.28),inset 0 -0.75px 0.75px rgba(255,255,255,0.10);
+  --lg-rim:linear-gradient(148deg,rgba(255,255,255,0.40) 0%,rgba(255,255,255,0.12) 32%,rgba(255,255,255,0.05) 64%,rgba(255,255,255,0.28) 100%);
+  --pop-bg:rgba(38,38,42,0.50);
+  --pop-sheen:linear-gradient(160deg,rgba(255,255,255,0.14) 0%,rgba(255,255,255,0.02) 46%,rgba(255,255,255,0.07) 100%);
+  --pop-blur:blur(34px) saturate(215%) brightness(1.03);
+  --pop-shadow:0 18px 46px rgba(0,0,0,0.54),0 2px 10px rgba(0,0,0,0.26),0 0 0 0.75px rgba(255,255,255,0.18),inset 0 1px 0.75px rgba(255,255,255,0.32),inset 0 -0.75px 0.75px rgba(255,255,255,0.12);
   --scrollbar:rgba(255,255,255,.45);
   --curl-back:#2A2A2D;
   --curl-back-rgb:42,42,45;
@@ -2092,13 +2092,13 @@ input.ios-slider:active::-moz-range-thumb{
   justify-content:center;
   gap:8px;
   text-align:center;
-  background-color:var(--glass-bg)!important;
-  background-image:var(--glass-sheen)!important;
-  -webkit-backdrop-filter:var(--glass-blur)!important;
-  backdrop-filter:var(--glass-blur)!important;
+  background-color:rgba(246,246,250,0.60)!important;
+  background-image:linear-gradient(160deg,rgba(255,255,255,0.44) 0%,rgba(255,255,255,0.10) 46%,rgba(255,255,255,0.22) 100%)!important;
+  -webkit-backdrop-filter:blur(42px) saturate(215%) brightness(1.04)!important;
+  backdrop-filter:blur(42px) saturate(215%) brightness(1.04)!important;
   border:0!important;
   isolation:isolate;
-  box-shadow:var(--glass-shadow)!important;
+  box-shadow:0 20px 52px rgba(0,0,0,0.16),0 2px 10px rgba(0,0,0,0.06),0 0 0 0.5px rgba(0,0,0,0.08),inset 0 1.25px 1px rgba(255,255,255,0.92),inset 0 -1px 1.5px rgba(255,255,255,0.48)!important;
   color:#111111;
   pointer-events:none;
   opacity:0;
@@ -2108,10 +2108,12 @@ input.ios-slider:active::-moz-range-thumb{
   transition:opacity 220ms var(--ease-settle),transform 220ms var(--ease-settle),visibility 0s linear 220ms;
 }
 html[data-ui="dark"] #toast{
-  background-color:var(--glass-bg)!important;
-  background-image:var(--glass-sheen)!important;
+  background-color:rgba(44,44,48,0.50)!important;
+  background-image:linear-gradient(160deg,rgba(255,255,255,0.16) 0%,rgba(255,255,255,0.02) 46%,rgba(255,255,255,0.08) 100%)!important;
+  -webkit-backdrop-filter:blur(42px) saturate(220%) brightness(1.06)!important;
+  backdrop-filter:blur(42px) saturate(220%) brightness(1.06)!important;
   border:0!important;
-  box-shadow:var(--glass-shadow)!important;
+  box-shadow:0 22px 58px rgba(0,0,0,0.50),0 2px 10px rgba(0,0,0,0.24),0 0 0 0.5px rgba(255,255,255,0.18),inset 0 1px 0.75px rgba(255,255,255,0.32),inset 0 -0.75px 1px rgba(255,255,255,0.12)!important;
   color:#F5F5F7;
 }
 #toast.show{
@@ -2246,7 +2248,7 @@ html[data-ui="dark"] .opt-x.is-pressed.is-held::after{opacity:var(--tap-glow-dar
   touch-action:manipulation;-webkit-tap-highlight-color:transparent;
 }
 #motionPanelBackdrop{
-  position:fixed;inset:0;z-index:915;background:rgba(0,0,0,0.22);
+  position:fixed;inset:0;z-index:915;background:rgba(0,0,0,0.12);
   opacity:0;pointer-events:none;transition:opacity 200ms var(--ease-settle);
 }
 #motionPanelBackdrop.open{opacity:1;pointer-events:auto}
@@ -2254,13 +2256,22 @@ html[data-ui="dark"] .opt-x.is-pressed.is-held::after{opacity:var(--tap-glow-dar
   position:fixed;left:12px;right:12px;bottom:max(14px,env(safe-area-inset-bottom));
   max-width:420px;margin:0 auto;z-index:920;isolation:isolate;
   border-radius:30px;padding:16px 16px 18px;
-  background-color:var(--glass-bg-strong);
-  background-image:var(--glass-sheen);
-  -webkit-backdrop-filter:var(--glass-blur);backdrop-filter:var(--glass-blur);
-  box-shadow:var(--glass-shadow);color:var(--ui-fg);
+  background-color:rgba(246,246,250,0.58);
+  background-image:linear-gradient(160deg,rgba(255,255,255,0.44) 0%,rgba(255,255,255,0.10) 45%,rgba(255,255,255,0.22) 100%);
+  -webkit-backdrop-filter:blur(48px) saturate(215%) brightness(1.04);
+  backdrop-filter:blur(48px) saturate(215%) brightness(1.04);
+  box-shadow:0 24px 60px rgba(0,0,0,0.18),0 2px 12px rgba(0,0,0,0.06),0 0 0 0.5px rgba(0,0,0,0.08),inset 0 1.25px 1px rgba(255,255,255,0.92),inset 0 -1px 1.5px rgba(255,255,255,0.50);
+  color:var(--ui-fg);
   opacity:0;visibility:hidden;pointer-events:none;
   transform:translate3d(0,22px,0) scale(0.96);
   transition:transform 260ms var(--ease-settle),opacity 200ms var(--ease-settle),visibility 0s linear 260ms;
+}
+html[data-ui="dark"] #motionPanel{
+  background-color:rgba(44,44,48,0.48);
+  background-image:linear-gradient(160deg,rgba(255,255,255,0.16) 0%,rgba(255,255,255,0.02) 45%,rgba(255,255,255,0.08) 100%);
+  -webkit-backdrop-filter:blur(48px) saturate(220%) brightness(1.06);
+  backdrop-filter:blur(48px) saturate(220%) brightness(1.06);
+  box-shadow:0 26px 68px rgba(0,0,0,0.50),0 2px 12px rgba(0,0,0,0.24),0 0 0 0.5px rgba(255,255,255,0.18),inset 0 1px 0.75px rgba(255,255,255,0.32),inset 0 -0.75px 1px rgba(255,255,255,0.12);
 }
 #motionPanel.open{
   opacity:1;visibility:visible;pointer-events:auto;
@@ -3458,73 +3469,113 @@ html[data-ui="dark"] #searchClose{
 }
 .search-clear{display:none!important}
 
-/* Modal Liquid Glass customizado (substitui prompt/confirm nativos) */
+/* Modal Liquid Glass customizado (substitui prompt/confirm nativos — fiel ao iOS 26 / Apple Books) */
+/* Nota WebKit: NUNCA usar opacity < 1 ou will-change:opacity no #modalBackdrop (cria Backdrop Root e anula o blur do filho #appModal) */
 #modalBackdrop{
   position:fixed;inset:0;z-index:880;
-  background:rgba(0,0,0,0.34);
+  background-color:rgba(0,0,0,0);
   display:flex;align-items:center;justify-content:center;
   padding:20px;
-  opacity:0;visibility:hidden;pointer-events:none;
-  will-change:opacity;
-  transition:opacity 220ms var(--ease-settle),visibility 0s linear 220ms;
+  visibility:hidden;pointer-events:none;
+  transition:background-color 220ms var(--ease-settle),visibility 0s linear 220ms;
 }
-html[data-ui="dark"] #modalBackdrop{background:rgba(0,0,0,0.52)}
-#modalBackdrop.open{opacity:1;visibility:visible;pointer-events:auto;transition:opacity 220ms var(--ease-fluid),visibility 0s linear 0s}
+#modalBackdrop.open{
+  background-color:rgba(0,0,0,0.16);
+  visibility:visible;pointer-events:auto;
+  transition:background-color 240ms var(--ease-fluid),visibility 0s linear 0s;
+}
+html[data-ui="dark"] #modalBackdrop.open{background-color:rgba(0,0,0,0.14)}
 #appModal{
   position:relative;isolation:isolate;
   width:100%;max-width:324px;
   border-radius:30px;
   padding:22px 18px 16px;
-  background-color:rgba(248,248,250,0.82)!important;
-  background-image:var(--glass-sheen)!important;
-  -webkit-backdrop-filter:blur(44px) saturate(210%)!important;
-  backdrop-filter:blur(44px) saturate(210%)!important;
+  background-color:rgba(246,246,250,0.56)!important;
+  background-image:linear-gradient(160deg,rgba(255,255,255,0.46) 0%,rgba(255,255,255,0.10) 46%,rgba(255,255,255,0.22) 100%)!important;
+  -webkit-backdrop-filter:blur(48px) saturate(215%) brightness(1.04)!important;
+  backdrop-filter:blur(48px) saturate(215%) brightness(1.04)!important;
   border:0!important;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,0.78),0 0 0 0.5px rgba(0,0,0,0.08),0 24px 60px rgba(0,0,0,0.22)!important;
+  box-shadow:0 24px 60px rgba(0,0,0,0.18),0 2px 12px rgba(0,0,0,0.06),0 0 0 0.5px rgba(0,0,0,0.08),inset 0 1.25px 1px rgba(255,255,255,0.92),inset 0 -1px 1.5px rgba(255,255,255,0.50)!important;
   will-change:transform,opacity;
   opacity:0;
   transform:scale(0.94);
   transition:transform 220ms var(--ease-settle),opacity 170ms ease-out;
 }
 html[data-ui="dark"] #appModal{
-  background-color:rgba(36,36,40,0.80)!important;
-  background-image:var(--glass-sheen)!important;
-  box-shadow:inset 0 1px 0 rgba(255,255,255,0.16),0 0 0 0.5px rgba(255,255,255,0.10),0 24px 64px rgba(0,0,0,0.52)!important;
+  background-color:rgba(44,44,48,0.46)!important;
+  background-image:linear-gradient(160deg,rgba(255,255,255,0.16) 0%,rgba(255,255,255,0.02) 46%,rgba(255,255,255,0.08) 100%)!important;
+  -webkit-backdrop-filter:blur(48px) saturate(220%) brightness(1.06)!important;
+  backdrop-filter:blur(48px) saturate(220%) brightness(1.06)!important;
+  box-shadow:0 26px 68px rgba(0,0,0,0.50),0 2px 12px rgba(0,0,0,0.24),0 0 0 0.5px rgba(255,255,255,0.18),inset 0 1px 0.75px rgba(255,255,255,0.32),inset 0 -0.75px 1px rgba(255,255,255,0.12)!important;
 }
 #modalBackdrop.open #appModal{
   opacity:1;
   transform:scale(1);
   transition:transform 280ms var(--ease-fluid),opacity 180ms ease-out;
 }
-#modalTitle{font-size:18px;font-weight:700;text-align:left;margin:0 0 6px;color:var(--ui-fg)}
-#modalMsg{font-size:14px;color:rgba(17,17,17,0.68);text-align:left;margin:0 0 14px;line-height:1.4}
-html[data-ui="dark"] #modalMsg{color:rgba(245,245,247,0.70)}
+#modalTitle{font-size:18px;font-weight:700;text-align:left;margin:0 0 6px;color:#111111;letter-spacing:-0.015em}
+html[data-ui="dark"] #modalTitle{color:#FFFFFF}
+#modalMsg{font-size:14.5px;color:rgba(17,17,17,0.74);text-align:left;margin:0 0 16px;line-height:1.42}
+html[data-ui="dark"] #modalMsg{color:rgba(255,255,255,0.84)}
 #modalInput{
   width:100%;height:44px;border-radius:999px;
-  background:rgba(120,120,128,0.12);color:var(--ui-fg);
+  background:rgba(120,120,128,0.13);color:#111111;
+  box-shadow:inset 0 0.5px 0 rgba(255,255,255,0.55);
   padding:0 16px;font-size:16px;margin-bottom:14px;
 }
-html[data-ui="dark"] #modalInput{background:rgba(255,255,255,0.12)}
+html[data-ui="dark"] #modalInput{background:rgba(255,255,255,0.14);color:#FFFFFF;box-shadow:inset 0 0.5px 0 rgba(255,255,255,0.22)}
 #modalChips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
-#modalChips button{padding:6px 12px;border-radius:999px;border:0;outline:none;box-shadow:none;background:rgba(120,120,128,0.14);color:var(--glass-fg);font-size:13px;font-weight:500}
-html[data-ui="dark"] #modalChips button{background:rgba(255,255,255,0.14)}
+#modalChips button{padding:6px 12px;border-radius:999px;border:0;outline:none;box-shadow:inset 0 0.5px 0 rgba(255,255,255,0.45);background:rgba(120,120,128,0.14);color:var(--glass-fg);font-size:13px;font-weight:500}
+html[data-ui="dark"] #modalChips button{background:rgba(255,255,255,0.15);color:#FFFFFF;box-shadow:inset 0 0.5px 0 rgba(255,255,255,0.20)}
 .modal-actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-.modal-actions button{height:44px;border-radius:999px;font-size:15px;font-weight:600;border:0;background:rgba(120,120,128,0.16);color:var(--glass-fg);transition:transform 220ms var(--ease-fluid),opacity 140ms ease}
+.modal-actions button{
+  height:45px;border-radius:999px;font-size:15.5px;font-weight:600;border:0;
+  background:rgba(120,120,128,0.14);color:#111111;
+  box-shadow:inset 0 0.5px 0 rgba(255,255,255,0.52);
+  transition:transform 220ms var(--ease-fluid),opacity 140ms ease,background-color 140ms ease;
+}
 .modal-actions button[hidden]{display:none}
-.modal-actions button:active{transform:scale(0.96);transition-duration:80ms}
-html[data-ui="dark"] .modal-actions button{background:rgba(255,255,255,0.14)}
-.modal-actions button.primary{background:#1C1C1E;color:#FFFFFF}
-.modal-actions button.primary:active{opacity:.86}
-html[data-ui="dark"] .modal-actions button.primary{background:#FFFFFF;color:#1C1C1E}
-.modal-actions button.danger{background:#FF3B30;color:#FFFFFF}
-.modal-actions.is-stacked{grid-template-columns:1fr;gap:8px}
+.modal-actions button:active{transform:scale(0.96);opacity:.84;transition-duration:80ms}
+html[data-ui="dark"] .modal-actions button{
+  background:rgba(255,255,255,0.15);color:#FFFFFF;
+  box-shadow:inset 0 0.5px 0 rgba(255,255,255,0.22);
+}
+.modal-actions button.primary{
+  background:rgba(17,17,17,0.86);color:#FFFFFF;
+  box-shadow:inset 0 0.5px 0 rgba(255,255,255,0.22);
+}
+html[data-ui="dark"] .modal-actions button.primary{
+  background:rgba(255,255,255,0.24);color:#FFFFFF;
+  box-shadow:inset 0 0.75px 0 rgba(255,255,255,0.34);
+}
+.modal-actions button.danger{
+  background:rgba(255,59,48,0.13);color:#D70015;font-weight:600;
+  box-shadow:inset 0 0.5px 0 rgba(255,255,255,0.48);
+}
+html[data-ui="dark"] .modal-actions button.danger{
+  background:rgba(255,105,97,0.16);color:#FF827A;font-weight:600;
+  box-shadow:inset 0 0.5px 0 rgba(255,255,255,0.20);
+}
+.modal-actions.is-stacked{grid-template-columns:1fr;gap:9px}
 .modal-actions.is-stacked #modalAlt{order:1}
 .modal-actions.is-stacked #modalOk{order:2}
 .modal-actions.is-stacked #modalCancel{order:3}
-.modal-actions.is-stacked button.secondary-opt{background:rgba(118,118,128,0.19);color:var(--ui-fg);font-weight:600}
-html[data-ui="dark"] .modal-actions.is-stacked button.secondary-opt{background:rgba(255,255,255,0.18);color:#F5F5F7}
-.modal-actions.is-stacked button.cancel-opt{background:rgba(118,118,128,0.14);color:var(--ui-fg);font-weight:500}
-html[data-ui="dark"] .modal-actions.is-stacked button.cancel-opt{background:rgba(255,255,255,0.13);color:#F5F5F7}
+.modal-actions.is-stacked button.secondary-opt{
+  background:rgba(120,120,128,0.15);color:#111111;font-weight:600;
+  box-shadow:inset 0 0.5px 0 rgba(255,255,255,0.52);
+}
+html[data-ui="dark"] .modal-actions.is-stacked button.secondary-opt{
+  background:rgba(255,255,255,0.17);color:#FFFFFF;
+  box-shadow:inset 0 0.5px 0 rgba(255,255,255,0.24);
+}
+.modal-actions.is-stacked button.cancel-opt{
+  background:rgba(120,120,128,0.10);color:rgba(17,17,17,0.88);font-weight:500;
+  box-shadow:inset 0 0.5px 0 rgba(255,255,255,0.42);
+}
+html[data-ui="dark"] .modal-actions.is-stacked button.cancel-opt{
+  background:rgba(255,255,255,0.11);color:rgba(255,255,255,0.92);font-weight:500;
+  box-shadow:inset 0 0.5px 0 rgba(255,255,255,0.18);
+}
 
 /* Hover apenas em dispositivos com mouse real (evita :hover grudado no Safari iOS) */
 @media (hover: hover) and (pointer: fine){
@@ -3722,74 +3773,94 @@ html[data-ui="dark"] #trad.is-phrase .trad-pop-txt{
 }
 #trad.is-error{
   border-radius:20px;
-  background-color:rgba(255,251,244,0.94)!important;
-  -webkit-backdrop-filter:blur(24px) saturate(160%)!important;
-  backdrop-filter:blur(24px) saturate(160%)!important;
-  box-shadow:var(--pop-shadow),0 0 0 1px rgba(255,69,58,.48);
+  background-color:rgba(250,246,244,0.68)!important;
+  background-image:linear-gradient(160deg,rgba(255,255,255,0.42) 0%,rgba(255,255,255,0.08) 46%,rgba(255,255,255,0.20) 100%)!important;
+  -webkit-backdrop-filter:blur(36px) saturate(205%) brightness(1.03)!important;
+  backdrop-filter:blur(36px) saturate(205%) brightness(1.03)!important;
+  box-shadow:var(--pop-shadow),0 0 0 1px rgba(255,69,58,.42);
 }
 html[data-ui="dark"] #trad.is-error{
-  background-color:rgba(36,36,40,0.94)!important;
+  background-color:rgba(44,44,48,0.58)!important;
+  background-image:linear-gradient(160deg,rgba(255,255,255,0.14) 0%,rgba(255,255,255,0.02) 46%,rgba(255,255,255,0.07) 100%)!important;
+  -webkit-backdrop-filter:blur(36px) saturate(215%) brightness(1.05)!important;
+  backdrop-filter:blur(36px) saturate(215%) brightness(1.05)!important;
+  box-shadow:var(--pop-shadow),0 0 0 1px rgba(255,105,97,.44);
 }
 
 /* Modal z-index sempre acima de tudo (incluindo tradução e toasts) */
+/* Nota WebKit: NUNCA usar opacity < 1 ou will-change:opacity no backdrop (preserva blur real do #gemModal) */
 #gemModalBackdrop{
   position:fixed;
   inset:0;
   z-index:900!important;
-  background:rgba(0,0,0,0.34);
+  background-color:rgba(0,0,0,0);
   display:flex;
   align-items:center;
   justify-content:center;
   padding:20px;
-  opacity:0;
+  visibility:hidden;
   pointer-events:none;
-  will-change:opacity;
-  transition:opacity 220ms var(--ease-settle);
+  transition:background-color 220ms var(--ease-settle),visibility 0s linear 220ms;
 }
-html[data-ui="dark"] #gemModalBackdrop{background:rgba(0,0,0,0.58)}
-#gemModalBackdrop.open{opacity:1;pointer-events:auto}
+#gemModalBackdrop.open{
+  background-color:rgba(0,0,0,0.16);
+  visibility:visible;
+  pointer-events:auto;
+  transition:background-color 240ms var(--ease-fluid),visibility 0s linear 0s;
+}
+html[data-ui="dark"] #gemModalBackdrop.open{background-color:rgba(0,0,0,0.14)}
 #gemModal{
   position:relative;isolation:isolate;
   width:100%;
   max-width:332px;
   border-radius:30px;
   padding:22px 18px 16px;
-  background-color:rgba(252,250,247,0.92)!important;
-  background-image:var(--glass-sheen)!important;
-  -webkit-backdrop-filter:blur(34px) saturate(180%)!important;
-  backdrop-filter:blur(34px) saturate(180%)!important;
-  color:var(--ui-fg);
-  box-shadow:var(--glass-shadow)!important;
+  background-color:rgba(246,246,250,0.56)!important;
+  background-image:linear-gradient(160deg,rgba(255,255,255,0.46) 0%,rgba(255,255,255,0.10) 46%,rgba(255,255,255,0.22) 100%)!important;
+  -webkit-backdrop-filter:blur(48px) saturate(215%) brightness(1.04)!important;
+  backdrop-filter:blur(48px) saturate(215%) brightness(1.04)!important;
+  color:#111111;
+  box-shadow:0 24px 60px rgba(0,0,0,0.18),0 2px 12px rgba(0,0,0,0.06),0 0 0 0.5px rgba(0,0,0,0.08),inset 0 1.25px 1px rgba(255,255,255,0.92),inset 0 -1px 1.5px rgba(255,255,255,0.50)!important;
   will-change:transform,opacity;
   opacity:0;
   transform:scale(0.94);
   transition:transform 220ms var(--ease-settle),opacity 170ms ease-out;
 }
-html[data-ui="dark"] #gemModal{background-color:rgba(32,32,36,0.93)!important}
+html[data-ui="dark"] #gemModal{
+  background-color:rgba(44,44,48,0.46)!important;
+  background-image:linear-gradient(160deg,rgba(255,255,255,0.16) 0%,rgba(255,255,255,0.02) 46%,rgba(255,255,255,0.08) 100%)!important;
+  -webkit-backdrop-filter:blur(48px) saturate(220%) brightness(1.06)!important;
+  backdrop-filter:blur(48px) saturate(220%) brightness(1.06)!important;
+  color:#FFFFFF;
+  box-shadow:0 26px 68px rgba(0,0,0,0.50),0 2px 12px rgba(0,0,0,0.24),0 0 0 0.5px rgba(255,255,255,0.18),inset 0 1px 0.75px rgba(255,255,255,0.32),inset 0 -0.75px 1px rgba(255,255,255,0.12)!important;
+}
 #gemModalBackdrop.open #gemModal{
   opacity:1;
   transform:scale(1);
   transition:transform 280ms var(--ease-fluid),opacity 180ms ease-out;
 }
-#gemModalTitle{font-size:17px;font-weight:700;text-align:center;margin:0 0 6px}
-#gemModalMsg{font-size:13px;color:var(--ui-muted);text-align:center;margin:0 0 14px;line-height:1.42}
+#gemModalTitle{font-size:18px;font-weight:700;text-align:center;margin:0 0 6px;color:#111111;letter-spacing:-0.015em}
+html[data-ui="dark"] #gemModalTitle{color:#FFFFFF}
+#gemModalMsg{font-size:13.5px;color:rgba(17,17,17,0.74);text-align:center;margin:0 0 14px;line-height:1.42}
+html[data-ui="dark"] #gemModalMsg{color:rgba(255,255,255,0.82)}
 .gem-input-wrap{
   position:relative;
   display:flex;
   align-items:center;
-  background:rgba(120,120,128,0.12);
-  border-radius:14px;
+  background:rgba(120,120,128,0.13);
+  box-shadow:inset 0 0.5px 0 rgba(255,255,255,0.52);
+  border-radius:999px;
   margin-bottom:14px;
   border:1px solid transparent;
   transition:border-color 150ms ease;
 }
-html[data-ui="dark"] .gem-input-wrap{background:rgba(255,255,255,0.12)}
+html[data-ui="dark"] .gem-input-wrap{background:rgba(255,255,255,0.14);box-shadow:inset 0 0.5px 0 rgba(255,255,255,0.22)}
 .gem-input-wrap:focus-within{border-color:var(--rl-green)}
 #gemKeyInput{
   flex:1;
   min-width:0;
   height:42px;
-  padding:0 6px 0 14px;
+  padding:0 6px 0 16px;
   font-size:15px;
   color:var(--ui-fg);
   background:transparent;
@@ -3797,11 +3868,11 @@ html[data-ui="dark"] .gem-input-wrap{background:rgba(255,255,255,0.12)}
 #gemKeyPaste{
   height:28px;padding:0 10px;margin-right:2px;border-radius:999px;flex:none;
   font-size:13px;font-weight:600;color:var(--rl-text);
-  background:rgba(38,180,128,0.14);
+  background:rgba(38,180,128,0.16);
   touch-action:manipulation;-webkit-tap-highlight-color:transparent;
   transition:transform 180ms var(--ease-fluid),background-color 140ms ease;
 }
-#gemKeyPaste:active{transform:scale(0.95);background:rgba(38,180,128,0.24)}
+#gemKeyPaste:active{transform:scale(0.95);background:rgba(38,180,128,0.26)}
 #gemKeyToggle{
   width:38px;
   height:42px;
@@ -3817,26 +3888,42 @@ html[data-ui="dark"] .gem-input-wrap{background:rgba(255,255,255,0.12)}
   gap:8px;
 }
 .gem-actions button{
-  height:42px;
-  border-radius:14px;
+  height:44px;
+  border-radius:999px;
   font-size:15px;
   font-weight:600;
-  background:var(--ui-surface);
-  color:var(--ui-fg);
+  background:rgba(120,120,128,0.14);
+  color:#111111;
+  box-shadow:inset 0 0.5px 0 rgba(255,255,255,0.52);
+  transition:transform 220ms var(--ease-fluid),opacity 140ms ease;
 }
-.gem-actions button.primary{background:var(--rl-green);color:#FFFFFF}
+.gem-actions button:active{transform:scale(0.96);opacity:.84;transition-duration:80ms}
+html[data-ui="dark"] .gem-actions button{
+  background:rgba(255,255,255,0.15);
+  color:#FFFFFF;
+  box-shadow:inset 0 0.5px 0 rgba(255,255,255,0.22);
+}
+.gem-actions button.primary{background:var(--rl-green);color:#FFFFFF;box-shadow:inset 0 0.5px 0 rgba(255,255,255,0.28)}
+html[data-ui="dark"] .gem-actions button.primary{background:var(--rl-green);color:#FFFFFF;box-shadow:inset 0 0.5px 0 rgba(255,255,255,0.28)}
 #gemKeyDelete{
   display:block;
   width:100%;
-  height:40px;
+  height:42px;
   margin-top:8px;
-  border-radius:14px;
+  border-radius:999px;
   font-size:14.5px;
   font-weight:600;
-  color:#FF453A;
-  background:transparent;
+  color:#D70015;
+  background:rgba(255,59,48,0.13);
+  box-shadow:inset 0 0.5px 0 rgba(255,255,255,0.45);
+  transition:transform 220ms var(--ease-fluid),opacity 140ms ease;
 }
-#gemKeyDelete:active{background:var(--ui-surface)}
+html[data-ui="dark"] #gemKeyDelete{
+  color:#FF827A;
+  background:rgba(255,105,97,0.16);
+  box-shadow:inset 0 0.5px 0 rgba(255,255,255,0.20);
+}
+#gemKeyDelete:active{transform:scale(0.96);opacity:.84;transition-duration:80ms}
 
 /* Botão "Traduções" dentro de Temas e Ajustes */
 .opt-actions{
@@ -4947,12 +5034,13 @@ html[data-ui="dark"] #tradClose,html[data-ui="dark"] #tradLangClose,html[data-ui
   #searchSheet{top:max(8px,var(--sat));height:calc(100dvh - max(8px,var(--sat)))}
 }
 @media (prefers-reduced-motion: reduce){
-  #options,.solid-sheet,.popover,#toast,#bmNotice,#appModal,#gemModal,#sheetBackdrop,#modalBackdrop,#gemModalBackdrop,#rTop,#rBot,#vscroll,#vthumb,.seg-thumb,.tab-lens,#tabbar,#tabbar button.tab-item,.glass-btn,.opt-x,.solid-hdr-btn,#wsheet header button,.theme-card,.book-card,.cover-btn,.opt-customize,.home-hero,.cust-switch::after,#libSelDock .sel-dock-item,.list-row,.toc-row,.col-row,.font-row,.trad-lang-row,.search-row,.search-recent-row,.acc-btn-row,.book-meta,#tocList.toc-fade,.search-dock{
+  #options,.solid-sheet,.popover,#toast,#bmNotice,#appModal,#gemModal,#sheetBackdrop,#rTop,#rBot,#vscroll,#vthumb,.seg-thumb,.tab-lens,#tabbar,#tabbar button.tab-item,.glass-btn,.opt-x,.solid-hdr-btn,#wsheet header button,.theme-card,.book-card,.cover-btn,.opt-customize,.home-hero,.cust-switch::after,#libSelDock .sel-dock-item,.list-row,.toc-row,.col-row,.font-row,.trad-lang-row,.search-row,.search-recent-row,.acc-btn-row,.book-meta,#tocList.toc-fade,.search-dock{
     transition-property:opacity!important;
     transition-duration:120ms!important;
     transition-timing-function:linear!important;
     animation:none!important;
   }
+  #modalBackdrop,#gemModalBackdrop{transition-duration:120ms!important;transition-timing-function:linear!important}
   #options,#options.open,.solid-sheet,.solid-sheet.open,.popover,.popover.open,#bmNotice,#bmNotice.show,#appModal,#modalBackdrop.open #appModal,#gemModal,#gemModalBackdrop.open #gemModal{
     transform:translate3d(0,0,0)!important;
   }
@@ -5187,7 +5275,7 @@ html[data-ui="dark"] #tradClose,html[data-ui="dark"] #tradLangClose,html[data-ui
       <span>Personalizar</span>
     </button>
   </div>
-  <button id="appVerBtn" class="opt-ver" type="button" aria-label="Versão do aplicativo">v82</button>
+  <button id="appVerBtn" class="opt-ver" type="button" aria-label="Versão do aplicativo">v83</button>
 </div>
 
 <!-- ==================== ÍNDICE (OPACO, 3 ABAS) ==================== -->
@@ -5776,7 +5864,7 @@ const I18N = {
     acc_syncing: 'Sincronizando…', acc_offline: 'Offline', acc_connected: 'Conectado',
     acc_offline_msg: 'Offline — alterações salvas localmente', acc_synced_now: 'Sincronizado agora',
     acc_last_sync: 'Última sincronização', acc_local_books: 'Livros neste aparelho',
-    acc_cloud_books: 'Livros na nuvem', acc_synced_fonts: 'Fontes sincronizadas',
+    acc_cloud_books: 'Livros na nuvem', acc_synced_fonts: 'Fontes sincronizadas', acc_offline_trads: 'Traduções offline',
     acc_fonts_of: '{s} de {t}', acc_sync_now: 'Sincronizar Agora',
     acc_dl_all: 'Baixar todos os livros offline', acc_dl_busy: 'Baixando livros…',
     acc_all_offline: 'Todos os livros já estão offline',
@@ -5895,7 +5983,7 @@ const I18N = {
     acc_syncing: 'Syncing…', acc_offline: 'Offline', acc_connected: 'Connected',
     acc_offline_msg: 'Offline — changes saved locally', acc_synced_now: 'Synced just now',
     acc_last_sync: 'Last synced', acc_local_books: 'Books on this device',
-    acc_cloud_books: 'Books in cloud', acc_synced_fonts: 'Synced fonts',
+    acc_cloud_books: 'Books in cloud', acc_synced_fonts: 'Synced fonts', acc_offline_trads: 'Offline translations',
     acc_fonts_of: '{s} of {t}', acc_sync_now: 'Sync Now',
     acc_dl_all: 'Download All Books Offline', acc_dl_busy: 'Downloading books…',
     acc_all_offline: 'All books are already offline',
@@ -6002,7 +6090,7 @@ const I18N = {
     acc_syncing: 'Sincronizando…', acc_offline: 'Sin conexión', acc_connected: 'Conectado',
     acc_offline_msg: 'Sin conexión — cambios guardados localmente', acc_synced_now: 'Sincronizado ahora',
     acc_last_sync: 'Última sincronización', acc_local_books: 'Libros en este dispositivo',
-    acc_cloud_books: 'Libros en la nube', acc_synced_fonts: 'Fuentes sincronizadas',
+    acc_cloud_books: 'Libros en la nube', acc_synced_fonts: 'Fuentes sincronizadas', acc_offline_trads: 'Traducciones sin conexión',
     acc_fonts_of: '{s} de {t}', acc_sync_now: 'Sincronizar ahora',
     acc_dl_all: 'Descargar todos los libros offline', acc_dl_busy: 'Descargando libros…',
     acc_all_offline: 'Todos los libros ya están offline',
@@ -6115,7 +6203,7 @@ const I18N = {
     acc_syncing: 'Synchronisieren…', acc_offline: 'Offline', acc_connected: 'Verbunden',
     acc_offline_msg: 'Offline — Änderungen lokal gesichert', acc_synced_now: 'Gerade synchronisiert',
     acc_last_sync: 'Zuletzt synchronisiert', acc_local_books: 'Bücher auf diesem Gerät',
-    acc_cloud_books: 'Bücher in der Cloud', acc_synced_fonts: 'Synchronisierte Schriften',
+    acc_cloud_books: 'Bücher in der Cloud', acc_synced_fonts: 'Synchronisierte Schriften', acc_offline_trads: 'Offline-Übersetzungen',
     acc_fonts_of: '{s} von {t}', acc_sync_now: 'Jetzt synchronisieren',
     acc_dl_all: 'Alle Bücher offline laden', acc_dl_busy: 'Bücher werden geladen…',
     acc_all_offline: 'Alle Bücher sind bereits offline',
@@ -6222,7 +6310,7 @@ const I18N = {
     acc_syncing: 'Synchronisation…', acc_offline: 'Hors ligne', acc_connected: 'Connecté',
     acc_offline_msg: 'Hors ligne — enregistré localement', acc_synced_now: 'Synchronisé à l’instant',
     acc_last_sync: 'Dernière synchro', acc_local_books: 'Livres sur cet appareil',
-    acc_cloud_books: 'Livres dans le cloud', acc_synced_fonts: 'Polices synchronisées',
+    acc_cloud_books: 'Livres dans le cloud', acc_synced_fonts: 'Polices synchronisées', acc_offline_trads: 'Traductions hors ligne',
     acc_fonts_of: '{s} sur {t}', acc_sync_now: 'Synchroniser maintenant',
     acc_dl_all: 'Tout télécharger hors ligne', acc_dl_busy: 'Téléchargement…',
     acc_all_offline: 'Tous les livres sont déjà hors ligne',
@@ -6329,7 +6417,7 @@ const I18N = {
     acc_syncing: 'Sincronizzazione…', acc_offline: 'Offline', acc_connected: 'Connesso',
     acc_offline_msg: 'Offline — modifiche salvate localmente', acc_synced_now: 'Sincronizzato ora',
     acc_last_sync: 'Ultima sincronizzazione', acc_local_books: 'Libri su questo dispositivo',
-    acc_cloud_books: 'Libri nel cloud', acc_synced_fonts: 'Font sincronizzati',
+    acc_cloud_books: 'Libri nel cloud', acc_synced_fonts: 'Font sincronizzati', acc_offline_trads: 'Traduzioni offline',
     acc_fonts_of: '{s} di {t}', acc_sync_now: 'Sincronizza ora',
     acc_dl_all: 'Scarica tutti i libri offline', acc_dl_busy: 'Download in corso…',
     acc_all_offline: 'Tutti i libri sono già offline',
@@ -6436,7 +6524,7 @@ const I18N = {
     acc_syncing: '同期中…', acc_offline: 'オフライン', acc_connected: '接続済み',
     acc_offline_msg: 'オフライン — ローカルに保存済み', acc_synced_now: '今すぐ同期しました',
     acc_last_sync: '最終同期', acc_local_books: 'このデバイスのブック',
-    acc_cloud_books: 'クラウドのブック', acc_synced_fonts: '同期済みフォント',
+    acc_cloud_books: 'クラウドのブック', acc_synced_fonts: '同期済みフォント', acc_offline_trads: 'オフライン翻訳',
     acc_fonts_of: '{s} / {t}', acc_sync_now: '今すぐ同期',
     acc_dl_all: 'すべてオフライン用にダウンロード', acc_dl_busy: 'ダウンロード中…',
     acc_all_offline: 'すべてのブックがオフライン対応済みです',
@@ -6543,7 +6631,7 @@ const I18N = {
     acc_syncing: '동기화 중…', acc_offline: '오프라인', acc_connected: '연결됨',
     acc_offline_msg: '오프라인 — 로컬에 저장됨', acc_synced_now: '방금 동기화됨',
     acc_last_sync: '마지막 동기화', acc_local_books: '이 기기의 책',
-    acc_cloud_books: '클라우드의 책', acc_synced_fonts: '동기화된 서체',
+    acc_cloud_books: '클라우드의 책', acc_synced_fonts: '동기화된 서체', acc_offline_trads: '오프라인 번역',
     acc_fonts_of: '{s} / {t}', acc_sync_now: '지금 동기화',
     acc_dl_all: '모든 책 오프라인 다운로드', acc_dl_busy: '다운로드 중…',
     acc_all_offline: '모든 책이 이미 오프라인 상태입니다',
@@ -6650,7 +6738,7 @@ const I18N = {
     acc_syncing: '正在同步…', acc_offline: '离线', acc_connected: '已连接',
     acc_offline_msg: '离线 — 更改已保存在本地', acc_synced_now: '刚刚已同步',
     acc_last_sync: '上次同步', acc_local_books: '本机图书',
-    acc_cloud_books: '云端图书', acc_synced_fonts: '已同步字体',
+    acc_cloud_books: '云端图书', acc_synced_fonts: '已同步字体', acc_offline_trads: '离线翻译',
     acc_fonts_of: '{s} / {t}', acc_sync_now: '立即同步',
     acc_dl_all: '离线下载全部图书', acc_dl_busy: '正在下载…',
     acc_all_offline: '所有图书均已离线可用',
@@ -6711,7 +6799,7 @@ function applyStaticI18n() {
   setTxt('#libSelAddCol span', 'add_to')
   setTxt('#options .opt-title', 'themes_settings')
   setTxt('#customizeBtn span', 'customize')
-  const appVer = $('#appVerBtn'); if (appVer) appVer.textContent = 'v82'
+  const appVer = $('#appVerBtn'); if (appVer) appVer.textContent = 'v83'
   setTxt('#readerLoadHint span:last-child', 'opening_book')
   setAttr('#toc', 'aria-label', 'toc')
   setTxt('#tocTitle', 'book_word')
@@ -7490,12 +7578,13 @@ async function uploadBookTradToCloud(bookId, lang, opts = {}) {
       const { meta, chapters } = await readAllBookTradsLocal(bookId, useLang)
       if (!meta || (!chapters.length && meta.status !== 'done')) return false
       if (!opts?.force && (meta.cloudMode || meta.status === 'cloud_running' || _cloudTradActiveBooks.has(opKey))) return false
+      const nowTs = Date.now()
       const payload = {
         ver: 1,
         schemaVer: meta.schemaVer || OFFLINE_TRAD_SCHEMA_VER,
         bookId,
         lang: useLang,
-        exportedAt: Date.now(),
+        exportedAt: nowTs,
         meta,
         chapters,
       }
@@ -7506,6 +7595,10 @@ async function uploadBookTradToCloud(bookId, lang, opts = {}) {
         headers: { 'Content-Type': 'application/octet-stream', 'x-upsert': 'true' },
         body: packed.bytes,
       })
+      if (res?.ok && typeof putOfflineTradMeta === 'function') {
+        await putOfflineTradMeta({ ...meta, cloudSyncedAt: nowTs, cloudExportedAt: Math.max(Number(meta.cloudExportedAt || 0), nowTs) }).catch(() => {})
+        if (typeof refreshAccountTradCounts === 'function') refreshAccountTradCounts().catch(() => {})
+      }
       return Boolean(res?.ok)
     } catch {
       return false
@@ -7519,11 +7612,13 @@ async function uploadBookTradToCloud(bookId, lang, opts = {}) {
 const _tradCloudDownloadInFlight = new Map()
 const CLOUD_TRAD_TRIGGER_COOLDOWN_MS = 45000
 const CLOUD_TRAD_POLL_MS = 15000
-const CLOUD_JOB_STALE_MS = 5 * 60 * 1000
+const CLOUD_JOB_STALE_MS = 4 * 60 * 1000
+const CLOUD_AUTO_NUDGE_COOLDOWN_MS = 3 * 60 * 1000
 const CLOUD_TRAD_JOBS_STORAGE_KEY = 'cloudTradJobsV1'
 const CLOUD_TRAD_AUTO_SKIP_KEY = 'cloudTradAutoSkipV1'
 const _cloudTradTriggerLastAt = new Map()
 const _cloudTradTriggerInFlight = new Map()
+const _cloudAutoNudgeLastAt = new Map()
 const _cloudTradActiveBooks = new Map() // `${bookId}|${lang}` -> { bookId, lang, startedAt }
 const cloudTradJobsMap = new Map() // `${bookId}|${lang}` -> row from public.translation_jobs
 let _cloudJobsFetchInFlight = null
@@ -7532,6 +7627,161 @@ let _cloudJobsFetchedOnce = false
 let _cloudTradPollTimer = 0
 let _cloudTradPollBusy = false
 let _cloudTradsBulkSyncInFlight = null
+let _localTradsUploadDoneOnce = false
+let _accTradCounts = { synced: 0, total: 0, hydrated: false }
+
+async function listAllLocalTradMetas() {
+  try {
+    const d = await dbp
+    const metas = await new Promise((ok, no) => {
+      const list = []
+      const tx = d.transaction('trads', 'readonly')
+      const req = tx.objectStore('trads').openCursor()
+      req.onsuccess = e => {
+        const cur = e.target.result
+        if (!cur) return
+        const k = String(cur.key || '')
+        const v = cur.value
+        if (k.endsWith('|__meta') && v && typeof v === 'object' && v.bookId && v.lang) {
+          list.push(v)
+          if (typeof offlineMetaCache !== 'undefined') {
+            offlineMetaCache.set(`${v.bookId}|${v.lang}`, { ...v })
+          }
+        }
+        cur.continue()
+      }
+      tx.oncomplete = () => ok(list)
+      tx.onerror = tx.onabort = () => no(tx.error)
+    })
+    return metas
+  } catch {
+    return []
+  }
+}
+
+function computeAccountTradCountsSync(bookIdsSet = null) {
+  const validIds = bookIdsSet || new Set((Array.isArray(libBooksCache) ? libBooksCache : []).map(b => b?.id).filter(Boolean))
+  const localByKey = new Map()
+  if (typeof offlineMetaCache !== 'undefined') {
+    for (const [k, m] of offlineMetaCache.entries()) {
+      if (!m?.bookId || !m?.lang) continue
+      if (validIds.size && !validIds.has(m.bookId)) continue
+      const hasLocal = m.status === 'done' || Number(m.doneChunksCount || 0) > 0 || Number(m.doneChapters || 0) > 0
+      if (hasLocal) localByKey.set(`${m.bookId}|${m.lang}`, m)
+    }
+  }
+  const cloudByKey = new Map()
+  for (const [k, j] of cloudTradJobsMap.entries()) {
+    if (!j?.book_id || !j?.lang) continue
+    if (validIds.size && !validIds.has(j.book_id)) continue
+    const hasCloud = j.status === 'done' || Number(j.done_chunks || 0) > 0 || Number(j.done_chapters || 0) > 0
+    if (hasCloud) cloudByKey.set(`${j.book_id}|${j.lang}`, j)
+  }
+  const allKeys = new Set([...localByKey.keys(), ...cloudByKey.keys()])
+  let synced = 0
+  for (const k of allKeys) {
+    const loc = localByKey.get(k)
+    const cld = cloudByKey.get(k)
+    const inCloud = Boolean(cld || Number(loc?.cloudSyncedAt || 0) > 0 || Number(loc?.cloudExportedAt || 0) > 0)
+    const inLocal = Boolean(loc)
+    const cloudDone = cld?.status === 'done'
+    const localDone = loc?.status === 'done' && (Number(loc?.schemaVer || 1) >= OFFLINE_TRAD_SCHEMA_VER)
+    const upToDate = !cloudDone || localDone
+    if (inCloud && inLocal && upToDate) synced++
+  }
+  return { synced, total: allKeys.size }
+}
+
+async function refreshAccountTradCounts() {
+  const [metas, books] = await Promise.all([
+    listAllLocalTradMetas().catch(() => []),
+    getAllBooks().catch(() => libBooksCache || []),
+  ])
+  const validIds = new Set((Array.isArray(books) ? books : []).map(b => b?.id).filter(Boolean))
+  // Garante que todos os metas locais lidos do IndexedDB estejam no cache antes de contar
+  for (const m of metas) {
+    if (m?.bookId && m?.lang && typeof offlineMetaCache !== 'undefined') {
+      offlineMetaCache.set(`${m.bookId}|${m.lang}`, { ...m })
+    }
+  }
+  const counts = computeAccountTradCountsSync(validIds)
+  _accTradCounts = { ...counts, hydrated: true }
+  if ($('#accountSheet')?.classList.contains('open') && typeof renderAccountSheet === 'function') {
+    renderAccountSheet()
+  }
+  return _accTradCounts
+}
+
+async function ensureLocalTradsUploadedToCloud() {
+  if (navigator.onLine === false) return { uploaded: 0 }
+  const cfg = getSbCfg()
+  const session = await sbValidSession()
+  const uid = session?.user?.id
+  if (!cfg || !session?.access_token || !uid) return { uploaded: 0 }
+  const [metas, books] = await Promise.all([
+    listAllLocalTradMetas().catch(() => []),
+    getAllBooks().catch(() => []),
+  ])
+  const booksById = new Map((Array.isArray(books) ? books : []).map(b => [b?.id, b]))
+  let uploaded = 0
+  for (const meta of metas) {
+    const bookId = meta?.bookId
+    const lang = meta?.lang
+    if (!bookId || !lang || !booksById.has(bookId)) continue
+    const localChunks = Number(meta.doneChunksCount || 0)
+    const localChaps = Number(meta.doneChapters || 0)
+    const localVer = Number(meta.schemaVer || 1)
+    const localDone = meta.status === 'done' && localVer >= OFFLINE_TRAD_SCHEMA_VER
+    if (!localDone && localChunks <= 0 && localChaps <= 0) continue
+
+    const job = getCloudTranslationJob(bookId, lang)
+    const jobStatus = job ? String(job.status || '') : ''
+    // Nunca sobrescreve job ativo na nuvem
+    if (jobStatus === 'running' || jobStatus === 'queued') continue
+
+    const jobChunks = Number(job?.done_chunks || 0)
+    const jobDone = jobStatus === 'done'
+    const needsUpload = !job
+      || (localDone && !jobDone)
+      || (localVer >= OFFLINE_TRAD_SCHEMA_VER && localChunks > jobChunks)
+      || (!Number(meta.cloudSyncedAt || 0) && !Number(meta.cloudExportedAt || 0))
+    if (!needsUpload) continue
+
+    const okUp = await uploadBookTradToCloud(bookId, lang, { force: true }).catch(() => false)
+    if (!okUp) continue
+    uploaded++
+    const nowIso = new Date().toISOString()
+    const nextJobStatus = localDone ? 'done' : (jobStatus === 'paused_quota' ? 'paused_quota' : 'paused_user')
+    const jobPayload = {
+      user_id: uid,
+      book_id: bookId,
+      lang,
+      status: nextJobStatus,
+      done_chapters: Math.max(localChaps, Number(job?.done_chapters || 0)),
+      total_chapters: Number(meta.totalChapters || job?.total_chapters || 0),
+      done_chunks: Math.max(localChunks, jobChunks),
+      total_chunks: Number(meta.totalChunks || job?.total_chunks || 0),
+      pause_note: nextJobStatus === 'paused_quota' ? String(job?.pause_note || meta.pauseNote || '') : '',
+      resume_after: nextJobStatus === 'paused_quota' ? Number(job?.resume_after || meta.resumeAfter || 0) : 0,
+      updated_at: nowIso,
+    }
+    const res = await sbFetch('/rest/v1/translation_jobs?on_conflict=user_id,book_id,lang', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Prefer: 'resolution=merge-duplicates,return=minimal',
+      },
+      body: JSON.stringify(jobPayload),
+      timeoutMs: 12000,
+    }).catch(() => null)
+    if (res?.ok) {
+      setCloudTranslationJob(bookId, lang, jobPayload)
+    }
+  }
+  _localTradsUploadDoneOnce = true
+  await refreshAccountTradCounts().catch(() => {})
+  return { uploaded }
+}
 
 function cloudJobKey(bookId, lang) {
   return `${bookId}|${lang || prefs.trad?.targetLang || 'pt-BR'}`
@@ -7560,6 +7810,8 @@ function clearCloudTranslationJobsCache() {
   _cloudTradActiveBooks.clear()
   _cloudJobsFetchedOnce = false
   _cloudJobsLastFetchAt = 0
+  _localTradsUploadDoneOnce = false
+  _accTradCounts = { synced: 0, total: 0, hydrated: false }
   stopCloudTradPolling()
   try { localStorage.removeItem(CLOUD_TRAD_JOBS_STORAGE_KEY) } catch {}
 }
@@ -7634,13 +7886,13 @@ function formatLocalResumeTime(val) {
 function formatQuotaResumeSub(val, pct = 0, hasProgress = false) {
   const ms = parseCloudJobTs(val)
   const pctTail = hasProgress ? ` · ${pct}%` : ''
-  if (!ms) return `Cota diária atingida${pctTail}`
+  if (!ms) return `Cota diária · retoma automaticamente${pctTail}`
   const nowMs = Date.now()
   if (ms <= nowMs) {
-    return hasProgress ? `Pronto para retomar · ${pct}%` : 'Pronto para retomar'
+    return hasProgress ? `Retomando automaticamente… · ${pct}%` : 'Retomando automaticamente…'
   }
   const hhmm = formatLocalResumeTime(ms)
-  if (!hhmm) return `Cota diária atingida${pctTail}`
+  if (!hhmm) return `Cota diária · retoma automaticamente${pctTail}`
   const nowDate = new Date(nowMs)
   const tgtDate = new Date(ms)
   const nowDay = new Date(nowDate.getFullYear(), nowDate.getMonth(), nowDate.getDate()).getTime()
@@ -7654,7 +7906,7 @@ function formatQuotaResumeSub(val, pct = 0, hasProgress = false) {
     const mm = String(tgtDate.getMonth() + 1).padStart(2, '0')
     whenStr = `retoma em ${dd}/${mm} às ${hhmm}`
   }
-  return `Cota diária atingida · ${whenStr}${pctTail}`
+  return `Cota diária · ${whenStr}${pctTail}`
 }
 function isCloudJobStale(job) {
   if (!job || (job.status !== 'running' && job.status !== 'queued')) return false
@@ -7662,8 +7914,8 @@ function isCloudJobStale(job) {
   return Boolean(upd && (Date.now() - upd) > CLOUD_JOB_STALE_MS)
 }
 function effectiveCloudJobStatus(job) {
+  // Regra de ouro: NUNCA converter 'queued'/'running' em 'paused_user' — pausa manual só existe quando o usuário clica em Pausar
   if (!job?.status) return ''
-  if ((job.status === 'running' || job.status === 'queued') && isCloudJobStale(job)) return 'paused_user'
   return String(job.status)
 }
 function hasActiveCloudJobs() {
@@ -7737,6 +7989,8 @@ async function fetchCloudTranslationJobs(opts = {}) {
       const list = Array.isArray(rows) ? rows : []
       cloudTradJobsMap.clear()
       _cloudTradActiveBooks.clear()
+      const nudgeLangs = new Set()
+      const nowMs = Date.now()
       for (const job of list) {
         if (!job?.book_id || !job?.lang) continue
         const k = cloudJobKey(job.book_id, job.lang)
@@ -7746,14 +8000,28 @@ async function fetchCloudTranslationJobs(opts = {}) {
           _cloudTradActiveBooks.set(k, {
             bookId: job.book_id,
             lang: job.lang,
-            startedAt: parseCloudJobTs(job.updated_at) || Date.now(),
+            startedAt: parseCloudJobTs(job.updated_at) || nowMs,
           })
+          // Se o hand-off ou runner demorar > 4 min sem heartbeat, envia cutucada silenciosa no workflow
+          if (isCloudJobStale(job)) nudgeLangs.add(job.lang)
+        } else if (eff === 'paused_quota') {
+          const resumeTs = parseCloudJobTs(job.resume_after)
+          if (resumeTs > 0 && nowMs >= resumeTs) nudgeLangs.add(job.lang)
         }
       }
-      _cloudJobsLastFetchAt = Date.now()
+      _cloudJobsLastFetchAt = nowMs
       _cloudJobsFetchedOnce = true
       saveCloudTranslationJobsCache()
       refreshOpenBookPopIfVisible()
+
+      // Cutucada silenciosa automática (sem clique manual) para hand-offs atrasados ou cota já resetada
+      for (const nLang of nudgeLangs) {
+        const lastNudge = _cloudAutoNudgeLastAt.get(nLang) || 0
+        if ((nowMs - lastNudge) >= CLOUD_AUTO_NUDGE_COOLDOWN_MS) {
+          _cloudAutoNudgeLastAt.set(nLang, nowMs)
+          triggerCloudTranslation(nLang).catch(() => {})
+        }
+      }
 
       // Sincroniza .json.gz em segundo plano sempre que houver novos lotes ou conclusão na nuvem
       for (const job of list) {
@@ -7771,6 +8039,10 @@ async function fetchCloudTranslationJobs(opts = {}) {
             }
           } catch {}
         })
+      }
+
+      if ($('#accountSheet')?.classList.contains('open')) {
+        refreshAccountTradCounts().catch(() => {})
       }
 
       if (hasActiveCloudJobs() && document.visibilityState === 'visible') {
@@ -8035,6 +8307,10 @@ async function syncCloudTradForBook(bookId, lang, opts = {}) {
         || (!localMeta && (remoteDone || rCh > 0 || rCk > 0 || parsed.chapters.length > 0))
 
       if (!shouldImport) {
+        if (localMeta && !Number(localMeta.cloudSyncedAt || 0) && typeof putOfflineTradMeta === 'function') {
+          await putOfflineTradMeta({ ...localMeta, cloudSyncedAt: Date.now(), cloudExportedAt: Math.max(Number(localMeta.cloudExportedAt || 0), rTs) }).catch(() => {})
+          if (typeof refreshAccountTradCounts === 'function') refreshAccountTradCounts().catch(() => {})
+        }
         if (opts?.notify) {
           const tot = Number(localMeta?.totalChapters || rMeta.totalChapters || 0)
           const pct = (localMeta?.totalChunks || 0) ? Math.min(100, Math.round(((localMeta.doneChunksCount || 0) / localMeta.totalChunks) * 100)) : 0
@@ -8084,8 +8360,12 @@ async function syncCloudTradForBook(bookId, lang, opts = {}) {
         tx.onerror = tx.onabort = () => no(tx.error)
       })
 
-      let nextStatus = rMeta.status === 'running' ? 'paused_user' : (rMeta.status || 'paused_user')
-      let keepCloudMode = Boolean(localMeta?.cloudMode || wasCloudRunning)
+      const cloudJobNow = typeof getCloudTranslationJob === 'function' ? getCloudTranslationJob(bookId, useLang) : null
+      const cloudJobActive = cloudJobNow && (cloudJobNow.status === 'running' || cloudJobNow.status === 'queued')
+      let nextStatus = (rMeta.status === 'running' && (wasCloudRunning || cloudJobActive))
+        ? 'cloud_running'
+        : (rMeta.status === 'running' ? 'paused_user' : (rMeta.status || 'paused_user'))
+      let keepCloudMode = Boolean(localMeta?.cloudMode || wasCloudRunning || cloudJobActive)
       if (remoteDone) {
         nextStatus = 'done'
         keepCloudMode = false
@@ -8093,7 +8373,7 @@ async function syncCloudTradForBook(bookId, lang, opts = {}) {
       } else if (remoteFreshQuota) {
         nextStatus = 'paused_quota'
         unmarkBookCloudTradActive(bookId, useLang)
-      } else if (wasCloudRunning) {
+      } else if (wasCloudRunning || cloudJobActive) {
         nextStatus = 'cloud_running'
         keepCloudMode = true
       }
@@ -8110,10 +8390,14 @@ async function syncCloudTradForBook(bookId, lang, opts = {}) {
         cloudMode: keepCloudMode,
         ...(keepCloudMode && cloudTriggeredAt ? { cloudTriggeredAt } : {}),
         cloudExportedAt: rTs,
+        cloudSyncedAt: Date.now(),
         autoResume: false,
       }
       if (typeof putOfflineTradMeta === 'function') {
         await putOfflineTradMeta(nextMeta, { allowRegress: rVer > lVer })
+      }
+      if (typeof refreshAccountTradCounts === 'function') {
+        refreshAccountTradCounts().catch(() => {})
       }
       if (rec?.id === bookId && typeof warmChapterTrads === 'function') {
         warmChapterTrads(anchor?.chapterIndex ?? 0)
@@ -8129,7 +8413,7 @@ async function syncCloudTradForBook(bookId, lang, opts = {}) {
             tot ? `Cap. ${nextMeta.doneChapters}/${tot} · ${pct}%` : `${importedChapters} cap. importados`,
           )
         } else if (nextStatus === 'paused_quota') {
-          showToast('Cota diária atingida', tot ? `Pausado em Cap. ${nextMeta.doneChapters}/${tot} · ${pct}%` : '')
+          showToast('Cota diária atingida', tot ? `Retomada automática · Cap. ${nextMeta.doneChapters}/${tot} · ${pct}%` : '')
         } else {
           showToast('Baixando traduções…', tot ? `Cap. ${nextMeta.doneChapters}/${tot} · ${pct}%` : '')
         }
@@ -8338,7 +8622,7 @@ async function triggerCloudTranslation(targetLang, opts = {}) {
 }
 async function syncCloudTradsForBooks(lang, opts = {}) {
   if (navigator.onLine === false || !getSbCfg() || !getSbSession()) {
-    return { checked: 0, updatedBooks: 0, importedChapters: 0 }
+    return { checked: 0, updatedBooks: 0, importedChapters: 0, uploadedBooks: 0 }
   }
   if (_cloudTradsBulkSyncInFlight) return _cloudTradsBulkSyncInFlight
   const useLang = lang || prefs.trad?.targetLang || 'pt-BR'
@@ -8346,43 +8630,63 @@ async function syncCloudTradsForBooks(lang, opts = {}) {
   const run = (async () => {
     try {
       const books = await getAllBooks().catch(() => [])
-      const candidates = []
+      const bookIds = new Set((Array.isArray(books) ? books : []).map(b => b?.id).filter(Boolean))
+      const pairs = [] // { bookId, lang }
       const seen = new Set()
-      if (rec?.id && rec.epubPath) {
-        seen.add(rec.id)
-        candidates.push(rec)
+      const addPair = (bookId, l) => {
+        if (!bookId) return
+        const pairLang = l || useLang
+        const k = `${bookId}|${pairLang}`
+        if (seen.has(k)) return
+        seen.add(k)
+        pairs.push({ bookId, lang: pairLang })
+      }
+      if (rec?.id && rec.epubPath) addPair(rec.id, useLang)
+      // Inclui todos os jobs conhecidos na nuvem (mesmo em outros idiomas de destino)
+      if (includeAll) {
+        for (const job of cloudTradJobsMap.values()) {
+          if (!job?.book_id || !job?.lang) continue
+          if (bookIds.size && !bookIds.has(job.book_id)) continue
+          addPair(job.book_id, job.lang)
+        }
       }
       for (const b of (Array.isArray(books) ? books : [])) {
-        if (!b?.id || !b.epubPath || seen.has(b.id)) continue
+        if (!b?.id || !b.epubPath) continue
         const meta = await getOfflineTradMeta(b.id, useLang).catch(() => null)
         const isLocalDone = meta?.status === 'done' && (meta?.schemaVer || 1) >= OFFLINE_TRAD_SCHEMA_VER
         if (isLocalDone && !opts?.includeDone && !includeAll) continue
-        seen.add(b.id)
-        candidates.push(b)
-        if (!includeAll && candidates.length >= 16) break
+        addPair(b.id, useLang)
+        if (!includeAll && pairs.length >= 16) break
       }
       let updatedBooks = 0
       let importedChapters = 0
-      for (const b of candidates) {
-        const res = await syncCloudTradForBook(b.id, useLang).catch(() => null)
+      for (const p of pairs) {
+        const res = await syncCloudTradForBook(p.bookId, p.lang).catch(() => null)
         if (res?.downloaded) {
           updatedBooks++
           importedChapters += Number(res.importedChapters || 0)
         }
       }
+      let uploadedBooks = 0
+      if (includeAll && typeof ensureLocalTradsUploadedToCloud === 'function') {
+        const upRes = await ensureLocalTradsUploadedToCloud().catch(() => ({ uploaded: 0 }))
+        uploadedBooks = Number(upRes?.uploaded || 0)
+      } else if (typeof refreshAccountTradCounts === 'function') {
+        await refreshAccountTradCounts().catch(() => {})
+      }
       if (opts?.notify) {
-        if (updatedBooks > 0) {
-          showToast(
-            'Traduções atualizadas ✓',
-            importedChapters > 0
-              ? `${importedChapters} ${importedChapters === 1 ? 'capítulo importado' : 'capítulos importados'}`
-              : `${updatedBooks} ${updatedBooks === 1 ? 'livro sincronizado' : 'livros sincronizados'}`,
-          )
+        if (updatedBooks > 0 || uploadedBooks > 0) {
+          const detail = importedChapters > 0
+            ? `${importedChapters} ${importedChapters === 1 ? 'capítulo importado' : 'capítulos importados'}`
+            : (uploadedBooks > 0
+              ? `${uploadedBooks} ${uploadedBooks === 1 ? 'tradução enviada à nuvem' : 'traduções enviadas à nuvem'}`
+              : `${updatedBooks} ${updatedBooks === 1 ? 'livro sincronizado' : 'livros sincronizados'}`)
+          showToast('Traduções atualizadas ✓', detail)
         } else {
           showToast('Traduções offline já estão em dia')
         }
       }
-      return { checked: candidates.length, updatedBooks, importedChapters }
+      return { checked: pairs.length, updatedBooks, importedChapters, uploadedBooks }
     } finally {
       _cloudTradsBulkSyncInFlight = null
     }
@@ -8902,15 +9206,23 @@ async function syncNow(manual = false) {
       }).catch(() => {})
     }
 
-    // Sincroniza status real dos jobs na nuvem (public.translation_jobs) + traduções (.json.gz)
+    // Sincroniza status real dos jobs na nuvem (public.translation_jobs) + traduções (.json.gz) nos dois sentidos
     if (typeof fetchCloudTranslationJobs === 'function') {
-      fetchCloudTranslationJobs({ force: manual }).catch(() => {})
+      await fetchCloudTranslationJobs({ force: manual }).catch(() => {})
     }
     let tradSyncRes = null
     if (manual && typeof syncCloudTradsForBooks === 'function') {
       tradSyncRes = await syncCloudTradsForBooks(prefs.trad?.targetLang || 'pt-BR', { includeAll: true }).catch(() => null)
-    } else if (rec?.id && rec.epubPath && typeof syncCloudTradForBook === 'function') {
-      syncCloudTradForBook(rec.id, prefs.trad?.targetLang || 'pt-BR').catch(() => {})
+    } else {
+      if (rec?.id && rec.epubPath && typeof syncCloudTradForBook === 'function') {
+        syncCloudTradForBook(rec.id, prefs.trad?.targetLang || 'pt-BR').catch(() => {})
+      }
+      if (!_localTradsUploadDoneOnce && typeof ensureLocalTradsUploadedToCloud === 'function') {
+        ensureLocalTradsUploadedToCloud().catch(() => {})
+      }
+    }
+    if (typeof refreshAccountTradCounts === 'function') {
+      await refreshAccountTradCounts().catch(() => {})
     }
 
     sbLastSyncAt = Date.now()
@@ -8920,6 +9232,8 @@ async function syncNow(manual = false) {
       setSbStatus(`Sincronizado (${skippedBigCount} EPUB > 50 MB mantido só local)`, 'warn')
     } else if (tradSyncRes?.importedChapters > 0) {
       setSbStatus(`${t('acc_synced_now')} (+${tradSyncRes.importedChapters} cap. traduzidos)`, 'ok')
+    } else if (tradSyncRes?.uploadedBooks > 0) {
+      setSbStatus(`${t('acc_synced_now')} (+${tradSyncRes.uploadedBooks} trad. enviadas)`, 'ok')
     } else {
       setSbStatus(t('acc_synced_now'), 'ok')
     }
@@ -9114,6 +9428,9 @@ function renderAccountSheet() {
   const localCount = libBooksCache.length
   const totalFonts = (prefs.customFonts || []).length
   const syncedFonts = (prefs.customFonts || []).filter(f => f && f.path).length
+  const tradCounts = _accTradCounts.hydrated ? _accTradCounts : computeAccountTradCountsSync()
+  const totalTrads = tradCounts.total
+  const syncedTrads = tradCounts.synced
   const statusLabel = sbSyncBusy
     ? t('acc_syncing')
     : (navigator.onLine === false ? t('acc_offline_msg') : (sbStatusText || t('acc_connected')))
@@ -9130,6 +9447,7 @@ function renderAccountSheet() {
       el('div', { className: 'acc-row' }, el('span', { textContent: t('acc_local_books') }), el('span', { className: 'acc-val', textContent: String(localCount) })),
       el('div', { className: 'acc-row' }, el('span', { textContent: t('acc_cloud_books') }), el('span', { className: 'acc-val', textContent: String(sbCloudCount) })),
       el('div', { className: 'acc-row' }, el('span', { textContent: t('acc_synced_fonts') }), el('span', { className: 'acc-val', textContent: totalFonts === syncedFonts ? String(syncedFonts) : t('acc_fonts_of', { s: syncedFonts, t: totalFonts }) })),
+      el('div', { className: 'acc-row' }, el('span', { textContent: t('acc_offline_trads') }), el('span', { className: 'acc-val', textContent: totalTrads === syncedTrads ? String(syncedTrads) : t('acc_fonts_of', { s: syncedTrads, t: totalTrads }) })),
     ),
     ...(sbLastSyncErr ? [el('p', { className: 'acc-msg err', textContent: sbLastSyncErr })] : []),
     el('div', { className: 'acc-card' },
@@ -9148,11 +9466,27 @@ function renderAccountSheet() {
           try {
             const all = await getAllBooks()
             const pending = all.filter(b => b.cloudOnly || !b.file)
-            if (!pending.length) { showToast(t('acc_all_offline')); return }
             let ok = 0
             for (const b of pending) { if (await ensureBookFileLocal(b, true)) ok++ }
-            showToast(tPlural('acc_dl_one', 'acc_dl_other', ok))
-            renderLibrary(true)
+            if (typeof fetchCloudTranslationJobs === 'function') {
+              await fetchCloudTranslationJobs({ force: true }).catch(() => {})
+            }
+            const tradRes = typeof syncCloudTradsForBooks === 'function'
+              ? await syncCloudTradsForBooks(prefs.trad?.targetLang || 'pt-BR', { includeAll: true }).catch(() => null)
+              : null
+            const dlTrads = Number(tradRes?.updatedBooks || 0)
+            const dlChaps = Number(tradRes?.importedChapters || 0)
+            await refreshAccountTradCounts().catch(() => {})
+            if (!ok && !dlTrads && !dlChaps) {
+              showToast(t('acc_all_offline'))
+            } else if (ok && (dlTrads || dlChaps)) {
+              showToast(tPlural('acc_dl_one', 'acc_dl_other', ok), dlChaps > 0 ? `+${dlChaps} cap. traduzidos` : 'Traduções offline atualizadas')
+            } else if (ok) {
+              showToast(tPlural('acc_dl_one', 'acc_dl_other', ok))
+            } else {
+              showToast('Traduções offline atualizadas ✓', dlChaps > 0 ? `${dlChaps} cap. baixados` : `${dlTrads} sincronizadas`)
+            }
+            if (ok) renderLibrary(true)
           } finally {
             sbDownloadAllBusy = false; renderAccountSheet()
           }
@@ -9189,6 +9523,12 @@ function openAccountSheet() {
   sbAuthMsg = ''
   renderAccountSheet()
   openSolid('#accountSheet', $('#libMenuBtn'))
+  if (getSbCfg() && getSbSession()) {
+    refreshAccountTradCounts().catch(() => {})
+    if (navigator.onLine !== false && typeof fetchCloudTranslationJobs === 'function') {
+      fetchCloudTranslationJobs().then(() => refreshAccountTradCounts()).catch(() => {})
+    }
+  }
 }
 $('#accountClose')?.addEventListener('click', () => closeSolid('#accountSheet'))
 
@@ -11717,7 +12057,7 @@ async function shareText(title, text) {
     await navigator.clipboard.writeText(text ? `${title}\n\n${text}` : title)
     showToast('Copiado para a área de transferência')
   } catch {
-    alert(title + (text ? `\n\n${text}` : ''))
+    openModalConfirm({ title, msg: text || '', okLabel: 'OK', danger: false, hideCancel: true })
   }
 }
 
@@ -12707,14 +13047,16 @@ function openBookPopover(b, anchor) {
           if (jobStatus === 'queued') {
             return {
               label: t('offline_pause'),
-              sub: hasProgress ? `Na fila · ${pct}%` : 'Na fila…',
+              sub: hasProgress ? `Continuando… · ${pct}%` : 'Iniciando…',
               showDeletePartial: true,
               action: () => { closePopovers(false); pauseCloudTranslation(b.id, lang) },
             }
           }
           if (jobStatus === 'running') {
             let runSub = hasProgress ? `${pct}%` : 'Baixando…'
-            if (totCh > 0 && curChapNum > 0 && curChapTotal > 0) {
+            if (staleJob) {
+              runSub = hasProgress ? `Continuando… · ${pct}%` : 'Iniciando…'
+            } else if (totCh > 0 && curChapNum > 0 && curChapTotal > 0) {
               runSub = `Cap. ${curChapNum}/${totCh} · lote ${curChapDone}/${curChapTotal} · ${pct}%`
             } else if (totCh > 0) {
               runSub = `Cap. ${doneCh}/${totCh} · ${pct}%`
@@ -12727,12 +13069,33 @@ function openBookPopover(b, anchor) {
             }
           }
           if (jobStatus === 'paused_quota') {
-            const sub = formatQuotaResumeSub(job?.resume_after || meta?.resumeAfter, pct, hasProgress)
+            const resumeTs = parseCloudJobTs(job?.resume_after || meta?.resumeAfter)
+            const dueNow = Boolean(resumeTs && resumeTs <= Date.now())
+            if (dueNow) {
+              return {
+                label: t('offline_pause'),
+                sub: hasProgress ? `Continuando… · ${pct}%` : 'Continuando…',
+                showDeletePartial: true,
+                action: () => { closePopovers(false); pauseCloudTranslation(b.id, lang) },
+              }
+            }
+            const sub = formatQuotaResumeSub(resumeTs, pct, hasProgress)
             return {
-              label: t('offline_resume'),
+              label: 'Retomada automática',
               sub,
               showDeletePartial: true,
-              action: () => { closePopovers(false); enqueueCloudTranslation(b.id, lang, { silent: false, book: b }) },
+              action: async () => {
+                closePopovers(false)
+                const choice = await openModalChoice({
+                  title: 'Aguardando cota diária',
+                  msg: `O download continuará automaticamente após o reset da cota${resumeTs ? ` (${formatLocalResumeTime(resumeTs)})` : ''}. Não é preciso fazer nada.`,
+                  altLabel: 'Tentar retomar agora',
+                  okLabel: t('offline_pause'),
+                  danger: false,
+                })
+                if (choice === 'alt') enqueueCloudTranslation(b.id, lang, { silent: false, book: b })
+                else if (choice === 'ok') pauseCloudTranslation(b.id, lang)
+              },
             }
           }
           if (jobStatus === 'auth_error') {
@@ -17669,13 +18032,13 @@ const GEM_MODELS_FALLBACK = ['gemini-helium', 'gemini-3.5-flash-lite', 'gemini-3
 const GEM_OFFLINE_PRECISION_FALLBACK = ['gemini-helium', 'gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3.6-flash']
 const GEM_MODELS_CACHE_KEY = 'gemModelsCache'
 const GEM_ALL_MODELS_CACHE_KEY = 'gemAllModelsCache'
-const GEM_MODELS_CACHE_VER = 3
+const GEM_MODELS_CACHE_VER = 4
 const GEM_MODELS_CACHE_TTL = 12 * 60 * 60 * 1000
 const GEM_THINKING_MODES_KEY = 'gemThinkingModes'
 const GEM_LEGACY_VER_RE = /(?:^|[-/])(1\.0|1\.5|2\.0)(?:[-.]|$)/i
-const GEM_LEGACY_PRO_RE = /^gemini-pro(?:-vision|-latest)?$/i
-const GEM_MODELS_EXCLUDE_RE = /(embedding|imagen|image|nano-banana|veo|lyria|tts|audio|live|native-audio|vision-only|thinking|aqa|robotics|computer-use|deep-research|learnlm|gemma|decision|transcribe|genie|omni|antigravity)/i
-const GEM_PRO_MODEL_RE = /(?:^|[-/])pro(?:[-.]|$)/i
+const GEM_LEGACY_PRO_RE = /^gemini-(?:pro|flash|ultra|flash-lite)(?:-(?:vision|latest|exp))?$/i
+const GEM_MODELS_EXCLUDE_RE = /(embedding|imagen|image|nano-banana|veo|lyria|tts|audio|live|native-audio|vision-only|thinking|aqa|robotics|computer-use|deep-research|learnlm|gemma|decision|transcribe|genie|omni|antigravity|moderation|guard|shield|rerank)/i
+const GEM_PRO_MODEL_RE = /(?:^|[-/])(?:pro|ultra)(?:[-.]|$)/i
 const GEM_LITE_MODEL_RE = /(?:^|[-/])lite(?:[-.]|$)|flash-lite/i
 const GEM_HELIUM_RE = /(?:^|[-/])helium(?:[-.]|$)/i
 const GEM_HYDROGEN_RE = /(?:^|[-/])hydrogen(?:[-.]|$)/i
@@ -17720,11 +18083,13 @@ function isFastEligibleGemModel(name) {
   const low = n.toLowerCase()
   if (!n || isRetiredGemModel(n) || gemInvalidModels.has(n)) return false
   if (GEM_PRO_MODEL_RE.test(low) || GEM_G4_PAID_RE.test(low)) return false
-  return low.includes('gemini') && (
+  if (!low.includes('gemini')) return false
+  return (
     low.includes('flash')
     || /(?:^|[-/])lite(?:[-.]|$)/.test(low)
     || GEM_HELIUM_RE.test(low)
     || GEM_HYDROGEN_RE.test(low)
+    || parseGemModelVer(low) >= 4.0
   )
 }
 function isOfflinePrecisionGemModel(name) {
@@ -17735,7 +18100,7 @@ function isOfflinePrecisionGemModel(name) {
   if (GEM_LITE_MODEL_RE.test(low)) return false
   const ver = parseGemModelVer(low)
   if (ver < 3.0) return false
-  return GEM_PRO_MODEL_RE.test(low) || GEM_G4_PAID_RE.test(low) || GEM_HELIUM_RE.test(low) || GEM_HYDROGEN_RE.test(low) || low.includes('flash') || ver >= 4.0
+  return true
 }
 function extractGemTextParts(parts) {
   if (!Array.isArray(parts)) return ''
@@ -17754,15 +18119,11 @@ function saveGemThinkingMode(model, mode) {
 function defaultGemThinkingMode(model) {
   const n = normalizeGemModelName(model).toLowerCase()
   if (!n) return 'none'
-  if (GEM_HELIUM_RE.test(n)) return 'minimal'
-  const ver = parseGemModelVer(n)
+  if (GEM_PRO_MODEL_RE.test(n) || GEM_G4_PAID_RE.test(n)) return 'low'
   // Desde 1/dez/2026, gemini-2.5-flash faz auto-route para 3.5-flash-lite (que rejeita thinkingBudget:0)
   if (n === 'gemini-2.5-flash' || n.startsWith('gemini-2.5-flash-00') || n === 'gemini-2.5-flash-latest') return 'minimal'
-  if (ver >= 4.0) return 'low'
-  if (ver >= 3.0) {
-    if ((ver >= 3.8 && !n.includes('lite')) || GEM_PRO_MODEL_RE.test(n)) return 'low'
-    return 'minimal'
-  }
+  const ver = parseGemModelVer(n)
+  if (ver >= 3.0) return 'minimal'
   if (ver >= 2.5 || n.includes('flash') || n.includes('lite')) return 'budget0'
   return 'none'
 }
@@ -17837,6 +18198,15 @@ function parseGemModelVer(name) {
   if (GEM_HELIUM_RE.test(low)) return 4.1
   if (GEM_HYDROGEN_RE.test(low)) return 4.0
   if (GEM_G4_PAID_RE.test(low)) return 4.0
+  if (
+    /^gemini-[a-z][a-z0-9-]*/i.test(low)
+    && !GEM_LEGACY_VER_RE.test(low)
+    && !GEM_LEGACY_PRO_RE.test(low)
+    && !GEM_MODELS_EXCLUDE_RE.test(low)
+    && !/^gemini-(?:exp|experimental)(?:[-.]|$)/i.test(low)
+  ) {
+    return 4.0
+  }
   return 0
 }
 function shouldSendThinkingBudget(model) {
@@ -17848,9 +18218,9 @@ function gemModelTier(name) {
   const low = String(name || '').toLowerCase()
   if (low.includes('flash-lite') || /(?:^|[-/])lite(?:[-.]|$)/.test(low)) return 0
   if (GEM_HELIUM_RE.test(low)) return 0
-  // 3.8-flash (não-lite) não aceita MINIMAL e tem cota free muito restrita -> último tier
-  if (parseGemModelVer(low) >= 3.8 && !low.includes('lite') && !GEM_HYDROGEN_RE.test(low)) return 2
-  if (low.includes('flash') || GEM_HYDROGEN_RE.test(low)) return 1
+  const ver = parseGemModelVer(low)
+  if (low.includes('flash') && ver >= 3.8 && ver < 4.0) return 2
+  if (low.includes('flash') || GEM_HYDROGEN_RE.test(low) || ver >= 4.0) return 1
   return 2
 }
 function sortGemModels(list) {
@@ -18631,14 +19001,14 @@ ${numbered}`
         if (!firstErrStatus) firstErrStatus = res.status
         return { authError: true, status: res.status }
       }
-      if (res.status === 404) {
+      if (res.status === 404 || res.status === 410) {
         const dt = Math.round(performance.now() - tReq0)
         markGemModelInvalid(model, key)
         if (isOfflinePrecision) {
           gemOfflineZeroQuotaModels.add(model)
-          pushOfflineTradDiag('zero-quota', model, 'HTTP 404', dt)
+          pushOfflineTradDiag('zero-quota', model, `HTTP ${res.status}`, dt)
         } else if (typeof setGemApiAlert === 'function') {
-          setGemApiAlert(`Modelo ${model} descontinuado (404). Alternando automaticamente.`, 'deprecation')
+          setGemApiAlert(`Modelo ${model} descontinuado (${res.status}). Alternando automaticamente.`, 'deprecation')
         }
         continue
       }
@@ -18652,6 +19022,14 @@ ${numbered}`
           if (/api[_ ]?key/i.test(msg400)) {
             if (isOfflinePrecision) pushOfflineTradDiag('HTTP 400', model, 'api_key', dt)
             return { authError: true, status: 400 }
+          }
+          if (/deprecated|no longer available|not found|unsupported model|is not supported/i.test(msg400)) {
+            markGemModelInvalid(model, key)
+            if (isOfflinePrecision) {
+              gemOfflineZeroQuotaModels.add(model)
+              pushOfflineTradDiag('zero-quota', model, 'deprecated', dt)
+            }
+            continue
           }
           if (isOfflinePrecision) pushOfflineTradDiag('HTTP 400', model, msg400.slice(0, 36), dt)
           if (typeof setGemApiAlert === 'function') setGemApiAlert(`API Gemini rejeitou parâmetro em ${model} (400). Ajuste automático ativo.`, 'param')
@@ -19780,6 +20158,7 @@ async function clearOfflineBookTrad(bookId, lang) {
     deleteCloudTranslationJob(bookId, useLang).catch(() => {})
   }
   if (typeof refreshOpenBookPopIfVisible === 'function') refreshOpenBookPopIfVisible()
+  if (typeof refreshAccountTradCounts === 'function') refreshAccountTradCounts().catch(() => {})
   showToast('Traduções offline removidas')
 }
 
@@ -19891,9 +20270,18 @@ async function startOfflineBookTrad(b, opts = {}) {
           try { sec.unload?.() } catch {}
         }
       } catch {}
-      const chunks = txt ? splitTextChunks(txt, useChunkSize) : []
+      const chapRec = await getChapTrad(b.id, lang, i)
+      const chapHasProg = Boolean(
+        chapRec
+        && (chapRec.schemaVer || 1) >= OFFLINE_TRAD_SCHEMA_VER
+        && (chapRec.complete || (Array.isArray(chapRec.doneChunks) && chapRec.doneChunks.length > 0))
+      )
+      const chChunkSize = chapHasProg && Number(chapRec.chunkSize) > 0
+        ? Number(chapRec.chunkSize)
+        : useChunkSize
+      const chunks = txt ? splitTextChunks(txt, chChunkSize) : []
       if (!chunks.length) continue
-      chapters.push({ ci: i, bookNum: chapters.length + 1, chunks })
+      chapters.push({ ci: i, bookNum: chapters.length + 1, chunks, chunkSize: chChunkSize, chapRec })
       totalChunks += chunks.length
     }
 
@@ -19919,9 +20307,9 @@ async function startOfflineBookTrad(b, opts = {}) {
     let doneChunksCount = 0
     let doneChapters = 0
     for (const ch of orderedChapters) {
-      const chapRec = await getChapTrad(b.id, lang, ch.ci)
+      const chapRec = ch.chapRec || await getChapTrad(b.id, lang, ch.ci)
       const chapUpToDate = (chapRec?.schemaVer || 1) >= OFFLINE_TRAD_SCHEMA_VER
-        && Number(chapRec?.chunkSize || useChunkSize) === useChunkSize
+        && Number(chapRec?.chunkSize || ch.chunkSize) === ch.chunkSize
       const doneSet = chapUpToDate && Array.isArray(chapRec?.doneChunks)
         ? new Set(chapRec.doneChunks)
         : new Set()
@@ -20140,7 +20528,7 @@ async function startOfflineBookTrad(b, opts = {}) {
           job.lastActivityAt = Date.now()
           await mergeChunkIntoStore(b.id, lang, ch.ci, chunk.idx, chunk.sentences, parsed, {
             totalChunksInChapter: ch.chunks.length,
-            chunkSize: useChunkSize,
+            chunkSize: ch.chunkSize || useChunkSize,
           })
           doneSet.add(chunk.idx)
           await saveProgressMonotonic()
@@ -21720,10 +22108,10 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
           markGemModelCooldown(model, 30000)
           return { ok: false, quota: r.status === 429, status: r.status, detail, model }
         }
-        if (r.status === 404) {
+        if (r.status === 404 || r.status === 410 || (r.status === 400 && /deprecated|no longer available|not found|unsupported model|is not supported/i.test(errMsg))) {
           markGemModelInvalid(model, key)
-          if (typeof setGemApiAlert === 'function') setGemApiAlert(`Modelo ${model} descontinuado (404). Alternando para modelo atual.`, 'deprecation')
-          return { ok: false, status: 404, detail, model }
+          if (typeof setGemApiAlert === 'function') setGemApiAlert(`Modelo ${model} descontinuado (${r.status}). Alternando para modelo atual.`, 'deprecation')
+          return { ok: false, status: r.status, detail, model }
         }
         if (r.status === 400) clearSavedGemModelIf(model)
         return { ok: false, status: r.status, detail, model }

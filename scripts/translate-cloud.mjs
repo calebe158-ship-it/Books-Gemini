@@ -11,12 +11,19 @@ const SUPABASE_URL = String(process.env.SUPABASE_URL || '').trim().replace(/\/+$
 const SUPABASE_SERVICE_ROLE_KEY = String(process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim()
 const TARGET_LANG = String(process.env.TARGET_LANG || 'pt-BR').trim() || 'pt-BR'
 const IS_SCHEDULED = process.env.GITHUB_EVENT_NAME === 'schedule'
+const GITHUB_TOKEN = String(process.env.GITHUB_TOKEN || '').trim()
+const GITHUB_REPOSITORY = String(process.env.GITHUB_REPOSITORY || '').trim()
+const GITHUB_REF_NAME = String(process.env.GITHUB_REF_NAME || 'main').trim() || 'main'
+const GITHUB_RUN_ID = String(process.env.GITHUB_RUN_ID || '').trim()
+const CHAIN_COUNT = Math.max(0, parseInt(process.env.CHAIN_COUNT || '0', 10) || 0)
+const MAX_CHAIN_RUNS = 12
+const MODEL_SNAPSHOT_STORAGE_PATH = '_system/gemini-models-snapshot.json'
 
 const STORAGE_BUCKET = 'library'
 const OFFLINE_TRAD_SCHEMA_VER = 2
-const OFFLINE_CHUNK_SIZE = 2800
-const OFFLINE_MAX_OUTPUT_TOKENS = 16384
-const OFFLINE_FETCH_TIMEOUT_MS = 100_000
+const OFFLINE_CHUNK_SIZE = 4400
+const OFFLINE_MAX_OUTPUT_TOKENS = 24576
+const OFFLINE_FETCH_TIMEOUT_MS = 180_000
 const SB_FETCH_TIMEOUT_MS = 60_000
 const MAX_RUN_MS = 45 * 60 * 1000
 const RUN_START_MS = Date.now()
@@ -36,16 +43,16 @@ const TRAD_LANG_LABELS = {
 }
 
 // =========================================================
-// Pool offline exclusivo de alta precisão (idêntico ao index.html)
-// ZERO modelos legados (1.0/1.5/2.0/2.5), ZERO flash-lite. Prioridade:
-// Tier 0: Pro / Gemini 4 Neon/Carbon/Argon -> Tier 1: Gemini Helium / 4 Hydrogen
-// -> Tier 2: Gemini 3.x Flash
+// Pool offline exclusivo de alta precisão (futuro-prova, sem allowlist fixa)
+// ZERO modelos legados (1.0/1.5/2.0/2.5), ZERO flash-lite. Prioridade genérica:
+// Tier 0: Pro / Ultra / Gemini 4+ flagship -> Tier 1: Gemini 4+ não-flash (Helium/Hydrogen/futuros)
+// -> Tier 2: Gemini 3+ Flash (maior versão primeiro) -> Tier 3: outros Gemini >= 3.0
 // =========================================================
 const GEM_OFFLINE_PRECISION_FALLBACK = ['gemini-helium', 'gemini-4-hydrogen', 'gemini-3.8-flash', 'gemini-3.6-flash']
 const GEM_LEGACY_VER_RE = /(?:^|[-/])(1\.0|1\.5|2\.0|2\.5)(?:[-.]|$)/i
-const GEM_LEGACY_PRO_RE = /^gemini-pro(?:-vision|-latest)?$/i
-const GEM_MODELS_EXCLUDE_RE = /(embedding|imagen|image|nano-banana|veo|lyria|tts|audio|live|native-audio|vision-only|thinking|aqa|robotics|computer-use|deep-research|learnlm|gemma|decision|transcribe|genie|omni|antigravity)/i
-const GEM_PRO_MODEL_RE = /(?:^|[-/])pro(?:[-.]|$)/i
+const GEM_LEGACY_PRO_RE = /^gemini-(?:pro|flash|ultra|flash-lite)(?:-(?:vision|latest|exp))?$/i
+const GEM_MODELS_EXCLUDE_RE = /(embedding|imagen|image|nano-banana|veo|lyria|tts|audio|live|native-audio|vision-only|thinking|aqa|robotics|computer-use|deep-research|learnlm|gemma|decision|transcribe|genie|omni|antigravity|moderation|guard|shield|rerank)/i
+const GEM_PRO_MODEL_RE = /(?:^|[-/])(?:pro|ultra)(?:[-.]|$)/i
 const GEM_LITE_MODEL_RE = /(?:^|[-/])lite(?:[-.]|$)|flash-lite/i
 const GEM_HELIUM_RE = /(?:^|[-/])helium(?:[-.]|$)/i
 const GEM_HYDROGEN_RE = /(?:^|[-/])hydrogen(?:[-.]|$)/i
@@ -625,7 +632,10 @@ function buildZipEntryIndex(zip) {
   return { find }
 }
 
-function parseEpubSections(epubBuffer, useChunkSize) {
+function parseEpubSections(epubBuffer, chunkSizeOrResolver = OFFLINE_CHUNK_SIZE) {
+  const resolveChunkSize = typeof chunkSizeOrResolver === 'function'
+    ? chunkSizeOrResolver
+    : () => (Number(chunkSizeOrResolver) > 0 ? Number(chunkSizeOrResolver) : OFFLINE_CHUNK_SIZE)
   const zip = new AdmZip(epubBuffer)
   const zIdx = buildZipEntryIndex(zip)
 
@@ -695,9 +705,10 @@ function parseEpubSections(epubBuffer, useChunkSize) {
     const txt = extractPlainTextFromXhtml(raw, sec.href)
     if (!txt) continue
     if (langSample.length < 1500) langSample += (langSample ? '\n' : '') + txt.slice(0, 800)
-    const chunks = splitTextChunks(txt, useChunkSize)
+    const chChunkSize = Number(resolveChunkSize(sec.ci)) || OFFLINE_CHUNK_SIZE
+    const chunks = splitTextChunks(txt, chChunkSize)
     if (!chunks.length) continue
-    chapters.push({ ci: sec.ci, bookNum: chapters.length + 1, chunks })
+    chapters.push({ ci: sec.ci, bookNum: chapters.length + 1, chunks, chunkSize: chChunkSize })
     totalChunks += chunks.length
   }
 
@@ -706,7 +717,7 @@ function parseEpubSections(epubBuffer, useChunkSize) {
 }
 
 // =========================================================
-// Gemini: descoberta dinâmica + estado isolado por usuário
+// Gemini: descoberta dinâmica futuro-prova + estado isolado por usuário
 // =========================================================
 function normalizeGemModelName(raw) {
   return String(raw || '').replace(/^models\//, '').trim()
@@ -719,6 +730,16 @@ function parseGemModelVer(name) {
   if (GEM_HELIUM_RE.test(low)) return 4.1
   if (GEM_HYDROGEN_RE.test(low)) return 4.0
   if (GEM_G4_PAID_RE.test(low)) return 4.0
+  // Futuros codinomes Gemini sem número explícito (ex.: gemini-lithium, gemini-apex)
+  if (
+    /^gemini-[a-z][a-z0-9-]*/i.test(low)
+    && !GEM_LEGACY_VER_RE.test(low)
+    && !GEM_LEGACY_PRO_RE.test(low)
+    && !GEM_MODELS_EXCLUDE_RE.test(low)
+    && !/^gemini-(?:exp|experimental)(?:[-.]|$)/i.test(low)
+  ) {
+    return 4.0
+  }
   return 0
 }
 
@@ -738,7 +759,7 @@ function isOfflinePrecisionGemModel(name, gemState) {
   if (GEM_LITE_MODEL_RE.test(low)) return false
   const ver = parseGemModelVer(low)
   if (ver < 3.0) return false
-  return GEM_PRO_MODEL_RE.test(low) || GEM_G4_PAID_RE.test(low) || GEM_HELIUM_RE.test(low) || GEM_HYDROGEN_RE.test(low) || low.includes('flash') || ver >= 4.0
+  return true
 }
 
 function offlinePrecisionGemTier(name) {
@@ -794,7 +815,7 @@ async function discoverOfflinePrecisionModels(apiKey, gemState) {
         headers: { 'x-goog-api-key': apiKey },
       }, 15_000)
       if (res.status === 401 || res.status === 403 || res.status === 400) {
-        return { authError: true, models: [] }
+        return { authError: true, models: [], allGenModels: [] }
       }
       if (!res.ok) {
         log(`Aviso: /v1beta/models retornou HTTP ${res.status}; usando fallback de alta precisão.`)
@@ -813,24 +834,265 @@ async function discoverOfflinePrecisionModels(apiKey, gemState) {
           .filter(Boolean)
       )]
       const precision = mergeOfflinePrecisionGemModels(allGen, gemState)
-      if (precision.length) return { authError: false, models: precision, allGenCount: allGen.length }
+      if (precision.length) return { authError: false, models: precision, allGenCount: allGen.length, allGenModels: allGen }
+      return { authError: false, models: mergeOfflinePrecisionGemModels([], gemState), allGenCount: allGen.length, allGenModels: allGen }
     }
   } catch (err) {
     log(`Aviso: falha ao listar modelos Gemini (${err?.message || err}); usando fallback de alta precisão.`)
   }
-  return { authError: false, models: mergeOfflinePrecisionGemModels([], gemState), allGenCount: 0 }
+  return { authError: false, models: mergeOfflinePrecisionGemModels([], gemState), allGenCount: 0, allGenModels: [] }
+}
+
+// =========================================================
+// Monitoramento de catálogo Gemini (snapshot no Supabase + GitHub Issue)
+// =========================================================
+async function downloadStorageJson(objectPath) {
+  const buf = await downloadStorageBuffer(objectPath, { allowNotFound: true })
+  if (!buf || !buf.length) return null
+  try {
+    return JSON.parse(buf.toString('utf8'))
+  } catch {
+    return null
+  }
+}
+
+async function uploadStorageJson(objectPath, obj) {
+  const enc = encodeStoragePath(objectPath)
+  const res = await timedFetch(`${SUPABASE_URL}/storage/v1/object/${STORAGE_BUCKET}/${enc}`, {
+    method: 'POST',
+    headers: sbHeaders({
+      // Mesmo Content-Type já validado no bucket 'library' (evita bloqueio por allowed_mime_types)
+      'Content-Type': 'application/octet-stream',
+      'x-upsert': 'true',
+    }),
+    body: Buffer.from(JSON.stringify(obj, null, 2), 'utf8'),
+  }, 30_000)
+  if (!res.ok) {
+    throw new Error(`Falha upload snapshot ${objectPath}: ${await sbParseError(res)}`)
+  }
+  return true
+}
+
+function ghHeaders(extra = {}) {
+  return {
+    Accept: 'application/vnd.github+json',
+    Authorization: `Bearer ${GITHUB_TOKEN}`,
+    'X-GitHub-Api-Version': '2022-11-28',
+    'User-Agent': 'books-gemini-cloud-worker',
+    ...extra,
+  }
+}
+
+async function notifyModelCatalogChangeIssue({ addedAll, removedAll, addedOffline, removedOffline, curOffline, curGeminiText }) {
+  if (!GITHUB_TOKEN || !GITHUB_REPOSITORY) {
+    log('[Modelos] GITHUB_TOKEN ou GITHUB_REPOSITORY ausente; alerta via Issue ignorado.')
+    return
+  }
+  const repoOwner = GITHUB_REPOSITORY.split('/')[0] || ''
+  const nowIso = new Date().toISOString()
+  const runUrl = GITHUB_RUN_ID ? `https://github.com/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID}` : ''
+  const titlePrefix = '[Gemini Modelos]'
+  const summaryCounts = `+${addedAll.length} / -${removedAll.length}`
+  const issueTitle = `${titlePrefix} Catálogo atualizado (${summaryCounts})`
+  const fmtList = arr => (arr.length ? arr.map(m => `- \`${m}\``).join('\n') : '_Nenhum_')
+  const offlineSet = new Set(curOffline)
+  const addedLines = addedAll.length
+    ? addedAll.map(m => `- \`${m}\`${offlineSet.has(m) ? ' *(elegível pool offline)*' : ' *(online/lite)*'}`).join('\n')
+    : '_Nenhum_'
+  const removedLines = removedAll.length
+    ? removedAll.map(m => `- \`${m}\`${removedOffline.includes(m) ? ' *(estava no pool offline)*' : ''}`).join('\n')
+    : '_Nenhum_'
+
+  const body = [
+    ...(repoOwner ? [`cc @${repoOwner}`, ''] : []),
+    `### Mudança detectada na API \`/v1beta/models\``,
+    `- **Data (UTC):** ${nowIso}`,
+    ...(runUrl ? [`- **Execução:** ${runUrl}`] : []),
+    '',
+    `#### Modelos adicionados (${addedAll.length})`,
+    addedLines,
+    '',
+    `#### Modelos removidos (${removedAll.length})`,
+    removedLines,
+    '',
+    `#### Pool offline atual (${curOffline.length}, por prioridade)`,
+    fmtList(curOffline),
+    '',
+    `#### Todos os modelos Gemini de texto elegíveis (${curGeminiText.length})`,
+    fmtList(curGeminiText),
+  ].join('\n')
+
+  try {
+    const listRes = await timedFetch(
+      `https://api.github.com/repos/${GITHUB_REPOSITORY}/issues?state=open&per_page=30`,
+      { method: 'GET', headers: ghHeaders() },
+      15_000
+    )
+    let existing = null
+    if (listRes.ok) {
+      const issues = await listRes.json().catch(() => [])
+      if (Array.isArray(issues)) {
+        existing = issues.find(it => !it.pull_request && String(it.title || '').startsWith(titlePrefix)) || null
+      }
+    }
+    if (existing?.number) {
+      // Comenta mencionando @owner para disparar notificação por e-mail do GitHub + atualiza título/corpo
+      const cRes = await timedFetch(
+        `https://api.github.com/repos/${GITHUB_REPOSITORY}/issues/${existing.number}/comments`,
+        {
+          method: 'POST',
+          headers: ghHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ body }),
+        },
+        15_000
+      )
+      await timedFetch(
+        `https://api.github.com/repos/${GITHUB_REPOSITORY}/issues/${existing.number}`,
+        {
+          method: 'PATCH',
+          headers: ghHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify({ title: issueTitle, body }),
+        },
+        15_000
+      ).catch(() => {})
+      if (cRes.ok) log(`[Modelos] GitHub Issue #${existing.number} atualizada com diff (${summaryCounts}).`)
+      else log(`[Modelos] Aviso: falha ao comentar Issue #${existing.number} (HTTP ${cRes.status}).`)
+    } else {
+      const createPayload = {
+        title: issueTitle,
+        body,
+        ...(repoOwner ? { assignees: [repoOwner] } : {}),
+      }
+      const createRes = await timedFetch(
+        `https://api.github.com/repos/${GITHUB_REPOSITORY}/issues`,
+        {
+          method: 'POST',
+          headers: ghHeaders({ 'Content-Type': 'application/json' }),
+          body: JSON.stringify(createPayload),
+        },
+        15_000
+      )
+      if (createRes.ok) {
+        const created = await createRes.json().catch(() => null)
+        log(`[Modelos] GitHub Issue #${created?.number || '?'} aberta com diff (${summaryCounts}).`)
+      } else {
+        log(`[Modelos] Aviso: falha ao criar GitHub Issue (HTTP ${createRes.status}).`)
+      }
+    }
+  } catch (err) {
+    log(`[Modelos] Aviso: erro ao notificar mudança de modelos via GitHub Issue (${err?.message || err}).`)
+  }
+}
+
+async function checkAndReportModelCatalogChanges(apiKey, existingDisc = null) {
+  if (!apiKey) return
+  try {
+    const tempState = createUserGemState()
+    const disc = existingDisc?.allGenModels?.length
+      ? existingDisc
+      : await discoverOfflinePrecisionModels(apiKey, tempState)
+    if (disc.authError || !Array.isArray(disc.allGenModels) || !disc.allGenModels.length) return
+
+    const curGeminiText = [...new Set(
+      disc.allGenModels
+        .map(normalizeGemModelName)
+        .filter(m => m && m.toLowerCase().includes('gemini') && !isRetiredGemModel(m))
+    )].sort()
+    const curOffline = mergeOfflinePrecisionGemModels(disc.allGenModels, tempState)
+
+    const prevSnap = await downloadStorageJson(MODEL_SNAPSHOT_STORAGE_PATH)
+    const nextSnap = {
+      version: 1,
+      updatedAt: new Date().toISOString(),
+      eligibleOffline: curOffline,
+      allGeminiText: curGeminiText,
+    }
+
+    if (!prevSnap || !Array.isArray(prevSnap.allGeminiText)) {
+      await uploadStorageJson(MODEL_SNAPSHOT_STORAGE_PATH, nextSnap)
+      log(`[Modelos] Snapshot inicial salvo (${curOffline.length} offline / ${curGeminiText.length} Gemini texto).`)
+      return
+    }
+
+    const prevAllSet = new Set(prevSnap.allGeminiText.map(normalizeGemModelName).filter(Boolean))
+    const curAllSet = new Set(curGeminiText)
+    const prevOffSet = new Set((Array.isArray(prevSnap.eligibleOffline) ? prevSnap.eligibleOffline : []).map(normalizeGemModelName).filter(Boolean))
+    const curOffSet = new Set(curOffline)
+
+    const addedAll = curGeminiText.filter(m => !prevAllSet.has(m))
+    const removedAll = [...prevAllSet].filter(m => !curAllSet.has(m)).sort()
+    const addedOffline = curOffline.filter(m => !prevOffSet.has(m))
+    const removedOffline = [...prevOffSet].filter(m => !curOffSet.has(m)).sort()
+
+    if (!addedAll.length && !removedAll.length && !addedOffline.length && !removedOffline.length) {
+      return
+    }
+
+    log(`[Modelos] Mudança detectada! Adicionados: [${addedAll.join(', ') || 'nenhum'}] | Removidos: [${removedAll.join(', ') || 'nenhum'}]`)
+    await uploadStorageJson(MODEL_SNAPSHOT_STORAGE_PATH, nextSnap)
+    await notifyModelCatalogChangeIssue({
+      addedAll,
+      removedAll,
+      addedOffline,
+      removedOffline,
+      curOffline,
+      curGeminiText,
+    })
+  } catch (err) {
+    log(`[Modelos] Aviso: falha ao verificar mudanças no catálogo (${err?.message || err}).`)
+  }
+}
+
+async function triggerWorkflowContinuation(targetLang, reason = 'time_limit') {
+  if (!GITHUB_TOKEN || !GITHUB_REPOSITORY) {
+    log(`  [Hand-off] GITHUB_TOKEN/GITHUB_REPOSITORY indisponível; próxima janela cron retomará (${reason}).`)
+    return false
+  }
+  if (CHAIN_COUNT >= MAX_CHAIN_RUNS) {
+    log(`  [Hand-off] Limite de ${MAX_CHAIN_RUNS} continuações encadeadas atingido; aguardando próximo cron.`)
+    return false
+  }
+  if (reason !== 'time_limit') {
+    await sleep(20_000)
+  }
+  const nextChain = CHAIN_COUNT + 1
+  try {
+    const res = await timedFetch(
+      `https://api.github.com/repos/${GITHUB_REPOSITORY}/actions/workflows/offline-translate.yml/dispatches`,
+      {
+        method: 'POST',
+        headers: ghHeaders({ 'Content-Type': 'application/json' }),
+        body: JSON.stringify({
+          ref: GITHUB_REF_NAME,
+          inputs: {
+            target_lang: String(targetLang || TARGET_LANG || 'pt-BR'),
+            chain_count: String(nextChain),
+          },
+        }),
+      },
+      15_000
+    )
+    if (res.status === 204 || res.ok) {
+      log(`  🔁 Continuação automática disparada (run encadeada ${nextChain}/${MAX_CHAIN_RUNS}, motivo=${reason}).`)
+      return true
+    }
+    const errTxt = await res.text().catch(() => '')
+    log(`  Aviso: falha ao disparar continuação automática (HTTP ${res.status}: ${errTxt.slice(0, 120)}).`)
+    return false
+  } catch (err) {
+    log(`  Aviso: erro ao disparar continuação automática (${err?.message || err}).`)
+    return false
+  }
 }
 
 function defaultGemThinkingMode(model) {
   const n = normalizeGemModelName(model).toLowerCase()
   if (!n) return 'none'
-  if (GEM_HELIUM_RE.test(n)) return 'minimal'
+  // Pro/Ultra começam em LOW; demais modelos modernos começam em MINIMAL (evita AbortError e reduz latência;
+  // se algum modelo rejeitar MINIMAL com HTTP 400, nextFallbackThinkingMode cai automaticamente para LOW -> NONE)
+  if (GEM_PRO_MODEL_RE.test(n) || GEM_G4_PAID_RE.test(n)) return 'low'
   const ver = parseGemModelVer(n)
-  if (ver >= 4.0) return 'low'
-  if (ver >= 3.0) {
-    if ((ver >= 3.8 && !n.includes('lite')) || GEM_PRO_MODEL_RE.test(n)) return 'low'
-    return 'minimal'
-  }
+  if (ver >= 3.0) return 'minimal'
   return 'none'
 }
 
@@ -1121,10 +1383,10 @@ ${numbered}`
         return { authError: true, status: res.status }
       }
 
-      if (res.status === 404) {
+      if (res.status === 404 || res.status === 410) {
         gemState.invalidModels.add(model)
         gemState.zeroQuotaModels.add(model)
-        log(`  [Gemini] ${model} · HTTP 404 — descartado`)
+        log(`  [Gemini] ${model} · HTTP ${res.status} — descartado`)
         continue
       }
 
@@ -1135,6 +1397,12 @@ ${numbered}`
           msg400 = String(ej?.error?.message || ej?.error?.status || '')
         } catch {}
         if (/api[_ ]?key/i.test(msg400)) return { authError: true, status: 400 }
+        if (/deprecated|no longer available|not found|unsupported model|is not supported/i.test(msg400)) {
+          gemState.invalidModels.add(model)
+          gemState.zeroQuotaModels.add(model)
+          log(`  [Gemini] ${model} · descontinuado/inválido (HTTP 400: ${msg400.slice(0, 80)}) — descartado`)
+          continue
+        }
         log(`  [Gemini] ${model} · HTTP 400 (${msg400.slice(0, 80)})`)
         continue
       }
@@ -1146,11 +1414,20 @@ ${numbered}`
       }
 
       const data = await res.json()
-      const raw = extractGemTextParts(data?.candidates?.[0]?.content?.parts).trim()
+      const cand0 = data?.candidates?.[0]
+      const raw = extractGemTextParts(cand0?.content?.parts).trim()
+      if (!raw) {
+        const fin = cand0?.finishReason || data?.promptFeedback?.blockReason || 'empty'
+        gemState.cooldown.set(model, Date.now() + 15_000)
+        log(`  [Gemini] ${model} · resposta vazia (HTTP 200, finishReason=${fin})`)
+        continue
+      }
       const jsonStr = raw.replace(/^```(?:json)?\s*|\s*```$/gi, '').trim().replace(/,\s*([}\]])/g, '$1')
       const parsed = JSON.parse(jsonStr)
       if (!Array.isArray(parsed?.s) || !parsed.s.length) {
-        log(`  [Gemini] ${model} · JSON vazio (HTTP 200)`)
+        const fin = cand0?.finishReason || 'unknown'
+        gemState.cooldown.set(model, Date.now() + 15_000)
+        log(`  [Gemini] ${model} · JSON vazio (HTTP 200, finishReason=${fin})`)
         continue
       }
       markGemModelHealthy(model, gemState)
@@ -1159,6 +1436,8 @@ ${numbered}`
       sawNetworkErr = true
       if (err?.name === 'AbortError') {
         gemState.cooldown.set(model, Date.now() + 25_000)
+      } else {
+        gemState.cooldown.set(model, Date.now() + 15_000)
       }
       log(`  [Gemini] ${model} · erro de rede/parse (${err?.name || 'Error'}: ${String(err?.message || '').slice(0, 80)})`)
     }
@@ -1497,12 +1776,36 @@ async function processBookJob(row, job, apiKey, gemState) {
     return { outcome: 'skipped_empty' }
   }
 
-  const prevNeedsUpgrade = !prevMeta || Number(prevMeta.schemaVer || 1) < OFFLINE_TRAD_SCHEMA_VER
-  const useChunkSize = prevNeedsUpgrade
-    ? OFFLINE_CHUNK_SIZE
-    : (Number(prevMeta.chunkSize) > 0 ? Number(prevMeta.chunkSize) : OFFLINE_CHUNK_SIZE)
+  const chaptersMap = new Map()
+  const prefix = `${bookId}|${lang}|`
+  if (Array.isArray(cloudTrad?.chapters)) {
+    for (const ch of cloudTrad.chapters) {
+      if (!ch || typeof ch !== 'object' || !String(ch.key || '').startsWith(prefix)) continue
+      if (Number.isFinite(Number(ch.ci))) chaptersMap.set(Number(ch.ci), ch)
+    }
+  }
 
-  const { bookLang, chapters, totalChunks, totalSections } = parseEpubSections(epubBuf, useChunkSize)
+  const prevNeedsUpgrade = !prevMeta || Number(prevMeta.schemaVer || 1) < OFFLINE_TRAD_SCHEMA_VER
+  const legacyBookChunkSize = !prevNeedsUpgrade && Number(prevMeta?.chunkSize) > 0
+    ? Number(prevMeta.chunkSize)
+    : OFFLINE_CHUNK_SIZE
+  // Preserva chunkSize de capítulos já concluídos ou em andamento; capítulos novos usam o OFFLINE_CHUNK_SIZE atual (4400)
+  const resolveChapterChunkSize = ci => {
+    const chapRec = chaptersMap.get(ci)
+    const chapVer = Number(chapRec?.schemaVer || 1)
+    const hasChapProgress = Boolean(
+      chapRec
+      && chapVer >= OFFLINE_TRAD_SCHEMA_VER
+      && (chapRec.complete || (Array.isArray(chapRec.doneChunks) && chapRec.doneChunks.length > 0))
+    )
+    if (hasChapProgress) {
+      const savedSize = Number(chapRec.chunkSize || legacyBookChunkSize || OFFLINE_CHUNK_SIZE)
+      return savedSize > 0 ? savedSize : OFFLINE_CHUNK_SIZE
+    }
+    return OFFLINE_CHUNK_SIZE
+  }
+
+  const { bookLang, chapters, totalChunks, totalSections } = parseEpubSections(epubBuf, resolveChapterChunkSize)
   const srcBase = baseLangCode(bookLang)
   if (srcBase && targetBase && srcBase === targetBase) {
     await upsertTranslationJob(uid, bookId, lang, {
@@ -1523,16 +1826,8 @@ async function processBookJob(row, job, apiKey, gemState) {
     ? [...chapters.slice(startPos), ...chapters.slice(0, startPos)]
     : chapters
   const startLabel = startPos > 0 ? ` | iniciando do Cap. ${orderedChapters[0].bookNum}/${chapters.length} (ci=${orderedChapters[0].ci})` : ''
-  log(`  Idioma detectado: ${bookLang || 'desconhecido'} -> ${lang} | ${chapters.length} capítulos, ${totalChunks} lotes (chunkSize=${useChunkSize})${startLabel}`)
-
-  const chaptersMap = new Map()
-  const prefix = `${bookId}|${lang}|`
-  if (Array.isArray(cloudTrad?.chapters)) {
-    for (const ch of cloudTrad.chapters) {
-      if (!ch || typeof ch !== 'object' || !String(ch.key || '').startsWith(prefix)) continue
-      if (Number.isFinite(Number(ch.ci))) chaptersMap.set(Number(ch.ci), ch)
-    }
-  }
+  const distinctSizes = [...new Set(chapters.map(c => c.chunkSize))].join('/')
+  log(`  Idioma detectado: ${bookLang || 'desconhecido'} -> ${lang} | ${chapters.length} capítulos, ${totalChunks} lotes (chunkSize=${distinctSizes})${startLabel}`)
 
   const doneSets = new Map()
   let initialDoneChunks = 0
@@ -1540,7 +1835,7 @@ async function processBookJob(row, job, apiKey, gemState) {
   for (const ch of orderedChapters) {
     const chapRec = chaptersMap.get(ch.ci)
     const chapUpToDate = Number(chapRec?.schemaVer || 1) >= OFFLINE_TRAD_SCHEMA_VER
-      && Number(chapRec?.chunkSize || useChunkSize) === useChunkSize
+      && Number(chapRec?.chunkSize || ch.chunkSize) === ch.chunkSize
     const doneSet = chapUpToDate && Array.isArray(chapRec?.doneChunks)
       ? new Set(chapRec.doneChunks)
       : new Set()
@@ -1559,7 +1854,7 @@ async function processBookJob(row, job, apiKey, gemState) {
     bookId,
     lang,
     schemaVer: OFFLINE_TRAD_SCHEMA_VER,
-    chunkSize: useChunkSize,
+    chunkSize: OFFLINE_CHUNK_SIZE,
     totalChunks,
     doneChunksCount: initialDoneChunks,
     doneChapters: initialDoneChapters,
@@ -1699,7 +1994,7 @@ async function processBookJob(row, job, apiKey, gemState) {
             chunk.idx,
             chunk.sentences,
             res.parsed,
-            { totalChunksInChapter: ch.chunks.length, chunkSize: useChunkSize, stats: chunkStats }
+            { totalChunksInChapter: ch.chunks.length, chunkSize: ch.chunkSize, stats: chunkStats }
           )
           chaptersMap.set(ch.ci, updatedChap)
           doneSet.add(chunk.idx)
@@ -1783,23 +2078,6 @@ async function processBookJob(row, job, apiKey, gemState) {
     return { outcome: stopReason, resetTs }
   }
 
-  if (stopReason === 'time_limit' || stopReason === 'temp_backoff') {
-    const isTemp = stopReason === 'temp_backoff'
-    const note = 'Aguardando próxima janela'
-    if (dirtySinceUpload) {
-      syncMetaFromProgress('running', { autoResume: true, resumeAfter: 0, pauseNote: note })
-      const up = await uploadBookTradToCloud(uid, bookId, lang, meta, chaptersMap)
-      log(`  ⏱ ${isTemp ? 'Limite temporário RPM/503 persistente' : 'Limite seguro de 45 min atingido'} — checkpoint salvo em ${finalProg.realChaps}/${chapters.length} caps (${(up.bytes / 1024).toFixed(1)} KB).`)
-    } else {
-      log(`  ⏱ ${isTemp ? 'Limite temporário RPM/503 persistente — recolocado na fila.' : 'Limite seguro de 45 min atingido.'}`)
-    }
-    await upsertTranslationJob(uid, bookId, lang, jobPayloadFromProgress('queued', finalProg, chapters.length, totalChunks, {
-      pause_note: note,
-      resume_after: 0,
-    }))
-    return { outcome: stopReason }
-  }
-
   if (finalProg.realChunks >= totalChunks) {
     if (dirtySinceUpload || meta.status !== 'done') {
       syncMetaFromProgress('done', { autoResume: false, resumeAfter: 0, pauseNote: '' })
@@ -1810,15 +2088,25 @@ async function processBookJob(row, job, apiKey, gemState) {
     return { outcome: 'done' }
   }
 
+  // Regra de ouro: NUNCA pausar automaticamente (paused_user) em hand-off, tempo limite, RPM/503 ou falha transitória.
+  // Salva checkpoint, mantém job ativo ('queued') e solicita continuação automática do workflow.
+  const continueReason = stopReason || 'partial'
+  const note = 'Continuando automaticamente'
   if (dirtySinceUpload) {
-    syncMetaFromProgress('paused_user', { autoResume: false, resumeAfter: 0, pauseNote: '' })
+    syncMetaFromProgress('running', { autoResume: true, resumeAfter: 0, pauseNote: note })
     const up = await uploadBookTradToCloud(uid, bookId, lang, meta, chaptersMap)
-    log(`  ↑ Progresso parcial salvo: ${finalProg.realChaps}/${chapters.length} caps (${(up.bytes / 1024).toFixed(1)} KB).`)
+    const reasonLabel = continueReason === 'time_limit'
+      ? 'Limite seguro de 45 min atingido'
+      : (continueReason === 'temp_backoff' ? 'Limite temporário RPM/503 persistente' : `Interrupção transitória (${continueReason})`)
+    log(`  ⏱ ${reasonLabel} — checkpoint salvo em ${finalProg.realChaps}/${chapters.length} caps (${(up.bytes / 1024).toFixed(1)} KB).`)
+  } else {
+    log(`  ⏱ Encerrando turno (${continueReason}) — mantendo job ativo na fila para continuação automática.`)
   }
-  await upsertTranslationJob(uid, bookId, lang, jobPayloadFromProgress('paused_user', finalProg, chapters.length, totalChunks, {
-    pause_note: stopReason === 'fail' ? 'Erro temporário na API' : '',
+  await upsertTranslationJob(uid, bookId, lang, jobPayloadFromProgress('queued', finalProg, chapters.length, totalChunks, {
+    pause_note: note,
+    resume_after: 0,
   }))
-  return { outcome: stopReason || 'partial' }
+  return { outcome: continueReason, shouldContinue: true, lang }
 }
 
 // =========================================================
@@ -1853,11 +2141,17 @@ async function main() {
     process.exit(1)
   }
 
-  log(`Iniciando tradução offline na nuvem (v82) | modo=${IS_SCHEDULED ? 'agendado' : 'manual/app'} | schemaVer=${OFFLINE_TRAD_SCHEMA_VER} | chunkSize=${OFFLINE_CHUNK_SIZE} | limite=45min`)
+  log(`Iniciando tradução offline na nuvem (v83) | modo=${IS_SCHEDULED ? 'agendado' : 'manual/app'} | chain=${CHAIN_COUNT}/${MAX_CHAIN_RUNS} | schemaVer=${OFFLINE_TRAD_SCHEMA_VER} | chunkSize=${OFFLINE_CHUNK_SIZE} | timeout=${Math.round(OFFLINE_FETCH_TIMEOUT_MS / 1000)}s | limite=45min`)
 
   const userKeysMap = await fetchUserApiKeys()
   log(`Usuários com chave Gemini individual configurada: ${userKeysMap.size}`)
+  let catalogChecked = false
+  const envGeminiKey = String(process.env.GEMINI_API_KEY || '').trim()
+  const firstUserKey = userKeysMap.size ? userKeysMap.values().next().value : ''
+  const monitorKey = envGeminiKey || firstUserKey
+
   if (!userKeysMap.size) {
+    if (monitorKey) await checkAndReportModelCatalogChanges(monitorKey)
     log('Nenhuma chave individual cadastrada em user_api_keys. Encerrando com código 0.')
     return
   }
@@ -1865,13 +2159,22 @@ async function main() {
   const booksMap = await fetchSyncedBooksMap()
   const userStates = new Map()
   const processedKeys = new Set()
+  let shouldContinue = false
+  let continueLang = TARGET_LANG
+  let continueReason = ''
 
   while (!isTimeBudgetExceeded()) {
     const activeJobs = await fetchActiveTranslationJobs()
     const job = pickNextJob(activeJobs, processedKeys)
     if (!job) {
       if (!processedKeys.size) {
-        log('Nenhum livro pendente na fila (translation_jobs). Encerrando com código 0.')
+        const waitingQuota = activeJobs.filter(j => j.status === 'paused_quota' && Number(j.resume_after || 0) > Date.now())
+        if (waitingQuota.length) {
+          const earliest = Math.min(...waitingQuota.map(j => Number(j.resume_after)))
+          log(`${waitingQuota.length} livro(s) aguardando reset diário da cota até ${new Date(earliest).toISOString()}. Encerrando com código 0.`)
+        } else {
+          log('Nenhum livro pendente na fila (translation_jobs). Encerrando com código 0.')
+        }
       }
       break
     }
@@ -1929,6 +2232,10 @@ async function main() {
         log(`Usuário ${uid.slice(0, 8)}…: chave Gemini inválida ao listar modelos.`)
         continue
       }
+      if (!catalogChecked) {
+        catalogChecked = true
+        await checkAndReportModelCatalogChanges(apiKey, disc)
+      }
       gemState.modelPool = disc.models
       log(`Pool Gemini offline (usuário ${uid.slice(0, 8)}…, ${gemState.modelPool.length}/${disc.allGenCount || gemState.modelPool.length} modelos): ${gemState.modelPool.join(', ')}`)
       if (!gemState.modelPool.length) {
@@ -1945,6 +2252,11 @@ async function main() {
 
     try {
       const res = await processBookJob(row, job, apiKey, gemState)
+      if (res.shouldContinue) {
+        shouldContinue = true
+        continueLang = res.lang || job.lang || TARGET_LANG
+        continueReason = res.outcome || 'time_limit'
+      }
       if (res.outcome === 'time_limit') {
         log('Execução encerrada graciosamente (time_limit).')
         break
@@ -1952,11 +2264,44 @@ async function main() {
       if (res.outcome === 'quota' || res.outcome === 'zero_quota' || res.outcome === 'auth') {
         gemState.exhaustedReason = res.outcome
         gemState.resetTs = res.resetTs || nextGeminiQuotaResetTs()
-        log(`Usuário ${uid.slice(0, 8)}… pausado nesta execução (${res.outcome}).`)
+        log(`Usuário ${uid.slice(0, 8)}… aguardando cota/auth nesta execução (${res.outcome}).`)
       }
     } catch (err) {
-      log(`Erro ao processar livro "${row.title || row.id}" [${job.lang}]: ${err?.message || err}`)
+      log(`Erro transitório ao processar livro "${row.title || row.id}" [${job.lang}]: ${err?.message || err}`)
+      if (!(await isJobPausedOrRemoved(uid, job.book_id, job.lang))) {
+        await upsertTranslationJob(uid, job.book_id, job.lang, {
+          status: 'queued',
+          pause_note: 'Continuando automaticamente',
+          resume_after: 0,
+        })
+        shouldContinue = true
+        continueLang = job.lang || TARGET_LANG
+        continueReason = 'transient_error'
+      }
     }
+  }
+
+  // Garante monitoramento do catálogo de modelos mesmo quando não houve livro pendente nesta run
+  if (!catalogChecked && monitorKey) {
+    catalogChecked = true
+    await checkAndReportModelCatalogChanges(monitorKey)
+  }
+
+  // Se o orçamento de tempo encerrou com outros livros ainda na fila, também dispara continuação automática
+  if (!shouldContinue && isTimeBudgetExceeded()) {
+    try {
+      const remaining = await fetchActiveTranslationJobs()
+      const stillQueued = remaining.find(j => j.status === 'queued' || j.status === 'running')
+      if (stillQueued) {
+        shouldContinue = true
+        continueLang = stillQueued.lang || TARGET_LANG
+        continueReason = 'time_limit'
+      }
+    } catch {}
+  }
+
+  if (shouldContinue) {
+    await triggerWorkflowContinuation(continueLang, continueReason)
   }
 
   log('Finalizado.')

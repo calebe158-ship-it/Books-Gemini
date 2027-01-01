@@ -2,10 +2,11 @@ name: Traducao Offline na Nuvem
 
 on:
   schedule:
-    # Logo após o reset diário do Gemini (00:05 America/Los_Angeles ≈ 08:05 UTC) + janela reserva
-    - cron: '20 8 * * *'
+    # Logo após o reset diário do Gemini (00:05 America/Los_Angeles ≈ 08:05 UTC) + janelas reserva
+    - cron: '10 8 * * *'
+    - cron: '25 8 * * *'
     - cron: '47 8 * * *'
-    # Janelas automáticas a cada 2 horas (minuto fora de pico) para retomar fila/pausas/cota vencida
+    # Janelas automáticas a cada 2 horas (minuto fora de pico) para retomar fila/cota vencida e monitorar modelos
     - cron: '23 */2 * * *'
   workflow_dispatch:
     inputs:
@@ -14,6 +15,16 @@ on:
         required: false
         default: 'pt-BR'
         type: string
+      chain_count:
+        description: 'Contador interno de continuação automática entre runs (não alterar)'
+        required: false
+        default: '0'
+        type: string
+
+permissions:
+  contents: read
+  actions: write
+  issues: write
 
 concurrency:
   group: offline-translate
@@ -42,4 +53,9 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           TARGET_LANG: ${{ inputs.target_lang || 'pt-BR' }}
+          CHAIN_COUNT: ${{ inputs.chain_count || '0' }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_REPOSITORY: ${{ github.repository }}
+          GITHUB_REF_NAME: ${{ github.ref_name }}
+          GITHUB_RUN_ID: ${{ github.run_id }}
         run: node scripts/translate-cloud.mjs
