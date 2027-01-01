@@ -5275,7 +5275,7 @@ html[data-ui="dark"] #tradClose,html[data-ui="dark"] #tradLangClose,html[data-ui
       <span>Personalizar</span>
     </button>
   </div>
-  <button id="appVerBtn" class="opt-ver" type="button" aria-label="Versão do aplicativo">v83</button>
+  <button id="appVerBtn" class="opt-ver" type="button" aria-label="Versão do aplicativo">v84</button>
 </div>
 
 <!-- ==================== ÍNDICE (OPACO, 3 ABAS) ==================== -->
@@ -6799,7 +6799,7 @@ function applyStaticI18n() {
   setTxt('#libSelAddCol span', 'add_to')
   setTxt('#options .opt-title', 'themes_settings')
   setTxt('#customizeBtn span', 'customize')
-  const appVer = $('#appVerBtn'); if (appVer) appVer.textContent = 'v83'
+  const appVer = $('#appVerBtn'); if (appVer) appVer.textContent = 'v84'
   setTxt('#readerLoadHint span:last-child', 'opening_book')
   setAttr('#toc', 'aria-label', 'toc')
   setTxt('#tocTitle', 'book_word')
@@ -7576,7 +7576,13 @@ async function uploadBookTradToCloud(bookId, lang, opts = {}) {
   const run = (async () => {
     try {
       const { meta, chapters } = await readAllBookTradsLocal(bookId, useLang)
-      if (!meta || (!chapters.length && meta.status !== 'done')) return false
+      const definitiveChapters = (Array.isArray(chapters) ? chapters : [])
+        .filter(ch => !ch?.provisional && (ch?.complete || (Array.isArray(ch?.doneChunks) && ch.doneChunks.length > 0)))
+        .map(ch => {
+          if (!Array.isArray(ch?.sentences) || !ch.sentences.some(s => s?.prov)) return ch
+          return { ...ch, sentences: ch.sentences.filter(s => !s?.prov) }
+        })
+      if (!meta || (!definitiveChapters.length && meta.status !== 'done')) return false
       if (!opts?.force && (meta.cloudMode || meta.status === 'cloud_running' || _cloudTradActiveBooks.has(opKey))) return false
       const nowTs = Date.now()
       const payload = {
@@ -7586,7 +7592,7 @@ async function uploadBookTradToCloud(bookId, lang, opts = {}) {
         lang: useLang,
         exportedAt: nowTs,
         meta,
-        chapters,
+        chapters: definitiveChapters,
       }
       const packed = await gzipJson(payload)
       const path = tradCloudPath(uid, bookId, useLang)
@@ -7612,7 +7618,8 @@ async function uploadBookTradToCloud(bookId, lang, opts = {}) {
 const _tradCloudDownloadInFlight = new Map()
 const CLOUD_TRAD_TRIGGER_COOLDOWN_MS = 45000
 const CLOUD_TRAD_POLL_MS = 15000
-const CLOUD_JOB_STALE_MS = 4 * 60 * 1000
+const CLOUD_JOB_RUNNING_STALE_MS = 15 * 60 * 1000
+const CLOUD_JOB_QUEUED_STALE_MS = 135 * 60 * 1000
 const CLOUD_AUTO_NUDGE_COOLDOWN_MS = 3 * 60 * 1000
 const CLOUD_TRAD_JOBS_STORAGE_KEY = 'cloudTradJobsV1'
 const CLOUD_TRAD_AUTO_SKIP_KEY = 'cloudTradAutoSkipV1'
@@ -7693,6 +7700,9 @@ function computeAccountTradCountsSync(bookIdsSet = null) {
 }
 
 async function refreshAccountTradCounts() {
+  if (typeof migrateAllLocalV2TradsToV3Once === 'function') {
+    await migrateAllLocalV2TradsToV3Once().catch(() => {})
+  }
   const [metas, books] = await Promise.all([
     listAllLocalTradMetas().catch(() => []),
     getAllBooks().catch(() => libBooksCache || []),
@@ -7718,6 +7728,9 @@ async function ensureLocalTradsUploadedToCloud() {
   const session = await sbValidSession()
   const uid = session?.user?.id
   if (!cfg || !session?.access_token || !uid) return { uploaded: 0 }
+  if (typeof migrateAllLocalV2TradsToV3Once === 'function') {
+    await migrateAllLocalV2TradsToV3Once().catch(() => {})
+  }
   const [metas, books] = await Promise.all([
     listAllLocalTradMetas().catch(() => []),
     getAllBooks().catch(() => []),
@@ -7910,8 +7923,17 @@ function formatQuotaResumeSub(val, pct = 0, hasProgress = false) {
 }
 function isCloudJobStale(job) {
   if (!job || (job.status !== 'running' && job.status !== 'queued')) return false
+  const now = Date.now()
   const upd = parseCloudJobTs(job.updated_at || job.updatedAt)
-  return Boolean(upd && (Date.now() - upd) > CLOUD_JOB_STALE_MS)
+  if (job.status === 'running') {
+    return Boolean(upd && (now - upd) > CLOUD_JOB_RUNNING_STALE_MS)
+  }
+  const resumeTs = parseCloudJobTs(job.resume_after || job.resumeAfter)
+  if (resumeTs > now) return false
+  if (resumeTs > 0 && now >= resumeTs) {
+    return (now - resumeTs) > CLOUD_JOB_RUNNING_STALE_MS
+  }
+  return Boolean(upd && (now - upd) > CLOUD_JOB_QUEUED_STALE_MS)
 }
 function effectiveCloudJobStatus(job) {
   // Regra de ouro: NUNCA converter 'queued'/'running' em 'paused_user' — pausa manual só existe quando o usuário clica em Pausar
@@ -8107,7 +8129,10 @@ async function enqueueCloudTranslation(bookId, targetLang, { silent = false, boo
   if (typeof pauseOfflineBookTrad === 'function') pauseOfflineBookTrad(bookId)
   if (typeof saveOfflineAutoResume === 'function') saveOfflineAutoResume(bookId, '', false)
   if (!silent) setCloudAutoSkip(bookId, useLang, false)
-  const localMeta = typeof getOfflineTradMeta === 'function' ? await getOfflineTradMeta(bookId, useLang).catch(() => null) : null
+  let localMeta = typeof getOfflineTradMeta === 'function' ? await getOfflineTradMeta(bookId, useLang).catch(() => null) : null
+  if (localMeta && Number(localMeta.schemaVer || 1) === 2 && typeof ensureBookV2AlignmentMigrated === 'function') {
+    localMeta = (await ensureBookV2AlignmentMigrated(bookId, useLang).catch(() => null)) || localMeta
+  }
   if (localMeta?.status === 'done' && (localMeta?.schemaVer || 1) >= OFFLINE_TRAD_SCHEMA_VER) {
     if (!silent) showToast('Traduções offline prontas ✓', fullRec?.title || b?.title || '')
     return { ok: true, alreadyDone: true }
@@ -8286,8 +8311,17 @@ async function syncCloudTradForBook(bookId, lang, opts = {}) {
       const parsed = await gunzipJson(buf)
       if (!parsed?.meta || !Array.isArray(parsed.chapters)) return { downloaded: false, done: false, importedChapters: 0 }
 
+      if (typeof inspectAndPromoteLegacyV2Alignment === 'function') {
+        inspectAndPromoteLegacyV2Alignment(parsed.meta, parsed.chapters)
+        if (Number(parsed.meta.schemaVer || 1) >= OFFLINE_TRAD_SCHEMA_VER) {
+          parsed.schemaVer = Math.max(Number(parsed.schemaVer || 1), Number(parsed.meta.schemaVer))
+        }
+      }
       const rMeta = parsed.meta
-      const localMeta = typeof getOfflineTradMeta === 'function' ? await getOfflineTradMeta(bookId, useLang) : null
+      let localMeta = typeof getOfflineTradMeta === 'function' ? await getOfflineTradMeta(bookId, useLang) : null
+      if (localMeta && Number(localMeta.schemaVer || 1) === 2 && typeof ensureBookV2AlignmentMigrated === 'function') {
+        localMeta = (await ensureBookV2AlignmentMigrated(bookId, useLang).catch(() => null)) || localMeta
+      }
       const wasCloudRunning = Boolean(_cloudTradActiveBooks.has(opKey) || localMeta?.status === 'cloud_running')
       const cloudTriggeredAt = Number(localMeta?.cloudTriggeredAt || _cloudTradActiveBooks.get(opKey)?.startedAt || 0)
       const remoteDone = rMeta.status === 'done' && (rMeta.schemaVer || 1) >= OFFLINE_TRAD_SCHEMA_VER
@@ -10172,6 +10206,7 @@ function showToast(msg, sub, icon, durationMs = 1500) {
 // =========================================================
 let modalResolver = null
 let modalHideTimer = 0
+let modalOkSyncHook = null
 function syncAppModalViewport() {
   const bd = $('#modalBackdrop')
   if (!window.visualViewport || !bd || bd.hidden) return
@@ -10182,6 +10217,7 @@ function syncAppModalViewport() {
 window.visualViewport?.addEventListener('resize', syncAppModalViewport)
 window.visualViewport?.addEventListener('scroll', syncAppModalViewport)
 function closeModal(val = null) {
+  modalOkSyncHook = null
   clearTimeout(modalHideTimer)
   const bd = $('#modalBackdrop')
   bd.classList.remove('open')
@@ -10194,6 +10230,7 @@ function openModalPrompt({ title, msg = '', placeholder = '', value = '', okLabe
   if (typeof hideTrad === 'function') hideTrad()
   hideToast(true)
   clearTimeout(modalHideTimer)
+  modalOkSyncHook = null
   return new Promise(resolve => {
     modalResolver = resolve
     modalOkVal = true
@@ -10224,10 +10261,11 @@ function openModalPrompt({ title, msg = '', placeholder = '', value = '', okLabe
     }, 280)
   })
 }
-function openModalConfirm({ title, msg = '', okLabel = 'Remover', danger = true, hideCancel = false }) {
+function openModalConfirm({ title, msg = '', okLabel = 'Remover', danger = true, hideCancel = false, onOkSync = null }) {
   if (typeof hideTrad === 'function') hideTrad()
   hideToast(true)
   clearTimeout(modalHideTimer)
+  modalOkSyncHook = typeof onOkSync === 'function' ? onOkSync : null
   return new Promise(resolve => {
     modalResolver = resolve
     modalOkVal = true
@@ -10254,6 +10292,7 @@ function openModalChoice({ title, msg = '', altLabel = '', okLabel = 'Remover', 
   if (typeof hideTrad === 'function') hideTrad()
   hideToast(true)
   clearTimeout(modalHideTimer)
+  modalOkSyncHook = null
   return new Promise(resolve => {
     modalResolver = resolve
     modalOkVal = 'ok'
@@ -10283,8 +10322,14 @@ function openModalChoice({ title, msg = '', altLabel = '', okLabel = 'Remover', 
 $('#modalAlt').onclick = () => closeModal('alt')
 $('#modalCancel').onclick = () => closeModal(null)
 $('#modalOk').onclick = () => {
+  const hook = modalOkSyncHook
+  modalOkSyncHook = null
   const inp = $('#modalInput')
-  closeModal(inp.hidden ? modalOkVal : inp.value.trim())
+  const val = inp.hidden ? modalOkVal : inp.value.trim()
+  if (typeof hook === 'function') {
+    try { hook(val) } catch {}
+  }
+  closeModal(val)
 }
 $('#modalInput').addEventListener('keydown', e => {
   if (e.key === 'Enter') { e.preventDefault(); $('#modalOk').click() }
@@ -12098,17 +12143,56 @@ async function shareBooks(books) {
   if (!epubFiles.length) return
   const shareTitle = list.length === 1 ? (list[0].title || 'EPUB') : `${epubFiles.length} livros`
 
+  const promptFreshTapShare = async (readyFiles, hasTrad) => {
+    let sharePromise = null
+    const ok = await openModalConfirm({
+      title: 'Pronto para compartilhar',
+      msg: hasTrad
+        ? 'EPUB e tradução offline preparados. Toque abaixo para abrir o menu de compartilhamento.'
+        : (readyFiles.length > 1
+          ? `${readyFiles.length} arquivos preparados. Toque abaixo para abrir o menu de compartilhamento.`
+          : 'EPUB preparado. Toque abaixo para abrir o menu de compartilhamento.'),
+      okLabel: 'Compartilhar agora',
+      danger: false,
+      onOkSync: () => {
+        try {
+          sharePromise = navigator.share({ title: shareTitle, files: readyFiles })
+        } catch (syncErr) {
+          sharePromise = Promise.reject(syncErr)
+        }
+      },
+    })
+    if (!ok) return 'cancelled'
+    if (!sharePromise) return 'failed'
+    try {
+      await sharePromise
+      return 'shared'
+    } catch (err) {
+      if (err?.name === 'AbortError') return 'cancelled'
+      return 'failed'
+    }
+  }
+
+  const tryNativeShareFiles = async (readyFiles, hasTrad) => {
+    if (!navigator.canShare?.({ files: readyFiles })) return 'unsupported'
+    try {
+      await navigator.share({ title: shareTitle, files: readyFiles })
+      return 'shared'
+    } catch (err) {
+      if (err?.name === 'AbortError') return 'cancelled'
+      if (err?.name === 'NotAllowedError') {
+        return await promptFreshTapShare(readyFiles, hasTrad)
+      }
+      return 'failed'
+    }
+  }
+
   // Caso haja tradução offline concluída, tenta compartilhar EPUB + tradução juntos
   if (tradPayloads.length > 0) {
     const gzBundle = [...epubFiles, ...tradPayloads.map(t => t.gzPack.file)]
-    try {
-      if (navigator.canShare?.({ files: gzBundle })) {
-        await navigator.share({ title: shareTitle, files: gzBundle })
-        return
-      }
-    } catch (err) {
-      if (err?.name === 'AbortError') return
-    }
+    const gzRes = await tryNativeShareFiles(gzBundle, true)
+    if (gzRes === 'shared' || gzRes === 'cancelled') return
+
     // Fallback para Safari/iOS que recusa .gz em canShare: gera .trad.json (application/json)
     const jsonPacks = await Promise.all(
       tradPayloads.map(t => packExportableTradFile(t.payload, t.book.title, t.lang, { forcePlainJson: true }).catch(() => null)),
@@ -12116,28 +12200,21 @@ async function shareBooks(books) {
     const validJsonFiles = jsonPacks.filter(p => p?.file).map(p => p.file)
     if (validJsonFiles.length === tradPayloads.length) {
       const jsonBundle = [...epubFiles, ...validJsonFiles]
-      try {
-        if (navigator.canShare?.({ files: jsonBundle })) {
-          await navigator.share({ title: shareTitle, files: jsonBundle })
-          return
-        }
-      } catch (err) {
-        if (err?.name === 'AbortError') return
-      }
+      const jsonRes = await tryNativeShareFiles(jsonBundle, true)
+      if (jsonRes === 'shared' || jsonRes === 'cancelled') return
     }
+
     // Fallback se o navegador não suportar múltiplos arquivos no navigator.share
-    try {
-      if (navigator.canShare?.({ files: epubFiles })) {
-        await navigator.share({ title: shareTitle, files: epubFiles })
-        tradPayloads.forEach((t, idx) => {
-          setTimeout(() => triggerDownload(t.gzPack.filename, t.gzPack.bytes, t.gzPack.contentType), 220 + idx * 180)
-        })
-        showToast('Tradução offline baixada separadamente')
-        return
-      }
-    } catch (err) {
-      if (err?.name === 'AbortError') return
+    const epubOnlyRes = await tryNativeShareFiles(epubFiles, false)
+    if (epubOnlyRes === 'cancelled') return
+    if (epubOnlyRes === 'shared') {
+      tradPayloads.forEach((t, idx) => {
+        setTimeout(() => triggerDownload(t.gzPack.filename, t.gzPack.bytes, t.gzPack.contentType), 220 + idx * 180)
+      })
+      showToast('Tradução offline baixada separadamente')
+      return
     }
+
     epubFiles.forEach((f, idx) => {
       setTimeout(() => triggerDownload(f.name, f, 'application/epub+zip'), idx * 180)
     })
@@ -12149,17 +12226,9 @@ async function shareBooks(books) {
   }
 
   // Sem tradução concluída: comportamento original compartilhando apenas o(s) EPUB(s)
-  try {
-    if (navigator.canShare?.({ files: epubFiles })) {
-      await navigator.share({
-        files: epubFiles,
-        title: shareTitle,
-      })
-      return
-    }
-  } catch (err) {
-    if (err?.name === 'AbortError') return
-  }
+  const epubRes = await tryNativeShareFiles(epubFiles, false)
+  if (epubRes === 'shared' || epubRes === 'cancelled') return
+
   epubFiles.forEach((f, idx) => {
     setTimeout(() => triggerDownload(f.name, f, 'application/epub+zip'), idx * 180)
   })
@@ -14399,10 +14468,12 @@ $('#file').onchange = async e => {
           continue
         }
 
-        // Remapeamento obrigatório de bookId em chapters e meta
+        // Remapeamento obrigatório de bookId em chapters e meta (preserva schemaVer real; só promove v2 -> 3 se houver alinhamento "a" válido)
         const nowTs = Date.now()
-        const schemaVer = Math.max(OFFLINE_TRAD_SCHEMA_VER, Number(parsed.schemaVer || parsed.meta?.schemaVer || OFFLINE_TRAD_SCHEMA_VER))
+        const rawSchemaVer = Number(parsed.schemaVer || parsed.meta?.schemaVer || 1)
+        const importHasAlign = typeof chaptersHaveValidAlignment === 'function' && chaptersHaveValidAlignment(parsed.chapters)
         const remappedChapters = []
+        let hasUnalignedSubstantial = false
         for (const ch of parsed.chapters) {
           if (!ch || typeof ch !== 'object') continue
           let ci = Number(ch.ci)
@@ -14411,16 +14482,28 @@ $('#file').onchange = async e => {
             ci = Number(parts[parts.length - 1])
           }
           if (!Number.isFinite(ci)) continue
+          const rawChVer = Number(ch.schemaVer || rawSchemaVer || 1)
+          const chAligned = typeof chapterHasValidAlignment === 'function' && chapterHasValidAlignment(ch)
+          const chSents = Array.isArray(ch.sentences) ? ch.sentences.filter(s => s && !s.prov) : []
+          const chSchemaVer = rawChVer >= OFFLINE_TRAD_SCHEMA_VER
+            ? rawChVer
+            : (rawChVer === 2 && (chAligned || (importHasAlign && chSents.length < 5)) ? OFFLINE_TRAD_SCHEMA_VER : rawChVer)
+          if (chSchemaVer < OFFLINE_TRAD_SCHEMA_VER && chSents.length >= 5 && !chAligned) {
+            hasUnalignedSubstantial = true
+          }
           remappedChapters.push({
             ...ch,
             bookId: targetBook.id,
             lang,
             ci,
             key: `${targetBook.id}|${lang}|${ci}`,
-            schemaVer,
+            schemaVer: chSchemaVer,
             updatedAt: Number(ch.updatedAt || nowTs),
           })
         }
+        const schemaVer = rawSchemaVer >= OFFLINE_TRAD_SCHEMA_VER
+          ? rawSchemaVer
+          : (rawSchemaVer === 2 && importHasAlign && !hasUnalignedSubstantial ? OFFLINE_TRAD_SCHEMA_VER : rawSchemaVer)
         const isDone = parsed.meta?.status === 'done'
         const doneChapters = Number(parsed.meta?.doneChapters || remappedChapters.filter(c => c.complete).length || 0)
         const totalChapters = Number(parsed.meta?.totalChapters || doneChapters || remappedChapters.length || 0)
@@ -18505,7 +18588,155 @@ function classifyGemini429Local(errJson, errMsg = '', hasSucceededBefore = false
   if (violations.length && violations.every(v => /(?:PerDay|per[_ ]?day|daily|\brpd\b)/i.test(`${v?.quotaId || ''} ${v?.quotaMetric || ''}`))) return 'rpd'
   return 'rpm'
 }
-const OFFLINE_TRAD_SCHEMA_VER = 2
+const OFFLINE_TRAD_SCHEMA_VER = 3
+const OFFLINE_TRAD_V3_MIGRATED_KEY = 'offlineTradV3Migrated'
+let _v2ToV3MigratePromise = null
+
+function hasValidAlEntry(s) {
+  return Boolean(s && !s.prov && typeof s.al === 'string' && s.al.includes('=') && s.al.trim().length >= 3)
+}
+function chapterHasValidAlignment(chap) {
+  const sents = Array.isArray(chap?.sentences) ? chap.sentences.filter(s => s && !s.prov) : []
+  if (!sents.length) return false
+  let aligned = 0
+  for (const s of sents) {
+    if (hasValidAlEntry(s)) aligned++
+  }
+  return aligned > 0 && (sents.length < 10 || (aligned / sents.length) >= 0.15)
+}
+function chaptersHaveValidAlignment(chapters) {
+  if (!Array.isArray(chapters) || !chapters.length) return false
+  let total = 0
+  let aligned = 0
+  for (const ch of chapters) {
+    const sents = Array.isArray(ch?.sentences) ? ch.sentences.filter(s => s && !s.prov) : []
+    for (const s of sents) {
+      total++
+      if (hasValidAlEntry(s)) aligned++
+    }
+  }
+  return aligned > 0 && (total < 10 || (aligned / total) >= 0.15)
+}
+// Promove registros schemaVer === 2 da v78-v83 que já têm alinhamento "a"/"al" para schemaVer === 3 sem retraduzir.
+// Livros/capítulos pré-v78 sem "al" permanecem em schemaVer < 3 para receber o upgrade legítimo.
+function inspectAndPromoteLegacyV2Alignment(meta, chaptersList) {
+  const list = Array.isArray(chaptersList) ? chaptersList : []
+  const bookHasAlign = chaptersHaveValidAlignment(list)
+  const promotedChapterList = []
+  let hasUnalignedSubstantialChapter = false
+  for (const ch of list) {
+    if (!ch || typeof ch !== 'object') continue
+    const chVer = Number(ch.schemaVer || 1)
+    const sents = Array.isArray(ch.sentences) ? ch.sentences.filter(s => s && !s.prov) : []
+    const chAligned = chapterHasValidAlignment(ch)
+    if (chVer === 2 && (chAligned || (bookHasAlign && sents.length < 5))) {
+      ch.schemaVer = OFFLINE_TRAD_SCHEMA_VER
+      promotedChapterList.push(ch)
+    } else if (chVer < OFFLINE_TRAD_SCHEMA_VER && sents.length >= 5 && !chAligned) {
+      hasUnalignedSubstantialChapter = true
+    }
+  }
+  let promotedMeta = false
+  if (meta && typeof meta === 'object' && Number(meta.schemaVer || 1) === 2) {
+    if (bookHasAlign && !hasUnalignedSubstantialChapter) {
+      meta.schemaVer = OFFLINE_TRAD_SCHEMA_VER
+      promotedMeta = true
+    }
+  }
+  return {
+    bookHasAlign,
+    promotedMeta,
+    promotedChapters: promotedChapterList.length,
+    promotedChapterList,
+    hasUnalignedSubstantialChapter,
+  }
+}
+async function ensureBookV2AlignmentMigrated(bookId, lang) {
+  if (!bookId) return null
+  const useLang = lang || prefs.trad?.targetLang || 'pt-BR'
+  const { meta, chapters } = await readAllBookTradsLocal(bookId, useLang).catch(() => ({ meta: null, chapters: [] }))
+  if (!meta && !chapters.length) return null
+  const promo = inspectAndPromoteLegacyV2Alignment(meta, chapters)
+  if (!promo.promotedMeta && !promo.promotedChapters) return meta
+  try {
+    const d = await dbp
+    await new Promise((ok, no) => {
+      const tx = d.transaction('trads', 'readwrite')
+      const st = tx.objectStore('trads')
+      for (const ch of promo.promotedChapterList) st.put(ch)
+      if (promo.promotedMeta && meta) st.put(meta)
+      tx.oncomplete = () => ok()
+      tx.onerror = tx.onabort = () => no(tx.error)
+    })
+    for (const ch of promo.promotedChapterList) {
+      if (chapTradMem.has(ch.key)) chapTradMem.set(ch.key, ch)
+    }
+    if (promo.promotedMeta && meta && typeof offlineMetaCache !== 'undefined') {
+      offlineMetaCache.set(`${bookId}|${useLang}`, { ...meta })
+    }
+  } catch {}
+  return meta
+}
+async function migrateAllLocalV2TradsToV3Once() {
+  try {
+    if (localStorage.getItem(OFFLINE_TRAD_V3_MIGRATED_KEY) === '1') return
+  } catch {}
+  if (_v2ToV3MigratePromise) return _v2ToV3MigratePromise
+  _v2ToV3MigratePromise = (async () => {
+    try {
+      const d = await dbp
+      const groups = new Map()
+      await new Promise((ok, no) => {
+        const tx = d.transaction('trads', 'readonly')
+        const req = tx.objectStore('trads').openCursor()
+        req.onsuccess = e => {
+          const cur = e.target.result
+          if (!cur) return
+          const k = String(cur.key || '')
+          const v = cur.value
+          if (v && typeof v === 'object' && v.bookId && v.lang) {
+            const gk = `${v.bookId}|${v.lang}`
+            let g = groups.get(gk)
+            if (!g) { g = { meta: null, chapters: [] }; groups.set(gk, g) }
+            if (k.endsWith('|__meta')) g.meta = v
+            else g.chapters.push(v)
+          }
+          cur.continue()
+        }
+        tx.oncomplete = () => ok()
+        tx.onerror = tx.onabort = () => no(tx.error)
+      })
+      const toWrite = []
+      for (const [gk, g] of groups.entries()) {
+        const needsCheck = Number(g.meta?.schemaVer || 0) === 2
+          || g.chapters.some(ch => Number(ch?.schemaVer || 0) === 2)
+        if (!needsCheck) continue
+        const promo = inspectAndPromoteLegacyV2Alignment(g.meta, g.chapters)
+        for (const ch of promo.promotedChapterList) toWrite.push(ch)
+        if (promo.promotedMeta && g.meta) {
+          toWrite.push(g.meta)
+          if (typeof offlineMetaCache !== 'undefined') offlineMetaCache.set(gk, { ...g.meta })
+        }
+      }
+      if (toWrite.length) {
+        await new Promise((ok, no) => {
+          const tx = d.transaction('trads', 'readwrite')
+          const st = tx.objectStore('trads')
+          for (const recObj of toWrite) st.put(recObj)
+          tx.oncomplete = () => ok()
+          tx.onerror = tx.onabort = () => no(tx.error)
+        })
+        for (const recObj of toWrite) {
+          if (recObj?.key && !String(recObj.key).endsWith('|__meta') && chapTradMem.has(recObj.key)) {
+            chapTradMem.set(recObj.key, recObj)
+          }
+        }
+      }
+      try { localStorage.setItem(OFFLINE_TRAD_V3_MIGRATED_KEY, '1') } catch {}
+    } catch {}
+  })()
+  return _v2ToV3MigratePromise
+}
 
 function normTradKey(s) {
   return String(s || '')
@@ -19168,6 +19399,7 @@ async function mergeChunkIntoStore(bookId, lang, ci, chunkIdx, origSentences, pa
   const key = chapTradKey(bookId, lang, ci)
   const totalChunksInChapter = Number(opts?.totalChunksInChapter) || 0
   const chunkSize = Number(opts?.chunkSize) || 0
+  const isProvisional = Boolean(opts?.provisional)
   // Serializa gravações do mesmo capítulo para workers paralelos não sobrescreverem chunks
   const prevLock = chapWriteLocks.get(key) || Promise.resolve()
   const runWrite = prevLock.catch(() => {}).then(async () => {
@@ -19175,9 +19407,13 @@ async function mergeChunkIntoStore(bookId, lang, ci, chunkIdx, origSentences, pa
       key, bookId, lang, ci, schemaVer: OFFLINE_TRAD_SCHEMA_VER, complete: false,
       doneChunks: [], sentences: [], words: {}, phrases: {}, updatedAt: Date.now(),
     }
-    const prevVer = Number(existing.schemaVer || 1)
+    let prevVer = Number(existing.schemaVer || 1)
+    if (prevVer === 2 && chapterHasValidAlignment(existing)) {
+      existing.schemaVer = OFFLINE_TRAD_SCHEMA_VER
+      prevVer = OFFLINE_TRAD_SCHEMA_VER
+    }
     const chunkSizeChanged = chunkSize > 0 && Number(existing.chunkSize || 0) > 0 && Number(existing.chunkSize) !== chunkSize
-    if (prevVer < OFFLINE_TRAD_SCHEMA_VER || chunkSizeChanged) {
+    if (!isProvisional && (prevVer < OFFLINE_TRAD_SCHEMA_VER || chunkSizeChanged)) {
       // Migra palavras antigas com chaves normalizadas sem perder o que já existe
       const migratedWords = {}
       if (existing.words && typeof existing.words === 'object') {
@@ -19220,6 +19456,7 @@ async function mergeChunkIntoStore(bookId, lang, ci, chunkIdx, origSentences, pa
         const nk = normTradKey(k)
         const nv = typeof v === 'string' ? v.trim() : ''
         if (!nk || !isValidSingleWordTrad(nv)) continue
+        if (isProvisional && existing.words[nk]) continue
         existing.words[nk] = nv
       }
     }
@@ -19239,6 +19476,7 @@ async function mergeChunkIntoStore(bookId, lang, ci, chunkIdx, origSentences, pa
         if (!nk || wc < 2 || wc > 4 || !isValidPhraseTrad(nv, nk)) continue
         const kSearch = normForChunkContains(nk)
         if (!kSearch || !chunkSearch.includes(` ${kSearch} `)) continue
+        if (isProvisional && existing.phrases[nk]) continue
         existing.phrases[nk] = nv
         addedP++
       }
@@ -19264,11 +19502,16 @@ async function mergeChunkIntoStore(bookId, lang, ci, chunkIdx, origSentences, pa
       if (origNorm && cleanTr && !isSceneBreakText(cleanOrig) && !isSuspiciousTradLeak(cleanOrig, cleanTr)) {
         if (sentIdxByNorm.has(origNorm)) {
           const prevSent = existing.sentences[sentIdxByNorm.get(origNorm)]
+          if (isProvisional && !prevSent.prov) continue
           prevSent.tr = cleanTr
           if (!prevSent.orig) prevSent.orig = cleanOrig
+          if (isProvisional) prevSent.prov = 1
+          else delete prevSent.prov
         } else {
           sentIdxByNorm.set(origNorm, existing.sentences.length)
-          existing.sentences.push({ origNorm, orig: cleanOrig, tr: cleanTr })
+          existing.sentences.push(isProvisional
+            ? { origNorm, orig: cleanOrig, tr: cleanTr, prov: 1 }
+            : { origNorm, orig: cleanOrig, tr: cleanTr })
         }
         const rawAl = typeof parsed.a?.[i] === 'string' ? parsed.a[i] : ''
         const toks = alignSentence(cleanOrig, cleanTr, rawAl)
@@ -19279,11 +19522,16 @@ async function mergeChunkIntoStore(bookId, lang, ci, chunkIdx, origSentences, pa
       }
     }
 
-    if (!existing.doneChunks.includes(chunkIdx)) existing.doneChunks.push(chunkIdx)
-    if (chunkSize > 0) existing.chunkSize = chunkSize
-    if (totalChunksInChapter > 0) {
-      existing.totalChunks = totalChunksInChapter
-      existing.complete = existing.schemaVer >= OFFLINE_TRAD_SCHEMA_VER && existing.doneChunks.length >= totalChunksInChapter
+    if (isProvisional) {
+      if (!existing.doneChunks.length) existing.provisional = true
+    } else {
+      delete existing.provisional
+      if (!existing.doneChunks.includes(chunkIdx)) existing.doneChunks.push(chunkIdx)
+      if (chunkSize > 0) existing.chunkSize = chunkSize
+      if (totalChunksInChapter > 0) {
+        existing.totalChunks = totalChunksInChapter
+        existing.complete = existing.schemaVer >= OFFLINE_TRAD_SCHEMA_VER && existing.doneChunks.length >= totalChunksInChapter
+      }
     }
     existing.updatedAt = Date.now()
     await putChapTrad(existing)
@@ -19636,6 +19884,7 @@ let tradSessionActive = false
 let prefetchAbortCtrl = null
 let prefetchTimer = 0
 const prefetchInFlight = new Set()
+const prefetchProvisionalDone = new Set()
 function schedulePrefetchChunk(delayMs = 4500) {
   clearTimeout(prefetchTimer)
   if (!tradSessionActive || offlineTradJobs.size > 0) return
@@ -19701,7 +19950,7 @@ async function prefetchCurrentChunk() {
       const ch = chunks[idx]
       if (!ch || doneSet.has(idx)) return null
       const lockKey = `${chapTradKey(bookId, lang, ci)}|${idx}`
-      if (prefetchInFlight.has(lockKey)) return null
+      if (prefetchInFlight.has(lockKey) || prefetchProvisionalDone.has(lockKey)) return null
       prefetchInFlight.add(lockKey)
       try {
         const parsed = await gemTranslateChunk(ch.sentences, lang, { signal: ctrl.signal })
@@ -19709,9 +19958,9 @@ async function prefetchCurrentChunk() {
         await mergeChunkIntoStore(bookId, lang, ci, idx, ch.sentences, parsed, {
           totalChunksInChapter: chunks.length,
           chunkSize: useChunkSize,
-          resetForUpgrade: !upToDate && !doneSet.size,
+          provisional: true,
         })
-        doneSet.add(idx)
+        prefetchProvisionalDone.add(lockKey)
         return parsed
       } finally {
         prefetchInFlight.delete(lockKey)
@@ -19981,7 +20230,8 @@ document.addEventListener('visibilitychange', handleOfflineResumeEvent)
 window.addEventListener('pageshow', handleOfflineResumeEvent)
 window.addEventListener('focus', handleOfflineResumeEvent)
 window.addEventListener('online', handleOfflineResumeEvent)
-setTimeout(() => {
+setTimeout(async () => {
+  await migrateAllLocalV2TradsToV3Once().catch(() => {})
   if (typeof syncOrPullUserGeminiKeyOnAuth === 'function') syncOrPullUserGeminiKeyOnAuth().catch(() => {})
   if (typeof fetchCloudTranslationJobs === 'function') fetchCloudTranslationJobs({ force: true }).catch(() => {})
   if (document.visibilityState === 'visible') handleOfflineResumeEvent()
@@ -20027,7 +20277,10 @@ function maybeAutoEnqueueCloudTradOnReadAdvance() {
       const dstBase = baseLangCode(targetLang)
       if (!srcBase || !dstBase || srcBase === dstBase) return
 
-      const localMeta = await getOfflineTradMeta(targetBookId, targetLang).catch(() => null)
+      let localMeta = await getOfflineTradMeta(targetBookId, targetLang).catch(() => null)
+      if (localMeta && Number(localMeta.schemaVer || 1) === 2) {
+        localMeta = (await ensureBookV2AlignmentMigrated(targetBookId, targetLang).catch(() => null)) || localMeta
+      }
       if (localMeta?.status === 'done' && (localMeta?.schemaVer || 1) >= OFFLINE_TRAD_SCHEMA_VER) return
 
       if (getCloudTranslationJob(targetBookId, targetLang)) return
@@ -20035,7 +20288,10 @@ function maybeAutoEnqueueCloudTradOnReadAdvance() {
         await fetchCloudTranslationJobs({ force: true }).catch(() => {})
         if (getCloudTranslationJob(targetBookId, targetLang)) return
       }
-      const localMetaAfter = await getOfflineTradMeta(targetBookId, targetLang).catch(() => null)
+      let localMetaAfter = await getOfflineTradMeta(targetBookId, targetLang).catch(() => null)
+      if (localMetaAfter && Number(localMetaAfter.schemaVer || 1) === 2) {
+        localMetaAfter = (await ensureBookV2AlignmentMigrated(targetBookId, targetLang).catch(() => null)) || localMetaAfter
+      }
       if (localMetaAfter?.status === 'done' && (localMetaAfter?.schemaVer || 1) >= OFFLINE_TRAD_SCHEMA_VER) return
       if (isCloudAutoSkip(targetBookId, targetLang)) return
 
@@ -20236,8 +20492,11 @@ async function startOfflineBookTrad(b, opts = {}) {
   let meta = null
   let lastPauseReason = ''
   try {
-    const prevMeta = await getOfflineTradMeta(b.id, lang)
-    const prevNeedsUpgrade = (prevMeta?.schemaVer || 1) < OFFLINE_TRAD_SCHEMA_VER
+    let prevMeta = await getOfflineTradMeta(b.id, lang)
+    if (!prevMeta || Number(prevMeta.schemaVer || 1) === 2) {
+      prevMeta = (await ensureBookV2AlignmentMigrated(b.id, lang).catch(() => null)) || prevMeta
+    }
+    const prevNeedsUpgrade = Boolean(prevMeta && (prevMeta.schemaVer || 1) < OFFLINE_TRAD_SCHEMA_VER)
     const useChunkSize = prevNeedsUpgrade
       ? OFFLINE_CHUNK_SIZE
       : (Number(prevMeta?.chunkSize) > 0 ? Number(prevMeta.chunkSize) : OFFLINE_CHUNK_SIZE)
@@ -21630,8 +21889,16 @@ function blockOffsetOf(block, node, offset) {
 function rangeFromBlockOffsets(block, start, end) {
   const walk = document.createTreeWalker(block, NodeFilter.SHOW_TEXT)
   let pos = 0, sNode = null, sOff = 0, eNode = null, eOff = 0
+  const seenWraps = new Set()
   for (let t; (t = walk.nextNode());) {
-    if (t.parentElement?.closest?.('.rl-wrap')) continue
+    const w = t.parentElement?.closest?.('.rl-wrap')
+    if (w) {
+      if (!seenWraps.has(w)) {
+        seenWraps.add(w)
+        pos += wrapOrigText(w).length
+      }
+      continue
+    }
     const len = t.data.length
     if (!sNode && pos + len >= start) { sNode = t; sOff = start - pos }
     if (pos + len >= end) { eNode = t; eOff = end - pos; break }
@@ -21718,11 +21985,30 @@ function findExpandedSentenceOffsets(block, startOff, endOff, offlineDetail) {
 
 let lastWbarArgs = null
 let lastWbarRects = []
+let tradTapSeq = 0
+function resolveBlockChapterIndex(block) {
+  const fallback = anchor?.chapterIndex ?? 0
+  if (!block) return fallback
+  try {
+    const direct = block.closest?.('.scroll-chap')
+    if (direct?.dataset?.i != null) return Number(direct.dataset.i)
+    const root = block.getRootNode?.()
+    const host = root?.host
+    const hostChap = host?.closest?.('.scroll-chap') || (host?.classList?.contains?.('scroll-chap') ? host : null)
+    if (hostChap?.dataset?.i != null) return Number(hostChap.dataset.i)
+    const fe = block.ownerDocument?.defaultView?.frameElement
+    const frameChap = fe?.closest?.('.scroll-chap')
+    if (frameChap?.dataset?.i != null) return Number(frameChap.dataset.i)
+  } catch {}
+  return fallback
+}
 async function runGeminiTranslation({ text, sentence, block, startOff, endOff, anchorRect = null, forcePhraseCard = false, autoExpr = false }) {
   let cleanText = (text || '').trim()
   if (!cleanText) return
+  const tapId = ++tradTapSeq
+  const chapIdx = resolveBlockChapterIndex(block)
   // Trecho alinhado já salvo: responde na hora só o que foi marcado (síncrono, antes de copiar e falar)
-  const alStore = rec?.id ? chapTradMem.get(chapTradKey(rec.id, prefs.trad?.targetLang || 'pt-BR', anchor?.chapterIndex ?? 0)) : null
+  const alStore = rec?.id ? chapTradMem.get(chapTradKey(rec.id, prefs.trad?.targetLang || 'pt-BR', chapIdx)) : null
   const aligned = lookupAligned(alStore, block, startOff, endOff, autoExpr)
   if (aligned?.grown) {
     startOff = aligned.grown.start
@@ -21890,7 +22176,6 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
   }
 
   const isPhraseLong = wordCount > 3
-  const chapIdx = anchor?.chapterIndex ?? 0
   const isUsableOffline = det => {
     if (!det?.text) return false
     const cleanDet = sanitizeTradDelims(stripSceneBreakPrefix(det.text) || det.text)
@@ -21924,6 +22209,7 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
     // 3) Somente se o capítulo ou índice do livro ainda não estiver em RAM, lê IndexedDB
     if (!chapTradMem.has(chapKey)) {
       await getChapTrad(rec.id, targetLang, chapIdx)
+      if (tapId !== tradTapSeq) return
       const lateAligned = lookupAligned(chapTradMem.get(chapKey), block, startOff, endOff, autoExpr)
       if (lateAligned) {
         if (lateAligned.grown) {
@@ -21950,6 +22236,7 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
     }
     if (!isUsableOffline(offlineDetail) && _bookWordsLoadedScope !== `${rec.id}|${targetLang}`) {
       await ensureBookWordsLoaded(rec.id, targetLang)
+      if (tapId !== tradTapSeq) return
       offlineDetail = lookupOfflineTradDetail(rec.id, targetLang, chapIdx, cleanText, cleanSentence, isPhraseLong, { allowPartial: true })
     }
   }
@@ -21960,6 +22247,7 @@ async function runGeminiTranslation({ text, sentence, block, startOff, endOff, a
   let key = getGemKey()
   if (!hasInstantOffline && !key) {
     key = (await openGeminiKeyModal())?.trim() || ''
+    if (tapId !== tradTapSeq) return
     if (!key) return
   }
 

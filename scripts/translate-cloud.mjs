@@ -20,7 +20,7 @@ const MAX_CHAIN_RUNS = 12
 const MODEL_SNAPSHOT_STORAGE_PATH = '_system/gemini-models-snapshot.json'
 
 const STORAGE_BUCKET = 'library'
-const OFFLINE_TRAD_SCHEMA_VER = 2
+const OFFLINE_TRAD_SCHEMA_VER = 3
 const OFFLINE_CHUNK_SIZE = 4400
 const OFFLINE_MAX_OUTPUT_TOKENS = 24576
 const OFFLINE_FETCH_TIMEOUT_MS = 180_000
@@ -65,6 +65,9 @@ function createUserGemState() {
     resetTs: 0,
     cooldown: new Map(),
     failCount: new Map(),
+    abortCount: new Map(),
+    consecutive503: new Map(),
+    healthPenalty: new Map(),
     rpdStrikes: new Map(),
     succeededModels: new Set(),
     invalidModels: new Set(),
@@ -235,6 +238,35 @@ async function upsertTranslationJob(uid, bookId, lang, fields = {}) {
   }
 }
 
+async function patchRunningTranslationJob(uid, bookId, lang, fields = {}) {
+  try {
+    const q = `user_id=eq.${encodeURIComponent(uid)}&book_id=eq.${encodeURIComponent(bookId)}&lang=eq.${encodeURIComponent(lang)}&status=eq.running`
+    const body = {
+      ...fields,
+      updated_at: new Date().toISOString(),
+    }
+    const res = await timedFetch(
+      `${SUPABASE_URL}/rest/v1/translation_jobs?${q}`,
+      {
+        method: 'PATCH',
+        headers: sbHeaders({
+          'Content-Type': 'application/json',
+          Prefer: 'return=representation',
+        }),
+        body: JSON.stringify(body),
+      },
+      12_000
+    )
+    if (!res.ok) {
+      return { ok: false, updated: false }
+    }
+    const rows = await res.json().catch(() => [])
+    return { ok: true, updated: Array.isArray(rows) && rows.length > 0 }
+  } catch {
+    return { ok: false, updated: false }
+  }
+}
+
 async function isJobPausedOrRemoved(uid, bookId, lang) {
   try {
     const q = `select=status&user_id=eq.${encodeURIComponent(uid)}&book_id=eq.${encodeURIComponent(bookId)}&lang=eq.${encodeURIComponent(lang)}&limit=1`
@@ -242,12 +274,12 @@ async function isJobPausedOrRemoved(uid, bookId, lang) {
       method: 'GET',
       headers: sbHeaders({ Accept: 'application/json' }),
     }, 10_000)
-    if (!res.ok) return false
+    if (!res.ok) return ''
     const rows = await res.json()
-    if (!Array.isArray(rows) || !rows.length) return true
-    return rows[0]?.status === 'paused_user'
+    if (!Array.isArray(rows) || !rows.length) return 'removed'
+    return rows[0]?.status === 'paused_user' ? 'paused_user' : ''
   } catch {
-    return false
+    return ''
   }
 }
 
@@ -1129,12 +1161,24 @@ function extractGemTextParts(parts) {
 
 function availableOfflinePrecisionModels(gemState) {
   const now = Date.now()
-  return (gemState.modelPool || []).filter(m =>
+  const eligible = (gemState.modelPool || []).filter(m =>
     !gemState.invalidModels.has(m)
     && !gemState.zeroQuotaModels.has(m)
     && !gemState.dailyQuotaModels.has(m)
     && (gemState.cooldown.get(m) || 0) <= now
   )
+  // Rebaixamento dinâmico por saúde na run (genérico, sem hardcode de nomes):
+  // modelos saudáveis ficam na frente na ordem do pool; modelos com AbortError, 503 lento/consecutivo ou alinhamento ruim vão para o fim da fila.
+  const pen = gemState.healthPenalty
+  if (!pen || !pen.size) return eligible
+  return eligible.sort((a, b) => (pen.get(a) || 0) - (pen.get(b) || 0))
+}
+
+function addGemHealthPenalty(model, gemState, delta = 1) {
+  if (!model || !gemState?.healthPenalty) return 0
+  const next = Math.min(20, (gemState.healthPenalty.get(model) || 0) + delta)
+  gemState.healthPenalty.set(model, next)
+  return next
 }
 
 function markGemModelCooldown(model, gemState, baseMs = 25_000) {
@@ -1146,11 +1190,68 @@ function markGemModelCooldown(model, gemState, baseMs = 25_000) {
   return backoffMs
 }
 
+function markGemModelAbortCooldown(model, gemState) {
+  const aborts = (gemState.abortCount?.get(model) || 0) + 1
+  gemState.abortCount?.set(model, aborts)
+  // Backoff exponencial em AbortError: 2 min -> 5 min -> 10 min
+  const steps = [120_000, 300_000, 600_000]
+  const backoffMs = steps[Math.min(steps.length - 1, Math.max(0, aborts - 1))]
+  gemState.cooldown.set(model, Date.now() + backoffMs)
+  addGemHealthPenalty(model, gemState, 3)
+  return { backoffMs, aborts }
+}
+
+function markGemModel503Health(model, gemState, elapsedMs = 0) {
+  const consec = (gemState.consecutive503?.get(model) || 0) + 1
+  gemState.consecutive503?.set(model, consec)
+  let demoted = false
+  if (elapsedMs >= 30_000) {
+    addGemHealthPenalty(model, gemState, 2)
+    demoted = true
+  } else if (consec >= 2) {
+    addGemHealthPenalty(model, gemState, 1)
+    demoted = true
+  }
+  return { consec, demoted }
+}
+
+function markGemModelPoorAlign(model, gemState) {
+  gemState.cooldown.set(model, Date.now() + 90_000)
+  addGemHealthPenalty(model, gemState, 2)
+}
+
 function markGemModelHealthy(model, gemState) {
   if (!model) return
   gemState.failCount.delete(model)
+  gemState.consecutive503?.delete(model)
   gemState.rpdStrikes?.delete(model)
   gemState.succeededModels?.add(model)
+  const curPen = gemState.healthPenalty?.get(model) || 0
+  if (curPen > 1) gemState.healthPenalty.set(model, curPen - 1)
+  else if (curPen === 1) gemState.healthPenalty.delete(model)
+}
+
+function evaluateParsedAlignmentRate(origSentences, parsed) {
+  if (!Array.isArray(origSentences) || !origSentences.length || !Array.isArray(parsed?.s)) {
+    return { alOk: 0, alTotal: 0, rate: 1 }
+  }
+  let alOk = 0
+  let alTotal = 0
+  for (let i = 0; i < origSentences.length; i++) {
+    const item = parsed.s[i]
+    const tr = typeof item === 'string'
+      ? item.trim()
+      : (item && typeof item.t === 'string' ? item.t.trim() : '')
+    const cleanOrig = stripSceneBreakPrefix(origSentences[i])
+    const cleanTr = sanitizeTradDelims(stripSceneBreakPrefix(tr))
+    const origNorm = normTradKey(cleanOrig)
+    if (!origNorm || !cleanTr || isSceneBreakText(cleanOrig) || isSuspiciousTradLeak(cleanOrig, cleanTr)) continue
+    alTotal++
+    const rawAl = typeof parsed.a?.[i] === 'string' ? parsed.a[i] : ''
+    const toks = alignSentence(cleanOrig, cleanTr, rawAl)
+    if (isUsableAlign(toks)) alOk++
+  }
+  return { alOk, alTotal, rate: alTotal > 0 ? (alOk / alTotal) : 1 }
 }
 
 function parseRetryDelayMs(errJson, errMsg = '') {
@@ -1193,8 +1294,8 @@ function summarizeGemError(errJson, fallbackMsg = '') {
   return combined.slice(0, 180) || 'sem detalhes'
 }
 
-// Classifica HTTP 429 em: 'zero_quota' (cota permanentemente 0), 'rpd' (cota diária), ou 'rpm' (limite temporário RPM/TPM)
-function classifyGemini429(errJson, errMsg = '', hasSucceededBefore = false) {
+// Classifica HTTP 429 em: 'zero_quota' (cota permanentemente 0), 'rpd' (cota diária), 'rpd_soft' (1º PerDay com retryDelay curto), ou 'rpm' (limite temporário RPM/TPM)
+function classifyGemini429(errJson, errMsg = '', hasSucceededBefore = false, prevRpdStrikes = 0) {
   const details = Array.isArray(errJson?.error?.details) ? errJson.error.details : []
   const violations = []
   for (const d of details) {
@@ -1217,20 +1318,22 @@ function classifyGemini429(errJson, errMsg = '', hasSucceededBefore = false) {
     }
   }
 
-  // 2) Se a própria API devolve retryDelay curto (<= 180s), trata como espera temporária (RPM/TPM),
-  // mesmo quando o quotaId menciona PerDay (comportamento real observado no Free Tier do Gemini)
+  const isPerMinute = /(?:per[_ ]?minute|PerMinute|\brpm\b|\btpm\b|tokens[_ ]?per[_ ]?minute|input[_ ]?token[_ ]?count|output[_ ]?token[_ ]?count)/i.test(fullText)
+  const isPerDay = /(?:requests[_ ]?per[_ ]?day|PerDay|per[_ ]?day|\bdaily\b|\brpd\b)/i.test(fullText)
+    || (violations.length > 0 && violations.every(v => /(?:PerDay|per[_ ]?day|daily|\brpd\b)/i.test(`${v?.quotaId || ''} ${v?.quotaMetric || ''}`)))
+
+  // 2) retryDelay curto (<= 180s): perdoa apenas a 1ª ocorrência de PerDay (rpd_soft);
+  // se já houve strike anterior (prevRpdStrikes >= 1), confirma como 'rpd' para evitar loop de 45 min.
   const retryMs = parseRetryDelayMs(errJson, errMsg)
   if (retryMs > 0 && retryMs <= 180_000) {
+    if (isPerDay && !isPerMinute) {
+      return prevRpdStrikes >= 1 ? 'rpd' : 'rpd_soft'
+    }
     return 'rpm'
   }
 
   // 3) Verifica cota diária real (RPD) vs limite por minuto (RPM/TPM)
-  const isPerMinute = /(?:per[_ ]?minute|PerMinute|\brpm\b|\btpm\b|tokens[_ ]?per[_ ]?minute|input[_ ]?token[_ ]?count|output[_ ]?token[_ ]?count)/i.test(fullText)
-  const isPerDay = /(?:requests[_ ]?per[_ ]?day|PerDay|per[_ ]?day|\bdaily\b|\brpd\b)/i.test(fullText)
   if (isPerDay && !isPerMinute) return 'rpd'
-  if (violations.length && violations.every(v => /(?:PerDay|per[_ ]?day|daily|\brpd\b)/i.test(`${v?.quotaId || ''} ${v?.quotaMetric || ''}`))) {
-    return 'rpd'
-  }
   return 'rpm'
 }
 
@@ -1267,8 +1370,29 @@ function nextGeminiQuotaResetTs(nowMs = Date.now()) {
   }
 }
 
-async function gemTranslateChunk(sentences, targetLangCode, apiKey, gemState) {
+function mergeSplitChunkParsed(leftParsed, leftLen, rightParsed, rightLen) {
+  const padArr = (arr, len) => {
+    const src = Array.isArray(arr) ? arr : []
+    const out = []
+    for (let i = 0; i < len; i++) out.push(src[i] ?? '')
+    return out
+  }
+  const merged = {
+    s: [...padArr(leftParsed?.s, leftLen), ...padArr(rightParsed?.s, rightLen)],
+    a: [...padArr(leftParsed?.a, leftLen), ...padArr(rightParsed?.a, rightLen)],
+  }
+  if ((leftParsed?.w && typeof leftParsed.w === 'object') || (rightParsed?.w && typeof rightParsed.w === 'object')) {
+    merged.w = { ...(leftParsed?.w || {}), ...(rightParsed?.w || {}) }
+  }
+  if ((leftParsed?.p && typeof leftParsed.p === 'object') || (rightParsed?.p && typeof rightParsed.p === 'object')) {
+    merged.p = { ...(leftParsed?.p || {}), ...(rightParsed?.p || {}) }
+  }
+  return merged
+}
+
+async function gemTranslateChunk(sentences, targetLangCode, apiKey, gemState, splitDepth = 0) {
   if (!Array.isArray(sentences) || !sentences.length) return null
+  if (timeLeftMs() < OFFLINE_FETCH_TIMEOUT_MS + 60_000) return { timeLimit: true }
   const langLabel = TRAD_LANG_LABELS[targetLangCode] || 'português do Brasil'
   const numbered = sentences.map((s, i) => `${i}: ${s}`).join('\n')
   const prompt = `Traduza para ${langLabel} as frases abaixo. Retorne APENAS JSON estrito com exatamente 2 campos:
@@ -1287,8 +1411,17 @@ ${numbered}`
   let sawQuota = false
   let sawDailyQuota = false
   let sawNetworkErr = false
+  let sawParseOrTrunc = false
+  let hitTimeLimit = false
+  let bestPoorAlignFallback = null
+  let poorAlignRetries = 0
 
-  for (const model of models) {
+  for (let mi = 0; mi < models.length; mi++) {
+    const model = models[mi]
+    if (timeLeftMs() < OFFLINE_FETCH_TIMEOUT_MS + 60_000) {
+      hitTimeLimit = true
+      break
+    }
     const t0 = Date.now()
     const runChunkReq = async tMode => {
       const cfg = { responseMimeType: 'application/json', maxOutputTokens: OFFLINE_MAX_OUTPUT_TOKENS }
@@ -1328,14 +1461,24 @@ ${numbered}`
         } catch {}
         const summary = summarizeGemError(ej, errMsg)
         if (res.status === 429) {
-          const kind = classifyGemini429(ej, errMsg, Boolean(gemState.succeededModels?.has(model)))
+          const prevStrikes = gemState.rpdStrikes.get(model) || 0
+          const kind = classifyGemini429(ej, errMsg, Boolean(gemState.succeededModels?.has(model)), prevStrikes)
           if (kind === 'zero_quota') {
             gemState.zeroQuotaModels.add(model)
             log(`  [Gemini] ${model} · zero-quota (HTTP 429, ${dt}ms) — descartado | ${summary}`)
             continue
           }
+          if (kind === 'rpd_soft') {
+            const strikes = prevStrikes + 1
+            gemState.rpdStrikes.set(model, strikes)
+            const retryMs = parseRetryDelayMs(ej, errMsg)
+            const waitMs = Math.min(150_000, Math.max(retryMs + 1000, 15_000))
+            gemState.cooldown.set(model, Date.now() + waitMs)
+            log(`  [Gemini] ${model} · possível RPD com retryDelay curto (1/2, HTTP 429, ${dt}ms) — cooldown ${Math.ceil(waitMs / 1000)}s | ${summary}`)
+            continue
+          }
           if (kind === 'rpd') {
-            const strikes = (gemState.rpdStrikes.get(model) || 0) + 1
+            const strikes = prevStrikes + 1
             gemState.rpdStrikes.set(model, strikes)
             if (strikes < 2) {
               const confirmWaitMs = Math.max(100, Number(process.env.GEM_RPD_CONFIRM_MS || 65_000))
@@ -1361,7 +1504,9 @@ ${numbered}`
           ? Math.min(150_000, retryMs503 + 1000)
           : markGemModelCooldown(model, gemState, 25_000)
         if (retryMs503 > 0) gemState.cooldown.set(model, Date.now() + waitMs)
-        log(`  [Gemini] ${model} · indisponível HTTP 503 (${dt}ms) — cooldown ${Math.ceil(waitMs / 1000)}s | ${summary}`)
+        const h503 = markGemModel503Health(model, gemState, dt)
+        const demoteTag = h503.demoted ? ' · rebaixado na fila' : ''
+        log(`  [Gemini] ${model} · indisponível HTTP 503 (${dt}ms) — cooldown ${Math.ceil(waitMs / 1000)}s${demoteTag} | ${summary}`)
         continue
       }
 
@@ -1418,6 +1563,7 @@ ${numbered}`
       const raw = extractGemTextParts(cand0?.content?.parts).trim()
       if (!raw) {
         const fin = cand0?.finishReason || data?.promptFeedback?.blockReason || 'empty'
+        sawParseOrTrunc = true
         gemState.cooldown.set(model, Date.now() + 15_000)
         log(`  [Gemini] ${model} · resposta vazia (HTTP 200, finishReason=${fin})`)
         continue
@@ -1426,20 +1572,68 @@ ${numbered}`
       const parsed = JSON.parse(jsonStr)
       if (!Array.isArray(parsed?.s) || !parsed.s.length) {
         const fin = cand0?.finishReason || 'unknown'
+        sawParseOrTrunc = true
         gemState.cooldown.set(model, Date.now() + 15_000)
         log(`  [Gemini] ${model} · JSON vazio (HTTP 200, finishReason=${fin})`)
         continue
       }
+      const elapsedMs = Date.now() - t0
+      const alEval = evaluateParsedAlignmentRate(sentences, parsed)
+      if (alEval.alTotal >= 10 && alEval.rate < 0.30) {
+        markGemModelPoorAlign(model, gemState)
+        if (!bestPoorAlignFallback || alEval.rate > bestPoorAlignFallback.rate) {
+          bestPoorAlignFallback = { parsed, model, ms: elapsedMs, alOk: alEval.alOk, alTotal: alEval.alTotal, rate: alEval.rate }
+        }
+        poorAlignRetries++
+        const hasNextModel = mi + 1 < models.length
+        if (poorAlignRetries <= 2 && hasNextModel && timeLeftMs() >= OFFLINE_FETCH_TIMEOUT_MS + 60_000) {
+          log(`  [Gemini] ${model} · alinhamento colapsado (al=${alEval.alOk}/${alEval.alTotal} = ${Math.round(alEval.rate * 100)}%, ${elapsedMs}ms) — rebaixado e tentando próximo modelo (${poorAlignRetries}/2)...`)
+          continue
+        }
+        log(`  [Gemini] ${model} · alinhamento colapsado (al=${alEval.alOk}/${alEval.alTotal} = ${Math.round(alEval.rate * 100)}%, ${elapsedMs}ms) — sem mais tentativas; usando melhor fallback.`)
+        break
+      }
       markGemModelHealthy(model, gemState)
-      return { parsed, model, ms: Date.now() - t0 }
+      return { parsed, model, ms: elapsedMs }
     } catch (err) {
       sawNetworkErr = true
+      if (err instanceof SyntaxError) sawParseOrTrunc = true
       if (err?.name === 'AbortError') {
-        gemState.cooldown.set(model, Date.now() + 25_000)
+        const { backoffMs, aborts } = markGemModelAbortCooldown(model, gemState)
+        log(`  [Gemini] ${model} · AbortError (#${aborts}) — backoff ${Math.round(backoffMs / 1000)}s e rebaixado na fila`)
       } else {
         gemState.cooldown.set(model, Date.now() + 15_000)
+        log(`  [Gemini] ${model} · erro de rede/parse (${err?.name || 'Error'}: ${String(err?.message || '').slice(0, 80)})`)
       }
-      log(`  [Gemini] ${model} · erro de rede/parse (${err?.name || 'Error'}: ${String(err?.message || '').slice(0, 80)})`)
+    }
+  }
+
+  if (bestPoorAlignFallback) {
+    log(`  [Gemini] Mantendo melhor fallback em memória (${bestPoorAlignFallback.model} · al=${bestPoorAlignFallback.alOk}/${bestPoorAlignFallback.alTotal}).`)
+    return {
+      parsed: bestPoorAlignFallback.parsed,
+      model: bestPoorAlignFallback.model,
+      ms: bestPoorAlignFallback.ms,
+    }
+  }
+
+  if (hitTimeLimit) return { timeLimit: true }
+
+  // Fallback de divisão ao meio em caso de JSON truncado/erro de parse (útil com OFFLINE_CHUNK_SIZE = 4400)
+  if (sawParseOrTrunc && sentences.length >= 2 && splitDepth < 2 && timeLeftMs() >= OFFLINE_FETCH_TIMEOUT_MS + 90_000) {
+    const mid = Math.ceil(sentences.length / 2)
+    const leftSents = sentences.slice(0, mid)
+    const rightSents = sentences.slice(mid)
+    log(`  ✂ Dividindo lote (${sentences.length} frases -> ${leftSents.length}+${rightSents.length}) após truncamento/erro de parse (nível ${splitDepth + 1}/2)...`)
+    const r1 = await gemTranslateChunk(leftSents, targetLangCode, apiKey, gemState, splitDepth + 1)
+    if (!r1?.parsed) return r1
+    if (timeLeftMs() < OFFLINE_FETCH_TIMEOUT_MS + 60_000) return { timeLimit: true }
+    const r2 = await gemTranslateChunk(rightSents, targetLangCode, apiKey, gemState, splitDepth + 1)
+    if (!r2?.parsed) return r2
+    return {
+      parsed: mergeSplitChunkParsed(r1.parsed, leftSents.length, r2.parsed, rightSents.length),
+      model: r1.model === r2.model ? r1.model : `${r1.model}+${r2.model}`,
+      ms: (r1.ms || 0) + (r2.ms || 0),
     }
   }
 
@@ -1530,6 +1724,63 @@ function harvestAlignment(rec, src, toks, tr, wordsOnly = false) {
 // =========================================================
 // Merge de chunk no registro de capítulo
 // =========================================================
+function hasValidAlEntry(s) {
+  return Boolean(s && !s.prov && typeof s.al === 'string' && s.al.includes('=') && s.al.trim().length >= 3)
+}
+
+function chapterHasValidAlignment(chap) {
+  const sents = Array.isArray(chap?.sentences) ? chap.sentences.filter(s => s && !s.prov) : []
+  if (!sents.length) return false
+  let aligned = 0
+  for (const s of sents) {
+    if (hasValidAlEntry(s)) aligned++
+  }
+  return aligned > 0 && (sents.length < 10 || (aligned / sents.length) >= 0.15)
+}
+
+function chaptersHaveValidAlignment(chapters) {
+  if (!Array.isArray(chapters) || !chapters.length) return false
+  let total = 0
+  let aligned = 0
+  for (const ch of chapters) {
+    const sents = Array.isArray(ch?.sentences) ? ch.sentences.filter(s => s && !s.prov) : []
+    for (const s of sents) {
+      total++
+      if (hasValidAlEntry(s)) aligned++
+    }
+  }
+  return aligned > 0 && (total < 10 || (aligned / total) >= 0.15)
+}
+
+// Promove registros schemaVer === 2 da v78-v83 que JÁ possuem alinhamento "a"/"al" para schemaVer === 3 sem retraduzir.
+// Livros/capítulos pré-v78 sem "al" permanecem em schemaVer < 3 para receber o upgrade legítimo.
+function inspectAndPromoteLegacyV2Alignment(meta, chaptersList) {
+  const list = Array.isArray(chaptersList) ? chaptersList : []
+  const bookHasAlign = chaptersHaveValidAlignment(list)
+  let promotedChapters = 0
+  let hasUnalignedSubstantialChapter = false
+  for (const ch of list) {
+    if (!ch || typeof ch !== 'object') continue
+    const chVer = Number(ch.schemaVer || 1)
+    const sents = Array.isArray(ch.sentences) ? ch.sentences.filter(s => s && !s.prov) : []
+    const chAligned = chapterHasValidAlignment(ch)
+    if (chVer === 2 && (chAligned || (bookHasAlign && sents.length < 5))) {
+      ch.schemaVer = OFFLINE_TRAD_SCHEMA_VER
+      promotedChapters++
+    } else if (chVer < OFFLINE_TRAD_SCHEMA_VER && sents.length >= 5 && !chAligned) {
+      hasUnalignedSubstantialChapter = true
+    }
+  }
+  let promotedMeta = false
+  if (meta && typeof meta === 'object' && Number(meta.schemaVer || 1) === 2) {
+    if (bookHasAlign && !hasUnalignedSubstantialChapter) {
+      meta.schemaVer = OFFLINE_TRAD_SCHEMA_VER
+      promotedMeta = true
+    }
+  }
+  return { bookHasAlign, promotedMeta, promotedChapters, hasUnalignedSubstantialChapter }
+}
+
 function mergeChunkIntoChapter(existing, bookId, lang, ci, chunkIdx, origSentences, parsed, { totalChunksInChapter, chunkSize, stats }) {
   const key = chapTradKey(bookId, lang, ci)
   const rec = existing || {
@@ -1546,7 +1797,11 @@ function mergeChunkIntoChapter(existing, bookId, lang, ci, chunkIdx, origSentenc
     updatedAt: Date.now(),
   }
 
-  const prevVer = Number(rec.schemaVer || 1)
+  let prevVer = Number(rec.schemaVer || 1)
+  if (prevVer === 2 && chapterHasValidAlignment(rec)) {
+    rec.schemaVer = OFFLINE_TRAD_SCHEMA_VER
+    prevVer = OFFLINE_TRAD_SCHEMA_VER
+  }
   const chunkSizeChanged = chunkSize > 0 && Number(rec.chunkSize || 0) > 0 && Number(rec.chunkSize) !== chunkSize
   if (prevVer < OFFLINE_TRAD_SCHEMA_VER || chunkSizeChanged) {
     const migratedWords = {}
@@ -1751,7 +2006,23 @@ async function processBookJob(row, job, apiKey, gemState) {
 
   const cloudTrad = await downloadBookTradFromCloud(uid, bookId, lang)
   const prevMeta = cloudTrad?.meta || null
+  const legacyV2Promo = inspectAndPromoteLegacyV2Alignment(prevMeta, cloudTrad?.chapters)
+  if (legacyV2Promo.promotedMeta || legacyV2Promo.promotedChapters > 0) {
+    log(`  ✓ Alinhamento "a" detectado em schemaVer 2 — promovido para schemaVer ${OFFLINE_TRAD_SCHEMA_VER} sem retradução (${legacyV2Promo.promotedChapters} caps).`)
+  }
   if (prevMeta?.status === 'done' && Number(prevMeta?.schemaVer || 1) >= OFFLINE_TRAD_SCHEMA_VER) {
+    if (legacyV2Promo.promotedMeta || legacyV2Promo.promotedChapters > 0) {
+      const promoMap = new Map()
+      const prefixPromo = `${bookId}|${lang}|`
+      if (Array.isArray(cloudTrad?.chapters)) {
+        for (const ch of cloudTrad.chapters) {
+          if (!ch || typeof ch !== 'object' || !String(ch.key || '').startsWith(prefixPromo)) continue
+          if (Number.isFinite(Number(ch.ci))) promoMap.set(Number(ch.ci), ch)
+        }
+      }
+      prevMeta.updatedAt = Date.now()
+      await uploadBookTradToCloud(uid, bookId, lang, prevMeta, promoMap).catch(() => {})
+    }
     await upsertTranslationJob(uid, bookId, lang, {
       status: 'done',
       done_chapters: Number(prevMeta.doneChapters || 0),
@@ -1894,9 +2165,10 @@ async function processBookJob(row, job, apiKey, gemState) {
     return { outcome: 'done' }
   }
 
-  if (await isJobPausedOrRemoved(uid, bookId, lang)) {
-    log('  ⏸ Pausado ou removido pelo usuário antes de iniciar.')
-    return { outcome: 'paused_user' }
+  const initStop = await isJobPausedOrRemoved(uid, bookId, lang)
+  if (initStop) {
+    log(initStop === 'removed' ? '  🗑 Removido pelo usuário antes de iniciar.' : '  ⏸ Pausado pelo usuário antes de iniciar.')
+    return { outcome: initStop }
   }
 
   await upsertTranslationJob(uid, bookId, lang, jobPayloadFromProgress('running', initProg, chapters.length, totalChunks))
@@ -1906,6 +2178,7 @@ async function processBookJob(row, job, apiKey, gemState) {
   }
 
   let dirtySinceUpload = false
+  let dirtyChunksCount = 0
   let failStreak = 0
   let stopReason = ''
 
@@ -1918,13 +2191,14 @@ async function processBookJob(row, job, apiKey, gemState) {
     let chapterProgressed = false
     let chapterTempWaits = 0
     for (let pi = 0; pi < pendingChunks.length && !stopReason; pi++) {
-      if (isTimeBudgetExceeded()) {
+      if (isTimeBudgetExceeded() || timeLeftMs() < OFFLINE_FETCH_TIMEOUT_MS + 60_000) {
         stopReason = 'time_limit'
         break
       }
 
-      if (await isJobPausedOrRemoved(uid, bookId, lang)) {
-        stopReason = 'paused_user'
+      const preStop = await isJobPausedOrRemoved(uid, bookId, lang)
+      if (preStop) {
+        stopReason = preStop
         break
       }
 
@@ -1934,12 +2208,17 @@ async function processBookJob(row, job, apiKey, gemState) {
       let chunkDone = false
 
       while (!chunkDone && !stopReason) {
-        if (isTimeBudgetExceeded()) {
+        if (isTimeBudgetExceeded() || timeLeftMs() < OFFLINE_FETCH_TIMEOUT_MS + 60_000) {
           stopReason = 'time_limit'
           break
         }
 
         const res = await gemTranslateChunk(chunk.sentences, lang, apiKey, gemState)
+
+        if (res?.timeLimit) {
+          stopReason = 'time_limit'
+          break
+        }
 
         if (res?.authError) {
           stopReason = 'auth'
@@ -1963,19 +2242,36 @@ async function processBookJob(row, job, apiKey, gemState) {
             const minWait = Math.min(...nonPerm.map(m => Math.max(0, (gemState.cooldown.get(m) || 0) - Date.now())))
             rpmWaits++
             chapterTempWaits++
-            if (minWait <= 155_000 && rpmWaits <= 16 && chapterTempWaits <= 40 && timeLeftMs() > minWait + 45_000) {
+            if (minWait <= 155_000 && rpmWaits <= 16 && chapterTempWaits <= 40 && timeLeftMs() > minWait + OFFLINE_FETCH_TIMEOUT_MS + 60_000) {
               const waitingRpdConfirm = nonPerm.every(m => (gemState.rpdStrikes.get(m) || 0) > 0)
               const padMs = Number(process.env.GEM_RPD_CONFIRM_MS) > 0 && Number(process.env.GEM_RPD_CONFIRM_MS) < 1000 ? 50 : 500
               const sleepMs = Math.max(padMs, minWait + padMs)
+              // Verifica pausa/remoção e atualiza heartbeat via PATCH condicional (nunca recria linha removida nem sobrescreve paused_user)
+              if (sleepMs >= 15_000) {
+                const preWaitStop = await isJobPausedOrRemoved(uid, bookId, lang)
+                if (preWaitStop) {
+                  stopReason = preWaitStop
+                  break
+                }
+                const hb = await patchRunningTranslationJob(uid, bookId, lang)
+                if (hb.ok && !hb.updated) {
+                  const recheckStop = await isJobPausedOrRemoved(uid, bookId, lang)
+                  if (recheckStop) {
+                    stopReason = recheckStop
+                    break
+                  }
+                }
+              }
               log(`  Aguardando ${waitingRpdConfirm ? 'confirmação de cota RPD' : 'cooldown temporário RPM/503'} (${Math.ceil(sleepMs / 1000)}s · tentativa ${rpmWaits}/16) — Cap. ${ch.bookNum}/${chapters.length} (ci=${ch.ci}), lote ${chunk.idx + 1}/${ch.chunks.length}...`)
               await sleep(sleepMs)
-              if (await isJobPausedOrRemoved(uid, bookId, lang)) {
-                stopReason = 'paused_user'
+              const postWaitStop = await isJobPausedOrRemoved(uid, bookId, lang)
+              if (postWaitStop) {
+                stopReason = postWaitStop
                 break
               }
               continue
             }
-            stopReason = timeLeftMs() <= minWait + 45_000 ? 'time_limit' : 'temp_backoff'
+            stopReason = timeLeftMs() <= minWait + OFFLINE_FETCH_TIMEOUT_MS + 60_000 ? 'time_limit' : 'temp_backoff'
             break
           }
           const allZeroPerm = !modelPool.length || modelPool.every(m => gemState.zeroQuotaModels.has(m) || gemState.invalidModels.has(m))
@@ -1999,11 +2295,34 @@ async function processBookJob(row, job, apiKey, gemState) {
           chaptersMap.set(ch.ci, updatedChap)
           doneSet.add(chunk.idx)
           dirtySinceUpload = true
+          dirtyChunksCount++
           chapterProgressed = true
           chunkDone = true
           const liveProg = computeRealProgress(orderedChapters, doneSets)
-          await upsertTranslationJob(uid, bookId, lang, jobPayloadFromProgress('running', liveProg, chapters.length, totalChunks))
+          const liveFields = jobPayloadFromProgress('running', liveProg, chapters.length, totalChunks)
+          const livePatch = await patchRunningTranslationJob(uid, bookId, lang, liveFields)
+          if (livePatch.ok && !livePatch.updated) {
+            const afterChunkStop = await isJobPausedOrRemoved(uid, bookId, lang)
+            if (afterChunkStop) {
+              stopReason = afterChunkStop
+              break
+            }
+            await upsertTranslationJob(uid, bookId, lang, liveFields)
+          }
           log(`  ✓ Cap. ${ch.bookNum}/${chapters.length} (ci=${ch.ci}) · lote ${chunk.idx + 1}/${ch.chunks.length} · ${res.model} · ${res.ms}ms (${res.parsed.s.length}s · al=${chunkStats.alOk}/${chunkStats.alTotal})`)
+          // Checkpoint periódico a cada 5 lotes para minimizar perda em caso de interrupção abrupta
+          if (dirtyChunksCount >= 5 && doneSet.size < ch.chunks.length) {
+            const chkStop = await isJobPausedOrRemoved(uid, bookId, lang)
+            if (chkStop) {
+              stopReason = chkStop
+              break
+            }
+            const cpProg = syncMetaFromProgress('running', { autoResume: false, resumeAfter: 0, pauseNote: '' })
+            const up = await uploadBookTradToCloud(uid, bookId, lang, meta, chaptersMap)
+            dirtySinceUpload = false
+            dirtyChunksCount = 0
+            log(`  ↑ Checkpoint intermediário salvo: ${cpProg.realChaps}/${chapters.length} caps, ${cpProg.realChunks}/${totalChunks} lotes (${(up.bytes / 1024).toFixed(1)} KB)`)
+          }
         } else {
           netRetries++
           if (netRetries <= 2) {
@@ -2022,16 +2341,36 @@ async function processBookJob(row, job, apiKey, gemState) {
     }
 
     if (!stopReason && chapterProgressed && doneSet.size >= ch.chunks.length) {
+      const endChapStop = await isJobPausedOrRemoved(uid, bookId, lang)
+      if (endChapStop) {
+        stopReason = endChapStop
+        break
+      }
       const doneAll = computeRealProgress(orderedChapters, doneSets).realChunks >= totalChunks
       const prog = syncMetaFromProgress(doneAll ? 'done' : 'running', { autoResume: false, resumeAfter: 0, pauseNote: '' })
       const up = await uploadBookTradToCloud(uid, bookId, lang, meta, chaptersMap)
       dirtySinceUpload = false
-      await upsertTranslationJob(uid, bookId, lang, jobPayloadFromProgress(doneAll ? 'done' : 'running', prog, chapters.length, totalChunks))
+      dirtyChunksCount = 0
+      const endFields = jobPayloadFromProgress(doneAll ? 'done' : 'running', prog, chapters.length, totalChunks)
+      const endPatch = await patchRunningTranslationJob(uid, bookId, lang, endFields)
+      if (endPatch.ok && !endPatch.updated) {
+        const postChapStop = await isJobPausedOrRemoved(uid, bookId, lang)
+        if (postChapStop) {
+          stopReason = postChapStop
+          break
+        }
+        await upsertTranslationJob(uid, bookId, lang, endFields)
+      }
       log(`  ↑ Checkpoint salvo (${meta.status}): ${prog.realChaps}/${chapters.length} caps, ${prog.realChunks}/${totalChunks} lotes (${(up.bytes / 1024).toFixed(1)} KB)`)
     }
   }
 
   const finalProg = computeRealProgress(orderedChapters, doneSets)
+
+  if (stopReason === 'removed') {
+    log('  🗑 Tradução offline removida pelo usuário — encerrando sem upload nem recriação do job.')
+    return { outcome: 'removed' }
+  }
 
   if (stopReason === 'paused_user') {
     if (dirtySinceUpload) {
@@ -2089,24 +2428,26 @@ async function processBookJob(row, job, apiKey, gemState) {
   }
 
   // Regra de ouro: NUNCA pausar automaticamente (paused_user) em hand-off, tempo limite, RPM/503 ou falha transitória.
-  // Salva checkpoint, mantém job ativo ('queued') e solicita continuação automática do workflow.
+  // Em 'time_limit'/'temp_backoff' dispara continuação imediata; em 'fail'/'partial' agenda retomada automática (1h) sem loop de reencadeamento.
   const continueReason = stopReason || 'partial'
-  const note = 'Continuando automaticamente'
+  const isImmediateHandoff = continueReason === 'time_limit' || continueReason === 'temp_backoff'
+  const resumeAfterTs = isImmediateHandoff ? 0 : (Date.now() + 3600_000)
+  const note = isImmediateHandoff ? 'Continuando automaticamente' : 'Nova tentativa automática em breve'
   if (dirtySinceUpload) {
-    syncMetaFromProgress('running', { autoResume: true, resumeAfter: 0, pauseNote: note })
+    syncMetaFromProgress('running', { autoResume: true, resumeAfter: resumeAfterTs, pauseNote: note })
     const up = await uploadBookTradToCloud(uid, bookId, lang, meta, chaptersMap)
     const reasonLabel = continueReason === 'time_limit'
-      ? 'Limite seguro de 45 min atingido'
-      : (continueReason === 'temp_backoff' ? 'Limite temporário RPM/503 persistente' : `Interrupção transitória (${continueReason})`)
+      ? 'Limite seguro de tempo atingido'
+      : (continueReason === 'temp_backoff' ? 'Limite temporário RPM/503 persistente' : `Falha transitória (${continueReason}) — retomada agendada`)
     log(`  ⏱ ${reasonLabel} — checkpoint salvo em ${finalProg.realChaps}/${chapters.length} caps (${(up.bytes / 1024).toFixed(1)} KB).`)
   } else {
-    log(`  ⏱ Encerrando turno (${continueReason}) — mantendo job ativo na fila para continuação automática.`)
+    log(`  ⏱ Encerrando turno (${continueReason}) — mantendo job ativo na fila${isImmediateHandoff ? ' para continuação imediata' : ' (retomada automática em 1h)'}.`)
   }
   await upsertTranslationJob(uid, bookId, lang, jobPayloadFromProgress('queued', finalProg, chapters.length, totalChunks, {
     pause_note: note,
-    resume_after: 0,
+    resume_after: resumeAfterTs,
   }))
-  return { outcome: continueReason, shouldContinue: true, lang }
+  return { outcome: continueReason, shouldContinue: isImmediateHandoff, lang }
 }
 
 // =========================================================
@@ -2141,7 +2482,7 @@ async function main() {
     process.exit(1)
   }
 
-  log(`Iniciando tradução offline na nuvem (v83) | modo=${IS_SCHEDULED ? 'agendado' : 'manual/app'} | chain=${CHAIN_COUNT}/${MAX_CHAIN_RUNS} | schemaVer=${OFFLINE_TRAD_SCHEMA_VER} | chunkSize=${OFFLINE_CHUNK_SIZE} | timeout=${Math.round(OFFLINE_FETCH_TIMEOUT_MS / 1000)}s | limite=45min`)
+  log(`Iniciando tradução offline na nuvem (v84) | modo=${IS_SCHEDULED ? 'agendado' : 'manual/app'} | chain=${CHAIN_COUNT}/${MAX_CHAIN_RUNS} | schemaVer=${OFFLINE_TRAD_SCHEMA_VER} | chunkSize=${OFFLINE_CHUNK_SIZE} | timeout=${Math.round(OFFLINE_FETCH_TIMEOUT_MS / 1000)}s | limite=45min`)
 
   const userKeysMap = await fetchUserApiKeys()
   log(`Usuários com chave Gemini individual configurada: ${userKeysMap.size}`)

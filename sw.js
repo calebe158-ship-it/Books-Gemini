@@ -1,4 +1,4 @@
-const CACHE = 'leitor-v83', CDN_CACHE = 'foliate-78914ae', CDN = 'https://cdn.jsdelivr.net/gh/johnfactotum/foliate-js@78914ae/'
+const CACHE = 'leitor-v84', CDN_CACHE = 'foliate-78914ae', CDN = 'https://cdn.jsdelivr.net/gh/johnfactotum/foliate-js@78914ae/'
 const CDN_ROOTS = [
   'view.js',
   'paginator.js',
@@ -97,19 +97,28 @@ async function precacheCdn(c) {
 
 self.addEventListener('install', e => e.waitUntil((async () => {
   const appCache = await caches.open(CACHE)
-  await Promise.allSettled([
-    appCache.add(new Request('./', { cache: 'reload' })),
-    appCache.add(new Request('./index.html', { cache: 'reload' })),
-    appCache.add(new Request('icon.png?v=28eb98fa', { cache: 'reload' })),
+  await appCache.addAll([
+    new Request('./', { cache: 'reload' }),
+    new Request('./index.html', { cache: 'reload' }),
   ])
+  await appCache.add(new Request('icon.png?v=28eb98fa', { cache: 'reload' })).catch(() => {})
   const cdnCache = await caches.open(CDN_CACHE)
   await precacheCdn(cdnCache)
   await self.skipWaiting()
 })()))
 
-self.addEventListener('activate', e => e.waitUntil(caches.keys()
-  .then(ks => Promise.all(ks.filter(k => k.startsWith('leitor-') && k !== CACHE).map(k => caches.delete(k))))
-  .then(() => self.clients.claim())))
+self.addEventListener('activate', e => e.waitUntil((async () => {
+  const appCache = await caches.open(CACHE)
+  const [hasRoot, hasIndex] = await Promise.all([
+    appCache.match('./', { ignoreSearch: true }),
+    appCache.match('./index.html', { ignoreSearch: true }),
+  ])
+  if (hasRoot && hasIndex) {
+    const ks = await caches.keys()
+    await Promise.all(ks.filter(k => k.startsWith('leitor-') && k !== CACHE).map(k => caches.delete(k)))
+  }
+  await self.clients.claim()
+})()))
 
 self.addEventListener('message', e => {
   if (e.data?.type !== 'ENSURE_OFFLINE_CDN') return
