@@ -1,4 +1,4 @@
-const CACHE = 'leitor-v84', CDN_CACHE = 'foliate-78914ae', CDN = 'https://cdn.jsdelivr.net/gh/johnfactotum/foliate-js@78914ae/'
+const CACHE = 'leitor-v85', CDN_CACHE = 'foliate-78914ae', CDN = 'https://cdn.jsdelivr.net/gh/johnfactotum/foliate-js@78914ae/'
 const CDN_ROOTS = [
   'view.js',
   'paginator.js',
@@ -100,6 +100,7 @@ self.addEventListener('install', e => e.waitUntil((async () => {
   await appCache.addAll([
     new Request('./', { cache: 'reload' }),
     new Request('./index.html', { cache: 'reload' }),
+    new Request('./sw.js', { cache: 'reload' }),
   ])
   await appCache.add(new Request('icon.png?v=28eb98fa', { cache: 'reload' })).catch(() => {})
   const cdnCache = await caches.open(CDN_CACHE)
@@ -219,6 +220,13 @@ self.addEventListener('fetch', e => {
       const hit = await c.match(req.url, { ignoreSearch: true, ignoreVary: true })
         || await c.match('./', { ignoreSearch: true, ignoreVary: true })
         || await c.match('./index.html', { ignoreSearch: true, ignoreVary: true })
+      if ((!req.mode || req.mode !== 'navigate') && req.cache === 'no-cache') {
+        try {
+          return await updateOwn(true)
+        } catch {
+          return hit || Response.error()
+        }
+      }
       const bgUpdate = updateOwn(true)
       if (hit) {
         e.waitUntil(bgUpdate.catch(() => {}))

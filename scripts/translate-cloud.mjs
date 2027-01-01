@@ -22,6 +22,7 @@ const MODEL_SNAPSHOT_STORAGE_PATH = '_system/gemini-models-snapshot.json'
 const STORAGE_BUCKET = 'library'
 const OFFLINE_TRAD_SCHEMA_VER = 3
 const OFFLINE_CHUNK_SIZE = 4400
+const OFFLINE_MAX_SENTENCES = 55
 const OFFLINE_MAX_OUTPUT_TOKENS = 24576
 const OFFLINE_FETCH_TIMEOUT_MS = 180_000
 const SB_FETCH_TIMEOUT_MS = 60_000
@@ -238,9 +239,30 @@ async function upsertTranslationJob(uid, bookId, lang, fields = {}) {
   }
 }
 
-async function patchRunningTranslationJob(uid, bookId, lang, fields = {}) {
+async function fetchBookRowFromSupabase(uid, bookId) {
   try {
-    const q = `user_id=eq.${encodeURIComponent(uid)}&book_id=eq.${encodeURIComponent(bookId)}&lang=eq.${encodeURIComponent(lang)}&status=eq.running`
+    const query = [
+      'select=id,user_id,title,author,epub_path,epub_size,anchor,fraction,opened,updated_at,deleted_at',
+      `user_id=eq.${encodeURIComponent(uid)}`,
+      `id=eq.${encodeURIComponent(bookId)}`,
+      'deleted_at=is.null',
+      'limit=1',
+    ].join('&')
+    const res = await timedFetch(`${SUPABASE_URL}/rest/v1/library_books?${query}`, {
+      method: 'GET',
+      headers: sbHeaders({ Accept: 'application/json' }),
+    }, 15_000)
+    if (!res.ok) return null
+    const rows = await res.json()
+    return Array.isArray(rows) && rows.length ? rows[0] : null
+  } catch {
+    return null
+  }
+}
+
+async function patchActiveTranslationJob(uid, bookId, lang, fields = {}, statuses = 'running,queued') {
+  try {
+    const q = `user_id=eq.${encodeURIComponent(uid)}&book_id=eq.${encodeURIComponent(bookId)}&lang=eq.${encodeURIComponent(lang)}&status=in.(${statuses})`
     const body = {
       ...fields,
       updated_at: new Date().toISOString(),
@@ -265,6 +287,10 @@ async function patchRunningTranslationJob(uid, bookId, lang, fields = {}) {
   } catch {
     return { ok: false, updated: false }
   }
+}
+
+async function patchRunningTranslationJob(uid, bookId, lang, fields = {}) {
+  return patchActiveTranslationJob(uid, bookId, lang, fields, 'running,queued')
 }
 
 async function isJobPausedOrRemoved(uid, bookId, lang) {
@@ -541,7 +567,7 @@ function normalizeSentencesToArray(raw) {
 
 const SENTENCE_SPLIT_RE = /([.!?…]+["'”’»)\]]*|[—–]["”’»])\s+/g
 
-function splitTextChunks(text, maxChars = OFFLINE_CHUNK_SIZE) {
+function splitTextChunks(text, maxChars = OFFLINE_CHUNK_SIZE, maxSentences = OFFLINE_MAX_SENTENCES) {
   const rawBlocks = Array.isArray(text) ? text : String(text || '').split(/\r?\n+/)
   const blocks = rawBlocks.map(b => String(b || '').replace(/\s+/g, ' ').trim()).filter(Boolean)
   if (!blocks.length) return []
@@ -559,12 +585,15 @@ function splitTextChunks(text, maxChars = OFFLINE_CHUNK_SIZE) {
     }
   }
   if (!sentences.length) return []
+  const maxSents = (maxSentences === Infinity || maxSentences === 0 || maxSentences === null)
+    ? Infinity
+    : (Number(maxSentences) > 0 ? Number(maxSentences) : OFFLINE_MAX_SENTENCES)
   const chunks = []
   let cur = []
   let curLen = 0
   for (const sent of sentences) {
     const addLen = sent.length + (cur.length ? 1 : 0)
-    if (cur.length && curLen + addLen > maxChars) {
+    if (cur.length && (curLen + addLen > maxChars || cur.length >= maxSents)) {
       chunks.push({ idx: chunks.length, sentences: cur })
       cur = [sent]
       curLen = sent.length
@@ -585,7 +614,7 @@ const BLOCK_TAGS = new Set([
   'BR', 'HR', 'SECTION', 'ARTICLE', 'ASIDE', 'HEADER', 'FOOTER',
   'FIGCAPTION', 'DT', 'DD', 'PRE', 'TR', 'TD', 'TH',
 ])
-const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'LINK', 'IFRAME', 'SVG', 'NOSCRIPT', 'TEMPLATE'])
+const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'LINK', 'IFRAME', 'SVG', 'NOSCRIPT', 'TEMPLATE', 'RT', 'RP'])
 
 function extractCleanBlockLinesFromRoot(rootNode) {
   if (!rootNode) return []
@@ -635,7 +664,7 @@ function extractPlainTextFromXhtml(raw, href = '') {
     body = $.root().get(0)
   }
   if (!body) return ''
-  $('script, link, style, iframe, svg, noscript, template').remove()
+  $('script, link, style, iframe, svg, noscript, template, rt, rp').remove()
   return extractCleanBlockLinesFromRoot(body).join('\n')
 }
 
@@ -664,10 +693,21 @@ function buildZipEntryIndex(zip) {
   return { find }
 }
 
-function parseEpubSections(epubBuffer, chunkSizeOrResolver = OFFLINE_CHUNK_SIZE) {
-  const resolveChunkSize = typeof chunkSizeOrResolver === 'function'
-    ? chunkSizeOrResolver
-    : () => (Number(chunkSizeOrResolver) > 0 ? Number(chunkSizeOrResolver) : OFFLINE_CHUNK_SIZE)
+function parseEpubSections(epubBuffer, chunkConfigOrResolver = OFFLINE_CHUNK_SIZE) {
+  const resolveChunkConfig = ci => {
+    if (typeof chunkConfigOrResolver === 'function') {
+      const res = chunkConfigOrResolver(ci)
+      if (res && typeof res === 'object') {
+        const cs = Number(res.chunkSize) > 0 ? Number(res.chunkSize) : OFFLINE_CHUNK_SIZE
+        const ms = res.maxSentences === Infinity ? Infinity : (Number(res.maxSentences) > 0 ? Number(res.maxSentences) : OFFLINE_MAX_SENTENCES)
+        return { chunkSize: cs, maxSentences: ms }
+      }
+      const cs = Number(res) > 0 ? Number(res) : OFFLINE_CHUNK_SIZE
+      return { chunkSize: cs, maxSentences: OFFLINE_MAX_SENTENCES }
+    }
+    const cs = Number(chunkConfigOrResolver) > 0 ? Number(chunkConfigOrResolver) : OFFLINE_CHUNK_SIZE
+    return { chunkSize: cs, maxSentences: OFFLINE_MAX_SENTENCES }
+  }
   const zip = new AdmZip(epubBuffer)
   const zIdx = buildZipEntryIndex(zip)
 
@@ -737,10 +777,10 @@ function parseEpubSections(epubBuffer, chunkSizeOrResolver = OFFLINE_CHUNK_SIZE)
     const txt = extractPlainTextFromXhtml(raw, sec.href)
     if (!txt) continue
     if (langSample.length < 1500) langSample += (langSample ? '\n' : '') + txt.slice(0, 800)
-    const chChunkSize = Number(resolveChunkSize(sec.ci)) || OFFLINE_CHUNK_SIZE
-    const chunks = splitTextChunks(txt, chChunkSize)
+    const { chunkSize: chChunkSize, maxSentences: chMaxSentences } = resolveChunkConfig(sec.ci)
+    const chunks = splitTextChunks(txt, chChunkSize, chMaxSentences)
     if (!chunks.length) continue
-    chapters.push({ ci: sec.ci, bookNum: chapters.length + 1, chunks, chunkSize: chChunkSize })
+    chapters.push({ ci: sec.ci, bookNum: chapters.length + 1, chunks, chunkSize: chChunkSize, maxSentences: chMaxSentences })
     totalChunks += chunks.length
   }
 
@@ -1370,6 +1410,44 @@ function nextGeminiQuotaResetTs(nowMs = Date.now()) {
   }
 }
 
+function escapeJsonControlCharsInStrings(str) {
+  const s = String(str || '')
+  let out = ''
+  let inStr = false
+  let escaped = false
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i]
+    if (inStr) {
+      if (escaped) {
+        out += ch
+        escaped = false
+      } else if (ch === '\\') {
+        out += ch
+        escaped = true
+      } else if (ch === '"') {
+        out += ch
+        inStr = false
+      } else {
+        const code = s.charCodeAt(i)
+        if (code < 0x20) {
+          if (code === 0x0a) out += '\\n'
+          else if (code === 0x0d) out += '\\r'
+          else if (code === 0x09) out += '\\t'
+          else if (code === 0x08) out += '\\b'
+          else if (code === 0x0c) out += '\\f'
+          else out += '\\u' + code.toString(16).padStart(4, '0')
+        } else {
+          out += ch
+        }
+      }
+    } else {
+      if (ch === '"') inStr = true
+      out += ch
+    }
+  }
+  return out
+}
+
 function mergeSplitChunkParsed(leftParsed, leftLen, rightParsed, rightLen) {
   const padArr = (arr, len) => {
     const src = Array.isArray(arr) ? arr : []
@@ -1415,6 +1493,7 @@ ${numbered}`
   let hitTimeLimit = false
   let bestPoorAlignFallback = null
   let poorAlignRetries = 0
+  const parseFailedModels = new Set()
 
   for (let mi = 0; mi < models.length; mi++) {
     const model = models[mi]
@@ -1564,17 +1643,32 @@ ${numbered}`
       if (!raw) {
         const fin = cand0?.finishReason || data?.promptFeedback?.blockReason || 'empty'
         sawParseOrTrunc = true
-        gemState.cooldown.set(model, Date.now() + 15_000)
-        log(`  [Gemini] ${model} · resposta vazia (HTTP 200, finishReason=${fin})`)
+        parseFailedModels.add(model)
+        addGemHealthPenalty(model, gemState, 2)
+        const waitMs = markGemModelCooldown(model, gemState, 60_000)
+        log(`  [Gemini] ${model} · resposta vazia (HTTP 200, finishReason=${fin}) — cooldown ${Math.ceil(waitMs / 1000)}s e penalizado`)
         continue
       }
-      const jsonStr = raw.replace(/^```(?:json)?\s*|\s*```$/gi, '').trim().replace(/,\s*([}\]])/g, '$1')
+      const jsonStr = escapeJsonControlCharsInStrings(
+        raw.replace(/^```(?:json)?\s*|\s*```$/gi, '').trim().replace(/,\s*([}\]])/g, '$1')
+      )
       const parsed = JSON.parse(jsonStr)
       if (!Array.isArray(parsed?.s) || !parsed.s.length) {
         const fin = cand0?.finishReason || 'unknown'
         sawParseOrTrunc = true
-        gemState.cooldown.set(model, Date.now() + 15_000)
-        log(`  [Gemini] ${model} · JSON vazio (HTTP 200, finishReason=${fin})`)
+        parseFailedModels.add(model)
+        addGemHealthPenalty(model, gemState, 2)
+        const waitMs = markGemModelCooldown(model, gemState, 60_000)
+        log(`  [Gemini] ${model} · JSON vazio (HTTP 200, finishReason=${fin}) — cooldown ${Math.ceil(waitMs / 1000)}s e penalizado`)
+        continue
+      }
+      if (parsed.s.length !== sentences.length || (Array.isArray(parsed.a) && parsed.a.length !== sentences.length)) {
+        const fin = cand0?.finishReason || 'unknown'
+        sawParseOrTrunc = true
+        parseFailedModels.add(model)
+        addGemHealthPenalty(model, gemState, 2)
+        const waitMs = markGemModelCooldown(model, gemState, 60_000)
+        log(`  [Gemini] ${model} · divergência de contagem (s=${parsed.s.length}, a=${Array.isArray(parsed.a) ? parsed.a.length : 'n/a'}, esperado=${sentences.length}, finishReason=${fin}) — cooldown ${Math.ceil(waitMs / 1000)}s`)
         continue
       }
       const elapsedMs = Date.now() - t0
@@ -1597,8 +1691,13 @@ ${numbered}`
       return { parsed, model, ms: elapsedMs }
     } catch (err) {
       sawNetworkErr = true
-      if (err instanceof SyntaxError) sawParseOrTrunc = true
-      if (err?.name === 'AbortError') {
+      if (err instanceof SyntaxError) {
+        sawParseOrTrunc = true
+        parseFailedModels.add(model)
+        addGemHealthPenalty(model, gemState, 2)
+        const waitMs = markGemModelCooldown(model, gemState, 60_000)
+        log(`  [Gemini] ${model} · erro de parse (SyntaxError: ${String(err?.message || '').slice(0, 80)}) — cooldown ${Math.ceil(waitMs / 1000)}s e penalizado`)
+      } else if (err?.name === 'AbortError') {
         const { backoffMs, aborts } = markGemModelAbortCooldown(model, gemState)
         log(`  [Gemini] ${model} · AbortError (#${aborts}) — backoff ${Math.round(backoffMs / 1000)}s e rebaixado na fila`)
       } else {
@@ -1621,6 +1720,9 @@ ${numbered}`
 
   // Fallback de divisão ao meio em caso de JSON truncado/erro de parse (útil com OFFLINE_CHUNK_SIZE = 4400)
   if (sawParseOrTrunc && sentences.length >= 2 && splitDepth < 2 && timeLeftMs() >= OFFLINE_FETCH_TIMEOUT_MS + 90_000) {
+    if (!availableOfflinePrecisionModels(gemState).length && parseFailedModels.size) {
+      for (const m of parseFailedModels) gemState.cooldown.delete(m)
+    }
     const mid = Math.ceil(sentences.length / 2)
     const leftSents = sentences.slice(0, mid)
     const rightSents = sentences.slice(mid)
@@ -1659,6 +1761,7 @@ function alignSentence(src, tr, al) {
   const low = x => String(x).replace(/[\u2018\u2019]/g, "'").toLowerCase()
   const trLow = low(tr)
   const isWordChar = c => Boolean(c) && /[\p{L}\p{N}]/u.test(c)
+  const isCjkChar = c => Boolean(c) && /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u.test(c)
   const used = []
   let i = 0
   for (const pair of String(al || '').split('|')) {
@@ -1676,7 +1779,13 @@ function alignSentence(src, tr, al) {
       let best = null
       for (let at = trLow.indexOf(tgt); at !== -1; at = trLow.indexOf(tgt, at + 1)) {
         const end = at + tgt.length
-        if (isWordChar(trLow[at - 1]) || isWordChar(trLow[end])) continue
+        const prevCh = trLow[at - 1]
+        const nextCh = trLow[end]
+        const firstCh = tgt[0]
+        const lastCh = tgt[tgt.length - 1]
+        const leftBlocked = isWordChar(prevCh) && !isCjkChar(prevCh) && !isCjkChar(firstCh) && firstCh !== "'"
+        const rightBlocked = isWordChar(nextCh) && !isCjkChar(nextCh) && !isCjkChar(lastCh) && lastCh !== "'"
+        if (leftBlocked || rightBlocked) continue
         // prefere uma ocorrência ainda livre; repetir só quando duas palavras formam uma unidade
         const taken = used.some(u => at < u[1] && end > u[0])
         const score = Math.abs(at - expected) + (taken ? 100000 : 0)
@@ -1781,7 +1890,7 @@ function inspectAndPromoteLegacyV2Alignment(meta, chaptersList) {
   return { bookHasAlign, promotedMeta, promotedChapters, hasUnalignedSubstantialChapter }
 }
 
-function mergeChunkIntoChapter(existing, bookId, lang, ci, chunkIdx, origSentences, parsed, { totalChunksInChapter, chunkSize, stats }) {
+function mergeChunkIntoChapter(existing, bookId, lang, ci, chunkIdx, origSentences, parsed, { totalChunksInChapter, chunkSize, maxSentences, stats }) {
   const key = chapTradKey(bookId, lang, ci)
   const rec = existing || {
     key,
@@ -1803,7 +1912,11 @@ function mergeChunkIntoChapter(existing, bookId, lang, ci, chunkIdx, origSentenc
     prevVer = OFFLINE_TRAD_SCHEMA_VER
   }
   const chunkSizeChanged = chunkSize > 0 && Number(rec.chunkSize || 0) > 0 && Number(rec.chunkSize) !== chunkSize
-  if (prevVer < OFFLINE_TRAD_SCHEMA_VER || chunkSizeChanged) {
+  const recMaxSents = Number(rec.maxSentences) > 0 ? Number(rec.maxSentences) : Infinity
+  const effMaxSents = maxSentences === Infinity ? Infinity : (Number(maxSentences) > 0 ? Number(maxSentences) : Infinity)
+  const hasSavedChunks = Array.isArray(rec.doneChunks) && rec.doneChunks.length > 0
+  const maxSentsChanged = hasSavedChunks && maxSentences !== undefined && recMaxSents !== effMaxSents
+  if (prevVer < OFFLINE_TRAD_SCHEMA_VER || chunkSizeChanged || maxSentsChanged) {
     const migratedWords = {}
     if (rec.words && typeof rec.words === 'object') {
       for (const [k, v] of Object.entries(rec.words)) {
@@ -1826,6 +1939,8 @@ function mergeChunkIntoChapter(existing, bookId, lang, ci, chunkIdx, origSentenc
     rec.complete = false
     rec.schemaVer = OFFLINE_TRAD_SCHEMA_VER
     if (chunkSize > 0) rec.chunkSize = chunkSize
+    if (Number.isFinite(effMaxSents) && effMaxSents > 0) rec.maxSentences = effMaxSents
+    else delete rec.maxSentences
   } else {
     if (!Array.isArray(rec.doneChunks)) rec.doneChunks = []
     if (!rec.words || typeof rec.words !== 'object') rec.words = {}
@@ -1911,6 +2026,7 @@ function mergeChunkIntoChapter(existing, bookId, lang, ci, chunkIdx, origSentenc
 
   if (!rec.doneChunks.includes(chunkIdx)) rec.doneChunks.push(chunkIdx)
   if (chunkSize > 0) rec.chunkSize = chunkSize
+  if (Number.isFinite(effMaxSents) && effMaxSents > 0) rec.maxSentences = effMaxSents
   if (totalChunksInChapter > 0) {
     rec.totalChunks = totalChunksInChapter
     rec.complete = rec.schemaVer >= OFFLINE_TRAD_SCHEMA_VER && rec.doneChunks.length >= totalChunksInChapter
@@ -1998,9 +2114,9 @@ async function processBookJob(row, job, apiKey, gemState) {
 
   log(`\n=== Livro: "${title}" (${bookId}) [${lang}] ===`)
 
-  if (IS_SCHEDULED && job.status === 'paused_quota' && Number(job.resume_after || 0) > Date.now()) {
+  if (job.status === 'paused_quota' && Number(job.resume_after || 0) > Date.now()) {
     const until = new Date(Number(job.resume_after)).toISOString()
-    log(`  Pulando (agendado): aguardando reset diário da cota até ${until}.`)
+    log(`  Pulando: aguardando reset diário da cota até ${until}.`)
     return { outcome: 'skipped_quota_wait' }
   }
 
@@ -2060,8 +2176,8 @@ async function processBookJob(row, job, apiKey, gemState) {
   const legacyBookChunkSize = !prevNeedsUpgrade && Number(prevMeta?.chunkSize) > 0
     ? Number(prevMeta.chunkSize)
     : OFFLINE_CHUNK_SIZE
-  // Preserva chunkSize de capítulos já concluídos ou em andamento; capítulos novos usam o OFFLINE_CHUNK_SIZE atual (4400)
-  const resolveChapterChunkSize = ci => {
+  // Preserva chunkSize e maxSentences de capítulos já concluídos ou em andamento; capítulos novos usam 4400 + 55 frases
+  const resolveChapterChunkConfig = ci => {
     const chapRec = chaptersMap.get(ci)
     const chapVer = Number(chapRec?.schemaVer || 1)
     const hasChapProgress = Boolean(
@@ -2071,12 +2187,16 @@ async function processBookJob(row, job, apiKey, gemState) {
     )
     if (hasChapProgress) {
       const savedSize = Number(chapRec.chunkSize || legacyBookChunkSize || OFFLINE_CHUNK_SIZE)
-      return savedSize > 0 ? savedSize : OFFLINE_CHUNK_SIZE
+      const savedMaxSents = Number(chapRec.maxSentences) > 0 ? Number(chapRec.maxSentences) : Infinity
+      return {
+        chunkSize: savedSize > 0 ? savedSize : OFFLINE_CHUNK_SIZE,
+        maxSentences: savedMaxSents,
+      }
     }
-    return OFFLINE_CHUNK_SIZE
+    return { chunkSize: OFFLINE_CHUNK_SIZE, maxSentences: OFFLINE_MAX_SENTENCES }
   }
 
-  const { bookLang, chapters, totalChunks, totalSections } = parseEpubSections(epubBuf, resolveChapterChunkSize)
+  const { bookLang, chapters, totalChunks, totalSections } = parseEpubSections(epubBuf, resolveChapterChunkConfig)
   const srcBase = baseLangCode(bookLang)
   if (srcBase && targetBase && srcBase === targetBase) {
     await upsertTranslationJob(uid, bookId, lang, {
@@ -2105,8 +2225,10 @@ async function processBookJob(row, job, apiKey, gemState) {
   let initialDoneChapters = 0
   for (const ch of orderedChapters) {
     const chapRec = chaptersMap.get(ch.ci)
+    const recMaxSents = Number(chapRec?.maxSentences) > 0 ? Number(chapRec.maxSentences) : Infinity
     const chapUpToDate = Number(chapRec?.schemaVer || 1) >= OFFLINE_TRAD_SCHEMA_VER
       && Number(chapRec?.chunkSize || ch.chunkSize) === ch.chunkSize
+      && recMaxSents === ch.maxSentences
     const doneSet = chapUpToDate && Array.isArray(chapRec?.doneChunks)
       ? new Set(chapRec.doneChunks)
       : new Set()
@@ -2171,12 +2293,13 @@ async function processBookJob(row, job, apiKey, gemState) {
     return { outcome: initStop }
   }
 
-  await upsertTranslationJob(uid, bookId, lang, jobPayloadFromProgress('running', initProg, chapters.length, totalChunks))
+  await patchActiveTranslationJob(uid, bookId, lang, jobPayloadFromProgress('running', initProg, chapters.length, totalChunks), 'running,queued,paused_quota')
 
   if (initialDoneChunks > 0) {
     log(`  Retomando progresso: ${initialDoneChapters}/${chapters.length} capítulos (${initialDoneChunks}/${totalChunks} lotes).`)
   }
 
+  let savedFirstCheckpoint = Boolean(prevMeta || initialDoneChunks > 0)
   let dirtySinceUpload = false
   let dirtyChunksCount = 0
   let failStreak = 0
@@ -2253,7 +2376,7 @@ async function processBookJob(row, job, apiKey, gemState) {
                   stopReason = preWaitStop
                   break
                 }
-                const hb = await patchRunningTranslationJob(uid, bookId, lang)
+                const hb = await patchActiveTranslationJob(uid, bookId, lang, {}, 'running,queued')
                 if (hb.ok && !hb.updated) {
                   const recheckStop = await isJobPausedOrRemoved(uid, bookId, lang)
                   if (recheckStop) {
@@ -2290,7 +2413,7 @@ async function processBookJob(row, job, apiKey, gemState) {
             chunk.idx,
             chunk.sentences,
             res.parsed,
-            { totalChunksInChapter: ch.chunks.length, chunkSize: ch.chunkSize, stats: chunkStats }
+            { totalChunksInChapter: ch.chunks.length, chunkSize: ch.chunkSize, maxSentences: ch.maxSentences, stats: chunkStats }
           )
           chaptersMap.set(ch.ci, updatedChap)
           doneSet.add(chunk.idx)
@@ -2300,18 +2423,18 @@ async function processBookJob(row, job, apiKey, gemState) {
           chunkDone = true
           const liveProg = computeRealProgress(orderedChapters, doneSets)
           const liveFields = jobPayloadFromProgress('running', liveProg, chapters.length, totalChunks)
-          const livePatch = await patchRunningTranslationJob(uid, bookId, lang, liveFields)
+          const livePatch = await patchActiveTranslationJob(uid, bookId, lang, liveFields, 'running,queued')
           if (livePatch.ok && !livePatch.updated) {
             const afterChunkStop = await isJobPausedOrRemoved(uid, bookId, lang)
             if (afterChunkStop) {
               stopReason = afterChunkStop
               break
             }
-            await upsertTranslationJob(uid, bookId, lang, liveFields)
           }
           log(`  ✓ Cap. ${ch.bookNum}/${chapters.length} (ci=${ch.ci}) · lote ${chunk.idx + 1}/${ch.chunks.length} · ${res.model} · ${res.ms}ms (${res.parsed.s.length}s · al=${chunkStats.alOk}/${chunkStats.alTotal})`)
-          // Checkpoint periódico a cada 5 lotes para minimizar perda em caso de interrupção abrupta
-          if (dirtyChunksCount >= 5 && doneSet.size < ch.chunks.length) {
+          // 1º checkpoint imediato (quando ainda não existe .json.gz na nuvem) + checkpoint periódico a cada 5 lotes
+          const needFirstCheckpoint = !savedFirstCheckpoint && doneSet.size < ch.chunks.length
+          if ((needFirstCheckpoint || dirtyChunksCount >= 5) && doneSet.size < ch.chunks.length) {
             const chkStop = await isJobPausedOrRemoved(uid, bookId, lang)
             if (chkStop) {
               stopReason = chkStop
@@ -2319,9 +2442,10 @@ async function processBookJob(row, job, apiKey, gemState) {
             }
             const cpProg = syncMetaFromProgress('running', { autoResume: false, resumeAfter: 0, pauseNote: '' })
             const up = await uploadBookTradToCloud(uid, bookId, lang, meta, chaptersMap)
+            savedFirstCheckpoint = true
             dirtySinceUpload = false
             dirtyChunksCount = 0
-            log(`  ↑ Checkpoint intermediário salvo: ${cpProg.realChaps}/${chapters.length} caps, ${cpProg.realChunks}/${totalChunks} lotes (${(up.bytes / 1024).toFixed(1)} KB)`)
+            log(`  ↑ Checkpoint ${needFirstCheckpoint ? 'inicial' : 'intermediário'} salvo: ${cpProg.realChaps}/${chapters.length} caps, ${cpProg.realChunks}/${totalChunks} lotes (${(up.bytes / 1024).toFixed(1)} KB)`)
           }
         } else {
           netRetries++
@@ -2349,17 +2473,17 @@ async function processBookJob(row, job, apiKey, gemState) {
       const doneAll = computeRealProgress(orderedChapters, doneSets).realChunks >= totalChunks
       const prog = syncMetaFromProgress(doneAll ? 'done' : 'running', { autoResume: false, resumeAfter: 0, pauseNote: '' })
       const up = await uploadBookTradToCloud(uid, bookId, lang, meta, chaptersMap)
+      savedFirstCheckpoint = true
       dirtySinceUpload = false
       dirtyChunksCount = 0
       const endFields = jobPayloadFromProgress(doneAll ? 'done' : 'running', prog, chapters.length, totalChunks)
-      const endPatch = await patchRunningTranslationJob(uid, bookId, lang, endFields)
+      const endPatch = await patchActiveTranslationJob(uid, bookId, lang, endFields, 'running,queued')
       if (endPatch.ok && !endPatch.updated) {
         const postChapStop = await isJobPausedOrRemoved(uid, bookId, lang)
         if (postChapStop) {
           stopReason = postChapStop
           break
         }
-        await upsertTranslationJob(uid, bookId, lang, endFields)
       }
       log(`  ↑ Checkpoint salvo (${meta.status}): ${prog.realChaps}/${chapters.length} caps, ${prog.realChunks}/${totalChunks} lotes (${(up.bytes / 1024).toFixed(1)} KB)`)
     }
@@ -2380,7 +2504,7 @@ async function processBookJob(row, job, apiKey, gemState) {
     } else {
       log('  ⏸ Pausado pelo usuário.')
     }
-    await upsertTranslationJob(uid, bookId, lang, jobPayloadFromProgress('paused_user', finalProg, chapters.length, totalChunks))
+    await patchActiveTranslationJob(uid, bookId, lang, jobPayloadFromProgress('paused_user', finalProg, chapters.length, totalChunks), 'running,queued,paused_user')
     return { outcome: 'paused_user' }
   }
 
@@ -2389,9 +2513,9 @@ async function processBookJob(row, job, apiKey, gemState) {
       syncMetaFromProgress('paused_user', { autoResume: false, resumeAfter: 0, pauseNote: 'Chave Gemini inválida' })
       await uploadBookTradToCloud(uid, bookId, lang, meta, chaptersMap).catch(() => {})
     }
-    await upsertTranslationJob(uid, bookId, lang, jobPayloadFromProgress('auth_error', finalProg, chapters.length, totalChunks, {
+    await patchActiveTranslationJob(uid, bookId, lang, jobPayloadFromProgress('auth_error', finalProg, chapters.length, totalChunks, {
       pause_note: 'Chave Gemini inválida',
-    }))
+    }), 'running,queued')
     log('  ✗ Chave Gemini do usuário inválida ou rejeitada.')
     return { outcome: 'auth' }
   }
@@ -2410,10 +2534,10 @@ async function processBookJob(row, job, apiKey, gemState) {
     } else {
       log(`  ⏸ ${note} — nenhum lote novo traduzido. Reset: ${new Date(resetTs).toISOString()}`)
     }
-    await upsertTranslationJob(uid, bookId, lang, jobPayloadFromProgress('paused_quota', finalProg, chapters.length, totalChunks, {
+    await patchActiveTranslationJob(uid, bookId, lang, jobPayloadFromProgress('paused_quota', finalProg, chapters.length, totalChunks, {
       pause_note: note,
       resume_after: resetTs,
-    }))
+    }), 'running,queued')
     return { outcome: stopReason, resetTs }
   }
 
@@ -2423,7 +2547,7 @@ async function processBookJob(row, job, apiKey, gemState) {
       const up = await uploadBookTradToCloud(uid, bookId, lang, meta, chaptersMap)
       log(`  ✅ Livro concluído e enviado: ${finalProg.realChaps}/${chapters.length} caps (${(up.bytes / 1024).toFixed(1)} KB).`)
     }
-    await upsertTranslationJob(uid, bookId, lang, jobPayloadFromProgress('done', finalProg, chapters.length, totalChunks))
+    await patchActiveTranslationJob(uid, bookId, lang, jobPayloadFromProgress('done', finalProg, chapters.length, totalChunks), 'running,queued')
     return { outcome: 'done' }
   }
 
@@ -2443,10 +2567,10 @@ async function processBookJob(row, job, apiKey, gemState) {
   } else {
     log(`  ⏱ Encerrando turno (${continueReason}) — mantendo job ativo na fila${isImmediateHandoff ? ' para continuação imediata' : ' (retomada automática em 1h)'}.`)
   }
-  await upsertTranslationJob(uid, bookId, lang, jobPayloadFromProgress('queued', finalProg, chapters.length, totalChunks, {
+  await patchActiveTranslationJob(uid, bookId, lang, jobPayloadFromProgress('queued', finalProg, chapters.length, totalChunks, {
     pause_note: note,
     resume_after: resumeAfterTs,
-  }))
+  }), 'running,queued')
   return { outcome: continueReason, shouldContinue: isImmediateHandoff, lang }
 }
 
@@ -2459,7 +2583,7 @@ function pickNextJob(jobs, processedKeys) {
     const key = `${j.user_id}|${j.book_id}|${j.lang}`
     if (processedKeys.has(key)) return false
     if (j.status === 'paused_quota' && Number(j.resume_after || 0) > now) {
-      return !IS_SCHEDULED && j.lang === TARGET_LANG
+      return false
     }
     if (j.status === 'queued' && Number(j.resume_after || 0) > now) {
       return !IS_SCHEDULED
@@ -2482,7 +2606,7 @@ async function main() {
     process.exit(1)
   }
 
-  log(`Iniciando tradução offline na nuvem (v84) | modo=${IS_SCHEDULED ? 'agendado' : 'manual/app'} | chain=${CHAIN_COUNT}/${MAX_CHAIN_RUNS} | schemaVer=${OFFLINE_TRAD_SCHEMA_VER} | chunkSize=${OFFLINE_CHUNK_SIZE} | timeout=${Math.round(OFFLINE_FETCH_TIMEOUT_MS / 1000)}s | limite=45min`)
+  log(`Iniciando tradução offline na nuvem (v85) | modo=${IS_SCHEDULED ? 'agendado' : 'manual/app'} | chain=${CHAIN_COUNT}/${MAX_CHAIN_RUNS} | schemaVer=${OFFLINE_TRAD_SCHEMA_VER} | chunkSize=${OFFLINE_CHUNK_SIZE} | maxSentences=${OFFLINE_MAX_SENTENCES} | timeout=${Math.round(OFFLINE_FETCH_TIMEOUT_MS / 1000)}s | limite=45min`)
 
   const userKeysMap = await fetchUserApiKeys()
   log(`Usuários com chave Gemini individual configurada: ${userKeysMap.size}`)
@@ -2524,13 +2648,21 @@ async function main() {
     processedKeys.add(jobKey)
 
     const uid = job.user_id
-    const row = booksMap.get(`${uid}|${job.book_id}`)
-    if (!row) {
-      log(`Pulando job ${job.book_id} [${job.lang}]: livro não encontrado ou sem EPUB em library_books.`)
-      await upsertTranslationJob(uid, job.book_id, job.lang, {
-        status: 'paused_user',
-        pause_note: 'EPUB não sincronizado na nuvem',
-      })
+    let row = booksMap.get(`${uid}|${job.book_id}`)
+    if (!row || !row.epub_path) {
+      const freshRow = await fetchBookRowFromSupabase(uid, job.book_id)
+      if (freshRow && !freshRow.deleted_at) {
+        row = freshRow
+        if (row.epub_path) booksMap.set(`${uid}|${job.book_id}`, row)
+      }
+    }
+    if (!row || !row.epub_path) {
+      log(`Adiando job ${job.book_id} [${job.lang}]: EPUB ainda não sincronizado em library_books (nova tentativa em 3 min).`)
+      await patchActiveTranslationJob(uid, job.book_id, job.lang, {
+        status: 'queued',
+        pause_note: 'Aguardando sincronização do EPUB',
+        resume_after: Date.now() + 180_000,
+      }, 'running,queued')
       continue
     }
 
@@ -2610,11 +2742,11 @@ async function main() {
     } catch (err) {
       log(`Erro transitório ao processar livro "${row.title || row.id}" [${job.lang}]: ${err?.message || err}`)
       if (!(await isJobPausedOrRemoved(uid, job.book_id, job.lang))) {
-        await upsertTranslationJob(uid, job.book_id, job.lang, {
+        await patchActiveTranslationJob(uid, job.book_id, job.lang, {
           status: 'queued',
           pause_note: 'Continuando automaticamente',
           resume_after: 0,
-        })
+        }, 'running,queued')
         shouldContinue = true
         continueLang = job.lang || TARGET_LANG
         continueReason = 'transient_error'

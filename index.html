@@ -2081,7 +2081,7 @@ input.ios-slider:active::-moz-range-thumb{
   position:fixed;
   top:50%;
   left:50%;
-  z-index:190;
+  z-index:960;
   width:190px;
   max-width:calc(100vw - 48px);
   padding:22px 18px 18px;
@@ -3640,7 +3640,7 @@ html[data-ui="dark"]{
 /* Cápsula discreta Liquid Glass para seleção multi-palavra nativa */
 #selCap{
   position:fixed;
-  z-index:29;
+  z-index:42;
   display:inline-flex;
   align-items:center;
   gap:4px;
@@ -3686,7 +3686,7 @@ html[data-ui="dark"]{
 /* Cápsula flutuante Liquid Glass iOS 26 (sem setinha separada; sempre abaixo de #rTop/#rBot, menus, sheets e modais) */
 #trad{
   position:fixed!important;
-  z-index:28;
+  z-index:42;
   max-width:min(324px,calc(100vw - 28px));
   max-height:38vh;
   overflow:visible;
@@ -5275,7 +5275,7 @@ html[data-ui="dark"] #tradClose,html[data-ui="dark"] #tradLangClose,html[data-ui
       <span>Personalizar</span>
     </button>
   </div>
-  <button id="appVerBtn" class="opt-ver" type="button" aria-label="Versão do aplicativo">v84</button>
+  <button id="appVerBtn" class="opt-ver" type="button" aria-label="Versão do aplicativo">v85</button>
 </div>
 
 <!-- ==================== ÍNDICE (OPACO, 3 ABAS) ==================== -->
@@ -6799,7 +6799,7 @@ function applyStaticI18n() {
   setTxt('#libSelAddCol span', 'add_to')
   setTxt('#options .opt-title', 'themes_settings')
   setTxt('#customizeBtn span', 'customize')
-  const appVer = $('#appVerBtn'); if (appVer) appVer.textContent = 'v84'
+  const appVer = $('#appVerBtn'); if (appVer) appVer.textContent = 'v85'
   setTxt('#readerLoadHint span:last-child', 'opening_book')
   setAttr('#toc', 'aria-label', 'toc')
   setTxt('#tocTitle', 'book_word')
@@ -7129,8 +7129,12 @@ const deleteBook = async (id, opts = {}) => {
   }
   if (typeof pauseOfflineBookTrad === 'function') pauseOfflineBookTrad(id)
   if (typeof purgeOfflineBookMeta === 'function') purgeOfflineBookMeta(id)
-  if (!opts.fromSync && cloudTradLangs.length && typeof deleteBookTradFromCloud === 'function') {
-    for (const lg of cloudTradLangs) deleteBookTradFromCloud(id, lg).catch(() => {})
+  if (typeof deleteCloudTranslationJobCache === 'function') deleteCloudTranslationJobCache(id)
+  if (!opts.fromSync && cloudTradLangs.length) {
+    for (const lg of cloudTradLangs) {
+      if (typeof deleteBookTradFromCloud === 'function') deleteBookTradFromCloud(id, lg).catch(() => {})
+      if (typeof deleteCloudTranslationJob === 'function') deleteCloudTranslationJob(id, lg).catch(() => {})
+    }
   }
   deleteBookTrads(id).catch(() => {})
   return db('readwrite', s => s.delete(id))
@@ -7238,24 +7242,31 @@ async function sbParseError(res) {
     return `Erro HTTP ${res.status}`
   }
 }
+let _sbRefreshInFlight = null
 async function sbRefreshSession() {
+  if (_sbRefreshInFlight) return _sbRefreshInFlight
   const cfg = getSbCfg()
   const cur = getSbSession()
   if (!cfg || !cur?.refresh_token) return null
-  try {
-    const res = await sbTimedFetch(`${cfg.url}/auth/v1/token?grant_type=refresh_token`, {
-      method: 'POST',
-      headers: sbAuthHeaders(cfg, '', { 'Content-Type': 'application/json' }),
-      body: JSON.stringify({ refresh_token: cur.refresh_token }),
-    }, 12000)
-    if (!res.ok) {
-      if (res.status === 400 || res.status === 401) setSbSession(null)
-      return null
-    }
-    const data = await res.json()
-    if (!data?.access_token) return null
-    return setSbSession(data)
-  } catch { return null }
+  const run = (async () => {
+    try {
+      const res = await sbTimedFetch(`${cfg.url}/auth/v1/token?grant_type=refresh_token`, {
+        method: 'POST',
+        headers: sbAuthHeaders(cfg, '', { 'Content-Type': 'application/json' }),
+        body: JSON.stringify({ refresh_token: cur.refresh_token }),
+      }, 12000)
+      if (!res.ok) {
+        if (res.status === 400 || res.status === 401) setSbSession(null)
+        return null
+      }
+      const data = await res.json()
+      if (!data?.access_token) return null
+      return setSbSession(data)
+    } catch { return null }
+    finally { _sbRefreshInFlight = null }
+  })()
+  _sbRefreshInFlight = run
+  return run
 }
 async function sbValidSession() {
   let s = getSbSession()
@@ -7288,7 +7299,12 @@ async function sbFetch(path, opts = {}, canRetry = true) {
   const { requireAuth, timeoutMs: customTimeout, ...fetchOpts } = opts
   const timeoutMs = Number(customTimeout) > 0 ? Number(customTimeout) : (path.startsWith('/storage/') ? 45000 : 12000)
   const res = await sbTimedFetch(`${cfg.url}${path}`, { ...fetchOpts, headers }, timeoutMs)
-  if ((res.status === 401 || res.status === 403 || (res.status === 400 && path.startsWith('/storage/'))) && canRetry && session?.refresh_token) {
+  let shouldRefresh = (res.status === 401 || res.status === 403)
+  if (!shouldRefresh && res.status === 400 && path.startsWith('/storage/')) {
+    const txt = await res.clone().text().catch(() => '')
+    if (!/not[_\s-]?found|no such|404/i.test(txt)) shouldRefresh = true
+  }
+  if (shouldRefresh && canRetry && session?.refresh_token) {
     const refreshed = await sbRefreshSession()
     if (refreshed) {
       return sbTimedFetch(`${cfg.url}${path}`, {
@@ -7577,12 +7593,12 @@ async function uploadBookTradToCloud(bookId, lang, opts = {}) {
     try {
       const { meta, chapters } = await readAllBookTradsLocal(bookId, useLang)
       const definitiveChapters = (Array.isArray(chapters) ? chapters : [])
-        .filter(ch => !ch?.provisional && (ch?.complete || (Array.isArray(ch?.doneChunks) && ch.doneChunks.length > 0)))
+        .filter(ch => !ch?.provisional && (ch?.complete || (Array.isArray(ch?.doneChunks) && ch.doneChunks.length > 0) || (Array.isArray(ch?.sentences) && ch.sentences.length > 0)))
         .map(ch => {
           if (!Array.isArray(ch?.sentences) || !ch.sentences.some(s => s?.prov)) return ch
           return { ...ch, sentences: ch.sentences.filter(s => !s?.prov) }
         })
-      if (!meta || (!definitiveChapters.length && meta.status !== 'done')) return false
+      if (!meta || !definitiveChapters.length) return false
       if (!opts?.force && (meta.cloudMode || meta.status === 'cloud_running' || _cloudTradActiveBooks.has(opKey))) return false
       const nowTs = Date.now()
       const payload = {
@@ -7666,8 +7682,14 @@ async function listAllLocalTradMetas() {
   }
 }
 
+function isLocalTradSyncedDone(loc, cld = null) {
+  if (loc?.status !== 'done') return false
+  if (Number(loc.schemaVer || 1) >= OFFLINE_TRAD_SCHEMA_VER) return true
+  return Number(loc.cloudSyncedAt || 0) > 0 && Number(loc.doneChunksCount || 0) >= Number(cld?.done_chunks || 0)
+}
+
 function computeAccountTradCountsSync(bookIdsSet = null) {
-  const validIds = bookIdsSet || new Set((Array.isArray(libBooksCache) ? libBooksCache : []).map(b => b?.id).filter(Boolean))
+  const validIds = bookIdsSet || new Set((Array.isArray(libBooksCache) ? libBooksCache : []).filter(b => b?.id && !b.cloudOnly).map(b => b.id))
   const localByKey = new Map()
   if (typeof offlineMetaCache !== 'undefined') {
     for (const [k, m] of offlineMetaCache.entries()) {
@@ -7692,7 +7714,7 @@ function computeAccountTradCountsSync(bookIdsSet = null) {
     const inCloud = Boolean(cld || Number(loc?.cloudSyncedAt || 0) > 0 || Number(loc?.cloudExportedAt || 0) > 0)
     const inLocal = Boolean(loc)
     const cloudDone = cld?.status === 'done'
-    const localDone = loc?.status === 'done' && (Number(loc?.schemaVer || 1) >= OFFLINE_TRAD_SCHEMA_VER)
+    const localDone = isLocalTradSyncedDone(loc, cld)
     const upToDate = !cloudDone || localDone
     if (inCloud && inLocal && upToDate) synced++
   }
@@ -7707,7 +7729,7 @@ async function refreshAccountTradCounts() {
     listAllLocalTradMetas().catch(() => []),
     getAllBooks().catch(() => libBooksCache || []),
   ])
-  const validIds = new Set((Array.isArray(books) ? books : []).map(b => b?.id).filter(Boolean))
+  const validIds = new Set((Array.isArray(books) ? books : []).filter(b => b?.id && !b.cloudOnly).map(b => b.id))
   // Garante que todos os metas locais lidos do IndexedDB estejam no cache antes de contar
   for (const m of metas) {
     if (m?.bookId && m?.lang && typeof offlineMetaCache !== 'undefined') {
@@ -7744,8 +7766,9 @@ async function ensureLocalTradsUploadedToCloud() {
     const localChunks = Number(meta.doneChunksCount || 0)
     const localChaps = Number(meta.doneChapters || 0)
     const localVer = Number(meta.schemaVer || 1)
-    const localDone = meta.status === 'done' && localVer >= OFFLINE_TRAD_SCHEMA_VER
-    if (!localDone && localChunks <= 0 && localChaps <= 0) continue
+    const localDoneAnyVer = meta.status === 'done'
+    const localDone = localDoneAnyVer && localVer >= OFFLINE_TRAD_SCHEMA_VER
+    if (!localDoneAnyVer && localChunks <= 0 && localChaps <= 0) continue
 
     const job = getCloudTranslationJob(bookId, lang)
     const jobStatus = job ? String(job.status || '') : ''
@@ -7764,7 +7787,9 @@ async function ensureLocalTradsUploadedToCloud() {
     if (!okUp) continue
     uploaded++
     const nowIso = new Date().toISOString()
-    const nextJobStatus = localDone ? 'done' : (jobStatus === 'paused_quota' ? 'paused_quota' : 'paused_user')
+    const nextJobStatus = (localDone || (localDoneAnyVer && !job))
+      ? 'done'
+      : (jobStatus === 'paused_quota' ? 'paused_quota' : 'paused_user')
     const jobPayload = {
       user_id: uid,
       book_id: bookId,
@@ -8017,6 +8042,8 @@ async function fetchCloudTranslationJobs(opts = {}) {
         if (!job?.book_id || !job?.lang) continue
         const k = cloudJobKey(job.book_id, job.lang)
         cloudTradJobsMap.set(k, job)
+        const cachedBook = Array.isArray(libBooksCache) ? libBooksCache.find(x => x?.id === job.book_id) : null
+        const epubConfirmed = !cachedBook || Boolean(cachedBook.epubPath)
         const eff = effectiveCloudJobStatus(job)
         if (eff === 'queued' || eff === 'running') {
           _cloudTradActiveBooks.set(k, {
@@ -8025,10 +8052,10 @@ async function fetchCloudTranslationJobs(opts = {}) {
             startedAt: parseCloudJobTs(job.updated_at) || nowMs,
           })
           // Se o hand-off ou runner demorar > 4 min sem heartbeat, envia cutucada silenciosa no workflow
-          if (isCloudJobStale(job)) nudgeLangs.add(job.lang)
+          if (epubConfirmed && isCloudJobStale(job)) nudgeLangs.add(job.lang)
         } else if (eff === 'paused_quota') {
           const resumeTs = parseCloudJobTs(job.resume_after)
-          if (resumeTs > 0 && nowMs >= resumeTs) nudgeLangs.add(job.lang)
+          if (epubConfirmed && resumeTs > 0 && nowMs >= resumeTs) nudgeLangs.add(job.lang)
         }
       }
       _cloudJobsLastFetchAt = nowMs
@@ -8048,14 +8075,20 @@ async function fetchCloudTranslationJobs(opts = {}) {
       // Sincroniza .json.gz em segundo plano sempre que houver novos lotes ou conclusão na nuvem
       for (const job of list) {
         if (!job?.book_id || !job?.lang) continue
+        const cachedBook = Array.isArray(libBooksCache) ? libBooksCache.find(x => x?.id === job.book_id) : null
+        if (cachedBook?.cloudOnly) continue
         Promise.resolve().then(async () => {
           try {
+            if (!cachedBook) {
+              const bRec = await db('readonly', s => s.get(job.book_id)).catch(() => null)
+              if (bRec?.cloudOnly) return
+            }
             const localMeta = typeof getOfflineTradMeta === 'function'
               ? await getOfflineTradMeta(job.book_id, job.lang).catch(() => null)
               : null
             const localChunks = Number(localMeta?.doneChunksCount || 0)
             const jobChunks = Number(job.done_chunks || 0)
-            const localDone = localMeta?.status === 'done' && (localMeta?.schemaVer || 1) >= OFFLINE_TRAD_SCHEMA_VER
+            const localDone = isLocalTradSyncedDone(localMeta, job)
             if (jobChunks > localChunks || (job.status === 'done' && !localDone)) {
               await syncCloudTradForBook(job.book_id, job.lang)
             }
@@ -8574,11 +8607,10 @@ async function pullUserGeminiKeyFromCloud(opts = {}) {
   const session = await sbValidSession()
   const uid = session?.user?.id
   if (!cfg || !session?.access_token || !uid) return { ok: false, key: '', reason: 'unauthenticated' }
-  if (!opts?.force && typeof getGemKey === 'function' && getGemKey()) {
-    return { ok: true, key: getGemKey(), pulled: false }
-  }
+  const localKey = typeof getGemKey === 'function' ? getGemKey() : ''
+  const localKeyTs = Number(localStorage.getItem('gemKeyUpdatedAt') || (localKey ? 1 : 0))
   try {
-    const res = await sbFetch(`/rest/v1/user_api_keys?select=gemini_api_key&user_id=eq.${encodeURIComponent(uid)}`, {
+    const res = await sbFetch(`/rest/v1/user_api_keys?select=gemini_api_key,updated_at&user_id=eq.${encodeURIComponent(uid)}`, {
       method: 'GET',
       timeoutMs: 12000,
     })
@@ -8587,16 +8619,18 @@ async function pullUserGeminiKeyFromCloud(opts = {}) {
       return { ok: false, key: '', status: res?.status || 0, error: errMsg }
     }
     const rows = await res.json().catch(() => null)
-    const remoteKey = Array.isArray(rows) ? String(rows[0]?.gemini_api_key || '').trim() : ''
-    if (remoteKey) {
+    const row = Array.isArray(rows) ? rows[0] : null
+    const remoteKey = String(row?.gemini_api_key || '').trim()
+    const remTs = row?.updated_at ? (Date.parse(row.updated_at) || 0) : 0
+    if (remoteKey && (opts?.force || !localKey || remTs > localKeyTs)) {
       try {
         localStorage.setItem('gemKey', remoteKey)
-        localStorage.setItem('gemKeyUpdatedAt', String(Date.now()))
+        localStorage.setItem('gemKeyUpdatedAt', String(remTs || Date.now()))
       } catch {}
       if (typeof refreshTradKeyStatus === 'function') refreshTradKeyStatus()
-      return { ok: true, key: remoteKey, pulled: true }
+      return { ok: true, key: remoteKey, pulled: true, updatedAt: remTs }
     }
-    return { ok: true, key: '', pulled: false }
+    return { ok: true, key: remoteKey || localKey, pulled: false, updatedAt: remTs }
   } catch (err) {
     return { ok: false, key: '', error: err?.message || 'network' }
   }
@@ -8605,14 +8639,23 @@ async function syncOrPullUserGeminiKeyOnAuth() {
   if (navigator.onLine === false) return { ok: false, reason: 'offline' }
   if (!getSbCfg() || !getSbSession()) return { ok: false, reason: 'unauthenticated' }
   const localKey = typeof getGemKey === 'function' ? getGemKey() : ''
-  if (localKey) return syncUserGeminiKeyToCloud(localKey)
-  return pullUserGeminiKeyFromCloud()
+  const pulled = await pullUserGeminiKeyFromCloud().catch(() => null)
+  if (pulled?.pulled) return pulled
+  if (localKey && (!pulled?.key || Number(localStorage.getItem('gemKeyUpdatedAt') || 0) > Number(pulled?.updatedAt || 0))) {
+    return syncUserGeminiKeyToCloud(localKey)
+  }
+  return pulled || { ok: true, key: localKey }
 }
 async function triggerCloudTranslation(targetLang, opts = {}) {
   if (navigator.onLine === false) return { ok: false, reason: 'offline' }
   const cfg = getSbCfg()
   const session = await sbValidSession()
   if (!cfg || !session?.access_token) return { ok: false, reason: 'unauthenticated' }
+  if (opts?.bookId) {
+    const bCache = Array.isArray(libBooksCache) ? libBooksCache.find(x => x?.id === opts.bookId) : null
+    const bRec = bCache?.epubPath ? bCache : (await db('readonly', s => s.get(opts.bookId)).catch(() => null)) || bCache
+    if (!bRec?.epubPath) return { ok: false, reason: 'no_epub_path' }
+  }
   const useLang = String(targetLang || prefs.trad?.targetLang || 'pt-BR').trim() || 'pt-BR'
   const now = Date.now()
   if (_cloudTradTriggerInFlight.has(useLang)) {
@@ -8664,7 +8707,8 @@ async function syncCloudTradsForBooks(lang, opts = {}) {
   const run = (async () => {
     try {
       const books = await getAllBooks().catch(() => [])
-      const bookIds = new Set((Array.isArray(books) ? books : []).map(b => b?.id).filter(Boolean))
+      const localBooksList = (Array.isArray(books) ? books : []).filter(b => b?.id && !b.cloudOnly)
+      const bookIds = new Set(localBooksList.map(b => b.id))
       const pairs = [] // { bookId, lang }
       const seen = new Set()
       const addPair = (bookId, l) => {
@@ -8675,19 +8719,20 @@ async function syncCloudTradsForBooks(lang, opts = {}) {
         seen.add(k)
         pairs.push({ bookId, lang: pairLang })
       }
-      if (rec?.id && rec.epubPath) addPair(rec.id, useLang)
-      // Inclui todos os jobs conhecidos na nuvem (mesmo em outros idiomas de destino)
+      if (rec?.id && rec.epubPath && !rec.cloudOnly) addPair(rec.id, useLang)
+      // Inclui todos os jobs conhecidos na nuvem (mesmo em outros idiomas de destino) para livros baixados localmente
       if (includeAll) {
         for (const job of cloudTradJobsMap.values()) {
           if (!job?.book_id || !job?.lang) continue
-          if (bookIds.size && !bookIds.has(job.book_id)) continue
+          if (!bookIds.has(job.book_id)) continue
           addPair(job.book_id, job.lang)
         }
       }
-      for (const b of (Array.isArray(books) ? books : [])) {
+      for (const b of localBooksList) {
         if (!b?.id || !b.epubPath) continue
         const meta = await getOfflineTradMeta(b.id, useLang).catch(() => null)
-        const isLocalDone = meta?.status === 'done' && (meta?.schemaVer || 1) >= OFFLINE_TRAD_SCHEMA_VER
+        const cldJob = getCloudTranslationJob(b.id, useLang)
+        const isLocalDone = isLocalTradSyncedDone(meta, cldJob)
         if (isLocalDone && !opts?.includeDone && !includeAll) continue
         addPair(b.id, useLang)
         if (!includeAll && pairs.length >= 16) break
@@ -8728,14 +8773,33 @@ async function syncCloudTradsForBooks(lang, opts = {}) {
   _cloudTradsBulkSyncInFlight = run
   return run
 }
+function mergeBookItemsById(localArr, remArr) {
+  const byId = new Map()
+  for (const list of [remArr, localArr]) {
+    if (!Array.isArray(list)) continue
+    for (const it of list) {
+      if (!it || typeof it !== 'object') continue
+      const key = it.id || JSON.stringify(it)
+      const prev = byId.get(key)
+      if (!prev || Number(it.updatedAt || it.created || it.date || 0) >= Number(prev.updatedAt || prev.created || prev.date || 0)) {
+        byId.set(key, it)
+      }
+    }
+  }
+  return [...byId.values()]
+}
 function serializeBookRemote(uid, b) {
+  const progTs = Number(b.progressUpdatedAt || b.anchor?.progressUpdatedAt || b.opened || 0)
+  const anchorOut = b.anchor && typeof b.anchor === 'object'
+    ? (progTs ? { ...b.anchor, progressUpdatedAt: progTs } : b.anchor)
+    : (b.anchor || null)
   return {
     id: b.id,
     user_id: uid,
     title: b.title || '',
     author: b.author || '',
     fraction: Number(b.fraction) || 0,
-    anchor: b.anchor || null,
+    anchor: anchorOut,
     done: !!b.done,
     done_at: b.doneAt || null,
     want_to_read: !!b.wantToRead,
@@ -8850,23 +8914,25 @@ async function syncNow(manual = false) {
 
       const pTs = Number(localStorage.getItem('prefsUpdatedAt') || 0)
       const wTs = Number(localStorage.getItem('wordsUpdatedAt') || 0)
-      const localStTs = Math.max(pTs, wTs)
       const remStTs = Number(remSt?.updated_at || 0)
+      const remPrefsTs = Number(remSt?.prefs?.prefsUpdatedAt || remStTs || 0)
 
-      // LWW independente para gemKey
-      const localKey = getGemKey()
-      const localKeyTs = Number(localStorage.getItem('gemKeyUpdatedAt') || (localKey ? 1 : 0))
-      const remKey = typeof remSt?.prefs?.gemKey === 'string' ? remSt.prefs.gemKey : null
-      const remKeyTs = Number(remSt?.prefs?.gemKeyUpdatedAt || (remKey ? Number(remSt?.updated_at || 1) : 0))
-      if (remKey !== null && remKeyTs > localKeyTs) {
-        try {
-          if (remKey) localStorage.setItem('gemKey', remKey)
-          else localStorage.removeItem('gemKey')
-          localStorage.setItem('gemKeyUpdatedAt', String(remKeyTs))
-        } catch {}
-        if (typeof refreshTradKeyStatus === 'function') refreshTradKeyStatus()
+      // Fonte única para gemKey: public.user_api_keys (migra uma vez de user_state.prefs se user_api_keys estiver vazia)
+      const pulledKey = await pullUserGeminiKeyFromCloud().catch(() => null)
+      const legacyPrefsKey = typeof remSt?.prefs?.gemKey === 'string' ? remSt.prefs.gemKey.trim() : ''
+      if (pulledKey?.ok && !pulledKey.key && legacyPrefsKey) {
+        if (!getGemKey()) {
+          try {
+            localStorage.setItem('gemKey', legacyPrefsKey)
+            localStorage.setItem('gemKeyUpdatedAt', String(Number(remSt?.prefs?.gemKeyUpdatedAt || remStTs || Date.now())))
+          } catch {}
+          if (typeof refreshTradKeyStatus === 'function') refreshTradKeyStatus()
+        }
+        await syncUserGeminiKeyToCloud(legacyPrefsKey).catch(() => {})
+      } else if (getGemKey() && pulledKey?.ok && (!pulledKey.key || Number(localStorage.getItem('gemKeyUpdatedAt') || 0) > Number(pulledKey.updatedAt || 0))) {
+        await syncUserGeminiKeyToCloud(getGemKey()).catch(() => {})
       }
-      const needPushKey = localKeyTs > remKeyTs
+      const hadLegacyKeyInPrefs = Boolean(remSt?.prefs && ('gemKey' in remSt.prefs || 'gemKeyUpdatedAt' in remSt.prefs))
 
       // LWW para wordsClearedAt (garante que "Apagar tudo" limpe também na nuvem)
       const localClearedAt = Number(localStorage.getItem('wordsClearedAt') || 0)
@@ -8878,8 +8944,9 @@ async function syncNow(manual = false) {
       const needPushCleared = localClearedAt > remClearedAt
 
       // Union-merge words respeitando clearedAt
+      const remWordsArr = Array.isArray(remSt?.words) ? remSt.words : []
       const wordsMap = new Map()
-      for (const x of [...(Array.isArray(remSt?.words) ? remSt.words : []), ...localWords]) {
+      for (const x of [...remWordsArr, ...localWords]) {
         if (!x || !x.w) continue
         if (clearedAt && Number(x.date || 0) <= clearedAt) continue
         const k = `${x.w}|${x.s || ''}`
@@ -8888,8 +8955,19 @@ async function syncNow(manual = false) {
       }
       const mergedWords = [...wordsMap.values()].sort((a, b) => Number(b.date || 0) - Number(a.date || 0)).slice(0, 500)
       mergedWordsForPush = mergedWords
+      const mergedWordsRaw = JSON.stringify(mergedWords)
+      const wordsChangedLocally = mergedWordsRaw !== localWordsRaw
+      const wordsChangedRemotely = mergedWordsRaw !== JSON.stringify(remWordsArr)
 
-      if (remSt && remStTs > localStTs && remSt.prefs && typeof remSt.prefs === 'object') {
+      // Union-merge collections (desacoplado de words)
+      const prevCols = Array.isArray(prefs.collections) ? prefs.collections : []
+      const remCols = Array.isArray(remSt?.prefs?.collections) ? remSt.prefs.collections : []
+      const mergedCols = ['Quero Ler', ...new Set([...prevCols, ...remCols].filter(c => typeof c === 'string' && c.trim() && c !== 'Quero Ler'))]
+      const colsChangedLocally = JSON.stringify(mergedCols) !== JSON.stringify(prevCols)
+      const colsChangedRemotely = JSON.stringify(mergedCols) !== JSON.stringify(remCols)
+
+      const pullPrefs = Boolean(remSt && remPrefsTs > pTs && remSt.prefs && typeof remSt.prefs === 'object')
+      if (pullPrefs) {
         const prevUiLang = UI_LANG
         const safePrefs = { ...remSt.prefs }
         delete safePrefs.gemKey
@@ -8898,14 +8976,13 @@ async function syncNow(manual = false) {
         delete safePrefs.customFonts
         delete safePrefs.deletedFonts
         delete safePrefs.wordsClearedAt
+        delete safePrefs.prefsUpdatedAt
+        delete safePrefs.collections
         const prevTrad = { ...DEFAULT_TRAD_PREFS, ...(prefs.trad || {}) }
         const incomingTrad = safePrefs.trad && typeof safePrefs.trad === 'object' ? safePrefs.trad : null
         Object.assign(prefs, safePrefs)
         if (incomingTrad) prefs.trad = { ...prevTrad, ...incomingTrad }
         prefs.uiLang = (typeof prefs.uiLang === 'string' && (prefs.uiLang === 'auto' || I18N[prefs.uiLang])) ? prefs.uiLang : 'auto'
-        if (!Array.isArray(prefs.collections) || !prefs.collections.includes('Quero Ler')) {
-          prefs.collections = ['Quero Ler', ...(Array.isArray(prefs.collections) ? prefs.collections.filter(c => c !== 'Quero Ler') : [])]
-        }
         if (prefs.trad && !prefs.trad.manualLang) {
           prefs.trad.targetLang = detectSystemTradLang()
           prefs.trad.manualLang = false
@@ -8915,30 +8992,31 @@ async function syncNow(manual = false) {
         }
         changed = true
       }
+      prefs.collections = mergedCols
       prefs.customFonts = mergedFonts
       prefs.deletedFonts = mergedDel
-      if ((remSt && remStTs > localStTs) || fontsChangedLocally || remClearedAt > localClearedAt) {
-        savePrefs({ fromSync: true })
+      if (pullPrefs || fontsChangedLocally || colsChangedLocally || wordsChangedLocally || remClearedAt > localClearedAt) {
+        if (pullPrefs || fontsChangedLocally || colsChangedLocally) savePrefs({ fromSync: true })
         try {
-          const mwRaw = JSON.stringify(mergedWords)
-          localStorage.setItem('words', mwRaw)
-          if (remStTs > localStTs) {
-            localStorage.setItem('prefsUpdatedAt', String(remStTs))
-            localStorage.setItem('wordsUpdatedAt', String(remStTs))
-          }
-          sbLastWordsSig = `${mergedWords.length}:${mwRaw.length}`
+          localStorage.setItem('words', mergedWordsRaw)
+          if (pullPrefs) localStorage.setItem('prefsUpdatedAt', String(remPrefsTs))
+          if (wordsChangedLocally && remStTs > wTs) localStorage.setItem('wordsUpdatedAt', String(remStTs))
+          sbLastWordsSig = `${mergedWords.length}:${mergedWordsRaw.length}`
         } catch {}
-        if (typeof applyTheme === 'function' && !document.body.classList.contains('reading')) applyTheme(false, false, true)
+        if (pullPrefs && typeof applyTheme === 'function' && !document.body.classList.contains('reading')) applyTheme(false, false, true)
       }
 
-      if (!remSt || localStTs > remStTs || needPushKey || needPushCleared || fontsChangedRemotely) {
+      const pushPrefs = !remSt || pTs > remPrefsTs || fontsChangedRemotely || colsChangedRemotely || hadLegacyKeyInPrefs
+      const pushWords = !remSt || wTs > remStTs || wordsChangedRemotely || needPushCleared
+      if (pushPrefs || pushWords) {
         const cleanPrefs = JSON.parse(JSON.stringify(prefs))
         delete cleanPrefs.gemModel
-        const curKey = getGemKey()
-        cleanPrefs.gemKey = curKey
-        cleanPrefs.gemKeyUpdatedAt = Number(localStorage.getItem('gemKeyUpdatedAt') || (curKey ? Date.now() : 0))
+        delete cleanPrefs.gemKey
+        delete cleanPrefs.gemKeyUpdatedAt
+        const nextPrefsTs = pushPrefs ? Math.max(pTs, remPrefsTs, Date.now()) : Math.max(pTs, remPrefsTs)
+        if (nextPrefsTs) cleanPrefs.prefsUpdatedAt = nextPrefsTs
         if (clearedAt) cleanPrefs.wordsClearedAt = clearedAt
-        const nowTs = Math.max(localStTs, remStTs, Date.now())
+        const nowTs = Math.max(nextPrefsTs, wTs, remStTs, Date.now())
         const upStRes = await sbFetch('/rest/v1/user_state?on_conflict=user_id', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Prefer: 'resolution=merge-duplicates,return=minimal' },
@@ -8946,11 +9024,10 @@ async function syncNow(manual = false) {
         })
         if (!upStRes.ok) throw new Error(await sbParseError(upStRes))
         try {
-          const mwRaw = JSON.stringify(mergedWords)
-          localStorage.setItem('words', mwRaw)
-          localStorage.setItem('prefsUpdatedAt', String(nowTs))
-          localStorage.setItem('wordsUpdatedAt', String(nowTs))
-          sbLastWordsSig = `${mergedWords.length}:${mwRaw.length}`
+          localStorage.setItem('words', mergedWordsRaw)
+          if (pushPrefs) localStorage.setItem('prefsUpdatedAt', String(nextPrefsTs))
+          if (pushWords) localStorage.setItem('wordsUpdatedAt', String(nowTs))
+          sbLastWordsSig = `${mergedWords.length}:${mergedWordsRaw.length}`
         } catch {}
       }
     }
@@ -9007,13 +9084,34 @@ async function syncNow(manual = false) {
       const lTs = b.updatedAt || b.opened || 0
       const rTs = rem ? Number(rem.updated_at || 0) : 0
       if (rem?.deleted_at && Number(rem.deleted_at) >= lTs) continue
-      let pathFilled = false
+      let localMutated = false
+      let mergedNeedsPush = false
       if (rem) {
-        if (!b.epubPath && rem.epub_path) { b.epubPath = rem.epub_path; b.epubSize = Number(rem.epub_size || 0); pathFilled = true }
-        if (!b.coverPath && rem.cover_path) { b.coverPath = rem.cover_path; pathFilled = true }
+        if (!b.epubPath && rem.epub_path) { b.epubPath = rem.epub_path; b.epubSize = Number(rem.epub_size || 0); localMutated = true }
+        if (!b.coverPath && rem.cover_path) { b.coverPath = rem.cover_path; localMutated = true }
+        // Mescla bookmarks e highlights por id sem perda em ambos os sentidos
+        const mergedBm = mergeBookItemsById(b.bookmarks, rem.bookmarks)
+        const mergedHl = mergeBookItemsById(b.highlights, rem.highlights)
+        if (JSON.stringify(mergedBm) !== JSON.stringify(Array.isArray(b.bookmarks) ? b.bookmarks : [])) { b.bookmarks = mergedBm; localMutated = true }
+        if (JSON.stringify(mergedHl) !== JSON.stringify(Array.isArray(b.highlights) ? b.highlights : [])) { b.highlights = mergedHl; localMutated = true }
+        if (JSON.stringify(mergedBm) !== JSON.stringify(Array.isArray(rem.bookmarks) ? rem.bookmarks : [])
+          || JSON.stringify(mergedHl) !== JSON.stringify(Array.isArray(rem.highlights) ? rem.highlights : [])) {
+          mergedNeedsPush = true
+        }
+        // Progresso independente de alterações de metadados (title, collections)
+        const locProgTs = Number(b.progressUpdatedAt || b.anchor?.progressUpdatedAt || b.opened || 0)
+        const remProgTs = Number(rem.anchor?.progressUpdatedAt || rem.opened || 0)
+        if (remProgTs > locProgTs || (!b.anchor && rem.anchor)) {
+          b.fraction = Number(rem.fraction) || 0
+          b.anchor = rem.anchor || b.anchor || null
+          b.progressUpdatedAt = remProgTs || Date.now()
+          localMutated = true
+        } else if (locProgTs > remProgTs) {
+          mergedNeedsPush = true
+        }
       }
-      if (pathFilled) await writeBook(b, { fromSync: true })
-      const needMeta = !rem || lTs > rTs
+      if (localMutated) await writeBook(b, { fromSync: true })
+      const needMeta = !rem || lTs > rTs || mergedNeedsPush
       const needAsset = (b.file && !b.epubPath && !(rem?.epub_path)) || (b.cover && !b.coverPath && !(rem?.cover_path)) || (b.cover && b.coverDirty)
       if (needMeta) {
         if (!b.updatedAt) b.updatedAt = lTs || Date.now()
@@ -9031,7 +9129,7 @@ async function syncNow(manual = false) {
       if (!upRes.ok) throw new Error(await sbParseError(upRes))
     }
 
-    // Aplica mudanças remotas localmente (LWW + Soft Delete)
+    // Aplica mudanças remotas localmente (LWW metadados + merge bookmarks/highlights + progressUpdatedAt independente)
     const coverQueue = []
     for (const rem of remoteMap.values()) {
       const loc = localMap.get(rem.id)
@@ -9056,6 +9154,7 @@ async function syncNow(manual = false) {
           author: rem.author || '',
           fraction: Number(rem.fraction) || 0,
           anchor: rem.anchor || null,
+          progressUpdatedAt: Number(rem.anchor?.progressUpdatedAt || rem.opened || rTs || 0),
           done: !!rem.done,
           doneAt: rem.done_at ? Number(rem.done_at) : undefined,
           wantToRead: !!rem.want_to_read,
@@ -9077,18 +9176,22 @@ async function syncNow(manual = false) {
         if (nb.coverPath) coverQueue.push(nb)
       } else if (rTs > lTs) {
         const coverChanged = Boolean(rem.cover_path && rem.cover_path !== loc.coverPath)
+        const locProgTs = Number(loc.progressUpdatedAt || loc.anchor?.progressUpdatedAt || loc.opened || 0)
+        const remProgTs = Number(rem.anchor?.progressUpdatedAt || rem.opened || 0)
+        const useRemProg = remProgTs > locProgTs || (!loc.anchor && Boolean(rem.anchor))
         const merged = {
           ...loc,
           title: rem.title || loc.title,
           author: rem.author ?? loc.author,
-          fraction: Number(rem.fraction) || 0,
-          anchor: rem.anchor || loc.anchor || null,
+          fraction: useRemProg ? (Number(rem.fraction) || 0) : (Number(loc.fraction) || 0),
+          anchor: useRemProg ? (rem.anchor || loc.anchor || null) : (loc.anchor || rem.anchor || null),
+          progressUpdatedAt: Math.max(locProgTs, remProgTs),
           done: !!rem.done,
           doneAt: rem.done_at ? Number(rem.done_at) : undefined,
           wantToRead: !!rem.want_to_read,
           collections: Array.isArray(rem.collections) ? rem.collections : (loc.collections || []),
-          bookmarks: Array.isArray(rem.bookmarks) ? rem.bookmarks : (loc.bookmarks || []),
-          highlights: Array.isArray(rem.highlights) ? rem.highlights : (loc.highlights || []),
+          bookmarks: mergeBookItemsById(loc.bookmarks, rem.bookmarks),
+          highlights: mergeBookItemsById(loc.highlights, rem.highlights),
           order: typeof rem.book_order === 'number' ? rem.book_order : loc.order,
           opened: Math.max(Number(rem.opened || 0), Number(loc.opened || 0)) || loc.opened,
           updatedAt: rTs,
@@ -9152,9 +9255,9 @@ async function syncNow(manual = false) {
       const nowTs = Date.now()
       const cleanPrefs = JSON.parse(JSON.stringify(prefs))
       delete cleanPrefs.gemModel
-      const curKey = getGemKey()
-      cleanPrefs.gemKey = curKey
-      cleanPrefs.gemKeyUpdatedAt = Number(localStorage.getItem('gemKeyUpdatedAt') || (curKey ? nowTs : 0))
+      delete cleanPrefs.gemKey
+      delete cleanPrefs.gemKeyUpdatedAt
+      cleanPrefs.prefsUpdatedAt = nowTs
       const savedClearedAt = Number(localStorage.getItem('wordsClearedAt') || 0)
       if (savedClearedAt) cleanPrefs.wordsClearedAt = savedClearedAt
       const wordsPayload = mergedWordsForPush || (() => { try { const a = JSON.parse(localStorage.getItem('words') || '[]'); return Array.isArray(a) ? a : [] } catch { return [] } })()
@@ -10227,6 +10330,7 @@ function closeModal(val = null) {
 }
 let modalOkVal = true
 function openModalPrompt({ title, msg = '', placeholder = '', value = '', okLabel = 'Salvar', chips = [] }) {
+  if (modalResolver) { const prev = modalResolver; modalResolver = null; prev(null) }
   if (typeof hideTrad === 'function') hideTrad()
   hideToast(true)
   clearTimeout(modalHideTimer)
@@ -10262,6 +10366,7 @@ function openModalPrompt({ title, msg = '', placeholder = '', value = '', okLabe
   })
 }
 function openModalConfirm({ title, msg = '', okLabel = 'Remover', danger = true, hideCancel = false, onOkSync = null }) {
+  if (modalResolver) { const prev = modalResolver; modalResolver = null; prev(null) }
   if (typeof hideTrad === 'function') hideTrad()
   hideToast(true)
   clearTimeout(modalHideTimer)
@@ -10289,6 +10394,7 @@ function openModalConfirm({ title, msg = '', okLabel = 'Remover', danger = true,
   })
 }
 function openModalChoice({ title, msg = '', altLabel = '', okLabel = 'Remover', cancelLabel = '', danger = true }) {
+  if (modalResolver) { const prev = modalResolver; modalResolver = null; prev(null) }
   if (typeof hideTrad === 'function') hideTrad()
   hideToast(true)
   clearTimeout(modalHideTimer)
@@ -11878,7 +11984,7 @@ async function buildExportableTradPayload(book, lang) {
   let local = await readAllBookTradsLocal(book.id, useLang).catch(() => ({ meta: null, chapters: [] }))
   if (navigator.onLine !== false && getSbCfg() && getSbSession() && typeof syncCloudTradForBook === 'function') {
     const cloudJob = typeof getCloudTranslationJob === 'function' ? getCloudTranslationJob(book.id, useLang) : null
-    const localDone = local?.meta?.status === 'done' && (local?.meta?.schemaVer || 1) >= OFFLINE_TRAD_SCHEMA_VER
+    const localDone = isLocalTradSyncedDone(local?.meta, cloudJob)
     const cloudAhead = Boolean(cloudJob && (Number(cloudJob.done_chunks || 0) > Number(local?.meta?.doneChunksCount || 0) || (cloudJob.status === 'done' && !localDone)))
     if (!local?.meta || !localDone || cloudAhead) {
       await syncCloudTradForBook(book.id, useLang).catch(() => null)
@@ -11886,8 +11992,15 @@ async function buildExportableTradPayload(book, lang) {
     }
   }
   const meta = local?.meta || null
-  const chapters = Array.isArray(local?.chapters) ? local.chapters : []
-  if (!meta || (!chapters.length && meta.status !== 'done')) return null
+  const rawChapters = Array.isArray(local?.chapters) ? local.chapters : []
+  const chapters = rawChapters
+    .filter(ch => ch && !ch.provisional)
+    .map(ch => {
+      if (!Array.isArray(ch?.sentences) || !ch.sentences.some(s => s?.prov)) return ch
+      return { ...ch, sentences: ch.sentences.filter(s => !s?.prov) }
+    })
+    .filter(ch => ch.complete || (Array.isArray(ch.doneChunks) && ch.doneChunks.length > 0) || (Array.isArray(ch.sentences) && ch.sentences.length > 0))
+  if (!meta || !chapters.length) return null
   const epubSize = await resolveBookEpubSize(book)
   const normTitle = typeof normTradKey === 'function'
     ? normTradKey(book.title || '')
@@ -14329,8 +14442,8 @@ $('#file').onchange = async e => {
   // 1) Importa primeiro todos os EPUBs normalmente
   for (const file of epubFiles) {
     const fallbackTitle = file.name.replace(/\.epub$/i, '') || 'Livro sem título'
+    let bk = null
     try {
-      let bk = null
       let metaPending = false
       let makeBook = null
       try {
@@ -14385,6 +14498,8 @@ $('#file').onchange = async e => {
       } else {
         await openModalConfirm({ title: 'Erro ao importar livro', msg: `Não consegui abrir ${file.name}. Ele é um EPUB sem DRM?`, okLabel: 'OK', danger: false, hideCancel: true })
       }
+    } finally {
+      try { bk?.destroy?.() } catch {}
     }
   }
 
@@ -14832,7 +14947,10 @@ function chapterContent(i) {
       const url = await book.sections[i].load()
       const blob = await (await fetch(url)).blob()
       const raw = await blob.text()
-      const doc = new DOMParser().parseFromString(raw, blob.type.includes('xhtml') ? 'application/xhtml+xml' : 'text/html')
+      let doc = new DOMParser().parseFromString(raw, blob.type.includes('xhtml') ? 'application/xhtml+xml' : 'text/html')
+      if (doc.querySelector('parsererror') || !doc.querySelector('body')) {
+        doc = new DOMParser().parseFromString(raw, 'text/html')
+      }
       const out = el('div')
       const docLang = (
         doc.documentElement?.getAttribute('lang')
@@ -15393,8 +15511,10 @@ function updateUIReadout(a = anchor, forcedInfo = null) {
   const frac = isScrolling()
     ? clamp(totalChars ? a.globalCharOffset / totalChars : 0, 0, 1)
     : clamp((globalPage - 1) / Math.max(1, totalPages - 1), 0, 1)
+  const progTs = Date.now()
   rec.fraction = frac
-  rec.anchor = a
+  rec.anchor = a && typeof a === 'object' ? { ...a, progressUpdatedAt: progTs } : a
+  rec.progressUpdatedAt = progTs
   $('#bar').value = String(frac)
   syncBarFill()
   syncScrubberTrack(frac)
@@ -15955,6 +16075,7 @@ async function startScrollAt(a) {
   scrollLoading = false
   await fillScroll()
   updateScrollPosition()
+  if (typeof warmChapterTrads === 'function') warmChapterTrads(ci)
   updateVThumb()
   showVScroll()
 }
@@ -15984,6 +16105,31 @@ async function fillScroll() {
       scrollLo = prv
     }
   }
+  // Poda capítulos distantes (> +-3) para conter uso de memória sem revogar blob: ainda montados
+  const curCi = Number(anchor?.chapterIndex ?? scrollLo)
+  if (Number.isFinite(curCi) && scrollBox.children.length > 7) {
+    while (scrollBox.lastElementChild) {
+      const lastCi = Number(scrollBox.lastElementChild.dataset.i)
+      if (!Number.isFinite(lastCi) || lastCi <= curCi + 3) break
+      scrollBox.lastElementChild.remove()
+    }
+    if (Date.now() - (lastScroll || 0) > 400) {
+      let removedTop = false
+      const prevH = scrollBox.scrollHeight
+      while (scrollBox.firstElementChild) {
+        const firstCi = Number(scrollBox.firstElementChild.dataset.i)
+        if (!Number.isFinite(firstCi) || firstCi >= curCi - 3) break
+        scrollBox.firstElementChild.remove()
+        removedTop = true
+      }
+      if (removedTop) {
+        const delta = prevH - scrollBox.scrollHeight
+        if (delta > 0) scrollBox.scrollTop = Math.max(0, scrollBox.scrollTop - delta)
+      }
+    }
+    if (scrollBox.firstElementChild) scrollLo = Number(scrollBox.firstElementChild.dataset.i)
+    if (scrollBox.lastElementChild) scrollHi = Number(scrollBox.lastElementChild.dataset.i)
+  }
   scrollLoading = false
 }
 
@@ -16011,11 +16157,13 @@ function updateScrollPosition(scroller = activeScroller) {
   const children = [...scrollBox.children]
   const active = children.findLast(c => c.offsetTop <= top) || children[0]
   if (!active) return
+  const prevCi = anchor?.chapterIndex
   const ci = +active.dataset.i
   const fracInCh = clamp((top - active.offsetTop) / Math.max(1, active.offsetHeight), 0, 0.9999)
   anchor = makeAnchor(ci, fracInCh * (sizes[ci] || 0))
   updateUIReadout(anchor)
   updateVThumb(src)
+  if (ci !== prevCi && typeof warmChapterTrads === 'function') warmChapterTrads(ci)
   if (!scrollLoading && typeof checkReaderAutoCloudTradOnScroll === 'function') {
     checkReaderAutoCloudTradOnScroll(scrollTopVal, src.clientHeight || window.innerHeight || 600)
   }
@@ -16294,6 +16442,12 @@ async function openBook(b) {
   scheduleSync()
   try {
     const makeBook = await loadMakeBook()
+    try { book?.destroy?.() } catch {}
+    book = null
+    chapCache?.clear?.()
+    chapTextCache?.clear?.()
+    chapBlocksCache?.clear?.()
+    pageCache?.clear?.()
     book = await makeBook(new File([b.file], 'livro.epub', { type: 'application/epub+zip' }))
     chapCache = new Map()
     chapTextCache = new Map()
@@ -16399,6 +16553,12 @@ function closeReader() {
     curlNodes = null
     foldNodes = null
     foldBackKey = ''
+    try { book?.destroy?.() } catch {}
+    book = null
+    chapCache?.clear?.()
+    chapTextCache?.clear?.()
+    chapBlocksCache?.clear?.()
+    pageCache?.clear?.()
     busy = false
     readerEl.classList.remove('closing', 'opening', 'show-ui', 'is-scroll', 'is-vdragging')
     readerEl.classList.add('hidden-view')
@@ -17883,7 +18043,35 @@ async function runBookSearch(rawQ) {
   const hits = []
   for (let i = 0; i < book.sections.length; i++) {
     if (book.sections[i]?.linear === 'no') continue
-    if (!chapTextCache.has(i)) await chapterContent(i).catch(() => {})
+    if (!chapTextCache.has(i)) {
+      const sec = book.sections[i]
+      if (sec?.load) {
+        try {
+          const url = await sec.load()
+          const blob = await (await fetch(url)).blob()
+          const raw = await blob.text()
+          let doc = new DOMParser().parseFromString(raw, blob.type.includes('xhtml') ? 'application/xhtml+xml' : 'text/html')
+          if (doc.querySelector('parsererror') || !doc.querySelector('body')) {
+            doc = new DOMParser().parseFromString(raw, 'text/html')
+          }
+          const srcBody = doc.querySelector('body')
+          if (srcBody) {
+            srcBody.querySelectorAll('script, link, style, iframe, svg, noscript, template, rt, rp').forEach(n => n.remove())
+            chapTextCache.set(i, (srcBody.textContent || '').replace(/\s+/g, ' ').trim())
+          } else {
+            chapTextCache.set(i, '')
+          }
+        } catch {
+          chapTextCache.set(i, '')
+        } finally {
+          const inScroll = !scrollBox.hidden && Boolean(scrollBox.querySelector(`.scroll-chap[data-i="${i}"]`))
+          const inPaged = curLayer?._i === i || nxtLayer?._i === i
+          if (!chapCache.has(i) && !inScroll && !inPaged) {
+            try { sec.unload?.() } catch {}
+          }
+        }
+      }
+    }
     if (g !== searchGen) return
     const txt = chapTextCache.get(i) || ''
     const low = txt.toLowerCase()
@@ -18048,6 +18236,7 @@ const stamp = () => Promise.all(['./'].map(f => fetch(f, { cache: 'no-cache' }).
 const firstStamp = stamp()
 document.addEventListener('visibilitychange', async () => {
   if (document.hidden) return flushBook()
+  navigator.serviceWorker?.getRegistration?.('./sw.js').then(r => r?.update().catch(() => {}))
   if (document.body.classList.contains('reading')) return
   const a = await firstStamp, b = await stamp()
   if (a && b && a !== b) location.reload()
@@ -18810,7 +18999,7 @@ function extractCleanBlockLinesFromRoot(body) {
     'BR', 'HR', 'SECTION', 'ARTICLE', 'ASIDE', 'HEADER', 'FOOTER',
     'FIGCAPTION', 'DT', 'DD', 'PRE', 'TR', 'TD', 'TH',
   ])
-  const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'LINK', 'IFRAME', 'SVG', 'NOSCRIPT', 'TEMPLATE'])
+  const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'LINK', 'IFRAME', 'SVG', 'NOSCRIPT', 'TEMPLATE', 'RT', 'RP'])
   const lines = []
   let buf = ''
   const flush = () => {
@@ -18848,7 +19037,15 @@ function normalizeSentencesToArray(raw) {
       const cleanOrig = stripSceneBreakPrefix(it.origNorm || origRaw || '')
       const origNorm = normTradKey(cleanOrig)
       const tr = stripSceneBreakPrefix(typeof it.tr === 'string' ? it.tr : (typeof it.t === 'string' ? it.t : ''))
-      if (origNorm && tr && !isSceneBreakText(cleanOrig)) out.push({ origNorm, orig: origRaw, tr, ...(typeof it.al === 'string' ? { al: it.al } : {}) })
+      if (origNorm && tr && !isSceneBreakText(cleanOrig)) {
+        out.push({
+          origNorm,
+          orig: origRaw,
+          tr,
+          ...(typeof it.al === 'string' ? { al: it.al } : {}),
+          ...(it.prov ? { prov: 1 } : {}),
+        })
+      }
     }
     return out
   }
@@ -18871,9 +19068,6 @@ function splitBlockIntoSentenceSpans(rawBlockText) {
   const full = String(rawBlockText || '')
   if (!full.trim()) return []
   const spans = []
-  let cursor = 0
-  SENTENCE_SPLIT_RE.lastIndex = 0
-  let m
   const pushSlice = (a, b) => {
     while (a < b && /\s/.test(full[a])) a++
     while (b > a && /\s/.test(full[b - 1])) b--
@@ -18883,16 +19077,33 @@ function splitBlockIntoSentenceSpans(rawBlockText) {
     if (!cleaned || isSceneBreakText(cleaned)) return
     spans.push({ start: a, end: b, text, norm: normTradKey(cleaned) })
   }
-  while ((m = SENTENCE_SPLIT_RE.exec(full)) !== null) {
-    const endIdx = m.index + m[1].length
-    pushSlice(cursor, endIdx)
-    cursor = m.index + m[0].length
+  const processSegment = (segStart, segEnd) => {
+    if (segEnd <= segStart) return
+    const sub = full.slice(segStart, segEnd)
+    let cursor = 0
+    SENTENCE_SPLIT_RE.lastIndex = 0
+    let m
+    while ((m = SENTENCE_SPLIT_RE.exec(sub)) !== null) {
+      const endIdx = m.index + m[1].length
+      pushSlice(segStart + cursor, segStart + endIdx)
+      cursor = m.index + m[0].length
+    }
+    pushSlice(segStart + cursor, segEnd)
   }
-  pushSlice(cursor, full.length)
+  const nlRe = /\r?\n+/g
+  let lineStart = 0
+  let nm
+  while ((nm = nlRe.exec(full)) !== null) {
+    processSegment(lineStart, nm.index)
+    lineStart = nm.index + nm[0].length
+  }
+  processSegment(lineStart, full.length)
   return spans
 }
 
-function splitTextChunks(text, maxChars = OFFLINE_CHUNK_SIZE) {
+const OFFLINE_MAX_SENTENCES = 55
+
+function splitTextChunks(text, maxChars = OFFLINE_CHUNK_SIZE, maxSentences = OFFLINE_MAX_SENTENCES) {
   const rawBlocks = Array.isArray(text) ? text : String(text || '').split(/\r?\n+/)
   const blocks = rawBlocks.map(b => String(b || '').replace(/\s+/g, ' ').trim()).filter(Boolean)
   if (!blocks.length) return []
@@ -18910,12 +19121,15 @@ function splitTextChunks(text, maxChars = OFFLINE_CHUNK_SIZE) {
     }
   }
   if (!sentences.length) return []
+  const maxSents = (maxSentences === Infinity || maxSentences === 0 || maxSentences === null)
+    ? Infinity
+    : (Number(maxSentences) > 0 ? Number(maxSentences) : OFFLINE_MAX_SENTENCES)
   const chunks = []
   let cur = []
   let curLen = 0
   for (const sent of sentences) {
     const addLen = sent.length + (cur.length ? 1 : 0)
-    if (cur.length && curLen + addLen > maxChars) {
+    if (cur.length && (curLen + addLen > maxChars || cur.length >= maxSents)) {
       chunks.push({ idx: chunks.length, sentences: cur })
       cur = [sent]
       curLen = sent.length
@@ -18942,6 +19156,7 @@ function alignSentence(src, tr, al) {
   const low = x => String(x).replace(/[\u2018\u2019]/g, "'").toLowerCase()
   const trLow = low(tr)
   const isWordChar = c => Boolean(c) && /[\p{L}\p{N}]/u.test(c)
+  const isCjkChar = c => Boolean(c) && /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]/u.test(c)
   const used = []
   let i = 0
   for (const pair of String(al || '').split('|')) {
@@ -18959,7 +19174,13 @@ function alignSentence(src, tr, al) {
       let best = null
       for (let at = trLow.indexOf(tgt); at !== -1; at = trLow.indexOf(tgt, at + 1)) {
         const end = at + tgt.length
-        if (isWordChar(trLow[at - 1]) || isWordChar(trLow[end])) continue
+        const prevCh = trLow[at - 1]
+        const nextCh = trLow[end]
+        const firstCh = tgt[0]
+        const lastCh = tgt[tgt.length - 1]
+        const leftBlocked = isWordChar(prevCh) && !isCjkChar(prevCh) && !isCjkChar(firstCh) && firstCh !== "'"
+        const rightBlocked = isWordChar(nextCh) && !isCjkChar(nextCh) && !isCjkChar(lastCh) && lastCh !== "'"
+        if (leftBlocked || rightBlocked) continue
         // prefere uma ocorrência ainda livre; repetir só quando duas palavras formam uma unidade
         const taken = used.some(u => at < u[1] && end > u[0])
         const score = Math.abs(at - expected) + (taken ? 100000 : 0)
@@ -19005,6 +19226,15 @@ function joinAligned(tr, toks, picked) {
 function alignBlockView(block) {
   let full = '', unwrapped = 0
   const segs = []
+  const BLOCK_TAGS = new Set([
+    'P', 'DIV', 'LI', 'BLOCKQUOTE', 'H1', 'H2', 'H3', 'H4', 'H5', 'H6',
+    'BR', 'HR', 'SECTION', 'ARTICLE', 'ASIDE', 'HEADER', 'FOOTER',
+    'FIGCAPTION', 'DT', 'DD', 'PRE', 'TR', 'TD', 'TH',
+  ])
+  const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'LINK', 'IFRAME', 'SVG', 'NOSCRIPT', 'TEMPLATE', 'RT', 'RP'])
+  const emitBreak = () => {
+    if (full.length && !full.endsWith('\n')) full += '\n'
+  }
   const walk = node => {
     for (let ch = node.firstChild; ch; ch = ch.nextSibling) {
       if (ch.nodeType === 3) {
@@ -19012,8 +19242,17 @@ function alignBlockView(block) {
         unwrapped += ch.data.length
         full += ch.data
       } else if (ch.nodeType === 1) {
-        if (ch.classList.contains('rl-wrap')) full += activeTrads.get(ch)?.origText || ''
-        else walk(ch)
+        const tag = (ch.localName || ch.tagName || '').toUpperCase()
+        if (SKIP_TAGS.has(tag)) continue
+        if (ch.classList.contains('rl-wrap')) {
+          full += activeTrads.get(ch)?.origText || ch.dataset?.origText || ''
+          continue
+        }
+        const isBlock = BLOCK_TAGS.has(tag)
+        if (isBlock) emitBreak()
+        if (tag === 'BR' || tag === 'HR') continue
+        walk(ch)
+        if (isBlock) emitBreak()
       }
     }
   }
@@ -19073,7 +19312,9 @@ function lookupAligned(store, block, startOff, endOff, auto) {
 }
 
 // Alimenta os dicionários "words" e "phrases" (usados fora da frase original) a partir do alinhamento
-function harvestAlignment(rec, src, toks, tr, wordsOnly = false) {
+function harvestAlignment(rec, src, toks, tr, wordsOnly = false, opts = {}) {
+  const isProv = Boolean(opts?.provisional)
+  const allowOverwrite = Boolean(opts?.overwrite)
   for (let k = 0; k < toks.length;) {
     let n = k + 1
     while (n < toks.length && sameRange(toks[n].r, toks[k].r)) n++
@@ -19082,13 +19323,81 @@ function harvestAlignment(rec, src, toks, tr, wordsOnly = false) {
       const val = tr.slice(toks[k].r[0], toks[k].r[1]).trim()
       const key = normTradKey(src.slice(toks[k].s, toks[n - 1].e))
       if (n - k === 1) {
-        if (key && !rec.words[key] && isValidSingleWordTrad(val)) rec.words[key] = val
-      } else if (!wordsOnly && n - k <= 4 && key && !rec.phrases[key] && isValidPhraseTrad(val, key)) {
-        rec.phrases[key] = val
+        const canWrite = !rec.words[key] || (!isProv && (allowOverwrite || rec.provWords?.[key]))
+        if (key && canWrite && isValidSingleWordTrad(val)) {
+          rec.words[key] = val
+          if (isProv) (rec.provWords ||= {})[key] = 1
+          else if (rec.provWords) delete rec.provWords[key]
+        }
+      } else if (!wordsOnly && n - k <= 4) {
+        const canWrite = !rec.phrases[key] || (!isProv && (allowOverwrite || rec.provPhrases?.[key]))
+        if (key && canWrite && isValidPhraseTrad(val, key)) {
+          rec.phrases[key] = val
+          if (isProv) (rec.provPhrases ||= {})[key] = 1
+          else if (rec.provPhrases) delete rec.provPhrases[key]
+        }
       }
     }
     k = n
   }
+}
+
+function escapeJsonControlCharsInStrings(str) {
+  const s = String(str || '')
+  let out = ''
+  let inStr = false
+  let escaped = false
+  for (let i = 0; i < s.length; i++) {
+    const ch = s[i]
+    if (inStr) {
+      if (escaped) {
+        out += ch
+        escaped = false
+      } else if (ch === '\\') {
+        out += ch
+        escaped = true
+      } else if (ch === '"') {
+        out += ch
+        inStr = false
+      } else {
+        const code = s.charCodeAt(i)
+        if (code < 0x20) {
+          if (code === 0x0a) out += '\\n'
+          else if (code === 0x0d) out += '\\r'
+          else if (code === 0x09) out += '\\t'
+          else if (code === 0x08) out += '\\b'
+          else if (code === 0x0c) out += '\\f'
+          else out += '\\u' + code.toString(16).padStart(4, '0')
+        } else {
+          out += ch
+        }
+      }
+    } else {
+      if (ch === '"') inStr = true
+      out += ch
+    }
+  }
+  return out
+}
+
+function mergeSplitChunkParsedFront(leftParsed, leftLen, rightParsed, rightLen) {
+  const padArr = (arr, len) => {
+    const src = Array.isArray(arr) ? arr : []
+    const out = []
+    for (let i = 0; i < len; i++) out.push(src[i] ?? '')
+    return out
+  }
+  const merged = {
+    s: [...padArr(leftParsed?.s, leftLen), ...padArr(rightParsed?.s, rightLen)],
+    a: [...padArr(leftParsed?.a, leftLen), ...padArr(rightParsed?.a, rightLen)],
+  }
+  if ((leftParsed?.w && typeof leftParsed.w === 'object') || (rightParsed?.w && typeof rightParsed.w === 'object')) {
+    merged.w = { ...(leftParsed?.w || {}), ...(rightParsed?.w || {}) }
+  }
+  if ((leftParsed?.p && typeof leftParsed.p === 'object') || (rightParsed?.p && typeof rightParsed.p === 'object')) {
+    merged.p = { ...(leftParsed?.p || {}), ...(rightParsed?.p || {}) }
+  }
+  return merged
 }
 
 async function gemTranslateChunk(sentences, targetLangCode, opts = {}) {
@@ -19096,6 +19405,7 @@ async function gemTranslateChunk(sentences, targetLangCode, opts = {}) {
   const extSignal = opts?.signal
   const timeoutMs = Number(opts?.timeoutMs) > 0 ? Number(opts.timeoutMs) : 32000
   const preferredModel = opts?.preferredModel || ''
+  const splitDepth = Number(opts?.splitDepth || 0)
   if (!key || !Array.isArray(sentences) || !sentences.length || extSignal?.aborted) return null
   const langLabel = TRAD_LANG_LABELS[targetLangCode] || 'português do Brasil'
   const numbered = sentences.map((s, i) => `${i}: ${s}`).join('\n')
@@ -19128,6 +19438,7 @@ ${numbered}`
   let sawQuota = false
   let sawDailyQuota = false
   let sawNetworkErr = false
+  let sawParseOrTrunc = false
   let firstErrStatus = 0
   for (const model of models) {
     if (extSignal?.aborted) return null
@@ -19277,10 +19588,23 @@ ${numbered}`
       const data = await res.json()
       if (extSignal?.aborted) return null
       const raw = extractGemTextParts(data?.candidates?.[0]?.content?.parts).trim()
-      const jsonStr = raw.replace(/^```(?:json)?\s*|\s*```$/gi, '').trim().replace(/,\s*([}\]])/g, '$1')
+      if (!raw) {
+        sawParseOrTrunc = true
+        if (isOfflinePrecision) pushOfflineTradDiag('vazio', model, 'HTTP 200', Math.round(performance.now() - tReq0))
+        continue
+      }
+      const jsonStr = escapeJsonControlCharsInStrings(
+        raw.replace(/^```(?:json)?\s*|\s*```$/gi, '').trim().replace(/,\s*([}\]])/g, '$1')
+      )
       const parsed = JSON.parse(jsonStr)
       if (!Array.isArray(parsed?.s) || !parsed.s.length) {
+        sawParseOrTrunc = true
         if (isOfflinePrecision) pushOfflineTradDiag('json-vazio', model, 'HTTP 200', Math.round(performance.now() - tReq0))
+        continue
+      }
+      if (parsed.s.length !== sentences.length || (Array.isArray(parsed.a) && parsed.a.length !== sentences.length)) {
+        sawParseOrTrunc = true
+        if (isOfflinePrecision) pushOfflineTradDiag('mismatch', model, `${parsed.s.length}/${sentences.length}`, Math.round(performance.now() - tReq0))
         continue
       }
       markGemModelHealthy(model)
@@ -19292,10 +19616,21 @@ ${numbered}`
       return parsed
     } catch (err) {
       if (extSignal?.aborted) return null
+      if (err instanceof SyntaxError) sawParseOrTrunc = true
       if (isOfflinePrecision) pushOfflineTradDiag('net-err', model, err?.name || 'erro', Math.round(performance.now() - tReq0))
       sawNetworkErr = true
       continue
     }
+  }
+  if (sawParseOrTrunc && sentences.length >= 2 && splitDepth < 2 && !extSignal?.aborted) {
+    const mid = Math.ceil(sentences.length / 2)
+    const leftSents = sentences.slice(0, mid)
+    const rightSents = sentences.slice(mid)
+    const r1 = await gemTranslateChunk(leftSents, targetLangCode, { ...opts, splitDepth: splitDepth + 1 })
+    if (!r1 || !Array.isArray(r1.s)) return r1
+    const r2 = await gemTranslateChunk(rightSents, targetLangCode, { ...opts, splitDepth: splitDepth + 1 })
+    if (!r2 || !Array.isArray(r2.s)) return r2
+    return mergeSplitChunkParsedFront(r1, leftSents.length, r2, rightSents.length)
   }
   const remainModels = isOfflinePrecision
     ? availableOfflinePrecisionModels(activeList)
@@ -19399,6 +19734,7 @@ async function mergeChunkIntoStore(bookId, lang, ci, chunkIdx, origSentences, pa
   const key = chapTradKey(bookId, lang, ci)
   const totalChunksInChapter = Number(opts?.totalChunksInChapter) || 0
   const chunkSize = Number(opts?.chunkSize) || 0
+  const maxSentences = opts?.maxSentences
   const isProvisional = Boolean(opts?.provisional)
   // Serializa gravações do mesmo capítulo para workers paralelos não sobrescreverem chunks
   const prevLock = chapWriteLocks.get(key) || Promise.resolve()
@@ -19407,13 +19743,18 @@ async function mergeChunkIntoStore(bookId, lang, ci, chunkIdx, origSentences, pa
       key, bookId, lang, ci, schemaVer: OFFLINE_TRAD_SCHEMA_VER, complete: false,
       doneChunks: [], sentences: [], words: {}, phrases: {}, updatedAt: Date.now(),
     }
+    const wasChapterProvisional = Boolean(existing.provisional)
     let prevVer = Number(existing.schemaVer || 1)
     if (prevVer === 2 && chapterHasValidAlignment(existing)) {
       existing.schemaVer = OFFLINE_TRAD_SCHEMA_VER
       prevVer = OFFLINE_TRAD_SCHEMA_VER
     }
     const chunkSizeChanged = chunkSize > 0 && Number(existing.chunkSize || 0) > 0 && Number(existing.chunkSize) !== chunkSize
-    if (!isProvisional && (prevVer < OFFLINE_TRAD_SCHEMA_VER || chunkSizeChanged)) {
+    const recMaxSents = Number(existing.maxSentences) > 0 ? Number(existing.maxSentences) : Infinity
+    const effMaxSents = maxSentences === Infinity ? Infinity : (Number(maxSentences) > 0 ? Number(maxSentences) : Infinity)
+    const hasSavedChunks = Array.isArray(existing.doneChunks) && existing.doneChunks.length > 0
+    const maxSentsChanged = hasSavedChunks && maxSentences !== undefined && recMaxSents !== effMaxSents
+    if (!isProvisional && (prevVer < OFFLINE_TRAD_SCHEMA_VER || chunkSizeChanged || maxSentsChanged)) {
       // Migra palavras antigas com chaves normalizadas sem perder o que já existe
       const migratedWords = {}
       if (existing.words && typeof existing.words === 'object') {
@@ -19437,6 +19778,8 @@ async function mergeChunkIntoStore(bookId, lang, ci, chunkIdx, origSentences, pa
       existing.complete = false
       existing.schemaVer = OFFLINE_TRAD_SCHEMA_VER
       if (chunkSize > 0) existing.chunkSize = chunkSize
+      if (Number.isFinite(effMaxSents) && effMaxSents > 0) existing.maxSentences = effMaxSents
+      else delete existing.maxSentences
     } else {
       if (!Array.isArray(existing.doneChunks)) existing.doneChunks = []
       if (!existing.words || typeof existing.words !== 'object') existing.words = {}
@@ -19500,8 +19843,10 @@ async function mergeChunkIntoStore(bookId, lang, ci, chunkIdx, origSentences, pa
       const cleanTr = sanitizeTradDelims(stripSceneBreakPrefix(tr))
       const origNorm = normTradKey(cleanOrig)
       if (origNorm && cleanTr && !isSceneBreakText(cleanOrig) && !isSuspiciousTradLeak(cleanOrig, cleanTr)) {
+        let wasSentProv = false
         if (sentIdxByNorm.has(origNorm)) {
           const prevSent = existing.sentences[sentIdxByNorm.get(origNorm)]
+          wasSentProv = Boolean(prevSent?.prov)
           if (isProvisional && !prevSent.prov) continue
           prevSent.tr = cleanTr
           if (!prevSent.orig) prevSent.orig = cleanOrig
@@ -19518,7 +19863,10 @@ async function mergeChunkIntoStore(bookId, lang, ci, chunkIdx, origSentences, pa
         const usable = isUsableAlign(toks)
         // '' = frase sem alinhamento aproveitável (cai no comportamento antigo)
         existing.sentences[sentIdxByNorm.get(origNorm)].al = usable ? rawAl : ''
-        harvestAlignment(existing, cleanOrig, toks, cleanTr, !usable)
+        harvestAlignment(existing, cleanOrig, toks, cleanTr, !usable, {
+          provisional: isProvisional,
+          overwrite: !isProvisional && (wasChapterProvisional || wasSentProv),
+        })
       }
     }
 
@@ -19528,6 +19876,7 @@ async function mergeChunkIntoStore(bookId, lang, ci, chunkIdx, origSentences, pa
       delete existing.provisional
       if (!existing.doneChunks.includes(chunkIdx)) existing.doneChunks.push(chunkIdx)
       if (chunkSize > 0) existing.chunkSize = chunkSize
+      if (Number.isFinite(effMaxSents) && effMaxSents > 0) existing.maxSentences = effMaxSents
       if (totalChunksInChapter > 0) {
         existing.totalChunks = totalChunksInChapter
         existing.complete = existing.schemaVer >= OFFLINE_TRAD_SCHEMA_VER && existing.doneChunks.length >= totalChunksInChapter
@@ -20407,11 +20756,11 @@ async function clearOfflineBookTrad(bookId, lang) {
     t.oncomplete = () => ok()
     t.onerror = t.onabort = () => no(t.error)
   })
-  if (typeof deleteBookTradFromCloud === 'function') {
-    deleteBookTradFromCloud(bookId, useLang).catch(() => {})
-  }
-  if (typeof deleteCloudTranslationJob === 'function') {
-    deleteCloudTranslationJob(bookId, useLang).catch(() => {})
+  if (navigator.onLine !== false) {
+    const cloudOps = []
+    if (typeof deleteBookTradFromCloud === 'function') cloudOps.push(deleteBookTradFromCloud(bookId, useLang))
+    if (typeof deleteCloudTranslationJob === 'function') cloudOps.push(deleteCloudTranslationJob(bookId, useLang))
+    if (cloudOps.length) await Promise.allSettled(cloudOps)
   }
   if (typeof refreshOpenBookPopIfVisible === 'function') refreshOpenBookPopIfVisible()
   if (typeof refreshAccountTradCounts === 'function') refreshAccountTradCounts().catch(() => {})
@@ -20430,7 +20779,7 @@ async function extractSectionPlainText(sec) {
     body = doc.querySelector('body') || doc.documentElement
   }
   if (!body) return ''
-  body.querySelectorAll('script, link, style, iframe, svg, noscript, template').forEach(n => n.remove())
+  body.querySelectorAll('script, link, style, iframe, svg, noscript, template, rt, rp').forEach(n => n.remove())
   return extractCleanBlockLinesFromRoot(body).join('\n')
 }
 
@@ -20538,9 +20887,12 @@ async function startOfflineBookTrad(b, opts = {}) {
       const chChunkSize = chapHasProg && Number(chapRec.chunkSize) > 0
         ? Number(chapRec.chunkSize)
         : useChunkSize
-      const chunks = txt ? splitTextChunks(txt, chChunkSize) : []
+      const chMaxSentences = chapHasProg
+        ? (Number(chapRec.maxSentences) > 0 ? Number(chapRec.maxSentences) : Infinity)
+        : OFFLINE_MAX_SENTENCES
+      const chunks = txt ? splitTextChunks(txt, chChunkSize, chMaxSentences) : []
       if (!chunks.length) continue
-      chapters.push({ ci: i, bookNum: chapters.length + 1, chunks, chunkSize: chChunkSize, chapRec })
+      chapters.push({ ci: i, bookNum: chapters.length + 1, chunks, chunkSize: chChunkSize, maxSentences: chMaxSentences, chapRec })
       totalChunks += chunks.length
     }
 
@@ -20567,8 +20919,10 @@ async function startOfflineBookTrad(b, opts = {}) {
     let doneChapters = 0
     for (const ch of orderedChapters) {
       const chapRec = ch.chapRec || await getChapTrad(b.id, lang, ch.ci)
+      const recMaxSents = Number(chapRec?.maxSentences) > 0 ? Number(chapRec.maxSentences) : Infinity
       const chapUpToDate = (chapRec?.schemaVer || 1) >= OFFLINE_TRAD_SCHEMA_VER
         && Number(chapRec?.chunkSize || ch.chunkSize) === ch.chunkSize
+        && recMaxSents === ch.maxSentences
       const doneSet = chapUpToDate && Array.isArray(chapRec?.doneChunks)
         ? new Set(chapRec.doneChunks)
         : new Set()
@@ -20788,6 +21142,7 @@ async function startOfflineBookTrad(b, opts = {}) {
           await mergeChunkIntoStore(b.id, lang, ch.ci, chunk.idx, chunk.sentences, parsed, {
             totalChunksInChapter: ch.chunks.length,
             chunkSize: ch.chunkSize || useChunkSize,
+            maxSentences: ch.maxSentences,
           })
           doneSet.add(chunk.idx)
           await saveProgressMonotonic()
@@ -21132,7 +21487,7 @@ function unwrapTradElement(wrap, state = null) {
       replacement = state.origFrag
       state.origFrag = null
     } else {
-      const fallbackTxt = state?.origText ?? wrap.querySelector('.rl-orig')?.textContent ?? ''
+      const fallbackTxt = state?.origText ?? wrap.dataset?.origText ?? wrap.querySelector('.rl-orig')?.textContent ?? ''
       replacement = document.createTextNode(fallbackTxt)
     }
     wrap.replaceWith(replacement)
@@ -21485,12 +21840,7 @@ function resolveInlineTradCollisions(root, activeWrap) {
         removeTrad(other)
       } else {
         if (activePopState && activePopState.wrap === other) removeTrad(activePopState)
-        const origTxt = other.querySelector('.rl-orig')?.textContent ?? other.textContent ?? ''
-        const parent = other.parentNode
-        if (parent) {
-          other.replaceWith(document.createTextNode(origTxt))
-          try { parent.normalize() } catch {}
-        }
+        else unwrapTradElement(other, null)
       }
     }
   }
@@ -21820,6 +22170,7 @@ function wrapRangeForTrad(r, origText) {
   if (!normEq(rangeStr) || normEq(rangeStr) !== normEq(origText)) return null
   const origFrag = r.cloneContents()
   const wrap = el('span', { className: 'rl-wrap rl-loading', textContent: rangeStr })
+  wrap.dataset.origText = rangeStr
   try {
     r.deleteContents()
     r.insertNode(wrap)
@@ -22002,11 +22353,11 @@ function resolveBlockChapterIndex(block) {
   } catch {}
   return fallback
 }
-async function runGeminiTranslation({ text, sentence, block, startOff, endOff, anchorRect = null, forcePhraseCard = false, autoExpr = false }) {
+async function runGeminiTranslation({ text, sentence, block, chapEl = null, startOff, endOff, anchorRect = null, forcePhraseCard = false, autoExpr = false }) {
   let cleanText = (text || '').trim()
   if (!cleanText) return
   const tapId = ++tradTapSeq
-  const chapIdx = resolveBlockChapterIndex(block)
+  const chapIdx = resolveBlockChapterIndex(block || chapEl)
   // Trecho alinhado já salvo: responde na hora só o que foi marcado (síncrono, antes de copiar e falar)
   const alStore = rec?.id ? chapTradMem.get(chapTradKey(rec.id, prefs.trad?.targetLang || 'pt-BR', chapIdx)) : null
   const aligned = lookupAligned(alStore, block, startOff, endOff, autoExpr)
@@ -23228,6 +23579,7 @@ function showSelCapForSelection(info) {
     text,
     rect,
     block: block && !block.classList.contains('c') ? block : null,
+    chapEl: containerEl,
     range: range.cloneRange(),
     startOff,
     endOff,
@@ -23260,10 +23612,12 @@ selCapTrBtn.onclick = e => {
   const startOff = cleanSel ? cleanSel.startOff : snap.startOff
   const endOff = cleanSel ? cleanSel.endOff : snap.endOff
   const sentence = snap.block ? extractSentence(snap.block, text) : snap.sentence
+  clearActiveInlineTrads()
   runGeminiTranslation({
     text,
     sentence,
     block: snap.block,
+    chapEl: snap.chapEl,
     startOff,
     endOff,
     anchorRect: snap.rect,
